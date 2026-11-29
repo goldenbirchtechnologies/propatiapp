@@ -460,7 +460,7 @@ export default function AddListingClient({
         title: "A few details are missing",
         description: reviewIssues.length
           ? `Missing: ${reviewIssues.map((issue) => issue.label.toLowerCase()).join("; ")}.`
-          : "Review the highlighted fields before continuing.",
+          : "One or more values are invalid. Check the title, price, address, area, state, and description fields.",
         variant: "destructive",
       });
       return;
@@ -552,13 +552,14 @@ export default function AddListingClient({
   };
   const reviewIssues = [
     ...(!hasSelectedInventory && needsUnit ? [{ label: "Select a property space", step: 0 }] : []),
-    ...(form.formState.errors.title ? [{ label: form.formState.errors.title.message || "Add a listing title", step: 0 }] : []),
-    ...(form.formState.errors.price ? [{ label: form.formState.errors.price.message || "Enter a valid price", step: 1 }] : []),
+    ...((!values.title || values.title.trim().length < 5) ? [{ label: "Add a listing title (at least 5 characters)", step: 0 }] : []),
+    ...((!Number.isFinite(values.price) || values.price <= 0) ? [{ label: "Enter a price greater than 0", step: 1 }] : []),
     ...(type === "short_let" && images.length < 5 ? [{ label: `Add at least 5 photos (${images.length}/5 added)`, step: 2 }] : []),
     ...(type !== "short_let" && images.length < 1 ? [{ label: "Add at least 1 photo", step: 2 }] : []),
-    ...(form.formState.errors.address ? [{ label: form.formState.errors.address.message || "Add an address", step: 2 }] : []),
-    ...(form.formState.errors.area ? [{ label: form.formState.errors.area.message || "Add an area", step: 2 }] : []),
-    ...(form.formState.errors.description ? [{ label: form.formState.errors.description.message || "Add a description of at least 50 characters", step: 2 }] : []),
+    ...((!values.address || values.address.trim().length < 5) ? [{ label: "Add an address (at least 5 characters)", step: 2 }] : []),
+    ...((!values.area || values.area.trim().length < 2) ? [{ label: "Add an area", step: 2 }] : []),
+    ...((!values.state || values.state.trim().length < 2) ? [{ label: "Select a state", step: 2 }] : []),
+    ...((!values.description || values.description.trim().length < 50) ? [{ label: `Add a description (${values.description?.trim().length ?? 0}/50 characters)`, step: 2 }] : []),
     ...(type === "short_let" && !shortletDetailsReady ? [{ label: "Complete the shortlet stay details", step: 1 }] : []),
   ];
   if (!vacantUnits.length && !registeredSpaces.length)

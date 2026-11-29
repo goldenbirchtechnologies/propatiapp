@@ -3,7 +3,6 @@ import { z, ZodError } from 'zod';
 import { randomBytes } from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse } from '@/lib/api-auth';
-import { assertOnboarded } from '@/lib/onboarding/guard';
 import { listingFilterSchema } from '@/lib/validators';
 import { formatCurrencyKobo } from '@/lib/fees';
 import { enforceFeatureAccess } from '@/lib/entitlements';
@@ -163,14 +162,9 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    // A draft may be saved before onboarding is finished: new landlords need to
-    // register the building and its units first and go live afterwards. Only
-    // publishing (status: 'active') is the gated action.
+    // A complete listing can be submitted to the marketplace independently of
+    // the separate profile/onboarding workflow.
     const publishRequested = body?.status === 'active';
-    if (publishRequested) {
-      const gate = await assertOnboarded(auth.user);
-      if (gate) return gate;
-    }
 
     const { createListingSchema, createShortletListingSchema } = await import('@/lib/validators');
 

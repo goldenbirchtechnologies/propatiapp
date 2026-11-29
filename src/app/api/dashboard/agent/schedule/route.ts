@@ -8,9 +8,13 @@ type ScheduleItem = {
   listing: string;
   date: string;
   time: string;
-  type: 'inspection' | 'meeting';
-  status: 'upcoming' | 'completed' | 'cancelled';
+  type: string;
+  status: string;
   address: string;
+  startAt: string;
+  endAt: string;
+  client?: string | null;
+  leadId?: string | null;
 };
 
 function formatTime(value: Date) {
@@ -60,13 +64,24 @@ export async function GET(request: NextRequest) {
         },
       }),
       prisma.agentViewing.findMany({
-        where: { agentId: user.id, status: { not: 'cancelled' } },
+        where: { agentId: user.id },
         orderBy: { startAt: 'asc' },
-        take: 50,
+        take: 200,
         select: {
           id: true,
+          title: true,
+          appointmentType: true,
           startAt: true,
+          endAt: true,
           status: true,
+          meetingType: true,
+          meetingLocation: true,
+          meetingUrl: true,
+          notes: true,
+          outcome: true,
+          createdAt: true,
+          updatedAt: true,
+          lead: { select: { id: true, name: true, email: true, phone: true } },
           listing: { select: { title: true, address: true, area: true, state: true } },
         },
       }),
@@ -84,6 +99,7 @@ export async function GET(request: NextRequest) {
           type: 'inspection' as const,
           status: mapStatus(v.l4Status),
           address: [v.listing?.address, v.listing?.area, v.listing?.state].filter(Boolean).join(', '),
+          startAt: when.toISOString(), endAt: new Date(when.getTime() + 60 * 60 * 1000).toISOString(),
         };
       }),
       ...screenings.map((s) => ({
@@ -95,20 +111,26 @@ export async function GET(request: NextRequest) {
         type: 'meeting' as const,
         status: mapStatus(s.status),
         address: [s.listing?.address, s.listing?.area, s.listing?.state].filter(Boolean).join(', '),
+        startAt: s.scheduledAt.toISOString(), endAt: new Date(s.scheduledAt.getTime() + 30 * 60 * 1000).toISOString(),
       })),
       ...viewings.map((v) => ({
         id: `viewing-${v.id}`,
-        title: 'Customer viewing',
+        title: v.title || ({ inspection: 'Property inspection', tenant_viewing: 'Tenant viewing', buyer_viewing: 'Buyer viewing', landlord_meeting: 'Landlord meeting', follow_up: 'Follow-up', virtual_viewing: 'Virtual viewing' } as Record<string, string>)[v.appointmentType] || 'Appointment',
         listing: v.listing?.title ?? 'Property',
         date: v.startAt.toISOString().slice(0, 10),
         time: formatTime(v.startAt),
-        type: 'meeting' as const,
-        status: mapStatus(v.status),
+        type: v.appointmentType,
+        status: v.status,
         address: [v.listing?.address, v.listing?.area, v.listing?.state].filter(Boolean).join(', '),
+        startAt: v.startAt.toISOString(), endAt: v.endAt.toISOString(), client: v.lead?.name ?? null, leadId: v.lead?.id ?? null,
+        meetingType: v.meetingType, meetingLocation: v.meetingLocation, meetingUrl: v.meetingUrl, notes: v.notes, outcome: v.outcome,
       })),
     ].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
 
-    return NextResponse.json({ success: true, data: items });
+    const now = new Date();
+    const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - ((now.getDay() + 6) % 7)); startOfWeek.setHours(0, 0, 0, 0);
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    return NextResponse.json({ success: true, data: items, stats: { today: items.filter((item) => item.date === now.toISOString().slice(0, 10)).length, week: items.filter((item) => new Date(item.startAt) >= startOfWeek && new Date(item.startAt) < new Date(startOfWeek.getTime() + 7 * 86400000)).length, pending: items.filter((item) => ['pending_confirmation', 'scheduled'].includes(item.status)).length, completed: items.filter((item) => item.status === 'completed' && new Date(item.startAt) >= startOfMonth).length } });
   } catch (error) {
     console.error('Agent schedule GET error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

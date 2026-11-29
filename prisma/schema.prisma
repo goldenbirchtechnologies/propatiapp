@@ -2738,10 +2738,16 @@ model AgentViewing {
   listingId String   @map("listing_id")
   unitId    String?  @map("unit_id")
   leadId    String?  @map("lead_id")
+  title     String?  @map("title")
+  appointmentType String @default("tenant_viewing") @map("appointment_type")
   startAt   DateTime @map("start_at")
   endAt     DateTime @map("end_at")
   timezone  String   @default("Africa/Lagos")
   status    String   @default("scheduled")
+  meetingType String @default("physical") @map("meeting_type")
+  meetingLocation String? @map("meeting_location")
+  meetingUrl String? @map("meeting_url")
+  reminderMinutes Int? @map("reminder_minutes")
   notes     String?  @db.Text
   outcome   String?  @db.Text
   createdAt DateTime @default(now()) @map("created_at")

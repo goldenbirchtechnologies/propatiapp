@@ -8,11 +8,20 @@ const viewingSchema = z.object({
   listingId: z.string().min(1),
   unitId: z.string().optional().nullable(),
   leadId: z.string().optional().nullable(),
+  title: z.string().trim().min(2).max(160).optional(),
+  appointmentType: z.enum(['inspection', 'tenant_viewing', 'buyer_viewing', 'landlord_meeting', 'follow_up', 'virtual_viewing']).default('tenant_viewing'),
   startAt: z.coerce.date(),
   endAt: z.coerce.date(),
+  meetingType: z.enum(['physical', 'virtual']).default('physical'),
+  meetingLocation: z.string().trim().max(300).optional().nullable(),
+  meetingUrl: z.string().url().optional().or(z.literal('')).nullable(),
+  reminderMinutes: z.coerce.number().int().min(0).max(10080).optional().nullable(),
+  status: z.enum(['draft', 'pending_confirmation', 'confirmed']).default('pending_confirmation'),
   notes: z.string().trim().max(5000).optional(),
 }).superRefine((value, ctx) => {
   if (value.endAt <= value.startAt) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['endAt'], message: 'End time must be after start time' });
+  if (value.meetingType === 'virtual' && !value.meetingUrl) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['meetingUrl'], message: 'A meeting URL is required for virtual appointments' });
+  if (value.meetingType === 'physical' && !value.meetingLocation) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['meetingLocation'], message: 'Add a meeting location for physical appointments' });
 });
 
 export async function GET(request: NextRequest) {
@@ -49,7 +58,7 @@ export async function POST(request: NextRequest) {
       if (!lead) return NextResponse.json({ error: 'Lead not found for this property' }, { status: 404 });
     }
     const viewing = await prisma.agentViewing.create({
-      data: { agentId: user.id, listingId: input.listingId, unitId: input.unitId || null, leadId: input.leadId || null, startAt: input.startAt, endAt: input.endAt, notes: input.notes || null },
+      data: { agentId: user.id, listingId: input.listingId, unitId: input.unitId || null, leadId: input.leadId || null, title: input.title || null, appointmentType: input.appointmentType, startAt: input.startAt, endAt: input.endAt, meetingType: input.meetingType, meetingLocation: input.meetingLocation || null, meetingUrl: input.meetingUrl || null, reminderMinutes: input.reminderMinutes ?? null, status: input.status, notes: input.notes || null },
       include: { listing: { select: { id: true, title: true, address: true } }, lead: { select: { id: true, name: true } } },
     });
     return NextResponse.json({ success: true, data: viewing }, { status: 201 });

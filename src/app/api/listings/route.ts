@@ -7,6 +7,7 @@ import { listingFilterSchema } from '@/lib/validators';
 import { formatCurrencyKobo } from '@/lib/fees';
 import { enforceFeatureAccess } from '@/lib/entitlements';
 import { withRateLimit, apiRateLimiter, getRateLimitHeaders } from '@/lib/rate-limit';
+import { assertOnboarded } from '@/lib/onboarding/guard';
 
 export async function GET(request: NextRequest) {
   // Rate limiting
@@ -162,9 +163,12 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    // A complete listing can be submitted to the marketplace independently of
-    // the separate profile/onboarding workflow.
+    // Disabled during launch preparation; re-enable later with the environment flag.
     const publishRequested = body?.status === 'active';
+    if (publishRequested && process.env.REQUIRE_ONBOARDING_FOR_LISTINGS === 'true') {
+      const gate = await assertOnboarded(auth.user);
+      if (gate) return gate;
+    }
 
     const { createListingSchema, createShortletListingSchema } = await import('@/lib/validators');
 

@@ -1,9 +1,11 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
+import { getOnboardingSnapshot } from '@/lib/onboarding/status';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { LANDLORD_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
+import { ShieldAlert } from 'lucide-react';
 import AddListingClient from './AddListingClient';
 
 export const metadata = {
@@ -19,6 +21,10 @@ export default async function LandlordAddListingPage({ searchParams }: { searchP
   if (!user || user.role !== 'landlord') {
     redirect('/dashboard');
   }
+
+  const listingOnboardingGate = process.env.REQUIRE_ONBOARDING_FOR_LISTINGS === 'true';
+  const snapshot = listingOnboardingGate ? await getOnboardingSnapshot(user.id) : null;
+  const onboardingBlocked = Boolean(snapshot?.required && snapshot.status !== 'completed');
 
   let listings: any[] = [];
   let vacantUnits: any[] = [];
@@ -101,12 +107,24 @@ export default async function LandlordAddListingPage({ searchParams }: { searchP
   return (
     <DashboardShell navigation={LANDLORD_NAVIGATION} userRole="landlord" userName={user.fullName} userAvatar={user.avatarUrl || undefined}>
       <ErrorBoundary>
+        {onboardingBlocked ? (
+          <div className="px-6 pt-6">
+            <div className="mx-auto max-w-7xl rounded-xl border border-amber-500/30 bg-amber-50 p-4 dark:bg-amber-500/10">
+              <div className="mb-1 flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                <ShieldAlert className="h-4 w-4" />
+                <h2 className="text-sm font-semibold">Complete onboarding to publish</h2>
+              </div>
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">Your listing can be saved as a draft until your onboarding dossier is complete.</p>
+            </div>
+          </div>
+        ) : null}
         <AddListingClient
           listings={listings}
           vacantUnits={vacantUnits}
           registeredSpaces={registeredSpaces as any[]}
           initialUnitId={unitId}
           initialSpaceId={spaceId}
+          publishBlocked={onboardingBlocked}
         />
       </ErrorBoundary>
     </DashboardShell>

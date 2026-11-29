@@ -101,6 +101,18 @@ export async function POST(request: NextRequest) {
     }
 
     const token = randomBytes(16).toString('hex');
+    const requestedListingIds = [...new Set(validated.listingIds || [])];
+    const ownedListings = validated.scope === 'all' || requestedListingIds.length === 0
+      ? []
+      : await prisma.listing.findMany({
+          where: { ownerId: user.id, id: { in: requestedListingIds } },
+          select: { id: true },
+        });
+    const listingIds = ownedListings.map((listing) => listing.id);
+
+    if (validated.scope === 'specific' && requestedListingIds.length > 0 && listingIds.length !== requestedListingIds.length) {
+      return NextResponse.json({ error: 'One or more selected properties no longer exist' }, { status: 400 });
+    }
 
     const invite = await prisma.agentInvite.create({
       data: {
@@ -110,7 +122,7 @@ export async function POST(request: NextRequest) {
         status: 'pending',
         permissions: validated.permissions || [],
         scope: validated.scope || 'specific',
-        listingIds: validated.listingIds || [],
+        listingIds,
         unitIds: validated.unitIds || [],
         effectiveFrom: validated.effectiveFrom || null,
         effectiveUntil: validated.effectiveUntil || null,

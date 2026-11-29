@@ -15,8 +15,24 @@ export default async function LandlordAgentsPage() {
     redirect('/dashboard');
   }
 
-  const listings = await prisma.listing.findMany({
-    where: { ownerId: user.id },
+  const [registryProperties, legacyListings] = await Promise.all([
+    prisma.property.findMany({
+      where: { ownerId: user.id },
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        city: true,
+        state: true,
+        listings: { select: { id: true }, orderBy: { createdAt: 'desc' } },
+      },
+      orderBy: { updatedAt: 'desc' },
+    }),
+    prisma.listing.findMany({
+      // Registry-backed properties are represented above. Keep legacy listings
+      // only when they are not attached to a registry property, so deleted or
+      // migrated records cannot repopulate the invite selector.
+      where: { ownerId: user.id, propertyId: null },
     select: {
       id: true,
       title: true,
@@ -25,7 +41,20 @@ export default async function LandlordAgentsPage() {
       state: true,
     },
     orderBy: { createdAt: 'desc' },
-  });
+    }),
+  ]);
+
+  const listings = [
+    ...registryProperties.map((property) => ({
+      id: property.id,
+      title: property.name,
+      address: property.address,
+      area: property.city,
+      state: property.state,
+      listingIds: property.listings.map((listing) => listing.id),
+    })),
+    ...legacyListings.map((listing) => ({ ...listing, listingIds: [listing.id] })),
+  ];
 
   const invites = await prisma.agentInvite.findMany({
     where: { landlordId: user.id },

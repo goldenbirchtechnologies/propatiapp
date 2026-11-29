@@ -22,7 +22,22 @@ export default async function AgentPropertiesPage() {
   }
 
   const now = new Date();
-  const assignments = await prisma.agentAssignment.findMany({ where: { agentId: user.id, status: 'active', OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }], AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] }] }, select: { listingId: true } });
+  const [assignments, propertyAssignments] = await Promise.all([
+    prisma.agentAssignment.findMany({ where: { agentId: user.id, status: 'active', OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }], AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] }] }, select: { listingId: true } }),
+    prisma.agentPropertyAssignment.findMany({
+      where: { agentId: user.id, status: 'active', OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }], AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] }] },
+      include: {
+        property: {
+          include: {
+            owner: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
+            photos: { where: { isCover: true }, take: 1, select: { url: true } },
+            spaces: { include: { category: { select: { spaceType: true } }, currentTenant: { select: { id: true, fullName: true, email: true } } }, orderBy: { identifier: 'asc' } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
   const assignedListingIds = assignments.map((assignment) => assignment.listingId);
 
   const listings = await prisma.listing.findMany({
@@ -116,6 +131,49 @@ export default async function AgentPropertiesPage() {
     };
   });
 
+  const assignedRegistryPropertyIds = new Set(listings.map((listing) => listing.propertyId).filter((id): id is string => Boolean(id)));
+  const unlistedProperties: AgentPropertyListing[] = propertyAssignments
+    .filter((assignment) => !assignedRegistryPropertyIds.has(assignment.property.id))
+    .map((assignment) => {
+      const property = assignment.property;
+      const units = property.spaces.map((space) => ({
+        id: space.id,
+        unitNumber: space.identifier,
+        buildingName: property.name,
+        type: space.category.spaceType,
+        listingType: 'rent',
+        pricePeriod: null,
+        rent: 0,
+        status: space.operationalStatus,
+        occupancy: space.operationalStatus === 'occupied' ? 'OCCUPIED' : 'VACANT',
+        isListed: false,
+        currentTenant: space.currentTenant,
+      }));
+      return {
+        id: property.id,
+        title: property.name,
+        address: property.address,
+        area: property.city,
+        state: property.state,
+        listingType: 'rent',
+        propertyType: property.category,
+        price: 0,
+        pricePeriod: null,
+        status: property.onboardingStatus,
+        verificationTier: 'basic',
+        viewsCount: 0,
+        createdAt: property.createdAt.toISOString(),
+        owner: property.owner,
+        mandateType: 'cobrokered',
+        coverImage: property.photos[0]?.url || null,
+        unitCount: units.length,
+        vacantUnitCount: units.filter((unit) => unit.occupancy === 'VACANT').length,
+        listedUnitCount: 0,
+        permissions: Array.isArray(assignment.permissions) ? assignment.permissions.filter((value): value is string => typeof value === 'string') : [],
+        units,
+      };
+    });
+
   return (
     <DashboardShell
       navigation={AGENT_NAVIGATION}
@@ -125,7 +183,7 @@ export default async function AgentPropertiesPage() {
       hideGlobalSearch
     >
       <ErrorBoundary>
-        <AgentPropertiesClient listings={normalized} />
+        <AgentPropertiesClient listings={[...normalized, ...unlistedProperties]} />
       </ErrorBoundary>
     </DashboardShell>
   );

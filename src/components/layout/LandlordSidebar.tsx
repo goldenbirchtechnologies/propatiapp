@@ -147,6 +147,7 @@ interface SidebarBodyProps {
   onSectionToggle: (title: string) => void;
   openSections: Record<string, boolean>;
   onMobileClose?: () => void;
+  roleLabel: string;
 }
 
 function SidebarBody({
@@ -156,6 +157,7 @@ function SidebarBody({
   onSectionToggle,
   openSections,
   onMobileClose,
+  roleLabel,
 }: SidebarBodyProps) {
   const entries = useMemo(() => {
     return navigation.map((entry) => {
@@ -178,13 +180,13 @@ function SidebarBody({
         </Tooltip>
         {!collapsed && (
           <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-500 dark:text-emerald-400">
-            Landlord
+            {roleLabel}
           </span>
         )}
       </div>
 
       {/* Navigation */}
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3" aria-label="Landlord navigation">
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3" aria-label={`${roleLabel} navigation`}>
         <div className="space-y-0.5">
           {entries.map((entry) => {
             if (entry.kind === 'item') {
@@ -229,6 +231,7 @@ export interface LandlordSidebarProps {
   mobileOpen?: boolean;
   /** Called when the mobile drawer should close */
   onMobileClose?: () => void;
+  roleLabel?: string;
 }
 
 export function LandlordSidebar({
@@ -237,6 +240,7 @@ export function LandlordSidebar({
   className,
   mobileOpen = false,
   onMobileClose,
+  roleLabel = 'Landlord',
 }: LandlordSidebarProps) {
   const isMobile = useIsMobile();
   const [collapsed, setCollapsed] = useState(false);
@@ -301,6 +305,7 @@ export function LandlordSidebar({
           onSectionToggle={toggleSection}
           openSections={openSections}
           onMobileClose={onMobileClose}
+          roleLabel={roleLabel}
         />
       </aside>
     );
@@ -324,6 +329,7 @@ export function LandlordSidebar({
         onSectionToggle={toggleSection}
         openSections={openSections}
         onMobileClose={onMobileClose}
+        roleLabel={roleLabel}
       />
 
       {/* Collapse toggle */}

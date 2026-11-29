@@ -14,6 +14,7 @@ interface TenantSidebarProps {
   pathname: string | null;
   mobileOpen: boolean;
   onMobileClose: () => void;
+  roleLabel?: string;
 }
 
 function sectionId(title: string) {
@@ -78,7 +79,7 @@ function SidebarBody({
   onMobileClose: () => void;
 }) {
   return (
-    <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Tenant navigation">
+    <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Workspace navigation">
       <div className="space-y-0.5">
         {navigation.map((entry) => {
           if (!('items' in entry)) {
@@ -150,6 +151,7 @@ export function TenantSidebar({
   pathname,
   mobileOpen,
   onMobileClose,
+  roleLabel = 'Tenant',
 }: TenantSidebarProps) {
   const isMobile = useIsMobile();
   const [collapsed, setCollapsed] = useState(false);
@@ -199,7 +201,7 @@ export function TenantSidebar({
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
         role="navigation"
-        aria-label="Tenant navigation"
+        aria-label={`${roleLabel} navigation`}
       >
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
           <div className="flex items-center gap-2">
@@ -227,7 +229,7 @@ export function TenantSidebar({
         collapsed && 'w-[68px]'
       )}
       role="navigation"
-      aria-label="Tenant navigation"
+        aria-label={`${roleLabel} navigation`}
     >
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
         <div className={cn('flex items-center gap-2', collapsed && 'mx-auto')}>
@@ -238,7 +240,7 @@ export function TenantSidebar({
         </div>
         {!collapsed && (
           <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-            Tenant
+            {roleLabel}
           </span>
         )}
       </div>

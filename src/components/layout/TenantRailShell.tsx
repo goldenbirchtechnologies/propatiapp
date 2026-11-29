@@ -58,7 +58,7 @@ export default function TenantRailShell({
   const { resolvedTheme, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
-  const isTenant = userRole === 'tenant';
+  const isTenantShell = userRole === 'tenant' || userRole === 'agent';
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
   const shortTitle = pageTitle.split(' - ')[0];
@@ -83,23 +83,24 @@ export default function TenantRailShell({
   const railEntries = useMemo(() => flattenNav(navigation), [navigation]);
 
   const tenantActiveHref = useMemo(
-    () => (isTenant ? getActiveNavHref(navigation, pathname) : null),
-    [isTenant, navigation, pathname]
+    () => (isTenantShell ? getActiveNavHref(navigation, pathname) : null),
+    [isTenantShell, navigation, pathname]
   );
 
   const bottomItems = useMemo(
     () =>
-      isTenant
+      isTenantShell
         ? navigation
             .flatMap((entry) => ('items' in entry ? entry.items : [entry]))
             .filter(
               (item): item is NavItem =>
-                !!item.href && TENANT_MOBILE_NAV_HREFS.includes(item.href)
+                !!item.href && (userRole === 'tenant' ? TENANT_MOBILE_NAV_HREFS.includes(item.href) : true)
             )
+            .slice(0, 4)
         : navigation
-            .filter((entry): entry is NavItem => !('items' in entry))
+            .flatMap((entry) => ('items' in entry ? entry.items : [entry]))
             .slice(0, 4),
-    [navigation, isTenant]
+    [navigation, isTenantShell, userRole]
   );
 
   const railButton = (item: NavItem) => {
@@ -137,17 +138,18 @@ export default function TenantRailShell({
     <div className="app-layout theme-tenant shell-tenant">
       <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
-      {isTenant && (
+      {isTenantShell && (
         <TenantSidebar
           navigation={navigation}
           pathname={pathname}
           mobileOpen={drawerOpen}
           onMobileClose={() => setDrawerOpen(false)}
+          roleLabel={userRole === 'agent' ? 'Agent' : 'Tenant'}
         />
       )}
 
       {/* Icon rail — desktop only, non-tenant roles except landlord */}
-      {userRole !== 'landlord' && !isTenant && (
+      {userRole !== 'landlord' && userRole !== 'estate_manager' && !isTenantShell && (
         <aside
           className="hidden w-[72px] flex-shrink-0 flex-col items-center gap-1 border-r border-zinc-200 bg-white py-4 lg:flex dark:border-white/[0.07] dark:bg-[#09090b]"
           role="navigation"
@@ -184,12 +186,13 @@ export default function TenantRailShell({
       )}
 
       {/* Landlord labeled panel — desktop only, driven by LANDLORD_NAVIGATION */}
-      {userRole === 'landlord' && (
+      {(userRole === 'landlord' || userRole === 'estate_manager') && (
         <LandlordSidebar
           navigation={navigation}
           pathname={pathname}
 		    mobileOpen={drawerOpen}
 		    onMobileClose={() => setDrawerOpen(false)}
+          roleLabel={userRole === 'estate_manager' ? 'Estate manager' : 'Landlord'}
         />
       )}
 
@@ -238,7 +241,7 @@ export default function TenantRailShell({
           aria-label="Mobile navigation"
         >
           {bottomItems.map((item) => {
-            const active = isTenant
+            const active = isTenantShell
               ? item.href === tenantActiveHref
               : isActive(item.href || '');
             return (

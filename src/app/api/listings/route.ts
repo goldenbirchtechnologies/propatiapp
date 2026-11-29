@@ -332,14 +332,31 @@ let listing;
       if (space.property.ownerId !== userId && auth.user.role !== 'admin') return NextResponse.json({ error: 'Forbidden: that space is not yours to list' }, { status: 403 });
       listing = await prisma.listing.create({
         data: {
-          ...(validated as any),
+          title: (validated as any).title || `${space.property.name} - ${space.name}`,
+          description: (validated as any).description ?? null,
+          listingType: (validated as any).listingType,
+          propertyType: (validated as any).propertyType ?? null,
+          address: (validated as any).address || space.property.address,
+          area: (validated as any).area || space.property.city || space.property.address,
+          state: (validated as any).state || space.property.state || 'Lagos',
+          city: space.property.city || null,
+          price: (validated as any).price,
+          pricePeriod: (validated as any).pricePeriod ?? null,
+          cautionDeposit: (validated as any).cautionDeposit ?? null,
+          serviceCharge: (validated as any).serviceCharge ?? null,
+          agreementFee: (validated as any).agreementFee ?? null,
+          agencyFee: (validated as any).agencyFee ?? null,
+          stampDuty: (validated as any).stampDuty ?? null,
+          bedrooms: (validated as any).bedrooms ?? null,
+          bathrooms: (validated as any).bathrooms ?? null,
+          toilets: (validated as any).toilets ?? null,
+          sizeSqm: (validated as any).sizeSqm ?? null,
+          furnished: (validated as any).furnished ?? false,
+          amenities: (validated as any).amenities ?? [],
+          minimumStay: (validated as any).minimumStay ?? null,
           ownerId: userId,
           propertyId: space.property.id,
           spaceId: space.id,
-          title: (validated as any).title || `${space.property.name} - ${space.name}`,
-          address: (validated as any).address || space.property.address,
-          area: (validated as any).area || space.property.city,
-          state: (validated as any).state || space.property.state,
           status: publishRequested ? 'active' : 'draft',
         },
       } as any);
@@ -434,7 +451,11 @@ let listing;
 
     return NextResponse.json(listing, { status: 201 });
   } catch (error) {
-    console.error('Listings POST error:', error);
+    const diagnostic = error instanceof Error ? error.message : String(error);
+    const code = typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code)
+      : undefined;
+    console.error('Listings POST error:', { code, diagnostic, error });
     if (error instanceof Error && error.name === 'ZodError') {
       return NextResponse.json(
         {
@@ -444,6 +465,12 @@ let listing;
         { status: 400 }
       );
     }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: code ? `Listing could not be saved (${code})` : 'Listing could not be saved',
+        message: code ? `The listing could not be saved because of a database error (${code}).` : 'The listing could not be saved. Please try again.',
+      },
+      { status: 500 },
+    );
   }
 }

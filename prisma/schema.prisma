@@ -652,6 +652,7 @@ model User {
   sentOwnerInvites         OwnerInvite[]              @relation("OwnerInviteSender")
   receivedOwnerInvites     OwnerInvite[]              @relation("OwnerInvitedRecipient")
   agentAssignments         AgentAssignment[]          @relation("AgentAssignments")
+  agentPropertyAssignments AgentPropertyAssignment[]  @relation("AgentPropertyAssignments")
   agentConversations       Conversation[]             @relation("ConversationAgent")
   licenses                 AgentLicense[]             @relation("AgentLicenseHolder")
   reviewsReceived          AgentReview[]              @relation("AgentReviewAgent")
@@ -1128,6 +1129,7 @@ model Property {
   spaces          Space[]
   listings        Listing[]
   transactions    Transaction[]
+  agentAssignments AgentPropertyAssignment[]
 
   @@index([ownerId], map: "idx_properties_owner")
   @@index([category], map: "idx_properties_category")
@@ -2589,6 +2591,7 @@ model AgentInvite {
   permissions     Json?     @default("[]")
   scope           String?
   listingIds      Json?     @default("[]")
+  propertyIds     Json?     @default("[]") @map("property_ids")
   unitIds         Json?     @default("[]") @map("unit_ids")
   effectiveFrom   DateTime? @map("effective_from")
   effectiveUntil  DateTime? @map("effective_until")
@@ -2598,6 +2601,7 @@ model AgentInvite {
   sender      User              @relation("AgentInviteSender", fields: [landlordId], references: [id])
   recipient   User?             @relation("AgentInviteRecipient", fields: [agentId], references: [id])
   assignments AgentAssignment[]
+  propertyAssignments AgentPropertyAssignment[]
 
   @@index([landlordId], map: "idx_agent_invites_landlord")
   @@index([agentId], map: "idx_agent_invites_agent")
@@ -2634,6 +2638,34 @@ model AgentAssignment {
   @@index([listingId], map: "idx_agent_assignments_listing")
   @@index([agentId, status, effectiveUntil], map: "idx_agent_assignments_active_window")
   @@map("agent_assignments")
+}
+
+model AgentPropertyAssignment {
+  id              String   @id @default(cuid())
+  inviteId        String   @map("invite_id")
+  agentId         String   @map("agent_id")
+  propertyId      String   @map("property_id")
+  permissions     Json     @default("[]")
+  scope           String
+  status          String   @default("active")
+  unitIds         Json     @default("[]") @map("unit_ids")
+  effectiveFrom   DateTime? @map("effective_from")
+  effectiveUntil  DateTime? @map("effective_until")
+  acceptedAt      DateTime? @map("accepted_at")
+  revokedAt       DateTime? @map("revoked_at")
+  revokedBy       String?   @map("revoked_by")
+  commissionTerms Json      @default("{}") @map("commission_terms")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  invite   AgentInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  agent    User        @relation("AgentPropertyAssignments", fields: [agentId], references: [id])
+  property Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, propertyId], map: "uq_agent_property_assignments_agent_property")
+  @@index([agentId], map: "idx_agent_property_assignments_agent")
+  @@index([propertyId], map: "idx_agent_property_assignments_property")
+  @@map("agent_property_assignments")
 }
 
 model MarketingListing {

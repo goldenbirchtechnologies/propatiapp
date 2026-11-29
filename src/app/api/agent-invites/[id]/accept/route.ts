@@ -34,6 +34,9 @@ export async function POST(
     let listingIds: string[] = Array.isArray(invite.listingIds)
       ? invite.listingIds.filter((lid): lid is string => typeof lid === 'string')
       : [];
+    let propertyIds: string[] = Array.isArray(invite.propertyIds)
+      ? invite.propertyIds.filter((propertyId): propertyId is string => typeof propertyId === 'string')
+      : [];
 
     if ((invite.scope || 'specific') === 'all') {
       const allListings = await prisma.listing.findMany({
@@ -41,6 +44,8 @@ export async function POST(
         select: { id: true },
       });
       listingIds = allListings.map((l) => l.id);
+      const allProperties = await prisma.property.findMany({ where: { ownerId: invite.landlordId }, select: { id: true } });
+      propertyIds = allProperties.map((property) => property.id);
     }
 
     const requestedListingIds = listingIds.filter((listingId) => typeof listingId === 'string' && listingId.length > 0);
@@ -52,6 +57,8 @@ export async function POST(
         select: { id: true },
       });
       const ownedListingIds = ownedListings.map((listing) => listing.id);
+      const ownedProperties = await tx.property.findMany({ where: { id: { in: propertyIds }, ownerId: invite.landlordId }, select: { id: true } });
+      const ownedPropertyIds = ownedProperties.map((property) => property.id);
       const permissions = Array.isArray(invite.permissions)
         ? invite.permissions.filter((value): value is string => typeof value === 'string')
         : [];
@@ -66,6 +73,38 @@ export async function POST(
             inviteId: invite.id,
             agentId: user.id,
             listingId,
+            permissions,
+            scope: invite.scope || 'specific',
+            status: 'active',
+            unitIds,
+            effectiveFrom: invite.effectiveFrom,
+            effectiveUntil: invite.effectiveUntil,
+            acceptedAt: now,
+            commissionTerms: invite.commissionTerms ?? {},
+          },
+          update: {
+            inviteId: invite.id,
+            permissions,
+            scope: invite.scope || 'specific',
+            status: 'active',
+            unitIds,
+            effectiveFrom: invite.effectiveFrom,
+            effectiveUntil: invite.effectiveUntil,
+            acceptedAt: now,
+            revokedAt: null,
+            revokedBy: null,
+            commissionTerms: invite.commissionTerms ?? {},
+          },
+        });
+      }
+
+      for (const propertyId of ownedPropertyIds) {
+        await tx.agentPropertyAssignment.upsert({
+          where: { agentId_propertyId: { agentId: user.id, propertyId } },
+          create: {
+            inviteId: invite.id,
+            agentId: user.id,
+            propertyId,
             permissions,
             scope: invite.scope || 'specific',
             status: 'active',

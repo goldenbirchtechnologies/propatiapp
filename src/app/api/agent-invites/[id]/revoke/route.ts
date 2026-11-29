@@ -19,6 +19,7 @@ export async function POST(
       include: {
         recipient: true,
         assignments: true,
+        propertyAssignments: true,
       },
     });
 
@@ -39,6 +40,10 @@ export async function POST(
         revokedAt: new Date(),
         revokedBy: user.id,
       },
+    });
+    await prisma.agentPropertyAssignment.updateMany({
+      where: { inviteId: invite.id, status: { not: 'revoked' } },
+      data: { status: 'revoked', revokedAt: new Date(), revokedBy: user.id },
     });
 
     if (listingIds.length > 0) {

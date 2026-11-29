@@ -11,6 +11,7 @@ const createAgentInviteSchema = z.object({
   permissions: z.array(z.string()).optional(),
   scope: z.enum(['all', 'specific']).optional(),
   listingIds: z.array(z.string()).optional(),
+  propertyIds: z.array(z.string()).optional(),
   unitIds: z.array(z.string()).optional(),
   effectiveFrom: z.coerce.date().nullable().optional(),
   effectiveUntil: z.coerce.date().nullable().optional(),
@@ -102,6 +103,7 @@ export async function POST(request: NextRequest) {
 
     const token = randomBytes(16).toString('hex');
     const requestedListingIds = [...new Set(validated.listingIds || [])];
+    const requestedPropertyIds = [...new Set(validated.propertyIds || [])];
     const ownedListings = validated.scope === 'all' || requestedListingIds.length === 0
       ? []
       : await prisma.listing.findMany({
@@ -109,8 +111,15 @@ export async function POST(request: NextRequest) {
           select: { id: true },
         });
     const listingIds = ownedListings.map((listing) => listing.id);
+    const ownedProperties = validated.scope === 'all' || requestedPropertyIds.length === 0
+      ? []
+      : await prisma.property.findMany({ where: { ownerId: user.id, id: { in: requestedPropertyIds } }, select: { id: true } });
+    const propertyIds = ownedProperties.map((property) => property.id);
 
     if (validated.scope === 'specific' && requestedListingIds.length > 0 && listingIds.length !== requestedListingIds.length) {
+      return NextResponse.json({ error: 'One or more selected properties no longer exist' }, { status: 400 });
+    }
+    if (validated.scope === 'specific' && requestedPropertyIds.length > 0 && propertyIds.length !== requestedPropertyIds.length) {
       return NextResponse.json({ error: 'One or more selected properties no longer exist' }, { status: 400 });
     }
 
@@ -123,6 +132,7 @@ export async function POST(request: NextRequest) {
         permissions: validated.permissions || [],
         scope: validated.scope || 'specific',
         listingIds,
+        propertyIds,
         unitIds: validated.unitIds || [],
         effectiveFrom: validated.effectiveFrom || null,
         effectiveUntil: validated.effectiveUntil || null,

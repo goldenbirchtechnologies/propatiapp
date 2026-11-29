@@ -586,7 +586,7 @@ export const apiEndpoints = {
   },
   agentInvites: {
     list: (params?: PaginationParams) => api.get<PaginatedResponse<AgentInvite>>('/agent-invites', params),
-    create: (data: { email: string; permissions?: string[]; scope?: string; listingIds?: string[] }) => api.post<AgentInvite>('/agent-invites', data),
+    create: (data: { email: string; permissions?: string[]; scope?: string; listingIds?: string[]; propertyIds?: string[] }) => api.post<AgentInvite>('/agent-invites', data),
     accept: (id: string) => api.post<any>(`/agent-invites/${id}/accept`, {}),
     decline: (id: string) => api.post<any>(`/agent-invites/${id}/decline`, {}),
     revoke: (id: string) => api.post<any>(`/agent-invites/${id}/revoke`, {}),

@@ -52,8 +52,9 @@ export default async function LandlordAgentsPage() {
       area: property.city,
       state: property.state,
       listingIds: property.listings.map((listing) => listing.id),
+      propertyIds: [property.id],
     })),
-    ...legacyListings.map((listing) => ({ ...listing, listingIds: [listing.id] })),
+    ...legacyListings.map((listing) => ({ ...listing, listingIds: [listing.id], propertyIds: [] as string[] })),
   ];
 
   const invites = await prisma.agentInvite.findMany({

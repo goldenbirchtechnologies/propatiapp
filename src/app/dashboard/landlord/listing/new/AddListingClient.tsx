@@ -218,6 +218,7 @@ export default function AddListingClient({
   const [errorDialog, setErrorDialog] = useState<string | null>(null);
   const [successRoute, setSuccessRoute] = useState<string | null>(null);
   const [showShortletDetails, setShowShortletDetails] = useState(false);
+  const [showReviewErrors, setShowReviewErrors] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [inventoryFilter, setInventoryFilter] = useState("all");
   const [shortletDetails, setShortletDetails] = useState<ShortletDetailsValue>(
@@ -438,6 +439,7 @@ export default function AddListingClient({
   const submit = async (status: "active" | "draft") => {
     const valid = await form.trigger();
     if (!valid || (needsUnit && !hasSelectedInventory) || !shortletReady) {
+      setShowReviewErrors(true);
       toast({
         title: "A few details are missing",
         description:
@@ -535,6 +537,17 @@ export default function AddListingClient({
       setSubmitting(false);
     }
   };
+  const reviewIssues = [
+    ...(!hasSelectedInventory && needsUnit ? [{ label: "Select a property space", step: 0 }] : []),
+    ...(form.formState.errors.title ? [{ label: form.formState.errors.title.message || "Add a listing title", step: 0 }] : []),
+    ...(form.formState.errors.price ? [{ label: form.formState.errors.price.message || "Enter a valid price", step: 1 }] : []),
+    ...(type === "short_let" && images.length < 5 ? [{ label: `Add at least 5 photos (${images.length}/5 added)`, step: 2 }] : []),
+    ...(type !== "short_let" && images.length < 1 ? [{ label: "Add at least 1 photo", step: 2 }] : []),
+    ...(form.formState.errors.address ? [{ label: form.formState.errors.address.message || "Add an address", step: 2 }] : []),
+    ...(form.formState.errors.area ? [{ label: form.formState.errors.area.message || "Add an area", step: 2 }] : []),
+    ...(form.formState.errors.description ? [{ label: form.formState.errors.description.message || "Add a description of at least 50 characters", step: 2 }] : []),
+    ...(type === "short_let" && !shortletDetailsReady ? [{ label: "Complete the shortlet stay details", step: 1 }] : []),
+  ];
   if (!vacantUnits.length && !registeredSpaces.length)
     return (
       <div className="mx-auto max-w-3xl py-10">
@@ -1129,6 +1142,18 @@ export default function AddListingClient({
                 <div><h2 className="text-base font-semibold">Marketplace preview</h2><p className="mt-1 text-sm text-zinc-500">This is the information buyers will see first.</p></div>
                 <Button type="button" variant="outline" size="sm" onClick={() => setCurrentStep(0)}><Pencil className="mr-2 h-4 w-4" />Edit details</Button>
               </div>
+              {showReviewErrors && reviewIssues.length > 0 && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10" role="alert">
+                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">Complete these items before publishing</p>
+                  <div className="mt-2 space-y-2">
+                    {reviewIssues.map((issue, index) => (
+                      <button key={`${issue.label}-${index}`} type="button" onClick={() => setCurrentStep(issue.step)} className="block text-left text-sm text-amber-800 underline decoration-amber-400 underline-offset-2 hover:text-amber-950 dark:text-amber-200">
+                        {issue.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {images[0] ? <img src={images[0].url} alt="Selected listing cover" className="h-56 w-full rounded-lg object-cover" /> : <div className="grid h-40 place-items-center rounded-lg bg-zinc-100 text-sm text-zinc-500 dark:bg-zinc-800">No cover photo added</div>}
               <div><h3 className="text-xl font-semibold">{values.title || "Untitled listing"}</h3><p className="mt-1 text-sm text-zinc-500">{values.area || "Area not added"}{values.state ? `, ${values.state}` : ""}</p></div>
               <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50"><p className="text-xs text-zinc-500">Price</p><p className="mt-1 font-semibold">{naira(Number(values.price || 0))}{type === "rent" ? ` / ${values.pricePeriod || "month"}` : type === "short_let" ? " / night" : ""}</p></div><div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50"><p className="text-xs text-zinc-500">Property</p><p className="mt-1 font-semibold">{values.propertyType || "Not added"}</p></div><div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50"><p className="text-xs text-zinc-500">Photos</p><p className="mt-1 font-semibold">{images.length} uploaded</p></div></div>

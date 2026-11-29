@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
   const { user } = authResult;
 
   try {
-    const [inspections, screenings] = await Promise.all([
+    const [inspections, screenings, viewings] = await Promise.all([
       prisma.verification.findMany({
         where: { l4AgentId: user.id, l4ScheduledAt: { not: null } },
         orderBy: { l4ScheduledAt: 'asc' },
@@ -55,6 +55,17 @@ export async function GET(request: NextRequest) {
         select: {
           id: true,
           scheduledAt: true,
+          status: true,
+          listing: { select: { title: true, address: true, area: true, state: true } },
+        },
+      }),
+      prisma.agentViewing.findMany({
+        where: { agentId: user.id, status: { not: 'cancelled' } },
+        orderBy: { startAt: 'asc' },
+        take: 50,
+        select: {
+          id: true,
+          startAt: true,
           status: true,
           listing: { select: { title: true, address: true, area: true, state: true } },
         },
@@ -84,6 +95,16 @@ export async function GET(request: NextRequest) {
         type: 'meeting' as const,
         status: mapStatus(s.status),
         address: [s.listing?.address, s.listing?.area, s.listing?.state].filter(Boolean).join(', '),
+      })),
+      ...viewings.map((v) => ({
+        id: `viewing-${v.id}`,
+        title: 'Customer viewing',
+        listing: v.listing?.title ?? 'Property',
+        date: v.startAt.toISOString().slice(0, 10),
+        time: formatTime(v.startAt),
+        type: 'meeting' as const,
+        status: mapStatus(v.status),
+        address: [v.listing?.address, v.listing?.area, v.listing?.state].filter(Boolean).join(', '),
       })),
     ].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
 

@@ -415,6 +415,13 @@ export interface AgentInvite {
   acceptedAt?: string | null;
   revokedAt?: string | null;
   createdAt: string;
+  scope?: string | null;
+  permissions?: unknown;
+  listingIds?: unknown;
+  unitIds?: unknown;
+  effectiveFrom?: string | null;
+  effectiveUntil?: string | null;
+  commissionTerms?: unknown;
   sender?: UserSummary | null;
   recipient?: UserSummary | null;
 }
@@ -581,6 +588,7 @@ export const apiEndpoints = {
     list: (params?: PaginationParams) => api.get<PaginatedResponse<AgentInvite>>('/agent-invites', params),
     create: (data: { email: string; permissions?: string[]; scope?: string; listingIds?: string[] }) => api.post<AgentInvite>('/agent-invites', data),
     accept: (id: string) => api.post<any>(`/agent-invites/${id}/accept`, {}),
+    decline: (id: string) => api.post<any>(`/agent-invites/${id}/decline`, {}),
     revoke: (id: string) => api.post<any>(`/agent-invites/${id}/revoke`, {}),
   },
   agentStanding: {

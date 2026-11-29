@@ -47,6 +47,12 @@ export async function GET(
           orderBy: { sortOrder: 'asc' },
         },
         verification: true,
+        marketingListings: {
+          where: { status: 'published', approvalStatus: 'approved' },
+          orderBy: { updatedAt: 'desc' },
+          take: 1,
+          select: { id: true, title: true, description: true, price: true, pricePeriod: true, media: true, slug: true, agent: { select: { id: true, fullName: true, phone: true, email: true, avatarUrl: true } } },
+        },
       },
     });
 
@@ -81,11 +87,19 @@ export async function GET(
     const coverImage =
       listing.images.find((img) => img.isCover)?.url || listing.images[0]?.url;
 
+    const marketing = listing.marketingListings[0];
     const response = {
       success: true,
       data: {
         ...listing,
-        priceFormatted: `₦${Number(listing.price).toLocaleString()}`,
+        title: marketing?.title || listing.title,
+        description: marketing?.description || listing.description,
+        price: marketing?.price || listing.price,
+        pricePeriod: marketing?.pricePeriod || listing.pricePeriod,
+        images: marketing && Array.isArray(marketing.media) && marketing.media.length > 0 ? marketing.media.filter((url): url is string => typeof url === 'string').map((url) => ({ url })) : listing.images,
+        agent: marketing?.agent || listing.agent,
+        marketingListing: marketing || null,
+        priceFormatted: `₦${Number(marketing?.price || listing.price).toLocaleString()}`,
         coverImage,
         verification: listing.verification
           ? {

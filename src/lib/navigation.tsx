@@ -221,91 +221,63 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
     title: 'Main',
     items: [
       { label: 'Dashboard', href: '/dashboard/agent', icon: <Home className="h-5 w-5" /> },
-      { label: 'Managed Properties', href: '/dashboard/agent/properties', icon: <Building2 className="h-5 w-5" /> },
-      { label: 'Calendar', href: '/dashboard/agent/schedule', icon: <CalendarDays className="h-5 w-5" /> },
-      {
-        label: 'Property Management',
-        href: '/dashboard/agent/properties',
-        icon: <Building2 className="h-5 w-5" />,
-        children: [
-          { label: 'Properties Overview', href: '/dashboard/agent/properties', icon: <Building2 className="h-5 w-5" /> },
-          { label: 'Rent Collection', href: '/dashboard/agent/collections', icon: <DollarSign className="h-5 w-5" /> },
-          { label: 'Payment Records', href: '/dashboard/agent/payments', icon: <Receipt className="h-5 w-5" /> },
-          { label: 'Agreements', href: '/dashboard/agent/agreements', icon: <FileText className="h-5 w-5" /> },
-        ],
-      },
+      { label: 'Assigned properties', href: '/dashboard/agent/properties', icon: <Building2 className="h-5 w-5" /> },
+      { label: 'Calendar & viewings', href: '/dashboard/agent/schedule', icon: <CalendarDays className="h-5 w-5" /> },
+      { label: 'Invitations', href: '/dashboard/agent/invites', icon: <Mail className="h-5 w-5" /> },
     ],
   },
   {
-    title: 'Sales & CRM',
+    title: 'Marketing',
     items: [
-      {
-        label: 'Pipelines',
-        href: '/dashboard/agent/pipeline',
-        icon: <BarChart2 className="h-5 w-5" />,
-        children: [
-          { label: 'Buy', href: '/dashboard/agent/buy', icon: <BarChart2 className="h-5 w-5" /> },
-          { label: 'Sell', href: '/dashboard/agent/sell', icon: <BarChart2 className="h-5 w-5" /> },
-          { label: 'All Deals', href: '/dashboard/agent/deals', icon: <BarChart2 className="h-5 w-5" /> },
-        ],
-      },
-      { label: 'Listings', href: '/dashboard/agent/listings', icon: <Building2 className="h-5 w-5" /> },
+      { label: 'My listings', href: '/dashboard/agent/listings', icon: <Building2 className="h-5 w-5" /> },
+      { label: 'Create listing', href: '/dashboard/agent/listings/new', icon: <Plus className="h-5 w-5" /> },
+      { label: 'Marketplace', href: '/dashboard/agent/market', icon: <Store className="h-5 w-5" /> },
+      { label: 'Listing analytics', href: '/dashboard/agent/analytics', icon: <BarChart2 className="h-5 w-5" /> },
+    ],
+  },
+  {
+    title: 'Leads & CRM',
+    items: [
       { label: 'Clients', href: '/dashboard/agent/clients', icon: <Users className="h-5 w-5" /> },
-      { label: 'Deals', href: '/dashboard/agent/deals', icon: <Gavel className="h-5 w-5" /> },
+      { label: 'Leads & enquiries', href: '/dashboard/agent/leads', icon: <Users className="h-5 w-5" /> },
+      { label: 'Applications', href: '/dashboard/agent/applications', icon: <ClipboardList className="h-5 w-5" /> },
+      { label: 'Sales pipeline', href: '/dashboard/agent/pipeline', icon: <BarChart2 className="h-5 w-5" /> },
+      { label: 'Buy pipeline', href: '/dashboard/agent/buy', icon: <BarChart2 className="h-5 w-5" /> },
+      { label: 'Sell pipeline', href: '/dashboard/agent/sell', icon: <BarChart2 className="h-5 w-5" /> },
+      { label: 'All deals', href: '/dashboard/agent/deals', icon: <Gavel className="h-5 w-5" /> },
+      { label: 'Agreements', href: '/dashboard/agent/agreements', icon: <FileText className="h-5 w-5" /> },
     ],
   },
   {
-    title: 'Market & Leads',
+    title: 'Property operations',
     items: [
-      {
-        label: 'Marketplace',
-        href: '/dashboard/agent/market',
-        icon: <TrendingUp className="h-5 w-5" />,
-      },
+      { label: 'Short-let bookings', href: '/dashboard/agent/short-let', icon: <CalendarDays className="h-5 w-5" /> },
+      { label: 'Maintenance', href: '/dashboard/agent/maintenance', icon: <Wrench className="h-5 w-5" /> },
+      { label: 'Turnover tasks', href: '/dashboard/agent/turnover', icon: <ClipboardList className="h-5 w-5" /> },
+      { label: 'Inspections', href: '/dashboard/agent/inspections', icon: <ShieldCheck className="h-5 w-5" /> },
+      { label: 'Property documents', href: '/dashboard/agent/documents', icon: <FileText className="h-5 w-5" /> },
+      { label: 'Rent collection', href: '/dashboard/agent/collections', icon: <DollarSign className="h-5 w-5" /> },
+      { label: 'Payment records', href: '/dashboard/agent/payments', icon: <Receipt className="h-5 w-5" /> },
     ],
   },
   {
     title: 'Finance',
     items: [
-      {
-        label: 'Finance',
-        href: '/dashboard/agent/payments',
-        icon: <DollarSign className="h-5 w-5" />,
-        children: [
-          { label: 'Rent & Payments', href: '/dashboard/agent/payments', icon: <DollarSign className="h-5 w-5" /> },
-          { label: 'Commissions', href: '/dashboard/agent/commissions', icon: <Wallet className="h-5 w-5" /> },
-          { label: 'Commission Ledger', href: '/dashboard/agent/commission-ledger', icon: <BookOpen className="h-5 w-5" /> },
-          { label: 'Withdrawals', href: '/dashboard/agent/withdrawals', icon: <CircleDollarSign className="h-5 w-5" /> },
-          { label: 'Invoices', href: '/dashboard/agent/invoices', icon: <Receipt className="h-5 w-5" /> },
-          { label: 'Statements', href: '/dashboard/agent/statements', icon: <FileText className="h-5 w-5" /> },
-        ],
-      },
-    ],
-  },
-  {
-    title: 'Operations',
-    items: [
-      { label: 'Messages', href: '/dashboard/agent/messages', icon: <MessageSquare className="h-5 w-5" /> },
-      { label: 'Maintenance', href: '/dashboard/agent/maintenance', icon: <Wrench className="h-5 w-5" /> },
+      { label: 'Earnings & commissions', href: '/dashboard/agent/commissions', icon: <Wallet className="h-5 w-5" /> },
+      { label: 'Commission ledger', href: '/dashboard/agent/commission-ledger', icon: <BookOpen className="h-5 w-5" /> },
+      { label: 'Withdrawals', href: '/dashboard/agent/withdrawals', icon: <CircleDollarSign className="h-5 w-5" /> },
+      { label: 'Invoices', href: '/dashboard/agent/invoices', icon: <Receipt className="h-5 w-5" /> },
+      { label: 'Statements', href: '/dashboard/agent/statements', icon: <FileText className="h-5 w-5" /> },
     ],
   },
   {
     title: 'Account',
     items: [
+      { label: 'Messages', href: '/dashboard/agent/messages', icon: <MessageSquare className="h-5 w-5" /> },
       { label: 'Profile', href: '/dashboard/agent/profile', icon: <User className="h-5 w-5" /> },
+      { label: 'Verification', href: '/dashboard/agent/verifications', icon: <Shield className="h-5 w-5" /> },
+      { label: 'Reputation & reviews', href: '/dashboard/agent/reputation', icon: <Star className="h-5 w-5" /> },
       { label: 'Onboarding', href: '/dashboard/agent/onboarding', icon: <BookOpen className="h-5 w-5" /> },
-      { label: 'Verifications', href: '/dashboard/agent/verifications', icon: <Shield className="h-5 w-5" /> },
-      { label: 'Reputation', href: '/dashboard/agent/reputation', icon: <Star className="h-5 w-5" /> },
-    ],
-  },
-  {
-    title: 'Invitations',
-    items: [
-      {
-        label: 'Invitations',
-        href: '/dashboard/agent/invites',
-        icon: <Mail className="h-5 w-5" />,
-      },
     ],
   },
 ];

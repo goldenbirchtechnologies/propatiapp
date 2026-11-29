@@ -35,6 +35,7 @@ import {
   TITLE_SM,
   HEADLINE_SM,
   HEADLINE_MD,
+  HEADLINE_LG,
   BODY_SM,
   MONO_NUMERIC,
   MUTED,
@@ -84,7 +85,7 @@ export interface AgentPropertyListing {
   viewsCount: number;
   createdAt: string;
   coverImage: string | null;
-  owner: { id: string; fullName: string; email: string; avatarUrl?: string } | null;
+  owner: { id: string; fullName: string; email: string; avatarUrl?: string | null } | null;
   mandateType: 'direct' | 'cobrokered';
   unitCount: number;
   vacantUnitCount: number;

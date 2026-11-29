@@ -601,82 +601,86 @@ model User {
   lastLogin DateTime? @map("last_login")
 
   // Relations
-  refreshTokens           RefreshToken[]
-  passwordResets          PasswordReset?
-  phoneOtps               PhoneOtp[]
-  ownedListings           Listing[]                  @relation("ListingOwner")
-  managedListings         Listing[]                  @relation("ListingAgent")
-  sentTransactions        Transaction[]              @relation("TransactionPayer")
-  receivedTransactions    Transaction[]              @relation("TransactionPayee")
-  agentTransactions       Transaction[]              @relation("TransactionAgent")
-  landlordAgreements      Agreement[]                @relation("AgreementLandlord")
-  tenantAgreements        Agreement[]                @relation("AgreementTenant")
-  agentAgreements         Agreement[]                @relation("AgreementAgent")
-  landlordConversations   Conversation[]             @relation("ConversationLandlord")
-  tenantConversations     Conversation[]             @relation("ConversationTenant")
-  sentMessages            Message[]                  @relation("MessageSender")
-  notifications           Notification[]
-  ownedOrganisations      Organisation[]             @relation("OrganisationOwner")
-  orgMemberships          OrgMember[]                @relation("OrgMemberUser")
-  raisedTickets           MaintenanceTicket[]        @relation("MaintenanceRaisedBy")
-  assignedTickets         MaintenanceTicket[]        @relation("MaintenanceAssignedTo")
-  maintenanceInspections  Verification[]             @relation("InspectionAgent")
-  scheduledScreenings     ScreeningCall[]            @relation("ScreeningLandlord")
-  tenantScreenings        ScreeningCall[]            @relation("ScreeningTenant")
-  verifications           Verification[]             @relation("VerificationOwner")
-  reviewedVerifications   Verification[]             @relation("VerificationReviewer")
-  verificationAttempts    VerificationAttempt[]
-  signatureRecords        AgreementSignature[]
-  disputes                Dispute[]                  @relation("DisputeRaisedBy")
-  adminDisputes           Dispute[]                  @relation("DisputeAdmin")
-  emailLogs               EmailLog[]                 @relation("UserEmailLogs")
-  savedListings           SavedListing[]             @relation("UserSavedListings")
-  flaggedListings         ListingFlag[]              @relation("FlaggedByUser")
-  maintenanceTickets      MaintenanceTicket[]        @relation("MaintenanceTenant")
-  tenantApplications      Application[]              @relation("TenantApplications")
-  landlordApplications    Application[]              @relation("LandlordApplications")
-  currentlyRentingUnits   Unit[]                     @relation("UnitCurrentTenant")
-  currentSpaceAssignments Space[]                    @relation("SpaceCurrentTenant")
-  adminAuditLogs          AdminAuditLog[]            @relation("AdminAuditLogs")
-  guestBookings           Booking[]                  @relation("BookingGuest")
-  inspectionBookings      InspectionBooking[]        @relation("InspectionVisitor")
-  ownedInspectionBookings InspectionBooking[]        @relation("InspectionOwner")
-  managedServiceCharges   ServiceCharge[]            @relation("ServiceChargeManager")
-  businessProfiles        BusinessProfile[]
-  documents               Document[]
-  landlordDocuments       LandlordDocument[]         @relation("LandlordDocuments")
-  subscriptions           UserSubscription[]
-  assignedTurnoverTasks   TurnoverTask[]             @relation("TurnoverTaskAssignee")
-  sentAgentInvites        AgentInvite[]              @relation("AgentInviteSender")
-  receivedAgentInvites    AgentInvite[]              @relation("AgentInviteRecipient")
-  sentOwnerInvites        OwnerInvite[]              @relation("OwnerInviteSender")
-  receivedOwnerInvites    OwnerInvite[]              @relation("OwnerInvitedRecipient")
-  agentAssignments        AgentAssignment[]          @relation("AgentAssignments")
-  agentConversations      Conversation[]             @relation("ConversationAgent")
-  licenses                AgentLicense[]             @relation("AgentLicenseHolder")
-  reviewsReceived         AgentReview[]              @relation("AgentReviewAgent")
-  reviewsWritten          AgentReview[]              @relation("AgentReviewReviewer")
-  sentInvoices            Invoice[]                  @relation("InvoiceLandlord")
-  receivedInvoices        Invoice[]                  @relation("InvoiceTenant")
-  wallet                  Wallet?
-  paystackAccount         UserPaystackAccount?
-  legalSubjects           LegalSubject[]             @relation("LegalSubjectCreator")
-  legalSubjectMemberships LegalSubjectMember[]       @relation("LegalSubjectMemberUser")
-  userKyc                 UserKyc?
-  country                 Country?                   @relation(fields: [countryId], references: [code])
-  jurisdiction            Jurisdiction?              @relation(fields: [jurisdictionId], references: [id])
-  userOnboarding          UserOnboarding?
-  rentalDossiers          RentalApplicationDossier[]
-  tenantAddresses         TenantAddress[]
-  emergencyContacts       EmergencyContact[]
-  landlordProfile         LandlordProfile?           @relation("LandlordProfileOwner")
-  agentOnboardingProfile  AgentProfile?              @relation("AgentProfileOwner")
-  estateManagerProfile    EstateManagerProfile?      @relation("EstateManagerProfileOwner")
-  mfa                     UserMfa?
-  rentScenarios           RentScenario[]             @relation("RentScenarioOwner")
-  autoPayMandates         AutoPayMandate[]           @relation("AutoPayMandateOwner")
-  paymentMethods          PaymentMethod[]            @relation("PaymentMethodOwner")
-  ownedProperties         Property[]                 @relation("PropertyOwner")
+  refreshTokens            RefreshToken[]
+  passwordResets           PasswordReset?
+  phoneOtps                PhoneOtp[]
+  ownedListings            Listing[]                  @relation("ListingOwner")
+  managedListings          Listing[]                  @relation("ListingAgent")
+  sentTransactions         Transaction[]              @relation("TransactionPayer")
+  receivedTransactions     Transaction[]              @relation("TransactionPayee")
+  agentTransactions        Transaction[]              @relation("TransactionAgent")
+  landlordAgreements       Agreement[]                @relation("AgreementLandlord")
+  tenantAgreements         Agreement[]                @relation("AgreementTenant")
+  agentAgreements          Agreement[]                @relation("AgreementAgent")
+  landlordConversations    Conversation[]             @relation("ConversationLandlord")
+  tenantConversations      Conversation[]             @relation("ConversationTenant")
+  sentMessages             Message[]                  @relation("MessageSender")
+  notifications            Notification[]
+  ownedOrganisations       Organisation[]             @relation("OrganisationOwner")
+  orgMemberships           OrgMember[]                @relation("OrgMemberUser")
+  raisedTickets            MaintenanceTicket[]        @relation("MaintenanceRaisedBy")
+  assignedTickets          MaintenanceTicket[]        @relation("MaintenanceAssignedTo")
+  maintenanceInspections   Verification[]             @relation("InspectionAgent")
+  scheduledScreenings      ScreeningCall[]            @relation("ScreeningLandlord")
+  tenantScreenings         ScreeningCall[]            @relation("ScreeningTenant")
+  verifications            Verification[]             @relation("VerificationOwner")
+  reviewedVerifications    Verification[]             @relation("VerificationReviewer")
+  verificationAttempts     VerificationAttempt[]
+  signatureRecords         AgreementSignature[]
+  disputes                 Dispute[]                  @relation("DisputeRaisedBy")
+  adminDisputes            Dispute[]                  @relation("DisputeAdmin")
+  emailLogs                EmailLog[]                 @relation("UserEmailLogs")
+  savedListings            SavedListing[]             @relation("UserSavedListings")
+  flaggedListings          ListingFlag[]              @relation("FlaggedByUser")
+  maintenanceTickets       MaintenanceTicket[]        @relation("MaintenanceTenant")
+  tenantApplications       Application[]              @relation("TenantApplications")
+  landlordApplications     Application[]              @relation("LandlordApplications")
+  currentlyRentingUnits    Unit[]                     @relation("UnitCurrentTenant")
+  currentSpaceAssignments  Space[]                    @relation("SpaceCurrentTenant")
+  adminAuditLogs           AdminAuditLog[]            @relation("AdminAuditLogs")
+  guestBookings            Booking[]                  @relation("BookingGuest")
+  inspectionBookings       InspectionBooking[]        @relation("InspectionVisitor")
+  ownedInspectionBookings  InspectionBooking[]        @relation("InspectionOwner")
+  managedServiceCharges    ServiceCharge[]            @relation("ServiceChargeManager")
+  businessProfiles         BusinessProfile[]
+  documents                Document[]
+  landlordDocuments        LandlordDocument[]         @relation("LandlordDocuments")
+  subscriptions            UserSubscription[]
+  assignedTurnoverTasks    TurnoverTask[]             @relation("TurnoverTaskAssignee")
+  sentAgentInvites         AgentInvite[]              @relation("AgentInviteSender")
+  receivedAgentInvites     AgentInvite[]              @relation("AgentInviteRecipient")
+  sentOwnerInvites         OwnerInvite[]              @relation("OwnerInviteSender")
+  receivedOwnerInvites     OwnerInvite[]              @relation("OwnerInvitedRecipient")
+  agentAssignments         AgentAssignment[]          @relation("AgentAssignments")
+  agentConversations       Conversation[]             @relation("ConversationAgent")
+  licenses                 AgentLicense[]             @relation("AgentLicenseHolder")
+  reviewsReceived          AgentReview[]              @relation("AgentReviewAgent")
+  reviewsWritten           AgentReview[]              @relation("AgentReviewReviewer")
+  sentInvoices             Invoice[]                  @relation("InvoiceLandlord")
+  receivedInvoices         Invoice[]                  @relation("InvoiceTenant")
+  wallet                   Wallet?
+  paystackAccount          UserPaystackAccount?
+  legalSubjects            LegalSubject[]             @relation("LegalSubjectCreator")
+  legalSubjectMemberships  LegalSubjectMember[]       @relation("LegalSubjectMemberUser")
+  userKyc                  UserKyc?
+  country                  Country?                   @relation(fields: [countryId], references: [code])
+  jurisdiction             Jurisdiction?              @relation(fields: [jurisdictionId], references: [id])
+  userOnboarding           UserOnboarding?
+  rentalDossiers           RentalApplicationDossier[]
+  tenantAddresses          TenantAddress[]
+  emergencyContacts        EmergencyContact[]
+  landlordProfile          LandlordProfile?           @relation("LandlordProfileOwner")
+  agentOnboardingProfile   AgentProfile?              @relation("AgentProfileOwner")
+  estateManagerProfile     EstateManagerProfile?      @relation("EstateManagerProfileOwner")
+  mfa                      UserMfa?
+  rentScenarios            RentScenario[]             @relation("RentScenarioOwner")
+  autoPayMandates          AutoPayMandate[]           @relation("AutoPayMandateOwner")
+  paymentMethods           PaymentMethod[]            @relation("PaymentMethodOwner")
+  ownedProperties          Property[]                 @relation("PropertyOwner")
+  createdMarketingListings MarketingListing[]         @relation("MarketingListingAgent")
+  ownedMarketingListings   MarketingListing[]         @relation("MarketingListingOwner")
+  agentLeads               AgentLead[]                @relation("AgentLeadOwner")
+  agentViewings            AgentViewing[]             @relation("AgentViewingOwner")
 
   @@index([email], map: "idx_users_email")
   @@index([ninHash], map: "idx_users_nin_hash")
@@ -1048,6 +1052,9 @@ model Listing {
   owner              User                @relation("ListingOwner", fields: [ownerId], references: [id])
   agent              User?               @relation("ListingAgent", fields: [agentId], references: [id])
   assignments        AgentAssignment[]   @relation("ListingAssignments")
+  marketingListings  MarketingListing[]
+  agentLeads         AgentLead[]
+  agentViewings      AgentViewing[]
   images             ListingImage[]
   savedBy            SavedListing[]
   flags              ListingFlag[]
@@ -1778,19 +1785,19 @@ model Unit {
   unitNumber   String   @map("unit_number")
 
   // Details
-  type      PropertyType
+  type               PropertyType
   // Flexible classification layer. `type` remains for backwards compatibility
   // with legacy listings; these fields drive the multi-type unit workspace.
-  unitCategory       String  @default("apartment") @map("unit_category")
-  rentalArrangement String  @default("long_term") @map("rental_arrangement")
-  listingMethod      String  @default("single_unit") @map("listing_method")
-  occupancyModel     String  @default("long_term") @map("occupancy_model")
-  occupancyState     String  @default("vacant") @map("occupancy_state")
-  categoryAttributes Json?   @map("category_attributes")
-  parentUnitId       String? @map("parent_unit_id")
-  bedrooms  Int
-  bathrooms Int
-  sizeSqm   Decimal?     @map("size_sqm") @db.Decimal(10, 2)
+  unitCategory       String       @default("apartment") @map("unit_category")
+  rentalArrangement  String       @default("long_term") @map("rental_arrangement")
+  listingMethod      String       @default("single_unit") @map("listing_method")
+  occupancyModel     String       @default("long_term") @map("occupancy_model")
+  occupancyState     String       @default("vacant") @map("occupancy_state")
+  categoryAttributes Json?        @map("category_attributes")
+  parentUnitId       String?      @map("parent_unit_id")
+  bedrooms           Int
+  bathrooms          Int
+  sizeSqm            Decimal?     @map("size_sqm") @db.Decimal(10, 2)
 
   // Listing strategy at unit level
   listingType ListingType @map("listing_type")
@@ -1822,8 +1829,10 @@ model Unit {
   utilityAllocations UtilityAllocation[]
   images             UnitImage[]
   listings           Listing[]           @relation("UnitListing")
-  parentUnit          Unit?               @relation("UnitHierarchy", fields: [parentUnitId], references: [id], onDelete: SetNull)
-  childUnits          Unit[]              @relation("UnitHierarchy")
+  agentLeads         AgentLead[]
+  agentViewings      AgentViewing[]
+  parentUnit         Unit?               @relation("UnitHierarchy", fields: [parentUnitId], references: [id], onDelete: SetNull)
+  childUnits         Unit[]              @relation("UnitHierarchy")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -2577,10 +2586,14 @@ model AgentInvite {
   createdAt  DateTime          @default(now()) @map("created_at")
   updatedAt  DateTime          @updatedAt @map("updated_at")
 
-  permissions Json?   @default("[]")
-  scope       String?
-  listingIds  Json?   @default("[]")
-  message     String? @db.Text
+  permissions     Json?     @default("[]")
+  scope           String?
+  listingIds      Json?     @default("[]")
+  unitIds         Json?     @default("[]") @map("unit_ids")
+  effectiveFrom   DateTime? @map("effective_from")
+  effectiveUntil  DateTime? @map("effective_until")
+  commissionTerms Json?     @default("{}") @map("commission_terms")
+  message         String?   @db.Text
 
   sender      User              @relation("AgentInviteSender", fields: [landlordId], references: [id])
   recipient   User?             @relation("AgentInviteRecipient", fields: [agentId], references: [id])
@@ -2594,14 +2607,23 @@ model AgentInvite {
 }
 
 model AgentAssignment {
-  id          String   @id @default(cuid()) @map("id") // 'asn_' + 12 chars
-  inviteId    String   @map("invite_id")
-  agentId     String   @map("agent_id")
-  listingId   String   @map("listing_id")
-  permissions Json     @default("[]")
-  scope       String
-  status      String   @default("active")
-  createdAt   DateTime @default(now()) @map("created_at")
+  id                String             @id @default(cuid()) @map("id") // 'asn_' + 12 chars
+  inviteId          String             @map("invite_id")
+  agentId           String             @map("agent_id")
+  listingId         String             @map("listing_id")
+  permissions       Json               @default("[]")
+  scope             String
+  status            String             @default("active")
+  unitIds           Json               @default("[]") @map("unit_ids")
+  effectiveFrom     DateTime?          @map("effective_from")
+  effectiveUntil    DateTime?          @map("effective_until")
+  acceptedAt        DateTime?          @map("accepted_at")
+  revokedAt         DateTime?          @map("revoked_at")
+  revokedBy         String?            @map("revoked_by")
+  commissionTerms   Json               @default("{}") @map("commission_terms")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  marketingListings MarketingListing[]
 
   invite  AgentInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
   agent   User        @relation("AgentAssignments", fields: [agentId], references: [id])
@@ -2610,7 +2632,97 @@ model AgentAssignment {
   @@unique([agentId, listingId], map: "uq_agent_assignments_agent_listing")
   @@index([agentId], map: "idx_agent_assignments_agent")
   @@index([listingId], map: "idx_agent_assignments_listing")
+  @@index([agentId, status, effectiveUntil], map: "idx_agent_assignments_active_window")
   @@map("agent_assignments")
+}
+
+model MarketingListing {
+  id              String      @id @default(cuid()) @map("id")
+  sourceListingId String      @map("source_listing_id")
+  ownerId         String      @map("owner_id")
+  agentId         String      @map("agent_id")
+  assignmentId    String      @map("assignment_id")
+  title           String
+  description     String?     @db.Text
+  listingType     ListingType @map("listing_type")
+  price           Decimal     @db.Decimal(15, 2)
+  pricePeriod     String?     @map("price_period")
+  unitIds         Json        @default("[]") @map("unit_ids")
+  media           Json        @default("[]")
+  status          String      @default("draft")
+  approvalStatus  String      @default("not_required") @map("approval_status")
+  rejectionReason String?     @map("rejection_reason") @db.Text
+  slug            String      @unique
+  publishedAt     DateTime?   @map("published_at")
+  approvedAt      DateTime?   @map("approved_at")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  sourceListing Listing         @relation(fields: [sourceListingId], references: [id], onDelete: Cascade)
+  owner         User            @relation("MarketingListingOwner", fields: [ownerId], references: [id])
+  agent         User            @relation("MarketingListingAgent", fields: [agentId], references: [id])
+  assignment    AgentAssignment @relation(fields: [assignmentId], references: [id])
+
+  @@index([agentId, status], map: "idx_marketing_listings_agent_status")
+  @@index([sourceListingId, listingType, status], map: "idx_marketing_listings_source_type_status")
+  @@index([assignmentId], map: "idx_marketing_listings_assignment")
+  @@map("marketing_listings")
+}
+
+model AgentLead {
+  id             String    @id @default(cuid()) @map("id")
+  agentId        String    @map("agent_id")
+  listingId      String?   @map("listing_id")
+  unitId         String?   @map("unit_id")
+  name           String
+  email          String?
+  phone          String?
+  consent        Boolean   @default(false)
+  source         String    @default("manual")
+  intent         String    @default("rent")
+  budgetMin      Decimal?  @map("budget_min") @db.Decimal(15, 2)
+  budgetMax      Decimal?  @map("budget_max") @db.Decimal(15, 2)
+  stage          String    @default("new")
+  nextFollowUpAt DateTime? @map("next_follow_up_at")
+  notes          String?   @db.Text
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  agent    User           @relation("AgentLeadOwner", fields: [agentId], references: [id], onDelete: Cascade)
+  listing  Listing?       @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  unit     Unit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  viewings AgentViewing[]
+
+  @@index([agentId, stage], map: "idx_agent_leads_agent_stage")
+  @@index([agentId, nextFollowUpAt], map: "idx_agent_leads_follow_up")
+  @@index([listingId], map: "idx_agent_leads_listing")
+  @@map("agent_leads")
+}
+
+model AgentViewing {
+  id        String   @id @default(cuid()) @map("id")
+  agentId   String   @map("agent_id")
+  listingId String   @map("listing_id")
+  unitId    String?  @map("unit_id")
+  leadId    String?  @map("lead_id")
+  startAt   DateTime @map("start_at")
+  endAt     DateTime @map("end_at")
+  timezone  String   @default("Africa/Lagos")
+  status    String   @default("scheduled")
+  notes     String?  @db.Text
+  outcome   String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  agent   User       @relation("AgentViewingOwner", fields: [agentId], references: [id], onDelete: Cascade)
+  listing Listing    @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  unit    Unit?      @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  lead    AgentLead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([agentId, startAt], map: "idx_agent_viewings_agent_start")
+  @@index([listingId, startAt], map: "idx_agent_viewings_listing_start")
+  @@index([leadId], map: "idx_agent_viewings_lead")
+  @@map("agent_viewings")
 }
 
 model Invoice {

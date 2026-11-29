@@ -1,0 +1,12 @@
+import { redirect } from 'next/navigation';
+import { getCurrentUserWithProfile } from '@/lib/auth';
+import { DashboardShell } from '@/components/layout/DashboardShell';
+import { ErrorBoundary } from '@/components/error/ErrorBoundary';
+import { AGENT_NAVIGATION } from '@/lib/navigation';
+import AgentDocumentsClient from './AgentDocumentsClient';
+
+export default async function AgentDocumentsPage() {
+  const user = await getCurrentUserWithProfile();
+  if (!user || user.role !== 'agent') redirect('/dashboard');
+  return <DashboardShell navigation={AGENT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}><ErrorBoundary><AgentDocumentsClient /></ErrorBoundary></DashboardShell>;
+}

@@ -5,6 +5,7 @@ import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { LANDLORD_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
 import AgentInviteManagementClient from './AgentInviteManagementClient';
+import MarketingApprovalPanel from './MarketingApprovalPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,13 +40,20 @@ export default async function LandlordAgentsPage() {
     orderBy: { createdAt: 'desc' },
   });
 
-  const assignments = await prisma.agentAssignment.findMany({
+  const [assignments, marketingListings] = await Promise.all([
+    prisma.agentAssignment.findMany({
     where: { invite: { landlordId: user.id } },
     include: {
       agent: { select: { id: true, fullName: true } },
       listing: { select: { id: true, title: true } },
     },
-  });
+    }),
+    prisma.marketingListing.findMany({
+      where: { ownerId: user.id, approvalStatus: { in: ['pending', 'rejected'] } },
+      include: { agent: { select: { fullName: true } }, sourceListing: { select: { title: true, address: true } } },
+      orderBy: { updatedAt: 'desc' },
+    }),
+  ]);
 
   return (
     <DashboardShell navigation={LANDLORD_NAVIGATION} userRole={user.role} userName={user.fullName}>
@@ -58,6 +66,7 @@ export default async function LandlordAgentsPage() {
             </div>
           </div>
           <AgentInviteManagementClient properties={listings} initialInvites={invites} initialAssignments={assignments} currentUserRole={user.role} />
+          <MarketingApprovalPanel initialListings={marketingListings} />
         </div>
       </ErrorBoundary>
     </DashboardShell>

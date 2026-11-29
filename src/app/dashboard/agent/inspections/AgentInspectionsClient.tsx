@@ -17,7 +17,6 @@ import {
   Search,
   ShieldCheck,
   Timer,
-  Wrench,
   XCircle,
 } from 'lucide-react';
 import {
@@ -427,7 +426,6 @@ export default function AgentInspectionsClient({ initialInspections }: { initial
                   className="rounded-xl bg-zinc-50 dark:bg-zinc-800/50 overflow-hidden flex flex-col group"
                 >
                   <div className="relative h-44 w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={i.coverImage as string}
                       alt={i.listingTitle ?? 'Inspection evidence'}
@@ -492,10 +490,10 @@ export default function AgentInspectionsClient({ initialInspections }: { initial
           </span>
           <div>
             <span className="font-mono text-xs font-semibold text-zinc-900 dark:text-white block">
-              prisma.verification.findMany({`{ where: { l4AgentId: "${'…'}" }, include: { listing: true } }`}
+              Verification records assigned to your account
             </span>
             <span className="text-xs text-zinc-600 dark:text-zinc-400">
-              LASRERA Reg. Portal Compliant · ESVARBON &amp; NIESV Certified Audits
+              Reports and evidence are shown only when recorded against an assigned verification.
             </span>
           </div>
         </div>

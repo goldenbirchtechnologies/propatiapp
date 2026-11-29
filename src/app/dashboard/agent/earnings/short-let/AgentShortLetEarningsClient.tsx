@@ -2,14 +2,8 @@
 
 import AppIcon from '@/components/icons/app-icon';
 
-import { useState } from 'react';
-import { DashboardShell } from '@/components/layout/DashboardShell';
-import { AGENT_NAVIGATION } from '@/lib/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import {
 
@@ -33,28 +27,11 @@ export type ShortLetStay = {
   status: string;
 };
 
+const calendarDays: never[] = [];
 
-const calendarDays = [
-  { date: 29, disabled: true },
-  { date: 30, disabled: true },
-  { date: 1, revenue: 45000 },
-  { date: 2, revenue: 45000 },
-  { date: 3, revenue: 110000, active: true },
-  { date: 4, revenue: 110000, active: true },
-  { date: 5, revenue: 110000, active: true },
-  { date: 6, revenue: 85000 },
-  { date: 7, revenue: 85000 },
-  { date: 8, blocked: true },
-  { date: 9, revenue: 92000 },
-  { date: 10, revenue: 150000 },
-  { date: 11, revenue: 210000, peak: true },
-  { date: 12, revenue: 210000, peak: true },
-];
 
 export default function AgentShortLetEarningsClient({ stays }: { stays?: ShortLetStay[] }) {
   const initialStays: ShortLetStay[] = stays ?? [];
-  const [loading] = useState(false);
-
   const totalRevenue = initialStays.reduce((sum, s) => sum + s.net, 0);
   const grossTotal = initialStays.reduce((sum, s) => sum + s.gross, 0);
   const feeTotal = initialStays.reduce((sum, s) => sum + s.serviceFee, 0);
@@ -103,7 +80,7 @@ export default function AgentShortLetEarningsClient({ stays }: { stays?: ShortLe
           <div className="p-6 p-6">
             <div className="flex justify-between items-start">
               <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Occupancy Rate</p>
-              <span className="bg-[#006c49]/10 text-[#006c49] px-2 py-1 rounded text-xs font-bold border border-zinc-200 dark:border-white/[0.08]">+12%</span>
+              <span className="bg-[#006c49]/10 text-[#006c49] px-2 py-1 rounded text-xs font-bold border border-zinc-200 dark:border-white/[0.08]">Recorded</span>
             </div>
             <h3 className="text-zinc-900 dark:text-white font-bold mt-2">{occupancy}%</h3>
             <Progress value={occupancy} className="mt-4 h-2" />
@@ -133,8 +110,8 @@ export default function AgentShortLetEarningsClient({ stays }: { stays?: ShortLe
         <div className="glass-card lg:col-span-2 bg-[rgba(23,23,23,0.4)] backdrop-blur border border-zinc-200 dark:border-white/[0.08] rounded-xl">
           <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08] pb-4 flex flex-row items-center justify-between">
             <div>
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white text-zinc-900 dark:text-white">Revenue Forecast</h3>
-              <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">May 2024 Bookings</p>
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Revenue calendar</h3>
+              <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Daily booking telemetry</p>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="icon" className="h-8 w-8">
@@ -154,6 +131,7 @@ export default function AgentShortLetEarningsClient({ stays }: { stays?: ShortLe
               <div className="text-center text-xs font-label-sm uppercase tracking-wider py-2 text-zinc-600 dark:text-zinc-400">FRI</div>
               <div className="text-center text-xs font-label-sm uppercase tracking-wider py-2 text-zinc-600 dark:text-zinc-400">SAT</div>
               <div className="text-center text-xs font-label-sm uppercase tracking-wider py-2 text-zinc-600 dark:text-zinc-400">SUN</div>
+              <p className="col-span-7 rounded-xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500 dark:border-zinc-700">Daily revenue history will appear when booking-day telemetry is recorded.</p>
               {calendarDays.map((d) => (
                 <div
                   key={d.date}

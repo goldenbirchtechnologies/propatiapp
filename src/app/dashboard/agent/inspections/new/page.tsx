@@ -2,11 +2,11 @@ import { getCurrentUserWithProfile } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default async function AgentInspectionNewPage({ searchParams }: { searchParams: { dealId?: string } }) {
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
+  if (user.role !== 'agent') redirect('/dashboard');
 
   return (
     <DashboardShell navigation={AGENT_NAVIGATION} userRole={user.role} userName={user.fullName || 'Agent'} userAvatar={user.avatarUrl || undefined}>

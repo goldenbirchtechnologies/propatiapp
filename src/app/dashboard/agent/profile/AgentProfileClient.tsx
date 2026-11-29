@@ -569,7 +569,7 @@ export default function AgentProfileClient({ user }: { user: ProfileData }) {
                 <Link href="/dashboard/agent/verifications">
                   <StandingButton variant="primary" size="sm">
                     <Download className="h-3.5 w-3.5" />
-                    Download KYC PDF
+                    Open verification centre
                   </StandingButton>
                 </Link>
               </div>

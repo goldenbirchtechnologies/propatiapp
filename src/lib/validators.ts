@@ -434,9 +434,9 @@ export const agreementStatusSchema = z.enum([
 ]);
 
 export const createAgreementSchema = z.object({
-  listingId: uuidSchema,
-  tenantId: uuidSchema,
-  agentId: uuidSchema.optional(),
+  listingId: z.string().min(1).max(100),
+  tenantId: z.string().min(1).max(100),
+  agentId: z.string().min(1).max(100).optional(),
   type: agreementTypeSchema,
   startDate: z.string().datetime(),
   endDate: z.string().datetime(),

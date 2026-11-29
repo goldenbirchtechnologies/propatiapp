@@ -5,9 +5,7 @@ import Link from 'next/link';
 import {
   Search,
   Plus,
-  MoreVertical,
   ChevronRight,
-  ChevronLeft,
   Building2,
   TrendingUp,
   BadgeCheck,
@@ -15,21 +13,17 @@ import {
   AlertTriangle,
   CheckSquare,
   FileDown,
-  Bookmark,
 } from 'lucide-react';
 import {
   CARD,
   CARD_SOFT,
   LABEL_SM,
-  TITLE_MD,
   TITLE_SM,
   HEADLINE_LG,
   BODY_SM,
   MONO_NUMERIC,
   MUTED,
   PRIMARY_TEXT,
-  PRIMARY_CONTAINER_BG,
-  PRIMARY_CONTAINER_TEXT,
   SECONDARY_CONTAINER_BG,
   SECONDARY_CONTAINER_TEXT,
   TERTIARY_TEXT,
@@ -214,7 +208,7 @@ export default function AgentListingsClient({
               className={`hidden items-center gap-1.5 rounded px-2 py-1 sm:flex ${CARD_SOFT} ${BODY_SM} ${MUTED}`}
             >
               <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-primary" />
-              <span className={`${MONO_NUMERIC}`}>Lands Bureau Sync: Synchronized</span>
+              <span className={`${MONO_NUMERIC}`}>Assignment data current</span>
             </div>
             <button
               type="button"
@@ -250,8 +244,7 @@ export default function AgentListingsClient({
             <span className={`${MONO_NUMERIC} ${BODY_SM} ${ON_SURFACE}`}>
               agentId = user.id | assignment = &apos;active&apos;
             </span>
-            ). Real-time Lands Bureau land records &amp; business registration validation sync
-            enabled.
+            ). Listing availability and assignment status are read from PropatiBox records.
           </p>
         </div>
       </div>
@@ -331,7 +324,7 @@ export default function AgentListingsClient({
           <div
             className={`mt-4 flex items-center justify-between border-t pt-3 ${DIVIDER} ${MUTED}`}
           >
-            <span className={`${BODY_SM} truncate`}>Public Sovereign Portal &amp; MLS</span>
+            <span className={`${BODY_SM} truncate`}>Public PropatiBox marketplace</span>
             <BadgeCheck size={16} className={PRIMARY_TEXT} />
           </div>
         </div>
@@ -407,7 +400,7 @@ export default function AgentListingsClient({
           <div
             className={`mt-4 flex items-center justify-between border-t pt-3 ${DIVIDER} ${MUTED}`}
           >
-            <span className={`${BODY_SM} truncate`}>Suspended from public MLS</span>
+            <span className={`${BODY_SM} truncate`}>Unavailable for public publication</span>
             <AlertTriangle size={16} className="text-red-700 dark:text-red-400" />
           </div>
         </div>
@@ -492,13 +485,6 @@ export default function AgentListingsClient({
               >
                 Clear
               </button>
-              <button
-                type="button"
-                className="inline-flex h-10 items-center gap-1 rounded-lg bg-zinc-100 px-3 text-[13px] leading-[18px] text-zinc-900 transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700"
-              >
-                <Bookmark size={16} />
-                <span className="hidden sm:inline">Save Filter</span>
-              </button>
             </div>
           </div>
         </div>
@@ -516,25 +502,9 @@ export default function AgentListingsClient({
               Viewing 1–{filtered.length} of {totalCount} Assets
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className={`${LABEL_SM} uppercase text-zinc-500 dark:text-zinc-500`}>
-              Bulk Action:
-            </span>
-            <button
-              type="button"
-              disabled={selected.size === 0}
-              className="rounded bg-zinc-100 px-2.5 py-1 text-[13px] leading-[18px] text-zinc-600 transition-colors hover:bg-zinc-200 disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-            >
-              Syndicate Selected
-            </button>
-            <button
-              type="button"
-              disabled={selected.size === 0}
-              className="rounded bg-zinc-100 px-2.5 py-1 text-[13px] leading-[18px] text-zinc-600 transition-colors hover:bg-zinc-200 disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-            >
-              Download Factsheet
-            </button>
-          </div>
+          <span className={`${LABEL_SM} uppercase text-zinc-500 dark:text-zinc-500`}>
+            Assignment ledger
+          </span>
         </div>
 
         {/* High Density Table */}
@@ -765,13 +735,6 @@ export default function AgentListingsClient({
                           >
                             {isFlagged ? 'Resolve' : l.status === 'draft' ? 'Review' : 'Manage'}
                           </Link>
-                          <button
-                            type="button"
-                            aria-label={`More actions for ${l.title}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"
-                          >
-                            <MoreVertical size={18} />
-                          </button>
                         </div>
                       </td>
                     </tr>
@@ -798,41 +761,7 @@ export default function AgentListingsClient({
               Lead Agent: {agentName}
             </span>
           </div>
-          {/* Pagination Controls */}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 disabled:opacity-40 dark:hover:bg-zinc-800"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              type="button"
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${PRIMARY_CONTAINER_BG} ${PRIMARY_CONTAINER_TEXT} font-mono text-[14px] font-semibold`}
-            >
-              1
-            </button>
-            <button
-              type="button"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-            >
-              2
-            </button>
-            <span className="px-1 font-mono text-zinc-500 dark:text-zinc-500">...</span>
-            <button
-              type="button"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
-            >
-              3
-            </button>
-            <button
-              type="button"
-              className="inline-flex h-8 items-center justify-center rounded-lg px-2.5 text-[13px] leading-[18px] text-zinc-900 transition-colors hover:bg-zinc-100 dark:text-white dark:hover:bg-zinc-800"
-            >
-              Next
-            </button>
-          </div>
+          <span className={`${BODY_SM} ${MUTED}`}>All assigned records loaded</span>
         </div>
       </div>
 
@@ -843,13 +772,13 @@ export default function AgentListingsClient({
         <div className="flex items-center gap-2">
           <BadgeCheck size={16} className={PRIMARY_TEXT} />
           <span className={`${BODY_SM}`}>
-            Prisma Real-Time Sync Active · Lands Bureau C of O validation webhook healthy.
+            Assignment and publication state is sourced from PropatiBox records.
           </span>
         </div>
         <div className={`flex items-center gap-4 font-mono text-[11px]`}>
           <span>API: v2.4-LAG-PROD</span>
           <span className="font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-            SSL ENCRYPTED (EAL6+)
+            Secure workspace
           </span>
         </div>
       </div>

@@ -16,11 +16,15 @@ export async function POST(
 
     const invite = await prisma.agentInvite.findUnique({
       where: { id },
-      include: { sender: true, assignments: true },
+      include: { sender: true },
     });
 
     if (!invite || invite.status !== 'pending') {
       return NextResponse.json({ error: 'Invite not found or already processed' }, { status: 404 });
+    }
+
+    if (invite.effectiveUntil && invite.effectiveUntil <= new Date()) {
+      return NextResponse.json({ error: 'This invitation has expired' }, { status: 410 });
     }
 
     if (!invite.email || invite.email.toLowerCase() !== user.email.toLowerCase()) {
@@ -39,85 +43,82 @@ export async function POST(
       listingIds = allListings.map((l) => l.id);
     }
 
-    const safeListingIds = listingIds.filter((listingId) => typeof listingId === 'string' && listingId.length > 0);
+    const requestedListingIds = listingIds.filter((listingId) => typeof listingId === 'string' && listingId.length > 0);
+    const now = new Date();
 
-    for (const listingId of safeListingIds) {
-      try {
-        await prisma.listing.update({
-          where: { id: listingId },
-          data: { agentId: user.id },
-        });
-      } catch {
-        // skip stale/deleted listing references
-      }
+    const result = await prisma.$transaction(async (tx) => {
+      const ownedListings = await tx.listing.findMany({
+        where: { id: { in: requestedListingIds }, ownerId: invite.landlordId },
+        select: { id: true },
+      });
+      const ownedListingIds = ownedListings.map((listing) => listing.id);
+      const permissions = Array.isArray(invite.permissions)
+        ? invite.permissions.filter((value): value is string => typeof value === 'string')
+        : [];
+      const unitIds = Array.isArray(invite.unitIds)
+        ? invite.unitIds.filter((value): value is string => typeof value === 'string')
+        : [];
 
-      try {
-        await prisma.agentAssignment.create({
-          data: {
+      for (const listingId of ownedListingIds) {
+        await tx.agentAssignment.upsert({
+          where: { agentId_listingId: { agentId: user.id, listingId } },
+          create: {
             inviteId: invite.id,
             agentId: user.id,
             listingId,
-            permissions: (invite.permissions as string[]) || [],
+            permissions,
             scope: invite.scope || 'specific',
             status: 'active',
+            unitIds,
+            effectiveFrom: invite.effectiveFrom,
+            effectiveUntil: invite.effectiveUntil,
+            acceptedAt: now,
+            commissionTerms: invite.commissionTerms ?? {},
           },
-          include: { listing: true },
+          update: {
+            inviteId: invite.id,
+            permissions,
+            scope: invite.scope || 'specific',
+            status: 'active',
+            unitIds,
+            effectiveFrom: invite.effectiveFrom,
+            effectiveUntil: invite.effectiveUntil,
+            acceptedAt: now,
+            revokedAt: null,
+            revokedBy: null,
+            commissionTerms: invite.commissionTerms ?? {},
+          },
         });
-      } catch {
-        // ignore duplicate/invalid assignments
       }
-    }
 
-    if (safeListingIds.length > 0) {
-      await prisma.conversation.updateMany({
-        where: {
-          listingId: { in: safeListingIds },
-          agentId: null,
-        },
-        data: { agentId: user.id },
-      });
-    }
+      if (ownedListingIds.length > 0) {
+        await tx.conversation.updateMany({
+          where: { listingId: { in: ownedListingIds }, agentId: null },
+          data: { agentId: user.id },
+        });
+      }
 
-    const org = await prisma.organisation.findFirst({
-      where: { ownerId: invite.landlordId },
-      select: { id: true },
-    });
+      const org = await tx.organisation.findFirst({ where: { ownerId: invite.landlordId }, select: { id: true } });
+      if (org?.id) {
+        await tx.orgMember.upsert({
+          where: { orgId_userId: { orgId: org.id, userId: user.id } },
+          create: { orgId: org.id, userId: user.id, email: user.email, role: 'manager', status: 'active', joinedAt: now },
+          update: { status: 'active', joinedAt: now },
+        });
+      }
 
-    if (org?.id) {
-      await prisma.orgMember.upsert({
-        where: {
-          orgId_userId: {
-            orgId: org.id,
-            userId: user.id,
-          },
-        },
-        create: {
-          orgId: org.id,
-          userId: user.id,
-          email: user.email,
-          role: 'manager',
-          status: 'active',
-          joinedAt: new Date(),
-        },
-        update: {
-          status: 'active',
-          joinedAt: new Date(),
+      const updated = await tx.agentInvite.update({
+        where: { id },
+        data: { status: 'accepted', agentId: user.id, acceptedAt: now },
+        include: {
+          sender: { select: { id: true, fullName: true, email: true } },
+          recipient: { select: { id: true, fullName: true, email: true } },
         },
       });
-    }
-
-    const updated = await prisma.agentInvite.update({
-      where: { id },
-      data: {
-        status: 'accepted',
-        agentId: user.id,
-        acceptedAt: new Date(),
-      },
-      include: {
-        sender: { select: { id: true, fullName: true, email: true } },
-        recipient: { select: { id: true, fullName: true, email: true } },
-      },
+      return { updated, ownedListingIds };
     });
+
+    const { updated, ownedListingIds: safeListingIds } = result;
 
     try {
       await notifyAgentInviteAccepted({

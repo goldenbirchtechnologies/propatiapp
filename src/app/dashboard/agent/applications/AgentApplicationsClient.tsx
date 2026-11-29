@@ -13,7 +13,6 @@ import {
   Download,
   FileText,
   Fingerprint,
-  Gauge,
   Lock,
   Mail,
   MessageSquare,
@@ -23,7 +22,6 @@ import {
   Search,
   Send,
   ShieldCheck,
-  SlidersHorizontal,
   Users,
   X,
 } from 'lucide-react';
@@ -224,9 +222,9 @@ export default function AgentApplicationsClient({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          status: decisionKind === 'approve' ? 'accepted' : 'rejected',
-          landlordNotes: decisionNote || undefined,
-          rejectionReason: decisionKind === 'reject' ? decisionNote : undefined,
+          action: 'recommend',
+          recommendation: decisionKind,
+          note: decisionNote || undefined,
         }),
       });
       if (!res.ok) {
@@ -235,8 +233,8 @@ export default function AgentApplicationsClient({
       }
       setDecisionDone(
         decisionKind === 'approve'
-          ? 'Application approved — the file is now ready for deed generation.'
-          : 'Application rejected and the counterparty notified.'
+          ? 'Approval recommendation recorded for landlord review.'
+          : 'Decline recommendation recorded for landlord review.'
       );
     } catch (err) {
       setDecisionError(err instanceof Error ? err.message : 'Unexpected error');
@@ -639,7 +637,6 @@ export default function AgentApplicationsClient({
                     <div className="flex items-start gap-3">
                       <span className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs font-semibold text-zinc-700 dark:text-zinc-300 shrink-0 overflow-hidden">
                         {c.participantAvatar ? (
-                          // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={c.participantAvatar}
                             alt=""
@@ -690,7 +687,6 @@ export default function AgentApplicationsClient({
                   action={
                     <div className="flex items-center gap-2">
                       {selectedConv.participantAvatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={selectedConv.participantAvatar}
                           alt=""
@@ -1029,7 +1025,7 @@ function ApplicationDossier({
         {/* Decision controls */}
         <div className="pt-3 border-t border-zinc-200 dark:border-white/[0.08] space-y-2">
           <div className="flex items-center justify-between">
-            <OpsLabel>Agent Decision Action</OpsLabel>
+            <OpsLabel>Agent Recommendation</OpsLabel>
             <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               <Lock className="h-3 w-3" />
               Tenant Management Scoped
@@ -1038,26 +1034,35 @@ function ApplicationDossier({
           <div className="grid grid-cols-2 gap-2">
             <OpsButton variant="primary" onClick={() => onDecide('approve')}>
               <Check className="h-4 w-4" />
-              Approve File
+              Recommend Approval
             </OpsButton>
             <OpsButton variant="danger" onClick={() => onDecide('reject')}>
               <X className="h-4 w-4" />
-              Reject File
+              Recommend Decline
             </OpsButton>
           </div>
-          <OpsButton variant="secondary" className="w-full">
+          <a
+            href={`mailto:${application.tenant.email}?subject=${encodeURIComponent(`Clarification needed for application ${application.id}`)}&body=${encodeURIComponent(`Hello ${application.tenant.fullName},\n\nWe need a little more information to complete the review of your application for ${application.listing?.title ?? 'the property'}.\n\nRegards`)}`}
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-white/[0.10] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
             <Mail className="h-4 w-4" />
             Request Additional Clarification
-          </OpsButton>
+          </a>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <OpsButton variant="secondary" className="px-2.5 py-1.5 text-[11px]">
+            {application.tenant.phone ? <a
+              href={`tel:${application.tenant.phone}`}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-white/[0.10] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
               <Phone className="h-3.5 w-3.5" />
               Call Applicant
-            </OpsButton>
-            <OpsButton variant="secondary" className="px-2.5 py-1.5 text-[11px]">
+            </a> : null}
+            <a
+              href={`/dashboard/agent/schedule?applicationId=${encodeURIComponent(application.id)}${application.listing?.id ? `&listingId=${encodeURIComponent(application.listing.id)}` : ''}`}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-white/[0.10] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
               <CalendarPlus className="h-3.5 w-3.5" />
               Schedule Vetting Call
-            </OpsButton>
+            </a>
           </div>
         </div>
       </div>

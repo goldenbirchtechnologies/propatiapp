@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser } from '@/lib/auth';
+import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { ListingStatus } from '@prisma/client';
 
 export async function GET(request: NextRequest) {
-  try {
-    const user = await getCurrentUser();
-    if (!user || user.role !== 'agent') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+  const authResult = await withAuth(request, ['agent']);
+  if (authResult instanceof NextResponse) return authResult;
+  const { user } = authResult;
 
+  try {
     const searchParams = request.nextUrl.searchParams;
-    const status = searchParams.get('status');
+    const requestedStatus = searchParams.get('status');
+    const status = requestedStatus && Object.values(ListingStatus).includes(requestedStatus as ListingStatus)
+      ? (requestedStatus as ListingStatus)
+      : undefined;
 
     const listings = await prisma.listing.findMany({
       where: {

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, MapPin, Clock, Plus, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 
 type ScheduleItem = {
   id: string;
@@ -14,6 +15,9 @@ type ScheduleItem = {
   status: 'upcoming' | 'completed' | 'cancelled';
   address: string;
 };
+
+type PropertyOption = { id: string; title: string; address: string };
+type LeadOption = { id: string; name: string; listingId: string | null };
 
 
 
@@ -46,11 +50,14 @@ function ScheduleRowSkeleton() {
   );
 }
 
-export default function AgentScheduleClient() {
+export default function AgentScheduleClient({ properties, leads }: { properties: PropertyOption[]; leads: LeadOption[] }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [filter, setFilter] = useState<'all' | 'inspection' | 'meeting'>('all');
   const [items, setItems] = useState<ScheduleItem[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ listingId: properties[0]?.id ?? '', leadId: '', startAt: '', endAt: '', notes: '' });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,6 +87,22 @@ export default function AgentScheduleClient() {
   const completedCount = schedule.filter((s) => s.status === 'completed').length;
   const cancelledCount = schedule.filter((s) => s.status === 'cancelled').length;
 
+  const submitViewing = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const response = await fetch('/api/dashboard/agent/viewings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, leadId: form.leadId || null }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to schedule viewing');
+      toast({ title: 'Viewing scheduled', description: 'The event is now on your calendar.' });
+      setShowForm(false);
+      setForm((current) => ({ ...current, leadId: '', startAt: '', endAt: '', notes: '' }));
+      void load();
+    } catch (error) {
+      toast({ title: 'Could not schedule viewing', description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' });
+    } finally { setSaving(false); }
+  };
+
   if (error) {
     return (
       <div className="space-y-6">
@@ -106,8 +129,10 @@ export default function AgentScheduleClient() {
             <h1 className="font-headline-sm font-bold" style={{ fontSize: 'font-headline-sm', color: '#ffffff' }}>Schedule</h1>
             <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mt-1">Inspection and meeting calendar</p>
           </div>
-          <button className="btn btn-primary inline-flex items-center gap-2"><Plus className="w-4 h-4" /> New Event</button>
+          <button type="button" onClick={() => setShowForm((value) => !value)} disabled={properties.length === 0} className="btn btn-primary inline-flex items-center gap-2 disabled:opacity-50"><Plus className="w-4 h-4" /> New viewing</button>
         </div>
+
+        {showForm && <form onSubmit={submitViewing} className="glass-card grid gap-4 p-5 md:grid-cols-2"><label className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Property<select required value={form.listingId} onChange={(event) => setForm({ ...form, listingId: event.target.value })} className="mt-2 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950">{properties.map((property) => <option key={property.id} value={property.id}>{property.title}</option>)}</select></label><label className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Lead<select value={form.leadId} onChange={(event) => setForm({ ...form, leadId: event.target.value })} className="mt-2 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950"><option value="">No linked lead</option>{leads.filter((lead) => !lead.listingId || lead.listingId === form.listingId).map((lead) => <option key={lead.id} value={lead.id}>{lead.name}</option>)}</select></label><label className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Starts<input required type="datetime-local" value={form.startAt} onChange={(event) => setForm({ ...form, startAt: event.target.value })} className="mt-2 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950" /></label><label className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Ends<input required type="datetime-local" value={form.endAt} onChange={(event) => setForm({ ...form, endAt: event.target.value })} className="mt-2 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950" /></label><label className="text-sm font-medium text-zinc-800 dark:text-zinc-200 md:col-span-2">Notes<textarea rows={2} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950" /></label><div className="flex justify-end md:col-span-2"><button type="submit" disabled={saving} className="inline-flex h-10 items-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">{saving ? 'Saving…' : 'Schedule viewing'}</button></div></form>}
 
         {loading ? (
           <>

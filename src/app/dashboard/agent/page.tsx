@@ -58,6 +58,9 @@ export default async function AgentDashboardPage() {
     transactions,
     verifications,
     agentAreasRaw,
+    activeMarketingListings,
+    newLeads,
+    upcomingViewings,
   ] = await Promise.all([
     prisma.listing.count({ where: agentListingFilter }),
     prisma.unit.count({ where: { listing: agentListingFilter } }),
@@ -118,6 +121,9 @@ export default async function AgentDashboardPage() {
       take: 20,
     }),
     Promise.resolve(user.agentAreas),
+    prisma.marketingListing.count({ where: { agentId: user.id, status: 'published' } }),
+    prisma.agentLead.count({ where: { agentId: user.id, createdAt: { gte: monthStart } } }),
+    prisma.agentViewing.count({ where: { agentId: user.id, status: 'scheduled', startAt: { gte: now } } }),
   ]);
 
   const occupancyRate = totalUnits > 0 ? Math.round((occupiedUnits / totalUnits) * 100) : 0;
@@ -285,6 +291,9 @@ export default async function AgentDashboardPage() {
           enquiryCount={enquiries}
           clientCount={clientCount}
           pendingInvites={pendingInvites}
+          activeMarketingListings={activeMarketingListings}
+          newLeads={newLeads}
+          upcomingViewings={upcomingViewings}
           lastSyncedAt={lastSyncedAt}
         />
       </ErrorBoundary>

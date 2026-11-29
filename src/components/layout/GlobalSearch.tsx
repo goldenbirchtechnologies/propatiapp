@@ -18,6 +18,8 @@ export default function GlobalSearch({ userRole }: GlobalSearchProps) {
     if (!query) return;
     if (userRole === 'tenant') {
       router.push(`/dashboard/tenant/search?q=${encodeURIComponent(query)}`);
+    } else if (userRole === 'agent') {
+      router.push(`/dashboard/agent/search?q=${encodeURIComponent(query)}`);
     } else {
       router.push(`/search?q=${encodeURIComponent(query)}`);
     }

@@ -140,13 +140,12 @@ function koboToNaira(value: bigint | null | undefined): number {
 }
 
 export async function getAgentProperties(agentId: string): Promise<AgentFinanceProperty[]> {
+  const assignments = await prisma.agentAssignment.findMany({
+    where: { agentId, status: 'active', OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }], AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }] },
+    select: { listingId: true },
+  });
   const listings = await prisma.listing.findMany({
-    where: {
-      OR: [
-        { agentId },
-        { assignments: { some: { agentId, status: 'active' } } },
-      ],
-    },
+    where: { id: { in: assignments.map((assignment) => assignment.listingId) } },
     select: { id: true, title: true, address: true, area: true, state: true },
     orderBy: { createdAt: 'desc' },
     take: 200,

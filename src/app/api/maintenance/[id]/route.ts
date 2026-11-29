@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { getActiveAgentAssignment, hasAgentPermission } from '@/lib/agent-access';
 
 export async function GET(
   request: NextRequest,
@@ -28,13 +29,15 @@ export async function GET(
       return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
     }
 
+    const agentAssignment = user.role === 'agent' && ticket.listingId ? await getActiveAgentAssignment(user.id, ticket.listingId) : null;
     const isParticipant =
       ticket.tenantId === user.id ||
       ticket.raisedBy === user.id ||
       ticket.assignedTo === user.id ||
       user.role === 'admin' ||
       user.role === 'estate_manager' ||
-      user.role === 'landlord';
+      user.role === 'landlord' ||
+      (!!agentAssignment && hasAgentPermission(agentAssignment.permissions, 'manage_maintenance_tickets', 'manage_maintenance'));
 
     if (!isParticipant) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });

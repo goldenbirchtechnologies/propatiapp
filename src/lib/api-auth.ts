@@ -140,18 +140,30 @@ export async function requireAgentPermission(
     where: {
       id: listingId,
       OR: [
-        { agentId: user.id },
         {
           assignments: {
             some: {
               agentId: user.id,
               status: 'active',
+              OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }],
+              AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }],
             },
           },
         },
       ],
     },
-    select: { id: true },
+    select: {
+      id: true,
+      assignments: {
+        where: {
+          agentId: user.id,
+          status: 'active',
+          OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }],
+          AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }],
+        },
+        select: { permissions: true, unitIds: true, scope: true },
+      },
+    },
   });
 
   if (!listing) {
@@ -159,6 +171,26 @@ export async function requireAgentPermission(
       { error: 'FORBIDDEN: No agent access to this listing' },
       { status: 403 }
     );
+  }
+
+  if (permission) {
+    const permissions = listing.assignments.flatMap((assignment) =>
+      Array.isArray(assignment.permissions)
+        ? assignment.permissions.filter((value): value is string => typeof value === 'string')
+        : []
+    );
+    const aliases: Record<string, string[]> = {
+      edit_listings: ['edit_listings', 'edit_marketing_content'],
+      publish_listings: ['publish_listings', 'publish_listing'],
+      view_documents: ['view_documents', 'view_property_documents'],
+    };
+    const accepted = aliases[permission] ?? [permission];
+    if (!accepted.some((candidate) => permissions.includes(candidate))) {
+      return NextResponse.json(
+        { error: `FORBIDDEN: Missing agent permission ${permission}` },
+        { status: 403 }
+      );
+    }
   }
 
   return { allowed: true };

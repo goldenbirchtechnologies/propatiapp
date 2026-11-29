@@ -2,12 +2,7 @@
 
 import AppIcon from '@/components/icons/app-icon';
 
-import { useState } from 'react';
-import { DashboardShell } from '@/components/layout/DashboardShell';
-import { AGENT_NAVIGATION } from '@/lib/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import {
@@ -18,17 +13,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 
-const modules = [
-  { id: 'identity', title: 'Identity & Biometrics', icon: 'fingerprint', description: 'NIN and facial recognition biometric data have been successfully cross-referenced.', status: 'verified' as const },
-  { id: 'license', title: 'Professional Licensing', icon: 'gavel', description: 'Estate Agent Registry (EAR) certificate #88120 is currently undergoing verification.', status: 'pending' as const, actionLabel: 'Check Status' },
-  { id: 'office', title: 'Office Verification', icon: 'storefront', description: 'Provide business premises address and ownership documents to proceed.', status: 'not-started' as const, actionLabel: 'Start Process' },
-];
-
-const recentActivity = [
-  { title: 'EAR License Uploaded', description: 'Document EAR-88120-NIG submitted for review.', timestamp: 'Oct 24, 2024 • 14:32', icon: 'upload_file' },
-  { title: 'Identity Verified', description: 'NIN Biometric match confirmed via NIMC gateway.', timestamp: 'Oct 22, 2024 • 09:15', icon: 'check' },
-  { title: 'Account Created', description: 'New Agent Onboarding initiated.', timestamp: 'Oct 21, 2024 • 16:45', icon: 'person_add' },
-];
+type LicenseSummary = { id: string; licenseType: string; status: string; submittedAt: string; referenceId: string | null };
 
 const statusBadge = (status: 'verified' | 'pending' | 'not-started') => {
   switch (status) {
@@ -53,8 +38,21 @@ const statusBadge = (status: 'verified' | 'pending' | 'not-started') => {
   }
 };
 
-export default function AgentVerificationsClient() {
-  const [progress] = useState(60);
+export default function AgentVerificationsClient({ licenses }: { licenses: LicenseSummary[] }) {
+  const latestLicense = licenses[0];
+  const licenseStatus = latestLicense?.status === 'approved' ? 'verified' : latestLicense ? 'pending' : 'not-started';
+  const progress = latestLicense?.status === 'approved' ? 20 : latestLicense ? 10 : 0;
+  const modules = [
+    { id: 'identity', title: 'Identity & Biometrics', icon: 'fingerprint', description: 'Identity verification is not recorded on this account yet.', status: 'not-started' as const, actionLabel: 'Start Process' },
+    { id: 'license', title: 'Professional Licensing', icon: 'gavel', description: latestLicense ? `${latestLicense.licenseType} · ${latestLicense.referenceId || 'Reference pending'}.` : 'Submit a professional license to begin review.', status: licenseStatus as 'verified' | 'pending' | 'not-started', actionLabel: latestLicense && licenseStatus === 'pending' ? 'Check Status' : undefined },
+    { id: 'office', title: 'Office Verification', icon: 'storefront', description: 'Office verification records are not available on this account yet.', status: 'not-started' as const, actionLabel: 'Start Process' },
+  ];
+  const recentActivity = licenses.slice(0, 3).map((license) => ({
+    title: `${license.licenseType} submitted`,
+    description: license.referenceId || 'Awaiting reference assignment.',
+    timestamp: new Date(license.submittedAt).toLocaleString(),
+    icon: license.status === 'approved' ? 'check' : 'upload_file',
+  }));
 
   return (
     <div className="space-y-8">
@@ -150,6 +148,7 @@ export default function AgentVerificationsClient() {
             <div className="p-6">
               <div className="space-y-6 relative">
                 <div className="absolute left-4 top-2 bottom-2 w-[1px]" style={{ background: 'border-zinc-200 dark:border-white/[0.08]' }} />
+                {recentActivity.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">No verification activity recorded yet.</p>}
                 {recentActivity.map((item, idx) => (
                   <div key={idx} className="flex gap-4 relative">
                     <div className="z-10 w-8 h-8 rounded-full bg-success text-zinc-900 dark:text-white flex items-center justify-center shrink-0">

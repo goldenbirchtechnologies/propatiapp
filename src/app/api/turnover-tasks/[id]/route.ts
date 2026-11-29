@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse, type AuthenticatedRequest } from '@/lib/api-auth';
 import { updateTurnoverTaskSchema } from '@/lib/validators.management';
 import type { Prisma } from '@prisma/client';
+import { getActiveAgentAssignment, hasAgentPermission } from '@/lib/agent-access';
 
 export async function GET(
   request: NextRequest,
@@ -45,6 +46,9 @@ export async function GET(
       if (task.listing?.ownerId !== user.id && !ownsOrg) {
         return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
       }
+    } else if (user.role === 'agent') {
+      const assignment = task.listingId ? await getActiveAgentAssignment(user.id, task.listingId) : null;
+      if (!assignment || !hasAgentPermission(assignment.permissions, 'manage_turnover_tasks', 'manage_turnover')) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     } else if (user.role !== 'admin') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
@@ -95,6 +99,9 @@ export async function PATCH(
       isAuthorized = listing?.ownerId === user.id;
     } else if (user.role === 'tenant') {
       isAuthorized = existing.booking?.guestId === user.id;
+    } else if (user.role === 'agent') {
+      const assignment = existing.listingId ? await getActiveAgentAssignment(user.id, existing.listingId) : null;
+      isAuthorized = !!assignment && hasAgentPermission(assignment.permissions, 'manage_turnover_tasks', 'manage_turnover');
     }
 
     if (!isAuthorized) {
@@ -184,6 +191,9 @@ export async function DELETE(
       isAuthorized = listing?.ownerId === user.id;
     } else if (user.role === 'tenant') {
       isAuthorized = existing.booking?.guestId === user.id;
+    } else if (user.role === 'agent') {
+      const assignment = existing.listingId ? await getActiveAgentAssignment(user.id, existing.listingId) : null;
+      isAuthorized = !!assignment && hasAgentPermission(assignment.permissions, 'manage_turnover_tasks', 'manage_turnover');
     }
 
     if (!isAuthorized) {

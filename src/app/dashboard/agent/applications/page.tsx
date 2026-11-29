@@ -4,6 +4,7 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
+import { hasAgentPermission } from '@/lib/agent-access';
 import AgentApplicationsClient, {
   type ApplicationConversation,
   type ApplicationMessage,
@@ -27,12 +28,9 @@ export default async function AgentApplicationsPage() {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
 
-  const managedListingFilter = {
-    OR: [
-      { agentId: user.id },
-      { assignments: { some: { agentId: user.id, status: 'active' } } },
-    ],
-  };
+  const assignments = await prisma.agentAssignment.findMany({ where: { agentId: user.id, status: 'active' }, select: { listingId: true, permissions: true } });
+  const permittedListingIds = assignments.filter((assignment) => hasAgentPermission(assignment.permissions, 'view_applications', 'add_screening_notes', 'recommend_application_decision')).map((assignment) => assignment.listingId);
+  const managedListingFilter = { id: { in: permittedListingIds } };
 
   const [applications, managedListings, conversations] = await Promise.all([
     prisma.application.findMany({

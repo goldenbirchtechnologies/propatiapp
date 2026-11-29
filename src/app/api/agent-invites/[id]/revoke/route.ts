@@ -32,8 +32,13 @@ export async function POST(
 
     const listingIds = invite.assignments.map((a) => a.listingId);
 
-    await prisma.agentAssignment.deleteMany({
-      where: { inviteId: invite.id },
+    await prisma.agentAssignment.updateMany({
+      where: { inviteId: invite.id, status: { not: 'revoked' } },
+      data: {
+        status: 'revoked',
+        revokedAt: new Date(),
+        revokedBy: user.id,
+      },
     });
 
     if (listingIds.length > 0) {

@@ -4,6 +4,7 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import AgentReputationClient from './AgentReputationClient';
+import { prisma } from '@/lib/prisma';
 
 export default async function AgentReputationPage() {
   const user = await getCurrentUserWithProfile();
@@ -11,6 +12,21 @@ export default async function AgentReputationPage() {
   if (!user || user.role !== 'agent') {
     redirect('/dashboard');
   }
+
+  const reviews = await prisma.agentReview.findMany({
+    where: { agentId: user.id, status: 'verified' },
+    include: { reviewer: { select: { fullName: true } } },
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+  });
+
+  const initialReviews = reviews.map((review) => ({
+    id: review.id,
+    rating: review.rating,
+    comment: review.comment ?? 'No written comment provided.',
+    author: review.reviewer.fullName,
+    date: review.createdAt.toISOString(),
+  }));
 
   return (
     <DashboardShell
@@ -22,7 +38,7 @@ export default async function AgentReputationPage() {
 
       <ErrorBoundary>
 
-      <AgentReputationClient initialReviews={[]} />
+      <AgentReputationClient initialReviews={initialReviews} />
     
       </ErrorBoundary>
 </DashboardShell>

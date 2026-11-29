@@ -4,6 +4,7 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
+import { hasAgentPermission } from '@/lib/agent-access';
 import AgentMaintenanceClient, {
   type MaintenancePropertyOption,
   type MaintenanceTicketRow,
@@ -13,6 +14,8 @@ export default async function AgentMaintenancePage() {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
 
+  const assignments = await prisma.agentAssignment.findMany({ where: { agentId: user.id, status: 'active', OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }], AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }] }, select: { listingId: true, permissions: true } });
+  const permittedListingIds = assignments.filter((assignment) => hasAgentPermission(assignment.permissions, 'manage_maintenance_tickets', 'manage_maintenance')).map((assignment) => assignment.listingId);
   const [tickets, managedListings] = await Promise.all([
     prisma.maintenanceTicket.findMany({
       where: {
@@ -20,8 +23,7 @@ export default async function AgentMaintenancePage() {
           { raisedBy: user.id },
           { tenantId: user.id },
           { assignedTo: user.id },
-          { listing: { agentId: user.id } },
-          { listing: { assignments: { some: { agentId: user.id, status: 'active' } } } },
+          { listingId: { in: permittedListingIds } },
         ],
       },
       orderBy: { createdAt: 'desc' },
@@ -34,10 +36,7 @@ export default async function AgentMaintenancePage() {
     }),
     prisma.listing.findMany({
       where: {
-        OR: [
-          { agentId: user.id },
-          { assignments: { some: { agentId: user.id, status: 'active' } } },
-        ],
+        id: { in: permittedListingIds },
       },
       orderBy: { updatedAt: 'desc' },
       take: 100,

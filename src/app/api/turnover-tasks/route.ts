@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse, type AuthenticatedRequest } from '@/lib/api-auth';
-import { createTurnoverTaskSchema, updateTurnoverTaskSchema } from '@/lib/validators.management';
+import { createTurnoverTaskSchema } from '@/lib/validators.management';
 import type { Prisma } from '@prisma/client';
+import { getActiveAgentAssignment, hasAgentPermission } from '@/lib/agent-access';
 
 export async function GET(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -24,10 +25,20 @@ export async function GET(request: NextRequest) {
     if (listingId) where.listingId = listingId;
     if (propertyId) where.propertyId = propertyId;
     if (assignedToUserId) where.assignedToUserId = assignedToUserId;
-    if (status) where.status = status as Prisma.TurnoverTaskStatus;
-    if (priority) where.priority = priority as Prisma.TurnoverTaskPriority;
+    if (status) where.status = status as any;
+    if (priority) where.priority = priority as any;
 
-    if (user.role === 'estate_manager') {
+    if (user.role === 'agent') {
+      const assignments = await prisma.agentAssignment.findMany({
+        where: { agentId: user.id, status: 'active', OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }], AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }] },
+        select: { listingId: true, permissions: true },
+      });
+      const allowedListingIds = assignments.filter((assignment) => hasAgentPermission(assignment.permissions, 'manage_turnover_tasks', 'manage_turnover')).map((assignment) => assignment.listingId);
+      if (allowedListingIds.length === 0) return NextResponse.json({ tasks: [] });
+      where.listingId = listingId && allowedListingIds.includes(listingId) ? listingId : { in: allowedListingIds };
+      if (assignedToUserId && assignedToUserId !== user.id) return NextResponse.json({ tasks: [] });
+      if (!assignedToUserId) where.OR = [{ assignedToUserId: user.id }, { assignedToUserId: null }];
+    } else if (user.role === 'estate_manager') {
       where.OR = [
         { listing: { units: { some: { organization: { ownerId: user.id } } } } },
         { listing: { ownerId: user.id } },
@@ -100,8 +111,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (user.role !== 'admin' && user.role !== 'estate_manager') {
+    if (user.role !== 'admin' && user.role !== 'estate_manager' && user.role !== 'agent') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
+
+    if (user.role === 'agent') {
+      if (!validated.listingId) return NextResponse.json({ error: 'listingId is required for agent turnover tasks' }, { status: 400 });
+      const assignment = await getActiveAgentAssignment(user.id, validated.listingId);
+      if (!assignment || !hasAgentPermission(assignment.permissions, 'manage_turnover_tasks', 'manage_turnover')) return NextResponse.json({ error: 'You do not have turnover permission for this property' }, { status: 403 });
+      if (validated.assignedToUserId && validated.assignedToUserId !== user.id) return NextResponse.json({ error: 'Agents may only assign tasks to themselves' }, { status: 403 });
     }
 
     const task = await prisma.turnoverTask.create({

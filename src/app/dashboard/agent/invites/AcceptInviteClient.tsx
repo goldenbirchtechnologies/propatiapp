@@ -45,6 +45,19 @@ export default function AcceptInviteClient({ invites, email }: Props) {
     }
   };
 
+  const decline = async (id: string) => {
+    setActionId(id);
+    try {
+      const res = await apiEndpoints.agentInvites.decline(id);
+      if (res?.success) {
+        setPending((current) => current.filter((invite) => invite.id !== id));
+        toast({ title: 'Invitation declined', description: 'The landlord will not be able to activate this assignment.' });
+      } else throw new Error('Unable to decline invitation');
+    } catch (error) {
+      toast({ title: 'Could not decline invite', description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' });
+    } finally { setActionId(null); }
+  };
+
   if (pending.length === 0) {
     return (
       <Card className="p-6 border border-zinc-200 dark:border-white/[0.08]">
@@ -67,17 +80,18 @@ export default function AcceptInviteClient({ invites, email }: Props) {
                   Invitation from {invite.sender?.fullName || 'a landlord'}
                 </p>
               </div>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">
-                {invite.sender?.fullName || 'A landlord'} invited you to manage their listings. Accepting will add you as their agent.
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                {invite.sender?.fullName || 'A landlord'} invited you to manage assigned listings. Review the scope and terms before accepting.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Badge variant="outline" className="border-white/10 text-zinc-600 dark:text-zinc-400">
-                  {(invite as any).scope === 'all' ? 'All properties' : 'Specific properties'}
+                  {invite.scope === 'all' ? 'All properties' : 'Specific properties'}
                 </Badge>
+                {invite.effectiveUntil && <Badge variant="outline" className="border-white/10 text-zinc-600 dark:text-zinc-400">Ends {new Date(invite.effectiveUntil).toLocaleDateString('en-NG')}</Badge>}
               </div>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
-              <Button
+                <Button
                 size="sm"
                 onClick={() => accept(invite.id)}
                 disabled={actionId === invite.id}
@@ -88,6 +102,7 @@ export default function AcceptInviteClient({ invites, email }: Props) {
                   'Accept'
                 )}
               </Button>
+                <Button size="sm" variant="outline" onClick={() => decline(invite.id)} disabled={actionId === invite.id}>Decline</Button>
             </div>
           </div>
         </Card>

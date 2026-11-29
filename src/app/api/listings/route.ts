@@ -113,19 +113,29 @@ export async function GET(request: NextRequest) {
           owner: { select: { id: true, fullName: true, avatarUrl: true, phoneVerified: true } },
           agent: { select: { id: true, fullName: true, avatarUrl: true, agentTier: true } },
           verification: { select: { overallStatus: true, currentLayer: true } },
+          marketingListings: {
+            where: { status: 'published', approvalStatus: 'approved' },
+            orderBy: { updatedAt: 'desc' },
+            take: 1,
+            select: { id: true, title: true, description: true, price: true, pricePeriod: true, media: true, slug: true, agent: { select: { id: true, fullName: true, avatarUrl: true } } },
+          },
         },
       }),
       prisma.listing.count({ where }),
     ]);
 
-    const formattedListings = listings.map((listing) => ({
-      ...listing,
-      priceFormatted: formatCurrencyKobo(Number(listing.price) * 100), // Convert to kobo for formatting
-      coverImage: listing.images[0]?.url || null,
-      owner: listing.owner,
-      agent: listing.agent,
-      verification: listing.verification,
-    }));
+    const formattedListings = listings.map((listing) => {
+      const marketing = listing.marketingListings[0];
+      const display = marketing ? { ...listing, title: marketing.title, description: marketing.description, price: marketing.price, pricePeriod: marketing.pricePeriod, agent: marketing.agent, marketingListing: marketing } : listing;
+      return {
+      ...display,
+      priceFormatted: formatCurrencyKobo(Number(display.price) * 100), // Convert to kobo for formatting
+      coverImage: marketing && Array.isArray(marketing.media) && typeof marketing.media[0] === 'string' ? marketing.media[0] : listing.images[0]?.url || null,
+      owner: display.owner,
+      agent: display.agent,
+      verification: display.verification,
+      };
+    });
 
     const totalPages = Math.ceil(total / limit);
 

@@ -2,21 +2,15 @@
 
 import AppIcon from '@/components/icons/app-icon';
 
-import { useState } from 'react';
-import { DashboardShell } from '@/components/layout/DashboardShell';
-import { AGENT_NAVIGATION } from '@/lib/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 import {
 
   FileUp,
   FileText,
   CheckCircle,
-  Hourglass,
-  Lock,
-  X,
   Download,
 
 } from 'lucide-react';
@@ -28,30 +22,6 @@ type Submission = {
   refId: string;
   status: 'verified' | 'under-review' | 'rejected';
 };
-
-const initialSubmissions: Submission[] = [
-  {
-    id: '1',
-    licenseType: 'EAR Registry 2023',
-    submittedAt: 'Oct 24, 2023',
-    refId: '#REF-9201',
-    status: 'under-review',
-  },
-  {
-    id: '2',
-    licenseType: 'LASRERA Card (Front)',
-    submittedAt: 'Sep 15, 2023',
-    refId: '#REF-1102',
-    status: 'verified',
-  },
-  {
-    id: '3',
-    licenseType: 'NIESV Certificate',
-    submittedAt: 'Aug 02, 2023',
-    refId: '#REF-0482',
-    status: 'rejected',
-  },
-];
 
 const licenseTypes = [
   'Estate Agent Registry (EAR)',
@@ -65,7 +35,46 @@ export default function AgentVerificationLicenseClient() {
   const [licenseNumber, setLicenseNumber] = useState('');
   const [issuingAuthority, setIssuingAuthority] = useState('');
   const [expiryDate, setExpiryDate] = useState('');
-  const [submissions] = useState<Submission[]>(initialSubmissions);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const latestSubmission = submissions[0];
+  const currentStatus = latestSubmission?.status === 'verified' ? 'Verified' : latestSubmission?.status === 'rejected' ? 'Rejected' : latestSubmission ? 'Under Review' : 'Not Started';
+
+  useEffect(() => {
+    fetch('/api/agent/licenses')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Unable to load license history');
+        const result = await response.json();
+        setSubmissions((result.data?.licenses || []).map((license: { id: string; licenseType: string; submittedAt: string; referenceId: string | null; status: string }) => ({
+          id: license.id,
+          licenseType: license.licenseType,
+          submittedAt: new Date(license.submittedAt).toLocaleDateString(),
+          refId: license.referenceId || 'Pending',
+          status: license.status === 'approved' ? 'verified' : license.status === 'rejected' ? 'rejected' : 'under-review',
+        })));
+      })
+      .catch((error) => toast({ title: 'Could not load licenses', description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' }))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const submitLicense = async () => {
+    if (!licenseNumber.trim() || !issuingAuthority.trim()) {
+      toast({ title: 'Add the license details first', description: 'License number and issuing authority are required.', variant: 'destructive' });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const response = await fetch('/api/agent/licenses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ board: licenseType.includes('LASRERA') ? 'LASRERA' : licenseType.includes('NIESV') ? 'NIESV' : licenseType.includes('ESVARBON') ? 'ESVARBON' : 'EAR', licenseType, registrationNo: licenseNumber, issuingBody: issuingAuthority, validUntil: expiryDate || undefined }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to submit license');
+      setSubmissions((current) => [{ id: result.data.id, licenseType: result.data.licenseType, submittedAt: new Date(result.data.submittedAt).toLocaleDateString(), refId: result.data.referenceId || 'Pending', status: 'under-review' }, ...current]);
+      toast({ title: 'License submitted', description: 'Your credential is now under review.' });
+      setLicenseNumber('');
+    } catch (error) {
+      toast({ title: 'Submission failed', description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' });
+    } finally { setSubmitting(false); }
+  };
 
   const statusBadge = (status: Submission['status']) => {
     switch (status) {
@@ -107,9 +116,9 @@ export default function AgentVerificationLicenseClient() {
             <span className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
               Current Status
             </span>
-            <span className="flex items-center gap-2 font-bold">
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-              Under Review
+              <span className="flex items-center gap-2 font-bold">
+              <span className={cn('w-2 h-2 rounded-full', currentStatus === 'Verified' ? 'bg-emerald-500' : currentStatus === 'Rejected' ? 'bg-red-500' : currentStatus === 'Not Started' ? 'bg-zinc-400' : 'bg-amber-500 animate-pulse')} />
+              {currentStatus}
             </span>
           </div>
           <div className="h-10 w-[1px] bg-border" />
@@ -117,7 +126,7 @@ export default function AgentVerificationLicenseClient() {
             <span className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
               Last Update
             </span>
-            <span className="font-bold">Oct 24, 2023</span>
+            <span className="font-bold">{latestSubmission?.submittedAt || '—'}</span>
           </div>
         </div>
       </div>
@@ -208,8 +217,8 @@ export default function AgentVerificationLicenseClient() {
 
               <div className="flex justify-end gap-4">
                 <Button variant="outline">Save Draft</Button>
-                <Button className="shadow-none hover:-translate-y-1 transition-transform">
-                  Submit for Verification
+                <Button onClick={submitLicense} disabled={submitting} className="shadow-none hover:-translate-y-1 transition-transform">
+                  {submitting ? 'Submitting…' : 'Submit for Verification'}
                 </Button>
               </div>
             </div>
@@ -254,9 +263,9 @@ export default function AgentVerificationLicenseClient() {
               <div className="space-y-6 relative">
                 <div className="absolute left-[15px] top-2 bottom-2 w-[2px] bg-[#171717]" />
                 {[
-                  { label: 'Upload Document', sub: 'Completed Oct 12', status: 'done' },
-                  { label: 'Authority Review', sub: 'In progress', status: 'pending' },
-                  { label: 'Certified Badge Issued', sub: 'Pending review', status: 'locked' },
+                  { label: 'Upload Document', sub: latestSubmission ? `Submitted ${latestSubmission.submittedAt}` : 'Not started', status: latestSubmission ? 'done' : 'locked' },
+                  { label: 'Authority Review', sub: latestSubmission ? currentStatus : 'Waiting for submission', status: latestSubmission && latestSubmission.status === 'under-review' ? 'pending' : latestSubmission?.status === 'verified' ? 'done' : 'locked' },
+                  { label: 'Certified Badge Issued', sub: latestSubmission?.status === 'verified' ? 'Issued' : 'Pending approval', status: latestSubmission?.status === 'verified' ? 'done' : 'locked' },
                 ].map((step, idx) => (
                   <div key={idx} className="flex gap-4 relative z-10">
                     <div
@@ -302,7 +311,9 @@ export default function AgentVerificationLicenseClient() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border/30">
-              {submissions.map((s) => (
+              {loading && <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-zinc-600 dark:text-zinc-400">Loading license history…</td></tr>}
+              {!loading && submissions.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-zinc-600 dark:text-zinc-400">No license submissions yet.</td></tr>}
+              {!loading && submissions.map((s) => (
                 <tr key={s.id} className="hover:bg-[#171717]/30 transition-colors">
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">

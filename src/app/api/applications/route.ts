@@ -4,6 +4,7 @@ import { assertOnboarded } from '@/lib/onboarding/guard';
 import { prisma } from '@/lib/prisma';
 import { managedListingWhere } from '@/lib/org-scope';
 import { z } from 'zod';
+import { hasAgentPermission } from '@/lib/agent-access';
 
 const listQuery = z.object({
   page: z.coerce.number().int().positive().default(1),
@@ -37,6 +38,13 @@ export async function GET(request: NextRequest) {
       where.landlordId = user.id;
     } else if (user.role === 'estate_manager') {
       where.listing = await managedListingWhere(user.id);
+    } else if (user.role === 'agent') {
+      const assignments = await prisma.agentAssignment.findMany({
+        where: { agentId: user.id, status: 'active', OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }], AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }] },
+        select: { listingId: true, permissions: true },
+      });
+      const listingIds = assignments.filter((assignment) => hasAgentPermission(assignment.permissions, 'view_applications', 'add_screening_notes', 'recommend_application_decision')).map((assignment) => assignment.listingId);
+      where.listingId = listingId && listingIds.includes(listingId) ? listingId : { in: listingIds };
     } else if (user.role !== 'admin') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }

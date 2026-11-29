@@ -11,7 +11,15 @@ const createAgentInviteSchema = z.object({
   permissions: z.array(z.string()).optional(),
   scope: z.enum(['all', 'specific']).optional(),
   listingIds: z.array(z.string()).optional(),
+  unitIds: z.array(z.string()).optional(),
+  effectiveFrom: z.coerce.date().nullable().optional(),
+  effectiveUntil: z.coerce.date().nullable().optional(),
+  commissionTerms: z.record(z.unknown()).optional(),
   message: z.string().optional(),
+}).superRefine((value, ctx) => {
+  if (value.effectiveFrom && value.effectiveUntil && value.effectiveUntil <= value.effectiveFrom) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['effectiveUntil'], message: 'Expiry must be after the start date' });
+  }
 });
 
 export async function GET(request: NextRequest) {
@@ -103,6 +111,10 @@ export async function POST(request: NextRequest) {
         permissions: validated.permissions || [],
         scope: validated.scope || 'specific',
         listingIds: validated.listingIds || [],
+        unitIds: validated.unitIds || [],
+        effectiveFrom: validated.effectiveFrom || null,
+        effectiveUntil: validated.effectiveUntil || null,
+        commissionTerms: validated.commissionTerms || {},
         message: validated.message || null,
       },
       include: {

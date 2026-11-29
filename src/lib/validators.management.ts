@@ -4,12 +4,13 @@ import { uuidSchema } from './validators';
 export const turnoverStatusSchema = z.enum(['pending', 'assigned', 'in_progress', 'completed', 'cancelled']);
 
 export const turnoverPrioritySchema = z.enum(['low', 'medium', 'high', 'urgent']);
+const turnoverRecordIdSchema = z.string().min(1).max(100);
 
 export const createTurnoverTaskSchema = z.object({
-  bookingId: uuidSchema.optional(),
-  propertyId: z.string().uuid().optional(),
-  listingId: uuidSchema.optional(),
-  assignedToUserId: uuidSchema.optional(),
+  bookingId: turnoverRecordIdSchema.optional(),
+  propertyId: turnoverRecordIdSchema.optional(),
+  listingId: turnoverRecordIdSchema.optional(),
+  assignedToUserId: turnoverRecordIdSchema.optional(),
   priority: turnoverPrioritySchema.default('medium'),
   scheduledStart: z.string().datetime().optional(),
   scheduledEnd: z.string().datetime().optional(),
@@ -21,7 +22,7 @@ export const createTurnoverTaskSchema = z.object({
 export const updateTurnoverTaskSchema = z.object({
   status: turnoverStatusSchema.optional(),
   priority: turnoverPrioritySchema.optional(),
-  assignedToUserId: uuidSchema.optional(),
+  assignedToUserId: turnoverRecordIdSchema.optional(),
   scheduledStart: z.string().datetime().optional(),
   scheduledEnd: z.string().datetime().optional(),
   actualStart: z.string().datetime().optional(),
@@ -29,8 +30,8 @@ export const updateTurnoverTaskSchema = z.object({
   notes: z.string().max(1000).optional(),
   checklist: z.record(z.any()).optional(),
   photos: z.array(z.string()).optional(),
-  propertyId: z.string().uuid().optional(),
-  listingId: uuidSchema.optional(),
+  propertyId: turnoverRecordIdSchema.optional(),
+  listingId: turnoverRecordIdSchema.optional(),
 });
 
 export const businessProfileStatusSchema = z.enum(['pending', 'verified', 'rejected']);

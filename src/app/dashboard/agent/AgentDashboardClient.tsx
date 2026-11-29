@@ -117,6 +117,9 @@ export interface AgentDashboardClientProps {
   enquiryCount: number;
   clientCount: number;
   pendingInvites: number;
+  activeMarketingListings: number;
+  newLeads: number;
+  upcomingViewings: number;
   lastSyncedAt: string;
 }
 
@@ -201,6 +204,9 @@ export default function AgentDashboardClient({
   enquiryCount,
   clientCount,
   pendingInvites,
+  activeMarketingListings,
+  newLeads,
+  upcomingViewings,
   lastSyncedAt,
 }: AgentDashboardClientProps) {
   const [dealFilter, setDealFilter] = useState<DealFilterKey>('all');
@@ -299,6 +305,12 @@ export default function AgentDashboardClient({
             </Link>
           </div>
         </div>
+      </section>
+
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Daily workflow">
+        <Link href="/dashboard/agent/listings" className={`${CARD} group flex items-center justify-between p-4 transition-shadow hover:shadow-md`}><div><p className={`${LABEL_SM} ${MUTED}`}>Published listings</p><p className={`mt-1 ${HEADLINE_LG} ${ON_SURFACE}`}>{activeMarketingListings}</p></div><ChevronRight className="h-5 w-5 text-zinc-400 transition-transform group-hover:translate-x-0.5" /></Link>
+        <Link href="/dashboard/agent/leads" className={`${CARD} group flex items-center justify-between p-4 transition-shadow hover:shadow-md`}><div><p className={`${LABEL_SM} ${MUTED}`}>New leads this month</p><p className={`mt-1 ${HEADLINE_LG} ${ON_SURFACE}`}>{newLeads}</p></div><ChevronRight className="h-5 w-5 text-zinc-400 transition-transform group-hover:translate-x-0.5" /></Link>
+        <Link href="/dashboard/agent/schedule" className={`${CARD} group flex items-center justify-between p-4 transition-shadow hover:shadow-md`}><div><p className={`${LABEL_SM} ${MUTED}`}>Upcoming viewings</p><p className={`mt-1 ${HEADLINE_LG} ${ON_SURFACE}`}>{upcomingViewings}</p></div><ChevronRight className="h-5 w-5 text-zinc-400 transition-transform group-hover:translate-x-0.5" /></Link>
       </section>
 
       {/* ============ 4-COLUMN KEY STATS GRID ============ */}

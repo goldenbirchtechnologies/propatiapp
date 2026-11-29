@@ -21,20 +21,12 @@ export default async function AgentPropertiesPage() {
     redirect('/dashboard');
   }
 
+  const now = new Date();
+  const assignments = await prisma.agentAssignment.findMany({ where: { agentId: user.id, status: 'active', OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }], AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] }] }, select: { listingId: true } });
+  const assignedListingIds = assignments.map((assignment) => assignment.listingId);
+
   const listings = await prisma.listing.findMany({
-    where: {
-      OR: [
-        { agentId: user.id },
-        {
-          assignments: {
-            some: {
-              agentId: user.id,
-              status: 'active',
-            },
-          },
-        },
-      ],
-    },
+    where: { id: { in: assignedListingIds } },
     include: {
       owner: {
         select: {
@@ -56,6 +48,7 @@ export default async function AgentPropertiesPage() {
           buildingName: true,
           type: true,
           listingType: true,
+          pricePeriod: true,
           rent: true,
           status: true,
           occupancy: true,
@@ -70,10 +63,7 @@ export default async function AgentPropertiesPage() {
         },
       },
       assignments: {
-        where: {
-          agentId: user.id,
-          status: 'active',
-        },
+        where: { agentId: user.id, status: 'active', OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }], AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] }] },
         select: {
           id: true,
           permissions: true,

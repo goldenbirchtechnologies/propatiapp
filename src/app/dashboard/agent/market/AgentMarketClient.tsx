@@ -312,13 +312,11 @@ export default function AgentMarketClient({
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--sovereign-hover)] dark:bg-[#4edea3]" />
                 </span>
-                Live Platform MLS Feed
+                Live marketplace feed
               </span>
             </div>
             <p className={`max-w-4xl text-[14px] leading-5 ${MUTED}`}>
-              Syndicated view of all {totalActive.toLocaleString()} active verified property
-              mandates across Nigeria&apos;s institutional property markets. Showing current server
-              batch ({initialListings.length} items).
+              Current view of {totalActive.toLocaleString()} active marketplace listings. Showing the current server batch ({initialListings.length} items).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start xl:self-center">
@@ -409,7 +407,7 @@ export default function AgentMarketClient({
           </div>
           <p className={`flex items-center gap-1 pt-1 ${BODY_SM} text-zinc-500 dark:text-zinc-500`}>
             <Radio size={14} />
-            Prisma query limit: take {initialListings.length}, active status
+            Current server batch: {initialListings.length} active listings
           </p>
         </div>
 
@@ -757,7 +755,7 @@ export default function AgentMarketClient({
               <strong className={`font-semibold ${ON_SURFACE}`}>
                 {totalActive.toLocaleString()}
               </strong>{' '}
-              active platform listings · Real-time sync with Lagos Lands Bureau &amp; Abuja FCT GIS
+                active PropatiBox marketplace listings
             </span>
           </div>
           <div className="flex items-center gap-1">
@@ -798,7 +796,7 @@ export default function AgentMarketClient({
           <Scale size={24} className={`mt-0.5 flex-shrink-0 ${PRIMARY_TEXT}`} />
           <div className="flex flex-col gap-0.5">
             <span className={`${TITLE_SM} ${ON_SURFACE} font-semibold`}>
-              Sovereign MLS Syndication Standards
+              Marketplace publication standards
             </span>
             <p className={`${BODY_SM} leading-relaxed ${MUTED}`}>
               All active platform listings comply with NIESV, REDAN, and SCUML anti-money laundering

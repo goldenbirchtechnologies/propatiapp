@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { AgreementStatus } from '@prisma/client';
 import { notificationService } from '@/lib/notification-service';
 import { z } from 'zod';
+import { getActiveAgentAssignment, hasAgentPermission } from '@/lib/agent-access';
 
 export async function GET(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
     const { page, limit, sort, order, ...filters } = paginationSchema.extend({
       status: z.enum(Object.values(AgreementStatus) as [string, ...string[]]).optional(),
       type: z.enum(['rental', 'sale', 'short_let', 'share']).optional(),
-      listingId: z.string().uuid().optional(),
+      listingId: z.string().min(1).optional(),
     }).parse(params);
 
     const skip = (page - 1) * limit;
@@ -110,10 +111,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'FORBIDDEN: Not the listing owner' }, { status: 403 });
     }
 
-    if (
-      user.role === 'agent' && listing.agentId !== user.id
-    ) {
-      return NextResponse.json({ error: 'FORBIDDEN: Not the assigned agent' }, { status: 403 });
+    if (user.role === 'agent') {
+      const assignment = await getActiveAgentAssignment(user.id, listing.id);
+      if (!assignment || !hasAgentPermission(assignment.permissions, 'generate_agreements')) return NextResponse.json({ error: 'FORBIDDEN: Agreement generation is not delegated for this property' }, { status: 403 });
     }
 
     // Check tenant exists

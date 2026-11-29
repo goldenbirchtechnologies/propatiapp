@@ -379,7 +379,10 @@ let listing;
         price: shortlet.pricing.base_price,
         pricePeriod: 'night',
         amenities: shortlet.amenities ?? [],
-        availableFrom: new Date().toISOString(),
+        // Prisma DateTime fields require a Date instance at runtime. Passing
+        // an ISO string here makes both the primary shortlet create and its
+        // legacy-field fallback fail with a non-coded validation error.
+        availableFrom: new Date(),
         allowShortlet: true,
         guests_count: shortlet.floor_plan.guests_count,
         beds_count: shortlet.floor_plan.beds_count,

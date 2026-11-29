@@ -426,9 +426,25 @@ export default function AddListingClient({
     if (currentStep === 1) valid = await form.trigger(["price"]) && shortletDetailsReady;
     if (currentStep === 2) valid = (type === "short_let" ? images.length >= 5 : images.length > 0) && await form.trigger(["address", "area", "description"]);
     if (!valid) {
+      const missing = currentStep === 0
+        ? [
+            ...(!hasSelectedInventory && needsUnit ? ["select a property space"] : []),
+            ...(form.formState.errors.title ? [form.formState.errors.title.message || "add a valid title"] : []),
+          ]
+        : currentStep === 1
+          ? [
+              ...(form.formState.errors.price ? [form.formState.errors.price.message || "enter a valid price"] : []),
+              ...(type === "short_let" && !shortletDetailsReady ? ["complete the shortlet stay details"] : []),
+            ]
+          : [
+              ...(images.length < (type === "short_let" ? 5 : 1) ? [`add ${type === "short_let" ? "at least 5" : "at least 1"} photo${type === "short_let" ? "s" : ""}`] : []),
+              ...(form.formState.errors.address ? [form.formState.errors.address.message || "add an address"] : []),
+              ...(form.formState.errors.area ? [form.formState.errors.area.message || "add an area"] : []),
+              ...(form.formState.errors.description ? [form.formState.errors.description.message || "add a description"] : []),
+            ];
       toast({
         title: "Complete this step first",
-        description: currentStep === 0 ? "Select a property and add the basic details." : currentStep === 1 ? "Add a valid price and complete the category-specific terms." : "Add photos, location and a description before continuing.",
+        description: missing.length ? `Missing: ${missing.join("; ")}.` : "Review this step for the highlighted fields.",
         variant: "destructive",
       });
       return;
@@ -442,12 +458,9 @@ export default function AddListingClient({
       setShowReviewErrors(true);
       toast({
         title: "A few details are missing",
-        description:
-          type === "short_let" && images.length < 5
-            ? "Shortlet listings need at least 5 photos."
-            : needsUnit && !hasSelectedInventory
-              ? "Choose available property inventory first."
-              : "Review the highlighted fields before continuing.",
+        description: reviewIssues.length
+          ? `Missing: ${reviewIssues.map((issue) => issue.label.toLowerCase()).join("; ")}.`
+          : "Review the highlighted fields before continuing.",
         variant: "destructive",
       });
       return;

@@ -315,6 +315,7 @@ enum PaystackAccountStatus {
 enum AgentInviteStatus {
   pending
   accepted
+  declined
   revoked
 }
 

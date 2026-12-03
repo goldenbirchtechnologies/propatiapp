@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ListingType } from '@prisma/client';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
+import {
+  ACTIVE_MARKETING_LISTING_STATUSES,
+  isEligiblePropertySourceStatus,
+} from '@/lib/agent-listing-eligibility';
 import { prisma } from '@/lib/prisma';
 
 const createMarketingListingSchema = z.object({
@@ -11,8 +15,6 @@ const createMarketingListingSchema = z.object({
   description: z.string().trim().max(5000).optional().nullable(),
   unitIds: z.array(z.string()).default([]),
 });
-
-const ACTIVE_STATUSES = ['draft', 'pending_approval', 'published'];
 
 function permissionsFor(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
@@ -74,6 +76,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Your assignment does not include listing creation' }, { status: 403 });
     }
 
+    if (!isEligiblePropertySourceStatus(String(assignment.listing.status))) {
+      return NextResponse.json({ error: 'This property is not currently eligible for a marketplace listing' }, { status: 409 });
+    }
+
     const assignedUnitIds = unitIdsFor(assignment.unitIds);
     const selectedUnitIds = input.unitIds.length > 0 ? input.unitIds : assignedUnitIds;
     const allowedUnitIds = assignment.scope === 'all'
@@ -94,7 +100,7 @@ export async function POST(request: NextRequest) {
       where: {
         sourceListingId: assignment.listingId,
         listingType: assignment.listing.listingType,
-        status: { in: ACTIVE_STATUSES },
+        status: { in: [...ACTIVE_MARKETING_LISTING_STATUSES] },
       },
       select: { id: true, unitIds: true },
     });

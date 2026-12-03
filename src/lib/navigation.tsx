@@ -5,7 +5,7 @@ import {
   Eye, Users, Star, Gavel, Cog, Shield, Scale, Briefcase, AlertTriangle,
   ClipboardList, CalendarDays, Zap, TrendingUp, Bell, Mail, Sliders,
   Landmark, CircleDollarSign, Wallet, Store, KeyRound, FileCheck2, BookOpen, BarChart3,
-  Heart, LifeBuoy
+  Heart, LifeBuoy, Megaphone
 } from 'lucide-react';
 
 export interface NavItem {
@@ -229,21 +229,21 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
   {
     title: 'Marketing',
     items: [
-      { label: 'My listings', href: '/dashboard/agent/listings', icon: <Building2 className="h-5 w-5" /> },
+      { label: 'My listings', href: '/dashboard/agent/listings', icon: <Megaphone className="h-5 w-5" /> },
       { label: 'Create listing', href: '/dashboard/agent/listings/new', icon: <Plus className="h-5 w-5" /> },
       { label: 'Marketplace', href: '/dashboard/agent/market', icon: <Store className="h-5 w-5" /> },
       { label: 'Listing analytics', href: '/dashboard/agent/analytics', icon: <BarChart2 className="h-5 w-5" /> },
     ],
   },
   {
-    title: 'Leads & CRM',
+    title: 'Clients & deals',
     items: [
       { label: 'Clients', href: '/dashboard/agent/clients', icon: <Users className="h-5 w-5" /> },
-      { label: 'Leads & enquiries', href: '/dashboard/agent/leads', icon: <Users className="h-5 w-5" /> },
+      { label: 'Leads & enquiries', href: '/dashboard/agent/leads', icon: <MessageSquare className="h-5 w-5" /> },
       { label: 'Applications', href: '/dashboard/agent/applications', icon: <ClipboardList className="h-5 w-5" /> },
-      { label: 'Sales pipeline', href: '/dashboard/agent/pipeline', icon: <BarChart2 className="h-5 w-5" /> },
-      { label: 'Buy pipeline', href: '/dashboard/agent/buy', icon: <BarChart2 className="h-5 w-5" /> },
-      { label: 'Sell pipeline', href: '/dashboard/agent/sell', icon: <BarChart2 className="h-5 w-5" /> },
+      { label: 'Sales pipeline', href: '/dashboard/agent/pipeline', icon: <TrendingUp className="h-5 w-5" /> },
+      { label: 'Buy pipeline', href: '/dashboard/agent/buy', icon: <Briefcase className="h-5 w-5" /> },
+      { label: 'Sell pipeline', href: '/dashboard/agent/sell', icon: <Landmark className="h-5 w-5" /> },
       { label: 'All deals', href: '/dashboard/agent/deals', icon: <Gavel className="h-5 w-5" /> },
       { label: 'Agreements', href: '/dashboard/agent/agreements', icon: <FileText className="h-5 w-5" /> },
     ],

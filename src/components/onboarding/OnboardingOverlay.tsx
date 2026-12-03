@@ -1,57 +1,41 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck } from 'lucide-react';
-import OnboardingWizard, { type OnboardingStatus } from '@/app/onboarding/OnboardingWizard';
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronUp,
+  Circle,
+  ShieldCheck,
+} from 'lucide-react';
+import OnboardingWizard, {
+  type OnboardingStatus,
+} from '@/app/onboarding/OnboardingWizard';
 import { accountKeys } from '@/hooks/useAccountSettings';
 import { usersKeys } from '@/hooks/useUsers';
+import { cn } from '@/lib/utils';
 
-/**
- * Routes that save work as a draft rather than refusing it. The scrim locks the
- * dashboard's scroll, so opening the dossier here would make the form behind it
- * unusable; the pages carry their own "saved as a draft" banner and the resume
- * pill instead, and `?onboarding=1` still opens the dossier on demand.
- */
-const DRAFT_ROUTES = [
-  '/dashboard/landlord/properties/new',
-  '/dashboard/landlord/listing/new',
-];
-
-/**
- * The onboarding dossier as a blurred overlay on top of the dashboard.
- *
- * Onboarding is served from the dashboard itself rather than a separate route:
- * the user lands on their role dashboard, keeps the shell visible behind a
- * frosted scrim, and the wizard opens over it. "Save & exit" collapses the
- * overlay back to a resume pill so nothing is ever a dead end.
- *
- * Mounted once per dashboard shell (`TenantRailShell`).
- */
 export function OnboardingOverlay() {
   const router = useRouter();
-  const pathname = usePathname();
   const queryClient = useQueryClient();
+  const rootRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<OnboardingStatus | null>(null);
   const [ready, setReady] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  /**
-   * `?onboarding=1` opens the dossier on demand — the entry point every role
-   * shares. The role onboarding routes forward here, so there is no second,
-   * page-shaped onboarding anywhere in the app.
-   */
+  const [checklistOpen, setChecklistOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [forced, setForced] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     fetch('/api/onboarding/status', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((response) => (response.ok ? response.json() : null))
       .then((json) => {
         if (!cancelled) setStatus((json?.data as OnboardingStatus) ?? null);
       })
       .catch(() => {
-        // Fail open: a status failure must never lock the dashboard.
+        // A status failure must never lock the dashboard.
         if (!cancelled) setStatus(null);
       })
       .finally(() => {
@@ -62,105 +46,248 @@ export function OnboardingOverlay() {
     };
   }, []);
 
-  // Read the forced-open flag after mount: the shell is a client component on a
-  // dynamic route, and reading `window` during render would break the SSR pass.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('onboarding') === '1') setForced(true);
+    if (new URLSearchParams(window.location.search).get('onboarding') !== '1') {
+      return;
+    }
+    setForced(true);
+    setWizardOpen(true);
   }, []);
 
-  /** The account genuinely needs onboarding: it is flagged and not yet complete. */
-  const required = Boolean(ready && status?.required && status.status !== 'completed');
-  const onDraftRoute = DRAFT_ROUTES.some(
-    (route) => pathname === route || pathname.startsWith(`${route}/`)
-  );
-  const open = Boolean(ready && status && ((required && !onDraftRoute) || forced) && !dismissed);
-
-  /** Dismissing a forced-open dossier must not reopen it on the next refresh. */
-  const close = useCallback(() => {
-    setDismissed(true);
+  const closeWizard = useCallback(() => {
+    setWizardOpen(false);
+    setChecklistOpen(false);
     if (!forced) return;
     const url = new URL(window.location.href);
     url.searchParams.delete('onboarding');
     window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+    setForced(false);
   }, [forced]);
 
-  // Freeze the dashboard behind the scrim while the wizard is up.
+  const openWizard = useCallback(() => {
+    setChecklistOpen(false);
+    setWizardOpen(true);
+  }, []);
+
   useEffect(() => {
-    if (!open) return;
+    if (!wizardOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [open]);
+  }, [wizardOpen]);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+    if (!wizardOpen && !checklistOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (wizardOpen) {
+        closeWizard();
+      } else {
+        setChecklistOpen(false);
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, close]);
+  }, [checklistOpen, closeWizard, wizardOpen]);
+
+  useEffect(() => {
+    if (!checklistOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setChecklistOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [checklistOpen]);
 
   const handleComplete = useCallback(() => {
-    close();
-    // Onboarding writes straight into the profile tables, so anything the
-    // dashboard already cached is now stale — a settlement account added in the
-    // dossier must show on the billing tab without a manual reload.
+    setStatus((current) =>
+      current
+        ? {
+            ...current,
+            status: 'completed',
+            required: false,
+            canComplete: true,
+            steps: current.steps.map((step) => ({ ...step, done: true })),
+          }
+        : current,
+    );
+    setWizardOpen(false);
+    setChecklistOpen(false);
+    if (forced) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('onboarding');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+      setForced(false);
+    }
     queryClient.invalidateQueries({ queryKey: accountKeys.all });
     queryClient.invalidateQueries({ queryKey: usersKeys.all });
     router.refresh();
-  }, [close, queryClient, router]);
+  }, [forced, queryClient, router]);
 
   if (!ready || !status) return null;
 
-  if (!open) {
-    // The pill is the "you still have work outstanding" nudge. A dossier opened
-    // on demand and then dismissed leaves no pill: nothing is outstanding.
-    if (!required) return null;
-    const remaining = status.steps.filter((s) => !s.done).length;
+  const completedSteps = status.steps.filter((step) => step.done);
+  const remainingSteps = status.steps.filter((step) => !step.done);
+  const totalSteps = status.steps.length;
+  const progress = totalSteps === 0 ? 100 : Math.round((completedSteps.length / totalSteps) * 100);
+  const shouldShowIndicator =
+    totalSteps > 0 && (remainingSteps.length > 0 || status.required);
+
+  if (wizardOpen) {
     return (
-      <button
-        type="button"
-        onClick={() => setDismissed(false)}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[var(--accent,#006c49)] px-4 py-2.5 text-[12px] font-semibold text-white shadow-lg shadow-black/20 transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent,#006c49)]"
+      <div
+        className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-8 lg:p-12"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Complete your onboarding report"
       >
-        <ShieldCheck className="h-4 w-4" />
-        {remaining > 0
-          ? `Finish onboarding · ${remaining} step${remaining === 1 ? '' : 's'} left`
-          : 'Finish onboarding'}
-      </button>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-black/50 backdrop-blur-[6px] dark:bg-black/70"
+        />
+        <div className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl border border-[var(--outline-variant)] bg-[var(--bg)] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.5)] ring-1 ring-black/10 sm:max-h-[84vh] sm:max-w-[1000px]">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <OnboardingWizard
+              initialStatus={status}
+              variant="modal"
+              onExit={closeWizard}
+              onComplete={handleComplete}
+            />
+          </div>
+        </div>
+      </div>
     );
   }
 
+  if (!shouldShowIndicator) return null;
+
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-8 lg:p-12"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Complete your onboarding report"
+      ref={rootRef}
+      className="fixed bottom-20 right-3 z-40 lg:bottom-4 lg:right-4"
     >
-      {/* Blurred dashboard scrim. Light enough that the shell stays readable
-          behind the card — a heavier scrim hid the dashboard completely and the
-          overlay read as a full page rather than a panel over one.
+      {checklistOpen && (
+        <section
+          id="onboarding-checklist"
+          aria-label="Onboarding checklist"
+          className="mb-2 w-[min(21rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_12px_32px_-16px_rgba(0,0,0,0.3)] dark:border-zinc-700 dark:bg-zinc-900"
+        >
+          <div className="border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-zinc-950 dark:text-white">
+                  Onboarding checklist
+                </p>
+                <p className="mt-0.5 text-xs capitalize text-zinc-500 dark:text-zinc-400">
+                  {status.role.replaceAll('_', ' ')} workspace
+                </p>
+              </div>
+              <span className="text-xs font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">
+                {completedSteps.length}/{totalSteps}
+              </span>
+            </div>
+            <div
+              className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              aria-label={`${progress}% of onboarding complete`}
+            >
+              <div
+                className="h-full rounded-full bg-emerald-700 transition-[width] duration-200 dark:bg-emerald-400"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
 
-          The gutter is never zero: a card flush to all four edges covers the
-          scrim completely and the overlay reads as a full page. Keeping 12px
-          of blurred dashboard visible at every width is what makes it legible
-          as a panel over the dashboard rather than a route of its own. */}
-      <div aria-hidden className="absolute inset-0 bg-black/50 backdrop-blur-[6px] dark:bg-black/70" />
+          <div className="max-h-[min(24rem,52vh)] overflow-y-auto px-4 py-3">
+            {completedSteps.length > 0 && (
+              <details className="group mb-3">
+                <summary className="cursor-pointer list-none rounded-md text-xs font-semibold text-zinc-600 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-zinc-400 dark:hover:text-white">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
+                    Completed ({completedSteps.length})
+                    <ArrowRight className="h-3 w-3 transition-transform group-open:rotate-90" />
+                  </span>
+                </summary>
+                <ul className="mt-2 space-y-1.5 pl-5">
+                  {completedSteps.map((step) => (
+                    <li
+                      key={step.id}
+                      className="flex items-start gap-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
+                      <span>{step.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
 
-      <div className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl border border-[var(--outline-variant)] bg-[var(--bg)] shadow-[0_32px_80px_-24px_rgba(0,0,0,0.55)] ring-1 ring-black/10 sm:max-h-[84vh] sm:max-w-[1000px]">
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <OnboardingWizard
-            initialStatus={status}
-            variant="modal"
-            onExit={close}
-            onComplete={handleComplete}
-          />
-        </div>
-      </div>
+            <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+              Remaining ({remainingSteps.length})
+            </p>
+            <ul className="mt-2 space-y-2">
+              {remainingSteps.map((step) => (
+                <li
+                  key={step.id}
+                  className="flex items-start gap-2 text-xs leading-5 text-zinc-700 dark:text-zinc-300"
+                >
+                  <Circle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                  <span>
+                    <span className="font-medium text-zinc-900 dark:text-white">
+                      {step.title}
+                    </span>
+                    {step.skipped && (
+                      <span className="ml-1 text-amber-700 dark:text-amber-300">
+                        · Deferred
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="border-t border-zinc-100 p-3 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={openWizard}
+              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
+            >
+              Continue onboarding
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </section>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setChecklistOpen((current) => !current)}
+        aria-expanded={checklistOpen}
+        aria-controls="onboarding-checklist"
+        className="ml-auto flex h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950"
+      >
+        <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+          <ShieldCheck className="h-3.5 w-3.5" />
+          <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900" />
+        </span>
+        <span>
+          Onboarding {completedSteps.length}/{totalSteps}
+        </span>
+        <ChevronUp
+          className={cn(
+            'h-3.5 w-3.5 text-zinc-400 transition-transform duration-150',
+            checklistOpen && 'rotate-180',
+          )}
+        />
+      </button>
     </div>
   );
 }

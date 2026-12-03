@@ -44,18 +44,27 @@ function NavLink({
           'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
           active
-            ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+            ? 'bg-emerald-50 text-emerald-900 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/20'
             : 'text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground',
           collapsed && 'justify-center px-2'
         )}
       >
-        <span className={cn('shrink-0', collapsed && 'mx-auto')}>
+        <span
+          className={cn(
+            'shrink-0',
+            active && 'text-emerald-700 dark:text-emerald-300',
+            collapsed && 'mx-auto'
+          )}
+        >
           {item.icon || <Home className="h-4 w-4" />}
         </span>
         {!collapsed && <span className="truncate">{item.label}</span>}
       </Link>
       {collapsed && (
-        <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-md border border-sidebar-border bg-sidebar px-2.5 py-1.5 text-xs font-medium text-sidebar-foreground opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-md border border-sidebar-border bg-sidebar px-2.5 py-1.5 text-xs font-medium text-sidebar-foreground opacity-0 shadow-md transition-[opacity,transform] duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100"
+        >
           {item.label}
         </span>
       )}
@@ -110,7 +119,7 @@ function SidebarBody({
                     'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-colors',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
                     sectionActive
-                      ? 'text-sidebar-accent-foreground'
+                      ? 'bg-zinc-100 text-zinc-900 dark:bg-white/[0.06] dark:text-white'
                       : 'text-sidebar-foreground/50 hover:text-sidebar-foreground/80'
                   )}
                 >

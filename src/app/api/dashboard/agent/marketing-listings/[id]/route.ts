@@ -8,7 +8,7 @@ const updateSchema = z.object({
   title: z.string().min(5).max(160).optional(),
   description: z.string().max(5000).optional().nullable(),
   media: z.array(z.string().url()).max(30).optional(),
-  action: z.enum(['save', 'submit', 'publish', 'withdraw']).default('save'),
+  action: z.enum(['save', 'submit', 'publish', 'withdraw', 'pause', 'unpublish', 'close']).default('save'),
 });
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -29,6 +29,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (input.action === 'submit' && !hasAgentPermission(assignment.permissions, 'edit_marketing_content', 'create_marketing_listing', 'publish_listing', 'publish_listings')) return NextResponse.json({ error: 'Submitting this listing is not delegated for this assignment' }, { status: 403 });
     if (input.action === 'publish' && !hasAgentPermission(assignment.permissions, 'publish_listing', 'publish_listings')) return NextResponse.json({ error: 'Publication is not delegated for this assignment; submit it for owner approval instead' }, { status: 403 });
     if (input.action === 'withdraw' && !hasAgentPermission(assignment.permissions, 'publish_listing', 'publish_listings', 'edit_marketing_content')) return NextResponse.json({ error: 'Listing withdrawal is not delegated for this assignment' }, { status: 403 });
+    if (['pause', 'unpublish', 'close'].includes(input.action) && !hasAgentPermission(assignment.permissions, 'publish_listing', 'publish_listings')) {
+      return NextResponse.json({ error: 'Listing availability changes are not delegated for this assignment' }, { status: 403 });
+    }
 
     const now = new Date();
     const data: Record<string, unknown> = {};
@@ -38,6 +41,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (input.action === 'submit') { data.status = 'draft'; data.approvalStatus = 'pending'; data.rejectionReason = null; }
     if (input.action === 'publish') { data.status = 'published'; data.approvalStatus = 'approved'; data.publishedAt = now; data.approvedAt = now; data.rejectionReason = null; }
     if (input.action === 'withdraw') { data.status = 'withdrawn'; }
+    if (input.action === 'pause') { data.status = 'paused'; }
+    if (input.action === 'unpublish') { data.status = 'withdrawn'; }
+    if (input.action === 'close') { data.status = 'closed'; }
     const updated = await prisma.marketingListing.update({ where: { id }, data, include: { sourceListing: { select: { id: true, title: true, address: true } } } });
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {

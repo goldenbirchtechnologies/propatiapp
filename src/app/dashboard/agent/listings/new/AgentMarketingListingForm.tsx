@@ -8,10 +8,17 @@ import { toast } from '@/hooks/use-toast';
 type Unit = { id: string; label: string; rent: number; occupancy: string; status: string };
 type Property = { id: string; title: string; address: string; price: number; pricePeriod: string | null; units: Unit[] };
 
-export default function AgentMarketingListingForm({ properties }: { properties: Property[] }) {
+export default function AgentMarketingListingForm({
+  properties,
+  initialSourceListingId,
+}: {
+  properties: Property[];
+  initialSourceListingId?: string;
+}) {
   const router = useRouter();
-  const [propertyId, setPropertyId] = useState(properties[0]?.id ?? '');
-  const [title, setTitle] = useState(properties[0]?.title ?? '');
+  const initialProperty = properties.find((property) => property.id === initialSourceListingId) ?? properties[0];
+  const [propertyId, setPropertyId] = useState(initialProperty?.id ?? '');
+  const [title, setTitle] = useState(initialProperty?.title ?? '');
   const [description, setDescription] = useState('');
   const [unitIds, setUnitIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);

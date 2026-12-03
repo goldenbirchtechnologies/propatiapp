@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
-import { getActiveAgentAssignment, getAgentPermissionListingIds, hasAgentPermission } from '@/lib/agent-access';
+import { getAgentPermissionListingIds, getAgentPropertyPermissionListingIds, hasAgentAccessToListing } from '@/lib/agent-access';
 import { prisma } from '@/lib/prisma';
 
 const viewingSchema = z.object({
@@ -28,7 +28,11 @@ export async function GET(request: NextRequest) {
   const authResult = await withAuth(request, ['agent']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
-  const listingIds = await getAgentPermissionListingIds(user.id, 'schedule_viewings', 'view_viewings');
+  const [listingAssignmentIds, propertyAssignmentIds] = await Promise.all([
+    getAgentPermissionListingIds(user.id, 'schedule_viewings', 'view_viewings'),
+    getAgentPropertyPermissionListingIds(user.id, 'schedule_viewings', 'view_viewings'),
+  ]);
+  const listingIds = Array.from(new Set([...listingAssignmentIds, ...propertyAssignmentIds]));
   const viewings = await prisma.agentViewing.findMany({
     where: { agentId: user.id, listingId: { in: listingIds }, status: { not: 'cancelled' } },
     include: { listing: { select: { id: true, title: true, address: true } }, lead: { select: { id: true, name: true, phone: true } }, unit: { select: { id: true, unitNumber: true } } },
@@ -44,8 +48,8 @@ export async function POST(request: NextRequest) {
   const { user } = authResult;
   try {
     const input = viewingSchema.parse(await request.json());
-    const assignment = await getActiveAgentAssignment(user.id, input.listingId);
-    if (!assignment || !hasAgentPermission(assignment.permissions, 'schedule_viewings')) {
+    const canSchedule = await hasAgentAccessToListing(user.id, input.listingId, 'schedule_viewings');
+    if (!canSchedule) {
       return NextResponse.json({ error: 'Your assignment does not include viewing scheduling for this property' }, { status: 403 });
     }
     const conflict = await prisma.agentViewing.findFirst({

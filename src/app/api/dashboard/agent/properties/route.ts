@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
             buildingName: true,
             type: true,
             listingType: true,
+            pricePeriod: true,
             rent: true,
             status: true,
             occupancy: true,

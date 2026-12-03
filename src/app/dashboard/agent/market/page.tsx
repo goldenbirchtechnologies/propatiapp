@@ -1,67 +1,25 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { getCurrentUserWithProfile } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
-import AgentMarketClient, { type AgentMarketListing } from './AgentMarketClient';
+import { loadAgentMarketOverview } from '@/lib/agent-market-overview';
+import AgentMarketClient from './AgentMarketClient';
 
-const toNumber = (v: unknown): number =>
-  typeof v === 'number' ? v : typeof v === 'string' ? Number(v) || 0 : 0;
+export const metadata: Metadata = {
+  title: 'Market Overview | PropatiBox',
+  description: 'Published marketplace performance for listings under your agent mandate.',
+};
 
-const BATCH_SIZE = 20;
+export const dynamic = 'force-dynamic';
 
 export default async function Page() {
   const user = await getCurrentUserWithProfile();
-  if (!user || user.role !== 'agent') redirect('/dashboard');
+  if (!user) redirect('/sign-in');
+  if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
 
-  const [listings, totalActive] = await Promise.all([
-    prisma.listing.findMany({
-      where: { status: 'active' },
-      select: {
-        id: true,
-        title: true,
-        address: true,
-        area: true,
-        state: true,
-        listingType: true,
-        propertyType: true,
-        status: true,
-        price: true,
-        pricePeriod: true,
-        sizeSqm: true,
-        bedrooms: true,
-        viewsCount: true,
-        verificationTier: true,
-        createdAt: true,
-        owner: { select: { fullName: true } },
-        images: { where: { isCover: true }, take: 1, select: { url: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: BATCH_SIZE,
-    }),
-    prisma.listing.count({ where: { status: 'active' } }),
-  ]);
-
-  const initialListings: AgentMarketListing[] = listings.map((l) => ({
-    id: l.id,
-    title: l.title,
-    address: l.address,
-    area: l.area,
-    state: l.state,
-    listingType: l.listingType,
-    propertyType: l.propertyType,
-    status: l.status,
-    price: toNumber(l.price),
-    pricePeriod: l.pricePeriod,
-    sizeSqm: l.sizeSqm ? toNumber(l.sizeSqm) : null,
-    bedrooms: l.bedrooms,
-    coverImage: l.images?.[0]?.url ?? null,
-    ownerName: l.owner?.fullName ?? null,
-    verificationTier: l.verificationTier,
-    viewsCount: l.viewsCount,
-    createdAt: l.createdAt.toISOString(),
-  }));
+  const overview = await loadAgentMarketOverview(user.id);
 
   return (
     <DashboardShell
@@ -71,7 +29,7 @@ export default async function Page() {
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
-        <AgentMarketClient initialListings={initialListings} totalActive={totalActive} />
+        <AgentMarketClient overview={overview} />
       </ErrorBoundary>
     </DashboardShell>
   );

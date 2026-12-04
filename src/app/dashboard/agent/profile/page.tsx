@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getSettlementSummary } from '@/lib/settlement';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
@@ -62,10 +63,17 @@ export default async function Page() {
         where: { status: { in: ['fully_signed', 'tenant_signed', 'landlord_signed'] } },
         select: { id: true },
       },
+      receivedTransactions: {
+        where: { status: 'released' },
+        select: { id: true },
+        take: 50,
+      },
     },
   });
 
   if (!profile) redirect('/sign-in');
+
+  const settlement = await getSettlementSummary(profile.id);
 
   // BVN is stored encrypted; derive the boolean flag the profile UI renders.
   const profileWithBvn = { ...profile, bvnVerified: Boolean(profile.bvnEncrypted) };
@@ -80,7 +88,7 @@ export default async function Page() {
 
       <ErrorBoundary>
 
-      <AgentProfileClient user={profileWithBvn} />
+      <AgentProfileClient user={profileWithBvn} settlement={settlement} />
 
       </ErrorBoundary>
     </DashboardShell>

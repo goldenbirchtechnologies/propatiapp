@@ -1,172 +1,71 @@
-'use client'
+'use client';
 
-import AppIcon from '@/components/icons/app-icon';
-
+import Link from 'next/link';
+import { ArrowRight, Award, Building2, Check, Clock3, FileCheck2, Fingerprint, History, LockKeyhole, MapPin, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
-import {
 
-  CheckCircle,
-  Clock,
-  History,
-  ArrowRight,
-} from 'lucide-react';
+type StageStatus = 'approved' | 'under_review' | 'action_required' | 'not_started' | 'locked';
+type LicenseSummary = { id: string; licenseType: string; status: string; submittedAt: string; referenceId: string | null; reviewerNotes?: string | null };
+type IdentitySummary = { status: string; startedAt: string; completedAt: string | null; failureReason: string | null } | null;
 
-type LicenseSummary = { id: string; licenseType: string; status: string; submittedAt: string; referenceId: string | null };
-
-const statusBadge = (status: 'verified' | 'pending' | 'not-started') => {
-  switch (status) {
-    case 'verified':
-      return (
-        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#006c49]/10 text-[#006c49] border border-zinc-200 dark:border-white/[0.08] text-xs font-bold">
-          <CheckCircle className="h-3 w-3" /> Verified
-        </span>
-      );
-    case 'pending':
-      return (
-        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-zinc-50 dark:bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-white/[0.08] text-xs font-bold">
-          <Clock className="h-3 w-3" /> Pending Review
-        </span>
-      );
-    default:
-      return (
-        <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#171717] text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-white/[0.08] text-xs font-bold">
-          Not Started
-        </span>
-      );
-  }
+const statusCopy: Record<StageStatus, { label: string; className: string }> = {
+  approved: { label: 'Verified', className: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20' },
+  under_review: { label: 'Under review', className: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/20' },
+  action_required: { label: 'Action required', className: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20' },
+  not_started: { label: 'Not started', className: 'bg-zinc-50 text-zinc-600 border-zinc-200 dark:bg-zinc-900 dark:text-zinc-400 dark:border-zinc-800' },
+  locked: { label: 'Locked', className: 'bg-zinc-50 text-zinc-500 border-zinc-200 dark:bg-zinc-900/60 dark:text-zinc-500 dark:border-zinc-800' },
 };
 
-export default function AgentVerificationsClient({ licenses }: { licenses: LicenseSummary[] }) {
+function Badge({ status }: { status: StageStatus }) {
+  const copy = statusCopy[status];
+  return <span className={cn('inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium', copy.className)}>{copy.label}</span>;
+}
+
+function dateLabel(value?: string | null) {
+  if (!value) return null;
+  return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value));
+}
+
+function StageIcon({ status, children }: { status: StageStatus; children: React.ReactNode }) {
+  return <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full border', status === 'approved' ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300' : status === 'locked' ? 'border-zinc-200 bg-zinc-50 text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-600' : 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300')}>{children}</div>;
+}
+
+export default function AgentVerificationsClient({ licenses, identityAttempt }: { licenses: LicenseSummary[]; identityAttempt: IdentitySummary }) {
   const latestLicense = licenses[0];
-  const licenseStatus = latestLicense?.status === 'approved' ? 'verified' : latestLicense ? 'pending' : 'not-started';
-  const progress = latestLicense?.status === 'approved' ? 20 : latestLicense ? 10 : 0;
-  const modules = [
-    { id: 'identity', title: 'Identity & Biometrics', icon: 'fingerprint', description: 'Identity verification is not recorded on this account yet.', status: 'not-started' as const, actionLabel: 'Start Process' },
-    { id: 'license', title: 'Professional Licensing', icon: 'gavel', description: latestLicense ? `${latestLicense.licenseType} · ${latestLicense.referenceId || 'Reference pending'}.` : 'Submit a professional license to begin review.', status: licenseStatus as 'verified' | 'pending' | 'not-started', actionLabel: latestLicense && licenseStatus === 'pending' ? 'Check Status' : undefined },
-    { id: 'office', title: 'Office Verification', icon: 'storefront', description: 'Office verification records are not available on this account yet.', status: 'not-started' as const, actionLabel: 'Start Process' },
+  const identityStatus: StageStatus = identityAttempt?.status === 'verified' || identityAttempt?.status === 'approved' || identityAttempt?.status === 'completed' ? 'approved' : identityAttempt?.status === 'rejected' || identityAttempt?.status === 'failed' ? 'action_required' : identityAttempt ? 'under_review' : 'not_started';
+  const licenseStatus: StageStatus = latestLicense?.status === 'approved' ? 'approved' : latestLicense?.status === 'rejected' ? 'action_required' : latestLicense ? 'under_review' : 'not_started';
+  const stages = [
+    { id: 'identity', title: 'Identity verification', description: 'Confirm your identity with the configured Dojah flow.', status: identityStatus, icon: <Fingerprint className="h-4 w-4" /> },
+    { id: 'license', title: 'Professional licensing', description: latestLicense ? `${latestLicense.licenseType} submitted ${dateLabel(latestLicense.submittedAt)}.` : 'Submit a current real-estate credential for review.', status: licenseStatus, icon: <Award className="h-4 w-4" /> },
+    { id: 'office', title: 'Office verification', description: 'Office details and supporting evidence are not connected to this workspace yet.', status: 'not_started' as const, icon: <Building2 className="h-4 w-4" /> },
+    { id: 'inspection', title: 'Physical inspection', description: 'Available after an approved office verification record exists.', status: 'locked' as const, icon: <MapPin className="h-4 w-4" /> },
+    { id: 'clearance', title: 'Final clearance', description: 'Issued after all required verification records are approved.', status: 'locked' as const, icon: <ShieldCheck className="h-4 w-4" /> },
   ];
-  const recentActivity = licenses.slice(0, 3).map((license) => ({
-    title: `${license.licenseType} submitted`,
-    description: license.referenceId || 'Awaiting reference assignment.',
-    timestamp: new Date(license.submittedAt).toLocaleString(),
-    icon: license.status === 'approved' ? 'check' : 'upload_file',
-  }));
+  const completed = stages.filter((stage) => stage.status === 'approved').length;
+  const progress = Math.round((completed / stages.length) * 100);
+  const next = stages.find((stage) => stage.status === 'action_required' || stage.status === 'not_started');
+  const nextHref = next?.id === 'identity' ? '/dashboard/verification/dojah-kyc' : next?.id === 'license' ? '/dashboard/agent/verifications/license' : null;
+  const activity = [
+    ...(identityAttempt ? [{ title: identityStatus === 'approved' ? 'Identity verification completed' : 'Identity verification started', detail: identityAttempt.failureReason || 'Dojah identity check', date: identityAttempt.completedAt || identityAttempt.startedAt, icon: <Fingerprint className="h-4 w-4" /> }] : []),
+    ...licenses.slice(0, 3).map((license) => ({ title: `${license.licenseType} submitted`, detail: license.referenceId || 'Reference pending', date: license.submittedAt, icon: <FileCheck2 className="h-4 w-4" /> })),
+  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-headline-sm font-bold" style={{ fontSize: 'font-headline-sm', color: 'text-zinc-900 dark:text-white' }}>Verification Overview</h1>
-        <p className="mt-2 text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Complete your profile to unlock premium marketplace listings.</p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 space-y-6">
-          <div className="glass-card">
-            <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="text-lg font-semibold text-zinc-900 dark:text-white font-headline-sm font-bold">Verification Status</h3>
-                  <p className="text-xs font-label-sm uppercase tracking-wider mt-1 text-zinc-600 dark:text-zinc-400">Track your onboarding completion.</p>
-                </div>
-                <div className="text-right">
-                  <span className="text-4xl font-bold text-zinc-900 dark:text-white">{progress}%</span>
-                  <p className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Profile Progress</p>
-                </div>
-              </div>
-            </div>
-            <div className="p-6 space-y-6">
-              <Progress value={progress} className="h-4" />
-              <div className="grid grid-cols-5 gap-2">
-                {['Identity', 'License', 'Office', 'Inspection', 'Clearance'].map((step, idx) => (
-                  <div key={step} className="flex flex-col items-center gap-2">
-                    <div
-                      className={cn(
-                        'w-8 h-8 rounded-full flex items-center justify-center',
-                        idx < 2 ? 'bg-success text-zinc-900 dark:text-white' : idx === 2 ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white' : 'opacity-40 bg-[#171717] text-zinc-600 dark:text-zinc-400'
-                      )}
-                    >
-                      <span className="lucide text-[18px]">{idx < 2 ? 'check' : idx === 2 ? 'pending' : 'location_on'}</span>
-                    </div>
-                    <span className="text-[10px] font-label-sm uppercase tracking-wider text-center text-zinc-600 dark:text-zinc-400">{step}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {modules.map((mod) => (
-              <div className="glass-card" key={mod.id} className={cn('flex flex-col transition-all hover:shadow-none', mod.status === 'not-started' ? 'border-dashed border-2' : mod.status === 'pending' ? 'border-l-4 border-zinc-200 dark:border-white/[0.08]' : '')}>
-                <div className="p-6 p-5 flex flex-col h-full">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="p-2 bg-[#171717] rounded-xl">
-                      <span className="lucide text-zinc-900 dark:text-white">{mod.icon}</span>
-                    </div>
-                    {statusBadge(mod.status)}
-                  </div>
-                  <h4 className="font-headline-sm font-bold text-lg mb-2 text-zinc-900 dark:text-white">{mod.title}</h4>
-                  <p className="text-xs font-label-sm uppercase tracking-wider flex-1 text-zinc-600 dark:text-zinc-400">{mod.description}</p>
-                  {mod.actionLabel && (
-                    <div className="mt-4">
-                      <Button variant={mod.status === 'not-started' ? 'default' : 'outline'} className="gap-2">
-                        {mod.actionLabel}
-                        <ArrowRight className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  )}
-                  {mod.status === 'verified' && (
-                    <div className="mt-4 flex items-center text-sm font-bold text-zinc-900 dark:text-white">
-                      View Details <ArrowRight className="ml-1 h-4 w-4" />
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="lg:col-span-4 space-y-6">
-          <div className="glass-card bg-[#006c49] text-zinc-900 dark:text-white">
-            <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white text-zinc-600 dark:text-zinc-400">Next Priority Action</h3>
-            </div>
-            <div className="p-6 space-y-4">
-              <p className="text-xs font-label-sm uppercase tracking-wider opacity-90">Upload your Office Verification documents to schedule your mandatory physical site inspection.</p>
-              <Button className="w-full bg-zinc-50 dark:bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white font-bold hover:brightness-110">Complete Office Verification</Button>
-            </div>
-          </div>
-
-          <div className="glass-card">
-            <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08] pb-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white text-lg font-headline-sm font-bold">Recent Activity</h3>
-                <History className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
-              </div>
-            </div>
-            <div className="p-6">
-              <div className="space-y-6 relative">
-                <div className="absolute left-4 top-2 bottom-2 w-[1px]" style={{ background: 'border-zinc-200 dark:border-white/[0.08]' }} />
-                {recentActivity.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">No verification activity recorded yet.</p>}
-                {recentActivity.map((item, idx) => (
-                  <div key={idx} className="flex gap-4 relative">
-                    <div className="z-10 w-8 h-8 rounded-full bg-success text-zinc-900 dark:text-white flex items-center justify-center shrink-0">
-                      <AppIcon name={item.icon} className="lucide" />
-                    </div>
-                    <div>
-                      <p className="font-headline-sm font-bold text-sm text-zinc-900 dark:text-white">{item.title}</p>
-                      <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">{item.description}</p>
-                      <span className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400" style={{ opacity: 0.7 }}>{item.timestamp}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <Button variant="outline" className="w-full mt-6">View All Activity</Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <main className="mx-auto w-full max-w-6xl space-y-7 pb-10">
+    <header className="flex flex-col gap-2 border-b border-zinc-200 pb-6 dark:border-zinc-800"><div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400"><span>Agent workspace</span><span aria-hidden="true">/</span><span className="text-zinc-700 dark:text-zinc-300">Verifications</span></div><h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Verifications</h1><p className="max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">Manage your identity, professional credentials, and office verification requirements.</p></header>
+    <section className="grid gap-5 lg:grid-cols-[1.4fr_0.9fr]" aria-label="Verification summary">
+      <div className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">Verification progress</p><p className="mt-1 text-2xl font-semibold text-zinc-950 dark:text-white">{completed} of {stages.length} stages completed</p></div><div className="text-right"><p className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{progress}%</p><p className="text-xs text-zinc-500 dark:text-zinc-400">Required stages</p></div></div><Progress value={progress} className="mt-6 h-2" aria-label={`${progress}% verification progress`} /><div className="mt-3 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400"><Clock3 className="h-4 w-4" />{completed === stages.length ? 'Verification complete' : 'Verification in progress'}</div></div>
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 dark:border-emerald-500/20 dark:bg-emerald-500/10"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-800 dark:text-emerald-300">Next required action</p><h2 className="mt-3 text-lg font-semibold text-zinc-950 dark:text-white">{next ? next.title : 'You are up to date'}</h2><p className="mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300">{next?.status === 'action_required' ? (next.id === 'identity' ? identityAttempt?.failureReason || 'Review the identity issue and try again.' : latestLicense?.reviewerNotes || 'Review the feedback and submit corrected details.') : next?.description || 'There are no pending verification actions.'}</p>{nextHref ? <Button asChild className="mt-5 w-full justify-between"><Link href={nextHref}>{next?.status === 'action_required' ? 'Resolve issue' : next?.id === 'identity' ? 'Start identity verification' : 'Continue license verification'}<ArrowRight className="h-4 w-4" /></Link></Button> : <p className="mt-5 text-xs font-medium text-emerald-800 dark:text-emerald-300">This step needs a connected workspace workflow.</p>}</div>
+    </section>
+    <section className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900" aria-labelledby="journey-heading"><div className="flex items-start justify-between gap-4"><div><h2 id="journey-heading" className="text-lg font-semibold text-zinc-950 dark:text-white">Your verification journey</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Each stage reflects a recorded backend status.</p></div><History className="h-5 w-5 text-zinc-400" /></div><div className="mt-6 grid gap-5 md:grid-cols-5">{stages.map((stage, index) => <div key={stage.id} className="relative flex gap-3 md:block">{index < stages.length - 1 && <div className="absolute left-[18px] top-10 h-[calc(100%+1.25rem)] w-px bg-zinc-200 dark:bg-zinc-800 md:left-1/2 md:top-9 md:h-px md:w-full" aria-hidden="true" />}<div className="relative z-10 flex shrink-0 justify-center md:justify-start"><StageIcon status={stage.status}>{stage.status === 'approved' ? <Check className="h-4 w-4" /> : stage.status === 'locked' ? <LockKeyhole className="h-4 w-4" /> : stage.icon}</StageIcon></div><div className="pb-1 md:mt-3"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold text-zinc-900 dark:text-white">{stage.title}</h3><Badge status={stage.status} /></div><p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{stage.description}</p></div></div>)}</div></section>
+    <section className="grid gap-5 lg:grid-cols-[1.3fr_0.7fr]" aria-label="Verification requirements and activity"><div><div className="mb-4"><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Verification requirements</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Open a requirement to view its submission and review details.</p></div><div className="grid gap-4 md:grid-cols-3">{[
+      { id: 'identity', title: 'Identity & biometrics', description: 'Complete the Dojah identity and biometric checks.', status: identityStatus, icon: <Fingerprint className="h-5 w-5" />, href: '/dashboard/verification/dojah-kyc', action: identityStatus === 'not_started' ? 'Start verification' : identityStatus === 'action_required' ? 'Resolve issue' : 'View verification' },
+      { id: 'license', title: 'Professional licensing', description: latestLicense ? `${latestLicense.licenseType} is on file.` : 'Submit a professional real-estate credential.', status: licenseStatus, icon: <Award className="h-5 w-5" />, href: '/dashboard/agent/verifications/license', action: licenseStatus === 'not_started' ? 'Start verification' : licenseStatus === 'action_required' ? 'Resubmit documents' : 'View submission' },
+      { id: 'office', title: 'Office verification', description: 'The agent office verification workflow is not connected yet.', status: 'not_started' as const, icon: <Building2 className="h-5 w-5" />, href: null, action: null },
+    ].map((card) => <article key={card.id} className="flex min-h-[235px] flex-col rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex items-start justify-between gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{card.icon}</div><Badge status={card.status} /></div><h3 className="mt-5 text-base font-semibold text-zinc-950 dark:text-white">{card.title}</h3><p className="mt-2 flex-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{card.description}</p>{card.href ? <Button asChild variant="outline" className="mt-5 w-full justify-between"><Link href={card.href}>{card.action}<ArrowRight className="h-4 w-4" /></Link></Button> : <p className="mt-5 text-xs text-zinc-500 dark:text-zinc-400">No action is available until this workflow is implemented.</p>}</article>)}</div></div>
+      <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Recent activity</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Recorded submission and review updates.</p></div><History className="h-5 w-5 text-zinc-400" /></div>{activity.length === 0 ? <div className="mt-8 rounded-lg bg-zinc-50 p-5 text-sm text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">No verification activity yet. Your submission and review updates will appear here.</div> : <div className="mt-6 space-y-5">{activity.map((item, index) => <div key={`${item.date}-${index}`} className="flex gap-3"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{item.icon}</div><div className="min-w-0"><p className="text-sm font-medium text-zinc-900 dark:text-white">{item.title}</p><p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">{item.detail}</p><time className="mt-1 block text-xs text-zinc-400 dark:text-zinc-500" dateTime={item.date}>{dateLabel(item.date)}</time></div></div>)}</div>}</div>
+    </section>
+    <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" /><p>Office verification, inspection, and final clearance are shown only when their corresponding agent records exist. This page does not infer approval from a profile or uploaded document.</p></div>
+  </main>;
 }

@@ -13,7 +13,13 @@ export default async function Page() {
   const licenses = await prisma.agentLicense.findMany({
     where: { agentId: user.id },
     orderBy: { submittedAt: 'desc' },
-    select: { id: true, licenseType: true, status: true, submittedAt: true, referenceId: true },
+    select: { id: true, licenseType: true, status: true, submittedAt: true, referenceId: true, reviewerNotes: true },
+  });
+
+  const identityAttempt = await prisma.verificationAttempt.findFirst({
+    where: { userId: user.id, provider: 'dojah' },
+    orderBy: { startedAt: 'desc' },
+    select: { status: true, startedAt: true, completedAt: true, failureReason: true },
   });
 
   return (
@@ -26,7 +32,10 @@ export default async function Page() {
 
       <ErrorBoundary>
 
-      <AgentVerificationsClient licenses={licenses.map((license) => ({ ...license, submittedAt: license.submittedAt.toISOString() }))} />
+      <AgentVerificationsClient
+        licenses={licenses.map((license) => ({ ...license, submittedAt: license.submittedAt.toISOString() }))}
+        identityAttempt={identityAttempt ? { ...identityAttempt, startedAt: identityAttempt.startedAt.toISOString(), completedAt: identityAttempt.completedAt?.toISOString() || null } : null}
+      />
     
       </ErrorBoundary>
 </DashboardShell>

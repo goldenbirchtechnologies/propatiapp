@@ -5,7 +5,6 @@ import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import {
   getAgentFinanceSummary,
-  getAgentProperties,
   getAgentTransactions,
   getAgentWalletTransactions,
 } from '@/lib/agent-finance-data';
@@ -17,11 +16,10 @@ export default async function AgentCollectionsPage() {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
 
-  const [summary, platformTxns, walletTxns, properties] = await Promise.all([
+  const [summary, platformTxns, walletTxns] = await Promise.all([
     getAgentFinanceSummary(user.id),
     getAgentTransactions(user.id),
     getAgentWalletTransactions(user.id),
-    getAgentProperties(user.id),
   ]);
 
   return (
@@ -36,7 +34,6 @@ export default async function AgentCollectionsPage() {
           summary={summary}
           platformTxns={platformTxns}
           walletTxns={walletTxns}
-          properties={properties.map((p) => ({ id: p.id, title: p.title }))}
         />
       </ErrorBoundary>
     </DashboardShell>

@@ -10,7 +10,6 @@ import {
   Landmark,
   Scale,
   Gauge,
-  Search,
   Download,
   Receipt,
   Shield,
@@ -28,7 +27,6 @@ import {
   FinanceHeader,
   FinanceStatCard,
   FinanceStatus,
-  FinanceFilterBar,
   FinanceSearch,
   FinanceSelect,
   FinanceTableWrap,
@@ -57,7 +55,6 @@ type Props = {
   summary: AgentFinanceSummary;
   platformTxns: AgentFinanceTransaction[];
   walletTxns: AgentFinanceWalletTransaction[];
-  properties: Array<{ id: string; title: string }>;
 };
 
 type Row = {
@@ -101,7 +98,6 @@ export default function AgentCollectionsClient({
   summary,
   platformTxns,
   walletTxns,
-  properties,
 }: Props) {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -244,9 +240,12 @@ export default function AgentCollectionsClient({
             <FinanceButton onClick={exportCsv}>
               <Receipt className="h-3.5 w-3.5" /> Download Statement
             </FinanceButton>
-            <FinanceButton variant="primary" onClick={exportCsv}>
-              <ArrowUpRight className="h-3.5 w-3.5" /> Initiate Payout / Withdrawal
-            </FinanceButton>
+            <Link
+              href="/dashboard/agent/withdrawals"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-primary bg-primary px-3.5 text-xs font-semibold text-white shadow-sm shadow-primary/20 transition hover:-translate-y-px hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" /> Initiate payout
+            </Link>
           </>
         }
       />
@@ -289,7 +288,7 @@ export default function AgentCollectionsClient({
       </div>
 
       {/* KPI bento grid */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <FinanceStatCard
           label="Total Cleared Wallet Balance"
           value={naira(summary.walletBalance)}
@@ -326,6 +325,9 @@ export default function AgentCollectionsClient({
             </div>
           }
         />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
         <FinanceStatCard
           label="Total Inflows / Deposits"
@@ -406,8 +408,9 @@ export default function AgentCollectionsClient({
         </div>
       </div>
 
-      {/* Ledger panel */}
-      <FinanceTableWrap>
+      {/* Ledger + action rail */}
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <FinanceTableWrap>
         <div className="space-y-4 border-b border-zinc-200 p-5 dark:border-white/[0.08]">
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
             <div>
@@ -643,7 +646,45 @@ export default function AgentCollectionsClient({
             />
           </>
         )}
-      </FinanceTableWrap>
+        </FinanceTableWrap>
+
+        <aside className="space-y-4" aria-label="Finance shortcuts">
+          <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-zinc-900">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-zinc-900 dark:text-white">Quick actions</p>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">Common clearing tasks, one click away.</p>
+              </div>
+              <Gauge className="h-5 w-5 text-primary dark:text-[#4edea3]" aria-hidden="true" />
+            </div>
+            <div className="mt-4 divide-y divide-zinc-100 dark:divide-white/[0.06]">
+              <Link href="/dashboard/agent/withdrawals" className="flex items-center justify-between gap-3 py-3 text-xs font-semibold text-zinc-800 transition hover:text-primary dark:text-zinc-200 dark:hover:text-[#4edea3]">
+                <span className="flex items-center gap-2"><ArrowUpRight className="h-4 w-4 text-primary dark:text-[#4edea3]" /> Initiate payout</span><ChevronRight className="h-4 w-4" />
+              </Link>
+              <button type="button" onClick={exportCsv} className="flex w-full items-center justify-between gap-3 py-3 text-left text-xs font-semibold text-zinc-800 transition hover:text-primary dark:text-zinc-200 dark:hover:text-[#4edea3]">
+                <span className="flex items-center gap-2"><Download className="h-4 w-4 text-primary dark:text-[#4edea3]" /> Download statement</span><ChevronRight className="h-4 w-4" />
+              </button>
+              <Link href="/dashboard/agent/payments" className="flex items-center justify-between gap-3 py-3 text-xs font-semibold text-zinc-800 transition hover:text-primary dark:text-zinc-200 dark:hover:text-[#4edea3]">
+                <span className="flex items-center gap-2"><Receipt className="h-4 w-4 text-primary dark:text-[#4edea3]" /> Payment records</span><ChevronRight className="h-4 w-4" />
+              </Link>
+              <Link href="/dashboard/agent/statements" className="flex items-center justify-between gap-3 py-3 text-xs font-semibold text-zinc-800 transition hover:text-primary dark:text-zinc-200 dark:hover:text-[#4edea3]">
+                <span className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary dark:text-[#4edea3]" /> Financial reports</span><ChevronRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </section>
+
+          <section className="overflow-hidden rounded-xl border border-primary/15 bg-primary/10 p-5 dark:border-primary/20 dark:bg-primary/10">
+            <div className="flex items-start gap-3">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-white"><Shield className="h-4 w-4" /></div>
+              <div>
+                <p className="text-sm font-bold text-zinc-900 dark:text-white">Need help?</p>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">Our support team can help with payouts, statements and clearing records.</p>
+                <Link href="/dashboard/agent/messages" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline dark:text-[#4edea3]">Contact support <ChevronRight className="h-3 w-3" /></Link>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
 
       {/* Cross-links */}
       <div className="flex flex-wrap items-center gap-2">

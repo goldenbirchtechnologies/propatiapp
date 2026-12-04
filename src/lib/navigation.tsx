@@ -263,7 +263,7 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
   {
     title: 'Finance',
     items: [
-      { label: 'Earnings & commissions', href: '/dashboard/agent/commissions', icon: <Wallet className="h-5 w-5" /> },
+      { label: 'Earnings Overview', href: '/dashboard/agent/commissions', icon: <Wallet className="h-5 w-5" /> },
       { label: 'Commission ledger', href: '/dashboard/agent/commission-ledger', icon: <BookOpen className="h-5 w-5" /> },
       { label: 'Withdrawals', href: '/dashboard/agent/withdrawals', icon: <CircleDollarSign className="h-5 w-5" /> },
       { label: 'Invoices', href: '/dashboard/agent/invoices', icon: <Receipt className="h-5 w-5" /> },

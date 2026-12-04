@@ -5,7 +5,8 @@ import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import {
   getAgentFinanceSummary,
-  getAgentWalletTransactions,
+  getAgentAgreements,
+  getAgentTransactions,
 } from '@/lib/agent-finance-data';
 import AgentCommissionLedgerClient from './AgentCommissionLedgerClient';
 
@@ -15,15 +16,11 @@ export default async function AgentCommissionLedgerPage() {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
 
-  const [summary, walletTxns] = await Promise.all([
+  const [summary, agreements, transactions] = await Promise.all([
     getAgentFinanceSummary(user.id),
-    getAgentWalletTransactions(user.id),
+    getAgentAgreements(user.id),
+    getAgentTransactions(user.id),
   ]);
-
-  // The commission ledger focuses on escrow releases, adjustments and payouts.
-  const adjustments = walletTxns.filter((t) =>
-    ['adjustment', 'escrow_credit', 'deposit', 'withdrawal', 'transfer', 'refund'].includes(t.type),
-  );
 
   return (
     <DashboardShell
@@ -33,7 +30,7 @@ export default async function AgentCommissionLedgerPage() {
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
-        <AgentCommissionLedgerClient summary={summary} adjustments={adjustments} />
+        <AgentCommissionLedgerClient summary={summary} agreements={agreements} transactions={transactions} />
       </ErrorBoundary>
     </DashboardShell>
   );

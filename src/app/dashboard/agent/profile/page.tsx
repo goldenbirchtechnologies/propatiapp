@@ -23,6 +23,7 @@ export default async function Page() {
       fullName: true,
       avatarUrl: true,
       createdAt: true,
+      lastLogin: true,
       agentTier: true,
       agentApproved: true,
       profileBio: true,
@@ -33,6 +34,13 @@ export default async function Page() {
       phoneVerified: true,
       idVerified: true,
       profileCompleted: true,
+      mfa: {
+        select: {
+          status: true,
+          totpVerified: true,
+          enabledAt: true,
+        },
+      },
       agentOnboardingProfile: {
         select: {
           onboardingDetails: true,
@@ -64,16 +72,16 @@ export default async function Page() {
         take: 1,
       },
       managedListings: {
+        where: { status: 'active' },
         select: { id: true },
       },
       agentAgreements: {
-        where: { status: { in: ['fully_signed', 'tenant_signed', 'landlord_signed'] } },
+        where: { status: 'fully_signed' },
         select: { id: true },
       },
       receivedTransactions: {
         where: { status: 'released' },
         select: { id: true },
-        take: 50,
       },
     },
   });

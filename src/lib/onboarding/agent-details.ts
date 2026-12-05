@@ -136,6 +136,17 @@ export const agentDetailsPatchSchema = z.discriminatedUnion('section', [
   z.object({ section: z.literal('review'), data: reviewSectionSchema }),
 ]);
 
+/**
+ * Saves more than one agent-details section in the same database write.
+ *
+ * Coverage combines operating locations and client-facing services in one
+ * form. Sending those as separate requests would make two writers race on the
+ * same JSON column and could silently erase the first section.
+ */
+export const agentDetailsBulkPatchSchema = z.object({
+  sections: z.array(agentDetailsPatchSchema).min(2).max(7),
+});
+
 function emptyProfile() {
   return {
     legalName: '',

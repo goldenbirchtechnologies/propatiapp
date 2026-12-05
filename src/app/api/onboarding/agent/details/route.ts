@@ -4,6 +4,7 @@ import { ZodError } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import {
+  agentDetailsBulkPatchSchema,
   agentDetailsPatchSchema,
   normalizeAgentOnboardingDetails,
   type AgentOnboardingDetails,
@@ -98,19 +99,22 @@ export async function PATCH(request: NextRequest) {
   const { user } = authResult;
 
   try {
-    const parsed = agentDetailsPatchSchema.parse(await request.json());
+    const body = await request.json();
+    const patches = body?.sections
+      ? agentDetailsBulkPatchSchema.parse(body).sections
+      : [agentDetailsPatchSchema.parse(body)];
     const existing = await prisma.agentProfile.findUnique({
       where: { userId: user.id },
       select: { onboardingDetails: true },
     });
     const current = normalizeAgentOnboardingDetails(existing?.onboardingDetails);
-    const next: AgentOnboardingDetails = {
-      ...current,
-      [parsed.section]: {
-        ...current[parsed.section],
-        ...parsed.data,
-      },
-    };
+    const next: AgentOnboardingDetails = { ...current };
+    for (const patch of patches) {
+      (next as unknown as Record<string, unknown>)[patch.section] = {
+        ...(next[patch.section] as object),
+        ...(patch.data as object),
+      };
+    }
 
     const core: Prisma.AgentProfileUncheckedUpdateInput = {
       onboardingDetails: next as unknown as Prisma.InputJsonValue,
@@ -120,23 +124,25 @@ export async function PATCH(request: NextRequest) {
       onboardingDetails: next as unknown as Prisma.InputJsonValue,
     };
 
-    if (parsed.section === 'profile') {
-      if (parsed.data.legalName?.trim()) {
-        core.legalName = parsed.data.legalName.trim();
-        createData.legalName = parsed.data.legalName.trim();
+    const profilePatch = patches.find((patch) => patch.section === 'profile');
+    if (profilePatch?.section === 'profile') {
+      if (profilePatch.data.legalName?.trim()) {
+        core.legalName = profilePatch.data.legalName.trim();
+        createData.legalName = profilePatch.data.legalName.trim();
       }
-      if (parsed.data.businessPhone?.trim()) {
-        core.businessPhone = parsed.data.businessPhone.trim();
-        createData.businessPhone = parsed.data.businessPhone.trim();
+      if (profilePatch.data.businessPhone?.trim()) {
+        core.businessPhone = profilePatch.data.businessPhone.trim();
+        createData.businessPhone = profilePatch.data.businessPhone.trim();
       }
-      if (parsed.data.corporateEmail?.trim()) {
-        core.corporateEmail = parsed.data.corporateEmail.trim();
-        createData.corporateEmail = parsed.data.corporateEmail.trim();
+      if (profilePatch.data.corporateEmail?.trim()) {
+        core.corporateEmail = profilePatch.data.corporateEmail.trim();
+        createData.corporateEmail = profilePatch.data.corporateEmail.trim();
       }
     }
 
-    if (parsed.section === 'business') {
-      const business = parsed.data;
+    const businessPatch = patches.find((patch) => patch.section === 'business');
+    if (businessPatch?.section === 'business') {
+      const business = businessPatch.data;
       const isAgency =
         business.agentType === 'affiliated' || business.agentType === 'broker';
       const agencyName =
@@ -153,9 +159,10 @@ export async function PATCH(request: NextRequest) {
       createData.agencyRegistrationNumber = agencyRegistrationNumber;
     }
 
-    if (parsed.section === 'services' && parsed.data.services.length > 0) {
-      core.services = parsed.data.services as Prisma.InputJsonValue;
-      createData.services = parsed.data.services as Prisma.InputJsonValue;
+    const servicesPatch = patches.find((patch) => patch.section === 'services');
+    if (servicesPatch?.section === 'services' && servicesPatch.data.services.length > 0) {
+      core.services = servicesPatch.data.services as Prisma.InputJsonValue;
+      createData.services = servicesPatch.data.services as Prisma.InputJsonValue;
     }
 
     const profile = await prisma.agentProfile.upsert({
@@ -164,12 +171,12 @@ export async function PATCH(request: NextRequest) {
       update: core,
     });
 
-    if (parsed.section === 'profile' && parsed.data.biography !== undefined) {
+    if (profilePatch?.section === 'profile' && profilePatch.data.biography !== undefined) {
       await prisma.user.update({
         where: { id: user.id },
         data: {
-          profileBio: parsed.data.biography.trim() || null,
-          agentBio: parsed.data.biography.trim() || null,
+          profileBio: profilePatch.data.biography.trim() || null,
+          agentBio: profilePatch.data.biography.trim() || null,
         },
       });
     }
@@ -177,7 +184,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: {
-        section: parsed.section,
+        sections: patches.map((patch) => patch.section),
         details: normalizeAgentOnboardingDetails(profile.onboardingDetails),
         savedAt: new Date().toISOString(),
       },

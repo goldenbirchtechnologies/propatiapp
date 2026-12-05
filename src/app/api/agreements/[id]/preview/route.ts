@@ -125,6 +125,20 @@ export async function GET(
     };
 
     const html = templateFn(templateData);
+    const format = request.nextUrl.searchParams.get('format');
+    if (format === 'html') {
+      return new NextResponse(html, {
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          ...(request.nextUrl.searchParams.get('download') === '1'
+            ? {
+                'Content-Disposition': `attachment; filename="agreement-${agreement.id}.html"`,
+              }
+            : {}),
+        },
+      });
+    }
 
     return NextResponse.json({
       success: true,

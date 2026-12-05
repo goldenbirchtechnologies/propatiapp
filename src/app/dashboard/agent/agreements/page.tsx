@@ -4,6 +4,7 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
+import { getAgentPropertyPermissionListingIds } from '@/lib/agent-access';
 import AgentAgreementsClient from './AgentAgreementsClient';
 
 export const dynamic = 'force-dynamic';
@@ -26,11 +27,19 @@ export default async function AgentAgreementsPage() {
 
   let agreements;
   try {
+    const propertyListingIds = await getAgentPropertyPermissionListingIds(
+      user.id,
+      'view_agreements',
+      'generate_agreements',
+      'upload_agreements',
+      'manage_tenancy'
+    );
     // Fetch agreements where agent is directly assigned OR through AgentAssignment with proper scope
     agreements = await prisma.agreement.findMany({
       where: {
         OR: [
           { agentId: user.id },
+          { listingId: { in: propertyListingIds } },
           {
             listing: {
               assignments: {
@@ -44,13 +53,16 @@ export default async function AgentAgreementsPage() {
         ],
       },
       orderBy: { createdAt: 'desc' },
-      take: 50,
+      take: 200,
       include: {
         listing: {
           select: {
             id: true,
             title: true,
             address: true,
+            area: true,
+            state: true,
+            listingType: true,
           },
         },
         landlord: {
@@ -66,6 +78,21 @@ export default async function AgentAgreementsPage() {
             fullName: true,
             email: true,
           },
+        },
+        agent: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+          },
+        },
+        signatures: {
+          select: {
+            id: true,
+            role: true,
+            signedAt: true,
+          },
+          orderBy: { signedAt: 'asc' },
         },
       },
     });
@@ -93,10 +120,15 @@ export default async function AgentAgreementsPage() {
     type: agr.type,
     status: agr.status,
     createdAt: agr.createdAt?.toISOString() ?? new Date().toISOString(),
+    updatedAt: agr.updatedAt?.toISOString() ?? new Date().toISOString(),
+    templateVars: agr.templateVars,
     listing: {
       id: agr.listing?.id ?? '',
       title: agr.listing?.title ?? 'Untitled',
       address: agr.listing?.address ?? '',
+      area: agr.listing?.area ?? '',
+      state: agr.listing?.state ?? '',
+      listingType: agr.listing?.listingType ?? agr.type,
     },
     landlord: agr.landlord
       ? {
@@ -112,6 +144,18 @@ export default async function AgentAgreementsPage() {
           email: agr.tenant.email,
         }
       : null,
+    agent: agr.agent
+      ? {
+          id: agr.agent.id,
+          fullName: agr.agent.fullName,
+          email: agr.agent.email,
+        }
+      : null,
+    signatures: agr.signatures.map((signature) => ({
+      id: signature.id,
+      role: signature.role,
+      signedAt: signature.signedAt?.toISOString() ?? null,
+    })),
     rentAmount: agr.rentAmount ? Number(agr.rentAmount) : 0,
     cautionDeposit: agr.cautionDeposit ? Number(agr.cautionDeposit) : 0,
     startDate: agr.startDate?.toISOString() ?? null,

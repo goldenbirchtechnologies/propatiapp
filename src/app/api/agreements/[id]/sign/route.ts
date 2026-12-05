@@ -2,9 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { signAgreementSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
-import { AgreementStatus } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { notificationService } from '@/lib/notification-service';
 import crypto from 'crypto';
+import {
+  createTimelineEvent,
+  getAgreementWorkflow,
+  getTemplateVars,
+} from '@/lib/agreements/workflow';
 
 export async function POST(
   request: NextRequest,
@@ -34,11 +39,18 @@ export async function POST(
       return NextResponse.json({ error: 'Agreement not found' }, { status: 404 });
     }
 
-    // Determine signer role
+    const workflow = getAgreementWorkflow(agreement.templateVars);
+    const authorisedAgentSignatory = workflow.signatories.some(
+      (signatory) =>
+        signatory.id === user.id &&
+        /agent|representative/i.test(signatory.role)
+    );
+
+    // Determine signer role. An assignment alone does not make the agent a signatory.
     let signerRole: 'landlord' | 'tenant' | 'agent' | null = null;
     if (agreement.landlordId === user.id) signerRole = 'landlord';
     else if (agreement.tenantId === user.id) signerRole = 'tenant';
-    else if (agreement.agentId === user.id) signerRole = 'agent';
+    else if (agreement.agentId === user.id && authorisedAgentSignatory) signerRole = 'agent';
 
     if (!signerRole) {
       return NextResponse.json({ error: 'FORBIDDEN: Not a party to this agreement' }, { status: 403 });
@@ -115,9 +127,11 @@ export async function POST(
 
     // If fully signed, notify all parties and generate PDF + rent schedule
     if (newStatus === 'fully_signed') {
-      for (const notifyUser of [agreement.landlord, agreement.tenant, agreement.agent].filter(
-        (p): p is { id: string; fullName: string } => p !== null
-      )) {
+      for (const notifyUser of [
+        agreement.landlord,
+        agreement.tenant,
+        agreement.agent,
+      ].filter((party) => party !== null)) {
         await notificationService.notifyUsersForEvent({
           userIds: [notifyUser.id],
           type: 'agreement',
@@ -147,6 +161,47 @@ export async function POST(
         }
       }, 100);
     }
+
+    const signedWorkflowStatus =
+      newStatus === 'fully_signed'
+        ? 'executed'
+        : newStatus === 'landlord_signed' || newStatus === 'tenant_signed'
+          ? 'partially_signed'
+          : workflow.status;
+    const signedAt = new Date().toISOString();
+    const vars = getTemplateVars(agreement.templateVars);
+    await prisma.agreement.update({
+      where: { id },
+      data: {
+        templateVars: {
+          ...vars,
+          workflow: {
+            ...workflow,
+            status: signedWorkflowStatus,
+            signatories: workflow.signatories.map((signatory) => {
+              const roleMatches =
+                signerRole === 'landlord'
+                  ? /landlord|owner|seller|provider/i.test(signatory.role)
+                  : signerRole === 'tenant'
+                    ? /tenant|buyer|guest|renter/i.test(signatory.role)
+                    : /agent|representative/i.test(signatory.role);
+              return roleMatches
+                ? { ...signatory, status: 'signed' as const, signedAt }
+                : signatory;
+            }),
+            timeline: [
+              ...workflow.timeline,
+              createTimelineEvent({
+                action: 'signed',
+                label: `Signed by ${signerRole}`,
+                actorId: user.id,
+                actorName: user.fullName,
+              }),
+            ],
+          },
+        } as unknown as Prisma.InputJsonValue,
+      },
+    });
 
     return NextResponse.json({ success: true, data: signature, status: newStatus });
   } catch (error) {

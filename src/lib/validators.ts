@@ -440,18 +440,48 @@ export const createAgreementSchema = z.object({
   type: agreementTypeSchema,
   startDate: z.string().datetime(),
   endDate: z.string().datetime(),
-  rentAmount: z.number().positive('Rent amount must be positive'),
-  rentPeriod: z.enum(['monthly', 'quarterly', 'annually']),
+  rentAmount: z.number().nonnegative('Amount cannot be negative'),
+  rentPeriod: z.enum(['monthly', 'quarterly', 'annually', 'weekly', 'nightly']),
   cautionDeposit: z.number().nonnegative().optional(),
   serviceCharge: z.number().nonnegative().optional(),
   noticePeriodDays: z.number().int().positive().default(30),
   specialClauses: z.string().optional(),
-  templateVars: z.record(z.string()).optional(),
+  templateVars: z.record(z.unknown()).optional(),
   riskTier: z.enum(['self_serve', 'review_required']).optional(),
   jurisdictionState: z.string().optional(),
   governingStatute: z.string().optional(),
   headTenantVerified: z.boolean().optional(),
   finalizedAt: z.string().datetime().optional(),
+  agreementTitle: z.string().min(2).max(200).optional(),
+  agreementTypeId: z.string().min(2).max(100).optional(),
+  category: z.enum(['tenancy', 'short_let', 'agency', 'sales', 'supporting']).optional(),
+  classification: z.enum(['contractual', 'transaction', 'supporting']).optional(),
+  creationMethod: z.enum(['upload', 'template']).optional(),
+  transactionType: z.string().max(80).optional(),
+  dealId: z.string().max(100).optional(),
+  sourceDocumentId: z.string().max(100).optional(),
+  sourceDocumentUrl: z.string().url().optional(),
+  sourceDocumentName: z.string().max(240).optional(),
+  submitForReview: z.boolean().optional(),
+  signatureMode: z.enum(['sequential', 'parallel']).optional(),
+  extraction: z
+    .object({
+      fields: z.record(z.string()),
+      confidence: z.record(z.number()).optional(),
+      warnings: z.array(z.string()).optional(),
+      mode: z.enum(['ocr', 'manual', 'fallback']).optional(),
+    })
+    .optional(),
+  additionalSignatories: z
+    .array(
+      z.object({
+        name: z.string().min(2).max(160),
+        email: z.string().email().optional().or(z.literal('')),
+        role: z.string().min(2).max(80),
+      })
+    )
+    .max(6)
+    .optional(),
 }).refine((data) => {
   const start = new Date(data.startDate);
   const end = new Date(data.endDate);

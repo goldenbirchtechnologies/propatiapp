@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
+import {
+  createTimelineEvent,
+  getAgreementWorkflow,
+  getTemplateVars,
+} from '@/lib/agreements/workflow';
 
 export async function GET(
   request: NextRequest,
@@ -32,17 +38,6 @@ export async function GET(
             certificateUrl: true,
             paidAt: true,
             issuedAt: true,
-            authority: true,
-            authorityState: true,
-            instrument: true,
-            basis: true,
-            taxableAmount: true,
-            rate: true,
-            leaseTermMonths: true,
-            payerType: true,
-            payerName: true,
-            payerRcNumber: true,
-            linkageHash: true,
           },
         },
       },
@@ -90,6 +85,7 @@ export async function PATCH(
         landlordId: true,
         agentId: true,
         status: true,
+        templateVars: true,
         listing: { select: { ownerId: true } },
       },
     });
@@ -116,13 +112,101 @@ export async function PATCH(
       );
     }
 
-    // Update agreement
+    const bodyRecord =
+      body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+    const vars = getTemplateVars(agreement.templateVars);
+    const workflow = getAgreementWorkflow(agreement.templateVars);
+    const additionalSignatories = Array.isArray(bodyRecord.additionalSignatories)
+      ? bodyRecord.additionalSignatories
+          .filter(
+            (signatory): signatory is Record<string, unknown> =>
+              Boolean(signatory) && typeof signatory === 'object'
+          )
+          .map((signatory, index) => ({
+            name: String(signatory.name ?? ''),
+            email: String(signatory.email ?? '') || undefined,
+            role: String(signatory.role ?? 'Additional signatory'),
+            order: workflow.signatories.slice(0, 2).length + index + 1,
+            status: 'not_invited' as const,
+          }))
+      : [];
+    const nextWorkflow = {
+      ...workflow,
+      signatories: [
+        ...workflow.signatories.slice(0, 2),
+        ...additionalSignatories,
+      ],
+      timeline: [
+        ...workflow.timeline,
+        createTimelineEvent({
+          action: 'edited',
+          label: 'Draft details updated',
+          actorId: user.id,
+          actorName: user.fullName,
+        }),
+      ],
+      extraction:
+        bodyRecord.extraction && typeof bodyRecord.extraction === 'object'
+          ? {
+              mode:
+                (bodyRecord.extraction as Record<string, unknown>).mode === 'ocr' ||
+                (bodyRecord.extraction as Record<string, unknown>).mode === 'fallback'
+                  ? ((bodyRecord.extraction as Record<string, unknown>).mode as 'ocr' | 'fallback')
+                  : 'manual',
+              fields:
+                (bodyRecord.extraction as { fields?: Record<string, string> }).fields ?? {},
+              confidence:
+                (bodyRecord.extraction as { confidence?: Record<string, number> }).confidence ??
+                {},
+              warnings:
+                (bodyRecord.extraction as { warnings?: string[] }).warnings ?? [],
+            }
+          : workflow.extraction,
+    };
+    const templateVars = {
+      ...vars,
+      ...(bodyRecord.agreementTitle ? { agreementTitle: bodyRecord.agreementTitle } : {}),
+      ...(bodyRecord.agreementTypeId
+        ? { agreementTypeId: bodyRecord.agreementTypeId }
+        : {}),
+      ...(bodyRecord.category ? { category: bodyRecord.category } : {}),
+      ...(bodyRecord.classification
+        ? { classification: bodyRecord.classification }
+        : {}),
+      ...(bodyRecord.transactionType
+        ? { transactionType: bodyRecord.transactionType }
+        : {}),
+      ...(bodyRecord.dealId ? { dealId: bodyRecord.dealId } : {}),
+      ...(bodyRecord.details && typeof bodyRecord.details === 'object'
+        ? { details: bodyRecord.details }
+        : {}),
+      workflow: nextWorkflow,
+    };
+
     const updatedAgreement = await prisma.agreement.update({
       where: { id },
       data: {
-        ...body,
-        // Prevent status changes through this endpoint
-        status: undefined,
+        ...(bodyRecord.startDate ? { startDate: String(bodyRecord.startDate) } : {}),
+        ...(bodyRecord.endDate ? { endDate: String(bodyRecord.endDate) } : {}),
+        ...(typeof bodyRecord.rentAmount === 'number'
+          ? { rentAmount: bodyRecord.rentAmount }
+          : {}),
+        ...(typeof bodyRecord.rentPeriod === 'string'
+          ? { rentPeriod: bodyRecord.rentPeriod }
+          : {}),
+        ...(typeof bodyRecord.cautionDeposit === 'number'
+          ? { cautionDeposit: bodyRecord.cautionDeposit }
+          : {}),
+        ...(typeof bodyRecord.serviceCharge === 'number'
+          ? { serviceCharge: bodyRecord.serviceCharge }
+          : {}),
+        ...(typeof bodyRecord.noticePeriodDays === 'number'
+          ? { noticePeriodDays: bodyRecord.noticePeriodDays }
+          : {}),
+        ...(typeof bodyRecord.specialClauses === 'string'
+          ? { specialClauses: bodyRecord.specialClauses }
+          : {}),
+        templateVars: templateVars as unknown as Prisma.InputJsonValue,
       },
       include: {
         listing: { select: { id: true, title: true, area: true, state: true } },

@@ -2,10 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { paginationSchema, createAgreementSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
-import { AgreementStatus } from '@prisma/client';
+import { AgreementStatus, Prisma } from '@prisma/client';
 import { notificationService } from '@/lib/notification-service';
 import { z } from 'zod';
-import { getActiveAgentAssignment, hasAgentPermission } from '@/lib/agent-access';
+import { hasAgentAccessToListing } from '@/lib/agent-access';
+import {
+  AGREEMENT_STATUS_LABELS,
+  findAgreementType,
+  type AgreementApprovalRoute,
+} from '@/lib/agreements/catalog';
+import {
+  approvalStatusForRoute,
+  createTimelineEvent,
+  defaultSignatories,
+} from '@/lib/agreements/workflow';
 
 export async function GET(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -15,7 +25,7 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const params = Object.fromEntries(searchParams.entries());
-    const { page, limit, sort, order, ...filters } = paginationSchema.extend({
+    const { page, limit, sort, ...filters } = paginationSchema.extend({
       status: z.enum(Object.values(AgreementStatus) as [string, ...string[]]).optional(),
       type: z.enum(['rental', 'sale', 'short_let', 'share']).optional(),
       listingId: z.string().min(1).optional(),
@@ -97,7 +107,13 @@ export async function POST(request: NextRequest) {
     // Verify listing exists and user has permission
     const listing = await prisma.listing.findUnique({
       where: { id: validated.listingId },
-      select: { id: true, ownerId: true, agentId: true, status: true },
+      select: {
+        id: true,
+        ownerId: true,
+        agentId: true,
+        status: true,
+        owner: { select: { id: true, fullName: true, email: true } },
+      },
     });
 
     if (!listing) {
@@ -112,14 +128,36 @@ export async function POST(request: NextRequest) {
     }
 
     if (user.role === 'agent') {
-      const assignment = await getActiveAgentAssignment(user.id, listing.id);
-      if (!assignment || !hasAgentPermission(assignment.permissions, 'generate_agreements')) return NextResponse.json({ error: 'FORBIDDEN: Agreement generation is not delegated for this property' }, { status: 403 });
+      const isDirectAgent = listing.agentId === user.id;
+      const requestedPermission =
+        validated.creationMethod === 'upload' ? 'upload_agreements' : 'generate_agreements';
+      const hasDelegatedAccess = await hasAgentAccessToListing(
+        user.id,
+        listing.id,
+        requestedPermission,
+        'generate_agreements',
+        'upload_agreements'
+      );
+      if (
+        !isDirectAgent &&
+        !hasDelegatedAccess
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              validated.creationMethod === 'upload'
+                ? 'FORBIDDEN: Agreement uploading is not delegated for this property'
+                : 'FORBIDDEN: Agreement generation is not delegated for this property',
+          },
+          { status: 403 }
+        );
+      }
     }
 
     // Check tenant exists
     const tenant = await prisma.user.findUnique({
       where: { id: validated.tenantId },
-      select: { id: true, role: true },
+      select: { id: true, role: true, fullName: true, email: true },
     });
 
     if (!tenant || tenant.role !== 'tenant') {
@@ -137,12 +175,115 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const agreementType = findAgreementType(validated.agreementTypeId ?? validated.type);
+    const approvalRoute: AgreementApprovalRoute = agreementType?.approvalRoute ?? 'review';
+    const workflowStatus = validated.submitForReview
+      ? approvalStatusForRoute(approvalRoute)
+      : validated.creationMethod === 'upload'
+        ? 'extraction_review'
+        : 'draft';
+    const now = new Date().toISOString();
+    const primarySignatories = defaultSignatories({
+      owner: {
+        id: listing.ownerId,
+        fullName: listing.owner.fullName,
+        email: listing.owner.email,
+      },
+      client: {
+        id: tenant.id,
+        fullName: tenant.fullName,
+        email: tenant.email,
+      },
+      roles: agreementType?.signatureRoles ?? ['Landlord / property owner', 'Tenant / renter'],
+    });
+    const additionalSignatories = (validated.additionalSignatories ?? []).map(
+      (signatory, index) => ({
+        id: undefined,
+        name: signatory.name,
+        email: signatory.email || undefined,
+        role: signatory.role,
+        order: primarySignatories.length + index + 1,
+        status: 'not_invited' as const,
+      })
+    );
+    const workflow = {
+      status: workflowStatus,
+      approvalRoute,
+      signatureMode: validated.signatureMode ?? 'parallel',
+      signatories: [...primarySignatories, ...additionalSignatories],
+      timeline: [
+        createTimelineEvent({
+          action: validated.creationMethod === 'upload' ? 'uploaded' : 'created',
+          label:
+            validated.creationMethod === 'upload'
+              ? 'Existing agreement uploaded'
+              : 'Agreement created from platform template',
+          note: validated.submitForReview ? 'Submitted for review on creation.' : undefined,
+          actorId: user.id,
+          actorName: user.fullName,
+        }),
+      ],
+      extraction: validated.extraction
+        ? {
+            mode: validated.extraction.mode ?? 'manual',
+            fields: validated.extraction.fields,
+            confidence: validated.extraction.confidence ?? {},
+            warnings: validated.extraction.warnings ?? [],
+          }
+        : undefined,
+      versions: [
+        {
+          version: 1,
+          label: 'Initial agreement',
+          createdAt: now,
+          createdBy: user.fullName || user.email,
+        },
+      ],
+    };
+
+    const templateVars = {
+      ...(validated.templateVars ?? {}),
+      agreementTitle: validated.agreementTitle ?? null,
+      agreementTypeId: validated.agreementTypeId ?? validated.type,
+      category: validated.category ?? agreementType?.category ?? null,
+      classification:
+        validated.classification ?? agreementType?.classification ?? 'contractual',
+      creationMethod: validated.creationMethod ?? 'template',
+      transactionType:
+        validated.transactionType ?? agreementType?.transactionType ?? validated.type,
+      dealId: validated.dealId ?? null,
+      sourceDocument: validated.sourceDocumentUrl
+        ? {
+            id: validated.sourceDocumentId ?? null,
+            url: validated.sourceDocumentUrl,
+            name: validated.sourceDocumentName ?? 'Uploaded agreement',
+          }
+        : null,
+      workflow,
+    };
+
     const agreement = await prisma.agreement.create({
       data: {
-        ...validated,
+        listingId: validated.listingId,
+        tenantId: validated.tenantId,
+        type: validated.type,
+        startDate: validated.startDate,
+        endDate: validated.endDate,
+        rentAmount: validated.rentAmount,
+        rentPeriod: validated.rentPeriod,
+        cautionDeposit: validated.cautionDeposit,
+        serviceCharge: validated.serviceCharge,
+        noticePeriodDays: validated.noticePeriodDays,
+        specialClauses: validated.specialClauses,
+        riskTier: validated.riskTier,
+        jurisdictionState: validated.jurisdictionState,
+        governingStatute: validated.governingStatute,
+        headTenantVerified: validated.headTenantVerified,
+        finalizedAt: validated.finalizedAt,
+        templateVars: templateVars as unknown as Prisma.InputJsonValue,
+        status: 'draft',
         landlordId: user.role === 'landlord' ? user.id : listing.ownerId,
         agentId: validated.agentId ?? (user.role === 'agent' ? user.id : listing.agentId) ?? null,
-        status: 'draft',
       },
       include: {
         listing: { select: { id: true, title: true, area: true, state: true } },
@@ -162,6 +303,23 @@ export async function POST(request: NextRequest) {
       metadata: { agreementId: agreement.id },
       channels: ['inapp'],
     }).catch(() => undefined);
+
+    if (validated.submitForReview) {
+      const reviewers = await prisma.user.findMany({
+        where: { role: 'admin' },
+        select: { id: true },
+        take: 10,
+      });
+      notificationService.notifyUsersForEvent({
+        userIds: reviewers.map((reviewer) => reviewer.id),
+        type: 'agreement',
+        title: 'Agreement review required',
+        message: `${agreement.listing.title} is awaiting ${AGREEMENT_STATUS_LABELS[workflowStatus].toLowerCase()}.`,
+        actionUrl: `/dashboard/admin/agreements`,
+        metadata: { agreementId: agreement.id },
+        channels: ['inapp'],
+      }).catch(() => undefined);
+    }
 
     return NextResponse.json({ success: true, data: agreement }, { status: 201 });
   } catch (error) {

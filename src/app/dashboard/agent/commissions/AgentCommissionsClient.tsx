@@ -3,20 +3,21 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  Landmark,
   TrendingUp,
   BadgeCheck,
   Lock,
   Percent,
   Scale,
   Download,
-  RefreshCw,
-  Search,
   Receipt,
   CheckCircle2,
   Clock,
   ArrowRight,
   Briefcase,
+  ArrowUpRight,
+  WalletCards,
+  ShieldCheck,
+  ChevronDown,
 } from 'lucide-react';
 import {
   FinancePage,
@@ -33,12 +34,9 @@ import {
   FinanceTh,
   FinanceTd,
   FinanceTableRow,
-  FinanceEmptyState,
   FinancePagination,
   FinanceButton,
-  AGENT_FINANCE_LABEL,
   naira,
-  nairaShort,
   formatDate,
   type FinanceStatusTone,
 } from '@/components/financials/agent/AgentFinanceUI';
@@ -81,6 +79,7 @@ const STATUS_LABEL: Record<CommissionRow['status'], string> = {
 
 export default function AgentCommissionsClient({ summary, agreements, transactions }: Props) {
   const [tab, setTab] = useState('all');
+  const [period, setPeriod] = useState('30');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
@@ -132,15 +131,21 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
     return out.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [agreements, transactions]);
 
+  const periodRows = useMemo(() => {
+    if (period === 'all') return rows;
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    return rows.filter((r) => new Date(r.date).getTime() >= cutoff);
+  }, [rows, period]);
+
   const counts = useMemo(() => {
-    const c = { all: rows.length, paid: 0, escrow: 0, pending: 0 };
-    for (const r of rows) c[r.status] += 1;
+    const c = { all: periodRows.length, paid: 0, escrow: 0, pending: 0 };
+    for (const r of periodRows) c[r.status] += 1;
     return c;
-  }, [rows]);
+  }, [periodRows]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return rows.filter((r) => {
+    return periodRows.filter((r) => {
       if (tab !== 'all' && r.status !== tab) return false;
       if (statusFilter !== 'all' && r.status !== statusFilter) return false;
       if (!q) return true;
@@ -150,7 +155,7 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
         (r.escrowRef?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [rows, tab, statusFilter, query]);
+  }, [periodRows, tab, statusFilter, query]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
@@ -186,65 +191,33 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
   };
 
   return (
-    <FinancePage>
+    <FinancePage className="max-w-[1440px] space-y-5 bg-[#f7faf8] px-4 py-5 sm:px-6 lg:px-10 dark:bg-zinc-950">
       <FinanceHeader
         breadcrumb={['Finance', 'Rent & Payments', 'Brokerage Commissions Ledger']}
         title="Brokerage Commissions & Retainers"
-        description="Immutable commission accounting ledger, 5% agency entitlement tracking, and payout status across every mandated deal."
+        description="Track commission earnings, retainer deals and payout status across your active mandates."
         badges={
-          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-            Commission Ledger
-          </span>
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">Commission ledger</span>
         }
         actions={
           <>
-            <FinanceButton onClick={() => window.location.reload()}>
-              <RefreshCw className="h-3.5 w-3.5" /> Refresh Ledger
-            </FinanceButton>
-            <Link
-              href="/dashboard/agent/pipeline"
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-white/[0.06]"
-            >
-              <Briefcase className="h-3.5 w-3.5 text-primary dark:text-[#4edea3]" /> View Deal Pipeline
-            </Link>
-            <FinanceButton variant="primary" onClick={exportCsv}>
-              <Download className="h-3.5 w-3.5" /> Export CSV
-            </FinanceButton>
+            <FinanceSelect ariaLabel="Reporting period" value={period} onChange={(value) => { setPeriod(value); setPage(1); }} options={[{ value: '30', label: 'Last 30 days' }, { value: 'all', label: 'All time' }]} className="h-10 rounded-full bg-white px-4 text-sm dark:bg-zinc-900" />
+            <FinanceButton variant="primary" onClick={exportCsv} className="h-10 rounded-full bg-[#087a55] px-4 shadow-none hover:bg-[#066344]"><Download className="h-4 w-4" /> Export CSV</FinanceButton>
           </>
         }
       />
 
-      {/* Settlement target card */}
-      <div className="flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-3 dark:border-white/[0.08] dark:bg-zinc-900">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-[#4edea3]">
-          <Landmark className="h-5 w-5" />
-        </div>
-        <div className="flex flex-col">
-          <span className={AGENT_FINANCE_LABEL}>Settlement Target</span>
-          <span className="font-mono text-sm font-semibold text-zinc-900 dark:text-white">
-            Trust wallet · {naira(summary.walletBalance)} available
-          </span>
-          <span className="flex items-center gap-1 text-xs text-primary dark:text-[#4edea3]">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Auto-disbursement active
-          </span>
+      <div className="relative overflow-hidden rounded-2xl bg-[#073f32] px-5 py-5 text-white shadow-[0_10px_30px_rgba(7,63,50,0.14)] sm:px-7">
+        <div className="absolute -right-12 -top-20 h-64 w-64 rounded-full border-[28px] border-emerald-300/10" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-4"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-300/15 text-emerald-200"><ShieldCheck className="h-5 w-5" /></div><div><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-semibold">Your trust wallet is active</p><span className="h-2 w-2 rounded-full bg-emerald-300" /></div><p className="mt-1 text-sm text-emerald-100/75">Available balance <span className="font-mono font-semibold text-white">{naira(summary.walletBalance)}</span></p><div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-emerald-100/75"><span>Auto-disbursement enabled</span><span>5% agency entitlement tracking</span></div></div></div>
+          <Link href="/dashboard/agent/profile" className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-full border border-emerald-200/40 px-4 text-xs font-semibold text-white transition hover:bg-white/10 lg:self-auto">View settings <ArrowUpRight className="h-3.5 w-3.5" /></Link>
         </div>
       </div>
 
-      {/* Statutory regulatory pill */}
-      <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 md:flex-row md:items-center dark:border-white/[0.08] dark:bg-zinc-800/50">
-        <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-[#4edea3]">
-            <Scale className="h-4 w-4" />
-          </div>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            <strong className="font-semibold text-zinc-900 dark:text-white">Agent Commission:</strong>{' '}
-            Fixed at 5.0% of transacted deal consideration pursuant to the Scale of Professional Charges
-            and Lagos State Tenancy Law (Cap. L25, 2015).
-          </p>
-        </div>
-        <span className="inline-flex items-center self-end rounded-full bg-primary/15 px-2.5 py-1 text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3] md:self-auto">
-          Scale 1A Standard
-        </span>
+      <div className="flex items-start gap-3 rounded-xl bg-emerald-50/80 px-4 py-3 text-xs text-emerald-950 dark:bg-emerald-500/10 dark:text-emerald-100">
+        <Scale className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
+        <p><span className="font-semibold">Agency commission:</span> fixed at 5.0% of transacted deal consideration pursuant to the Scale of Professional Charges and Lagos State Tenancy Law (Cap. L25, 2015).</p>
       </div>
 
       {/* Executive metric cards */}
@@ -307,8 +280,8 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
         />
       </div>
 
-      {/* Filter + tabs */}
-      <FinanceFilterBar className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <FinanceFilterBar className="border-0 bg-transparent p-0 shadow-none">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <FinanceTabs
           active={tab}
           onChange={(v) => {
@@ -322,7 +295,7 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
             { value: 'pending', label: 'Accruing', count: counts.pending },
           ]}
         />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 lg:pl-6">
           <FinanceSearch
             value={query}
             onChange={(v) => {
@@ -346,25 +319,19 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
             ]}
             className="min-w-[160px]"
           />
+          <button type="button" className="inline-flex h-10 items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-700 transition hover:border-emerald-300 hover:text-emerald-700 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-300"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Status <ChevronDown className="h-3.5 w-3.5" /></button>
+        </div>
         </div>
       </FinanceFilterBar>
 
-      {/* Ledger table */}
       <FinanceTableWrap>
         {visible.length === 0 ? (
-          <FinanceEmptyState
-            icon={<Percent className="h-6 w-6" />}
-            title="No commissions yet"
-            description="Your earnings appear here once a mandate under your agency reaches a released transaction. Commissions accrue at the standard 5% agency rate."
-            action={
-              <Link
-                href="/dashboard/agent/pipeline"
-                className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-medium text-white"
-              >
-                <Briefcase className="h-3.5 w-3.5" /> View Deal Pipeline
-              </Link>
-            }
-          />
+          <div className="flex min-h-[320px] flex-col items-center justify-center px-5 py-12 text-center sm:min-h-[350px]">
+            <div className="relative mb-5 flex h-20 w-20 items-center justify-center rounded-[26px] bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"><div className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200"><Percent className="h-3.5 w-3.5" /></div><WalletCards className="h-9 w-9" strokeWidth={1.5} /></div>
+            <h2 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-white">{rows.length ? 'No commissions match your filters' : 'No commissions yet'}</h2>
+            <p className="mt-2 max-w-md text-sm leading-6 text-zinc-500 dark:text-zinc-400">{rows.length ? 'Try a different reporting period, status or search term.' : 'Your earnings will appear here once a mandate under your agency reaches a released transaction. Commissions accrue at the standard 5% agency rate.'}</p>
+            {rows.length ? <button type="button" onClick={() => { setTab('all'); setQuery(''); setStatusFilter('all'); setPeriod('all'); setPage(1); }} className="mt-6 inline-flex h-11 items-center gap-2 rounded-full border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-800 transition hover:border-emerald-300 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-white">Clear filters</button> : <Link href="/dashboard/agent/pipeline" className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[#087a55] px-5 text-sm font-semibold text-white shadow-[0_8px_18px_rgba(8,122,85,0.2)] transition hover:bg-[#066344]"><Briefcase className="h-4 w-4" /> View Deal Pipeline <ArrowRight className="h-4 w-4" /></Link>}
+          </div>
         ) : (
           <>
             <div className="overflow-x-auto">

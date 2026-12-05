@@ -1,45 +1,99 @@
-import type { Metadata } from 'next';
-import type { AgentLicenseBoard } from '@prisma/client';
-import Link from 'next/link';
-import { ArrowRight, Building2, ChevronDown, MapPin, Search, ShieldCheck, Star, Users } from 'lucide-react';
+import type { Metadata } from "next";
+import type { AgentLicenseBoard } from "@prisma/client";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BadgeCheck,
+  CalendarClock,
+  CheckCircle2,
+  FileCheck2,
+  MapPin,
+  Search,
+  ShieldCheck,
+  UserRoundCheck,
+  Users,
+  X,
+} from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/empty-state';
-import { SectionLabel } from '@/components/ui/section-label';
+import { Button } from "@/components/ui/button";
+import {
+  DIRECTORY_CLASSIFICATIONS,
+  DIRECTORY_CREDENTIAL_OPTIONS,
+  DIRECTORY_EXPERIENCE_RANGES,
+  DIRECTORY_RATING_OPTIONS,
+  DIRECTORY_SERVICE_OPTIONS,
+  DIRECTORY_SORT_OPTIONS,
+  DIRECTORY_SPECIALIZATION_OPTIONS,
+  type DirectoryClassification,
+  type DirectoryExperienceRange,
+  type DirectoryRatingFilter,
+  type DirectorySort,
+} from "@/lib/agents/directory-options";
 import {
   AGENT_BOARDS,
   DEFAULT_LIMIT,
   getAgentDirectoryFacets,
   listPublicAgents,
   type AgentDirectoryFacets,
+  type AgentDirectoryQuery,
   type PublicAgent,
-} from '@/lib/agents/public-directory';
-import { FaqAccordion, type Faq } from './_components/faq-accordion';
+} from "@/lib/agents/public-directory";
+import { AgentDirectoryCard } from "./_components/agent-directory-card";
+import {
+  DirectoryFilterDialog,
+  DirectoryFilterPanel,
+  DirectorySort as DirectorySortControl,
+} from "./_components/directory-filters";
+import { FaqAccordion, type Faq } from "./_components/faq-accordion";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'Find an agent | PropatiBox',
+  title: "Verified agents | PropatiBox",
   description:
-    'Browse licensed estate surveyors and property brokers across Nigeria. Every agent in this directory holds an approved, in-date licence from a professional board.',
+    "Discover real estate professionals whose approved professional credentials have been reviewed and recorded by PropatiBox.",
 };
 
 const FAQS: Faq[] = [
   {
-    q: 'How is an agent verified?',
-    a: 'An agent must hold a licence from a professional board our team verifies, and that licence must still be in date. The board shown on each card is the one we actually checked.',
+    q: "What does it mean to be a verified agent?",
+    a: "A listed agent has an active, platform-approved account and at least one professional credential recorded by PropatiBox with an approved status. The credential must also be unexpired. The badge does not independently guarantee every statement in an agent profile.",
   },
   {
-    q: 'What does the licence badge on a card mean?',
-    a: 'It means we hold an approved credential for that agent from that board and it has not expired. If an agent has no badge, we could not confirm a licence and they will not appear in search results that filter by board.',
+    q: "How are professional credentials verified?",
+    a: "Agents submit a credential record through their workspace. The PropatiBox review team checks the submitted record and changes its status only after review. The public directory reads the approved record, issuing body and last review date from that stored verification.",
   },
   {
-    q: 'Where do the ratings come from?',
-    a: 'From reviews left by people who had a completed agreement with that agent. Only reviews our team has verified are counted. An agent without verified reviews shows "No reviews yet" rather than a placeholder score.',
+    q: "Which professional authorities are recognized?",
+    a: "The directory currently supports LASRERA, ESVARBON, NIESV and EAR credential records. The issuing body saved with the approved credential is shown on the agent profile.",
   },
   {
-    q: "What if there's no agent in my area?",
-    a: 'The jurisdiction list only shows places where an agent currently operates, so if yours is missing, nobody is listed there yet. Tell us where you are looking and we will let you know when an agent covers it.',
+    q: "How can I confirm an agent verification status?",
+    a: "Open the agent profile and review the professional credential section. It shows the credential board, issuing body, registration reference when available, last review date and recorded validity date.",
+  },
+  {
+    q: "How often are credentials reviewed?",
+    a: "Every listed credential must have an approved status and be unexpired. PropatiBox displays the last review date where it is recorded. The directory does not promise a fixed re-check interval for every credential type.",
+  },
+  {
+    q: "What happens when an agent's credentials expire?",
+    a: "An expired credential is not treated as active. The agent loses the verified badge. If there is no other approved and unexpired professional credential, the profile is shown as not verified.",
+  },
+  {
+    q: "Where do agent ratings and reviews come from?",
+    a: "Ratings come from reviews whose status is verified. Reviews without verification are excluded, and an agent with no verified reviews is shown as having no reviews yet.",
+  },
+  {
+    q: "Are all listed agents attached to agencies?",
+    a: "No. The directory separates individual agents, independent brokers, agencies and agency representatives using the professional profile supplied by each agent.",
+  },
+  {
+    q: "How can I report an agent?",
+    a: "Use the report option on the agent profile or contact PropatiBox with the agent name and the information you believe is incorrect. Our team can review the credential record without exposing private identity documents.",
+  },
+  {
+    q: "How can an agent join the directory?",
+    a: "Create an agent account, complete the professional profile and submit your credential details. An approved agent account may be listed while credential review is pending. The verified badge appears only after a professional credential is approved.",
   },
 ];
 
@@ -52,141 +106,221 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 function isBoard(value: string | undefined): value is AgentLicenseBoard {
-  return !!value && (AGENT_BOARDS as readonly string[]).includes(value);
+  return Boolean(value && (AGENT_BOARDS as readonly string[]).includes(value));
 }
 
-const BOARD_LABELS: Record<string, string> = {
-  LASRERA: 'Real Estate License',
-  ESVARBON: 'Estate Surveyor Register',
-  NIESV: 'Chartered Estate Surveyor',
-  EAR: 'Estate Agent License',
-};
-
-function boardLabel(board: string) {
-  return BOARD_LABELS[board] ?? board;
-}
-
-function directoryHref(
-  current: { q?: string; territory?: string },
-  patch: { board?: AgentLicenseBoard; page?: number } = {}
-): string {
-  const params = new URLSearchParams();
-  if (current.q) params.set('q', current.q);
-  if (current.territory) params.set('territory', current.territory);
-  if (patch.board) params.set('board', patch.board);
-  if (patch.page && patch.page > 1) params.set('page', String(patch.page));
-  const qs = params.toString();
-  return qs ? `/find-agent?${qs}` : '/find-agent';
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
-
-function AgentCard({ agent }: { agent: PublicAgent }) {
-  return (
-    <article className="glass-card flex min-w-0 flex-col gap-4 p-5">
-      <div className="flex min-w-0 items-start gap-3">
-        <Avatar className="size-12 shrink-0">
-          {agent.avatarUrl && <AvatarImage src={agent.avatarUrl} alt="" />}
-          <AvatarFallback className="text-sm font-semibold">{initials(agent.name)}</AvatarFallback>
-        </Avatar>
-
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-semibold text-foreground">{agent.name}</h3>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-muted-foreground">
-            {agent.isAgency ? (
-              <Building2 aria-hidden className="h-3.5 w-3.5 shrink-0" />
-            ) : (
-              <Users aria-hidden className="h-3.5 w-3.5 shrink-0" />
-            )}
-            <span className="truncate">{agent.isAgency ? 'Agency' : 'Individual agent'}</span>
-            {agent.tier === 'senior' && (
-              <Badge variant="info" className="ml-1 shrink-0">
-                Senior
-              </Badge>
-            )}
-          </p>
-
-          <div className="mt-1.5 text-sm">
-            {agent.rating !== null ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Star aria-hidden className="h-3.5 w-3.5 fill-[#4edea3] text-[#4edea3]" />
-                <span className="font-medium text-foreground">{agent.rating.toFixed(1)}</span>
-                <span className="text-muted-foreground">
-                  ({agent.reviewCount} {agent.reviewCount === 1 ? 'review' : 'reviews'})
-                </span>
-              </span>
-            ) : (
-              <span className="text-muted-foreground">No reviews yet</span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {agent.bio && <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{agent.bio}</p>}
-
-      {agent.territories.length > 0 && (
-        <p className="flex min-w-0 items-start gap-1.5 text-sm text-muted-foreground">
-          <MapPin aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span className="line-clamp-2">{agent.territories.join(' · ')}</span>
-        </p>
-      )}
-
-      {(agent.boards.length > 0 || agent.listingCount > 0) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {agent.boards.map((board) => (
-            <Badge key={board} variant="success">
-              <ShieldCheck aria-hidden className="h-3 w-3" />
-              boardLabel(board)
-            </Badge>
-          ))}
-          {agent.listingCount > 0 && (
-            <span className="text-sm text-muted-foreground">
-              {agent.listingCount} active {agent.listingCount === 1 ? 'listing' : 'listings'}
-            </span>
-          )}
-        </div>
-      )}
-
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <Button asChild size="sm">
-          <Link href={`/contact-us?agent=${encodeURIComponent(agent.id)}`}>Enquire</Link>
-        </Button>
-      </div>
-    </article>
+function isClassification(
+  value: string | undefined,
+): value is DirectoryClassification {
+  return Boolean(
+    value && DIRECTORY_CLASSIFICATIONS.some((option) => option.value === value),
   );
 }
 
-export default async function FindAgentPage({ searchParams }: { searchParams: SearchParams }) {
-  const params = await searchParams;
+function isExperience(
+  value: string | undefined,
+): value is DirectoryExperienceRange {
+  return Boolean(
+    value &&
+    DIRECTORY_EXPERIENCE_RANGES.some((option) => option.value === value),
+  );
+}
 
+function isRating(value: string | undefined): value is DirectoryRatingFilter {
+  return Boolean(
+    value && DIRECTORY_RATING_OPTIONS.some((option) => option.value === value),
+  );
+}
+
+function isSort(value: string | undefined): value is DirectorySort {
+  return Boolean(
+    value && DIRECTORY_SORT_OPTIONS.some((option) => option.value === value),
+  );
+}
+
+function isService(
+  value: string | undefined,
+): value is (typeof DIRECTORY_SERVICE_OPTIONS)[number] {
+  return Boolean(
+    value && (DIRECTORY_SERVICE_OPTIONS as readonly string[]).includes(value),
+  );
+}
+
+function isSpecialization(
+  value: string | undefined,
+): value is (typeof DIRECTORY_SPECIALIZATION_OPTIONS)[number] {
+  return Boolean(
+    value &&
+    (DIRECTORY_SPECIALIZATION_OPTIONS as readonly string[]).includes(value),
+  );
+}
+
+function emptyFacets(): AgentDirectoryFacets {
+  return {
+    listedAgents: 0,
+    credentialRecords: 0,
+    boards: AGENT_BOARDS.map((value) => ({ value, count: 0 })),
+    territories: [],
+    states: [],
+    cities: [],
+    classifications: DIRECTORY_CLASSIFICATIONS.map((option) => ({
+      value: option.value,
+      count: 0,
+    })),
+    experience: DIRECTORY_EXPERIENCE_RANGES.map((option) => ({
+      value: option.value,
+      count: 0,
+    })),
+    specializations: [],
+    services: [],
+    suggestions: [],
+  };
+}
+
+function hrefWith(
+  current: Record<string, string | undefined>,
+  patch: Record<string, string | undefined> = {},
+  remove?: string,
+): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(current)) {
+    if (key !== remove && value) params.set(key, value);
+  }
+  for (const [key, value] of Object.entries(patch)) {
+    if (value) params.set(key, value);
+    else params.delete(key);
+  }
+  const query = params.toString();
+  return query ? `/find-agent?${query}` : "/find-agent";
+}
+
+function credentialName(board: AgentLicenseBoard): string {
+  return (
+    DIRECTORY_CREDENTIAL_OPTIONS.find((option) => option.value === board)
+      ?.label ?? board
+  );
+}
+
+function activeFilterLabels(
+  current: Record<string, string | undefined>,
+  facets: AgentDirectoryFacets,
+): Array<{ key: string; label: string }> {
+  const credential = current.board
+    ? credentialName(current.board as AgentLicenseBoard)
+    : undefined;
+  const classification = DIRECTORY_CLASSIFICATIONS.find(
+    (option) => option.value === current.classification,
+  )?.label;
+  const experience = DIRECTORY_EXPERIENCE_RANGES.find(
+    (option) => option.value === current.experience,
+  )?.label;
+  const rating = DIRECTORY_RATING_OPTIONS.find(
+    (option) => option.value === current.rating,
+  )?.label;
+  const locationFacet = facets.territories.find(
+    (entry) => entry.value === current.territory,
+  );
+
+  return [
+    current.q ? { key: "q", label: `Search: ${current.q}` } : null,
+    current.territory
+      ? {
+          key: "territory",
+          label: `Location: ${locationFacet?.value ?? current.territory}`,
+        }
+      : null,
+    credential ? { key: "board", label: `Credential: ${credential}` } : null,
+    classification
+      ? { key: "classification", label: `Agent type: ${classification}` }
+      : null,
+    experience
+      ? { key: "experience", label: `Experience: ${experience}` }
+      : null,
+    current.specialization
+      ? {
+          key: "specialization",
+          label: `Specialisation: ${current.specialization}`,
+        }
+      : null,
+    current.service
+      ? { key: "service", label: `Service: ${current.service}` }
+      : null,
+    rating ? { key: "rating", label: `Reviews: ${rating}` } : null,
+  ].filter((entry): entry is { key: string; label: string } => Boolean(entry));
+}
+
+function directoryCountText(total: number): string {
+  if (total === 1) return "1 matching agent profile";
+  return `${total.toLocaleString("en-NG")} matching agent profiles`;
+}
+
+export default async function FindAgentPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
   const q = first(params.q);
   const territory = first(params.territory);
   const rawBoard = first(params.board);
-  const board = isBoard(rawBoard) ? rawBoard : undefined;
+  const rawClassification = first(params.classification);
+  const rawExperience = first(params.experience);
+  const rawSpecialization = first(params.specialization);
+  const rawService = first(params.service);
+  const rawRating = first(params.rating);
+  const rawSort = first(params.sort);
   const requestedPage = Number(first(params.page) ?? 1);
-  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1;
+  const page =
+    Number.isFinite(requestedPage) && requestedPage > 0
+      ? Math.floor(requestedPage)
+      : 1;
 
-  const current = { q, territory };
+  const board = isBoard(rawBoard) ? rawBoard : undefined;
+  const classification = isClassification(rawClassification)
+    ? rawClassification
+    : undefined;
+  const experience = isExperience(rawExperience) ? rawExperience : undefined;
+  const specialization = isSpecialization(rawSpecialization)
+    ? rawSpecialization
+    : undefined;
+  const service = isService(rawService) ? rawService : undefined;
+  const rating = isRating(rawRating) ? rawRating : undefined;
+  const sort = isSort(rawSort) ? rawSort : "experience";
+
+  const query: AgentDirectoryQuery = {
+    q,
+    territory,
+    board,
+    classification,
+    experience,
+    specialization,
+    service,
+    rating,
+    sort,
+    page,
+  };
+  const current: Record<string, string | undefined> = {
+    q,
+    territory,
+    board,
+    classification,
+    experience,
+    specialization,
+    service,
+    rating,
+    sort,
+    page: page > 1 ? String(page) : undefined,
+  };
 
   let agents: PublicAgent[] = [];
   let total = 0;
   let limit = DEFAULT_LIMIT;
-  let facets: AgentDirectoryFacets = {
-    boards: AGENT_BOARDS.map((value) => ({ value, count: 0 })),
-    territories: [],
-  };
+  let facets = emptyFacets();
   let unavailable = false;
 
   try {
     const [result, facetResult] = await Promise.all([
-      listPublicAgents({ q, territory, board, page }),
+      listPublicAgents(query),
       getAgentDirectoryFacets(),
     ]);
     agents = result.data;
@@ -194,264 +328,588 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
     limit = result.limit;
     facets = facetResult;
   } catch (error) {
-    // A marketing page must still render if the database is unreachable.
     unavailable = true;
-    console.error('[find-agent] directory unavailable:', error instanceof Error ? error.message : 'unknown error');
+    console.error(
+      "[find-agent] directory unavailable:",
+      error instanceof Error ? error.message : "unknown error",
+    );
   }
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
-  const hasFilters = Boolean(q || territory || board);
-  const visibleBoards = facets.boards.filter((entry) => entry.count > 0 || entry.value === board);
+  const activeFilters = activeFilterLabels(current, facets);
+  const hasFilters = activeFilters.length > 0;
 
   return (
-    <div className="min-h-screen bg-background pt-16">
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#002113] via-black to-black" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(0,108,73,0.10),transparent_60%)]" />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-20">
-          <SectionLabel>Verified agent directory</SectionLabel>
+    <div className="bg-background">
+      <section className="border-b border-border bg-muted/20">
+        <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-6 md:py-14 lg:px-8">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end">
+            <div>
+              <p className="text-sm font-semibold text-primary">
+                Verified Agent Directory
+              </p>
+              <h1 className="mt-3 max-w-3xl text-4xl font-semibold leading-[1.06] tracking-[-0.035em] text-foreground sm:text-5xl">
+                A great agent makes{" "}
+                <span className="text-primary">all the difference.</span>
+              </h1>
+              <p className="mt-4 max-w-[62ch] text-base leading-7 text-muted-foreground sm:text-lg">
+                Find professional profiles, compare recorded experience,
+                services and locations, and see which credentials PropatiBox has
+                reviewed.
+              </p>
+            </div>
 
-          <h1 className="mt-4 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-foreground md:text-4xl lg:text-5xl">
-            A great agent makes <span className="text-[#4edea3]">all the difference</span>.
-          </h1>
-
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-400 md:text-lg">
-            Every agent here holds a licence from a Nigerian professional board that our team has approved and that
-            is still in date. Search by name or firm, or narrow the list to a board or a jurisdiction.
-          </p>
+            <div className="rounded-[var(--radius-card)] border border-primary/15 bg-primary/[0.045] p-4">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                  <ShieldCheck className="size-5" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    {unavailable
+                      ? "Verification records unavailable"
+                      : `${facets.listedAgents.toLocaleString("en-NG")} active agent profiles`}
+                  </p>
+                  {!unavailable ? (
+                    <p className="mt-0.5 text-xs font-medium text-primary">
+                      {facets.credentialRecords.toLocaleString("en-NG")} approved
+                      credential records
+                    </p>
+                  ) : null}
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    Counts come from approved, unexpired credential records.
+                    They are not a guarantee of every profile statement.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
 
           <form
             action="/find-agent"
             method="get"
-            className="mt-8 flex max-w-4xl flex-col gap-2 rounded-2xl border border-border bg-card p-2 sm:flex-row sm:items-center"
+            className="mt-7 rounded-[var(--radius-card)] border border-border bg-card p-2 shadow-sm sm:grid sm:grid-cols-[minmax(0,1fr)_16rem_auto] sm:items-end sm:gap-2"
           >
-            {board && <input type="hidden" name="board" value={board} />}
-
-            <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
-              <Search aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <label htmlFor="agent-search" className="sr-only">
-                Search by agent, firm or neighbourhood
-              </label>
+            {board ? <input type="hidden" name="board" value={board} /> : null}
+            {classification ? (
               <input
-                id="agent-search"
-                name="q"
-                type="search"
-                defaultValue={q ?? ''}
-                placeholder="Agent, firm, or neighbourhood"
-                className="h-12 w-full min-w-0 bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none"
+                type="hidden"
+                name="classification"
+                value={classification}
               />
+            ) : null}
+            {experience ? (
+              <input type="hidden" name="experience" value={experience} />
+            ) : null}
+            {specialization ? (
+              <input
+                type="hidden"
+                name="specialization"
+                value={specialization}
+              />
+            ) : null}
+            {service ? (
+              <input type="hidden" name="service" value={service} />
+            ) : null}
+            {rating ? (
+              <input type="hidden" name="rating" value={rating} />
+            ) : null}
+            <input type="hidden" name="sort" value={sort} />
+
+            <div className="min-w-0 px-2 py-2 sm:px-3 sm:py-1">
+              <label
+                htmlFor="agent-search"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                Search agent, agency or service
+              </label>
+              <div className="mt-1 flex min-w-0 items-center gap-2">
+                <Search
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+                <input
+                  id="agent-search"
+                  name="q"
+                  type="search"
+                  list="agent-search-suggestions"
+                  defaultValue={q ?? ""}
+                  placeholder="e.g. Lekki rentals or a brokerage name"
+                  className="h-9 w-full min-w-0 border-0 bg-transparent p-0 text-base text-foreground outline-none placeholder:text-muted-foreground focus:ring-0 md:text-sm"
+                />
+                <datalist id="agent-search-suggestions">
+                  {facets.suggestions.slice(0, 80).map((suggestion) => (
+                    <option key={suggestion} value={suggestion} />
+                  ))}
+                </datalist>
+              </div>
             </div>
 
-            <div className="relative min-w-0 sm:w-56">
-              <label htmlFor="agent-territory" className="sr-only">
-                Jurisdiction
+            <div className="min-w-0 border-t border-border px-2 py-2 sm:border-l sm:border-t-0 sm:px-3 sm:py-1">
+              <label
+                htmlFor="agent-search-location"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                Location
               </label>
               <select
-                id="agent-territory"
+                id="agent-search-location"
                 name="territory"
-                defaultValue={territory ?? ''}
-                className="h-12 w-full appearance-none rounded-xl border border-border bg-card pl-3 pr-10 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                defaultValue={territory ?? ""}
+                className="mt-1 h-9 w-full rounded-[var(--radius-btn)] border-0 bg-transparent px-0 text-sm text-foreground focus:outline-none focus:ring-0"
               >
-                <option value="">All jurisdictions</option>
-                {facets.territories.map((entry) => (
-                  <option key={entry.value} value={entry.value}>
-                    {entry.value} ({entry.count})
-                  </option>
-                ))}
+                <option value="">All states and cities</option>
+                {facets.states.length > 0 ? (
+                  <optgroup label="States">
+                    {facets.states.map((entry) => (
+                      <option key={entry.value} value={entry.value}>
+                        {entry.value} ({entry.count})
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                {facets.cities.length > 0 ? (
+                  <optgroup label="Cities and neighbourhoods">
+                    {facets.cities.map((entry) => (
+                      <option key={entry.value} value={entry.value}>
+                        {entry.value} ({entry.count})
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
               </select>
-              <ChevronDown
-                aria-hidden
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              />
             </div>
 
-            <Button type="submit" className="h-12 shrink-0 px-6">
-              Search
+            <Button
+              type="submit"
+              className="mt-2 h-11 w-full px-6 sm:mt-0 sm:w-auto"
+            >
+              Search agents
             </Button>
           </form>
         </div>
       </section>
 
-      {/* Results */}
-      <section className="py-12 md:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div className="min-w-0">
-              <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-                {unavailable
-                  ? 'Directory unavailable'
-                  : total === 0
-                    ? 'No agents match these filters'
-                    : `${total} licensed ${total === 1 ? 'agent' : 'agents'}`}
-              </h2>
-              {q && (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Results for <span className="text-foreground">“{q}”</span>
-                  {territory ? ` in ${territory}` : ''}
+      <section id="directory" className="scroll-mt-24 py-10 md:py-14">
+        <div className="mx-auto grid max-w-[1360px] gap-8 px-4 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:px-8">
+          <DirectoryFilterPanel current={current} facets={facets} />
+
+          <div className="min-w-0">
+            <div className="flex flex-col gap-5 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="text-2xl font-semibold tracking-[-0.025em] text-foreground sm:text-3xl">
+                  Explore agent profiles
+                </h2>
+                <p className="mt-2 max-w-[65ch] text-sm leading-6 text-muted-foreground">
+                  {unavailable
+                    ? "The directory could not be loaded. Try again in a moment."
+                    : total === 0
+                      ? "No listed agent matches the current search."
+                      : directoryCountText(total)}
+                  {hasFilters && !unavailable
+                    ? " Filters are shown below so you can adjust the result set."
+                    : " Each card shows the credential status currently recorded for that agent."}
                 </p>
-              )}
+              </div>
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
+                <DirectoryFilterDialog current={current} facets={facets} />
+                <DirectorySortControl value={sort} params={current} />
+              </div>
             </div>
 
-            {hasFilters && (
-              <Button asChild variant="outline" size="sm">
-                <Link href="/find-agent">Clear filters</Link>
-              </Button>
+            {activeFilters.length > 0 ? (
+              <div
+                className="mt-5 flex flex-wrap items-center gap-2"
+                aria-label="Active filters"
+              >
+                {activeFilters.map((filter) => (
+                  <Link
+                    key={filter.key}
+                    href={hrefWith(current, {}, filter.key)}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    {filter.label}
+                    <X className="size-3.5 text-muted-foreground" aria-hidden />
+                    <span className="sr-only">Remove filter</span>
+                  </Link>
+                ))}
+                <Link
+                  href="/find-agent"
+                  className="inline-flex min-h-8 items-center px-2 text-xs font-semibold text-primary hover:underline"
+                >
+                  Clear all filters
+                </Link>
+              </div>
+            ) : null}
+
+            {unavailable ? (
+              <div className="mt-8 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-6 py-14 text-center">
+                <Users
+                  className="mx-auto size-8 text-muted-foreground"
+                  aria-hidden
+                />
+                <h2 className="mt-4 text-xl font-semibold text-foreground">
+                  We could not load the directory
+                </h2>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                  Something went wrong on our side. Try refreshing this page, or
+                  contact us if the problem continues.
+                </p>
+                <Button asChild variant="outline" className="mt-5">
+                  <Link href="/contact-us">Contact support</Link>
+                </Button>
+              </div>
+            ) : agents.length > 0 ? (
+              <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-2">
+                {agents.map((agent) => (
+                  <AgentDirectoryCard key={agent.id} agent={agent} />
+                ))}
+              </div>
+            ) : (
+              <div className="mt-8 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-6 py-14 text-center">
+                <Search
+                  className="mx-auto size-8 text-muted-foreground"
+                  aria-hidden
+                />
+                <h2 className="mt-4 text-xl font-semibold text-foreground">
+                  No agents match these filters
+                </h2>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                  Try a different credential, location or service. You can also
+                  clear the filters to see everyone who is currently listed.
+                </p>
+                <Button asChild variant="outline" className="mt-5">
+                  <Link href="/find-agent">Clear all filters</Link>
+                </Button>
+              </div>
             )}
+
+            {!unavailable && totalPages > 1 ? (
+              <nav
+                aria-label="Agent directory pagination"
+                className="mt-8 flex items-center justify-between gap-4 border-t border-border pt-5"
+              >
+                <Button
+                  asChild
+                  variant="outline"
+                  className={page <= 1 ? "pointer-events-none opacity-50" : ""}
+                >
+                  <Link
+                    href={hrefWith(current, {
+                      page: page > 2 ? String(page - 1) : undefined,
+                    })}
+                  >
+                    Previous
+                  </Link>
+                </Button>
+                <p className="text-sm text-muted-foreground">
+                  Page {page} of {totalPages}
+                </p>
+                <Button
+                  asChild
+                  variant="outline"
+                  className={
+                    page >= totalPages ? "pointer-events-none opacity-50" : ""
+                  }
+                >
+                  <Link href={hrefWith(current, { page: String(page + 1) })}>
+                    Next
+                  </Link>
+                </Button>
+              </nav>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-border bg-muted/20 py-12 md:py-16">
+        <div className="mx-auto grid max-w-[1360px] gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
+          <div>
+            <p className="text-sm font-semibold text-primary">
+              Professional credential review
+            </p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-foreground">
+              How we vet the network
+            </h2>
+            <p className="mt-3 max-w-[55ch] text-base leading-7 text-muted-foreground">
+              The directory only lists what we can evidence. Approval of an
+              account and verification of a professional credential are separate
+              checks.
+            </p>
+            <div className="mt-6 rounded-[var(--radius-card)] border border-border bg-card p-5">
+              <div className="flex items-start gap-3">
+                <BadgeCheck
+                  className="mt-0.5 size-5 shrink-0 text-primary"
+                  aria-hidden
+                />
+                <div>
+                  <p className="font-semibold text-foreground">
+                    What the verified badge means
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                    At least one professional credential has an approved status,
+                    has not expired, and is attached to an active agent account.
+                    Review the profile to see the exact board and date.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
 
-          {visibleBoards.length > 0 && (
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              <Link
-                href={directoryHref(current)}
-                aria-current={!board ? 'true' : undefined}
-                className={`inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
-                  !board
-                    ? 'border-[rgba(0,108,73,0.45)] bg-[rgba(0,108,73,0.18)] text-[#4edea3]'
-                    : 'border-border text-muted-foreground hover:text-foreground'
+          <div className="divide-y divide-border border-y border-border">
+            {[
+              {
+                icon: FileCheck2,
+                title: "Credential submitted",
+                text: "The agent records the board, credential type, issuing body and registration reference in the agent workspace.",
+              },
+              {
+                icon: ShieldCheck,
+                title: "Platform review completed",
+                text: "The credential appears publicly only when its stored review status is approved.",
+              },
+              {
+                icon: CalendarClock,
+                title: "Validity is checked",
+                text: "The directory excludes credentials whose recorded validity end date has passed.",
+              },
+              {
+                icon: UserRoundCheck,
+                title: "Reviews are separate",
+                text: "Only reviews with a verified status contribute to an agent rating. Missing reviews stay neutral.",
+              },
+            ].map((step) => {
+              const Icon = step.icon;
+              return (
+                <div
+                  key={step.title}
+                  className="grid gap-3 py-5 sm:grid-cols-[2.25rem_1fr]"
+                >
+                  <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary">
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">
+                      {step.title}
+                    </h3>
+                    <p className="mt-1 max-w-[64ch] text-sm leading-6 text-muted-foreground">
+                      {step.text}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mx-auto mt-10 max-w-[1360px] px-4 sm:px-6 lg:px-8">
+          <div className="grid rounded-[var(--radius-card)] border border-border bg-card sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              [
+                "Professional credential",
+                "Shown when an approved record exists and remains unexpired.",
+              ],
+              [
+                "Platform account approval",
+                "Confirms the agent account can operate on PropatiBox.",
+              ],
+              [
+                "Identity verification",
+                "A separate platform process; it is not implied by a credential badge.",
+              ],
+              [
+                "Agency or business verification",
+                "Affiliation data may be supplied, but the credential badge does not certify the agency.",
+              ],
+            ].map(([title, text], index) => (
+              <div
+                key={title}
+                className={`p-5 ${index > 0 ? "border-t border-border sm:border-t-0" : ""} ${
+                  index % 2 === 1 ? "sm:border-l" : ""
+                } ${index > 1 ? "sm:border-t" : ""} ${index === 2 ? "lg:border-l-0 lg:border-t-0" : ""} ${
+                  index === 3 ? "lg:border-l" : ""
                 }`}
               >
-                All boards
-              </Link>
-              {visibleBoards.map((entry) => {
-                const selected = entry.value === board;
-                return (
-                  <Link
-                    key={entry.value}
-                    href={directoryHref(current, { board: selected ? undefined : entry.value })}
-                    aria-current={selected ? 'true' : undefined}
-                    className={`inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
-                      selected
-                        ? 'border-[rgba(0,108,73,0.45)] bg-[rgba(0,108,73,0.18)] text-[#4edea3]'
-                        : 'border-border text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    boardLabel(entry.value)
-                    <span className="ml-1.5 text-xs opacity-70">{entry.count}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-
-          {agents.length > 0 ? (
-            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
-              {agents.map((agent) => (
-                <AgentCard key={agent.id} agent={agent} />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-8">
-              <EmptyState
-                variant="bordered"
-                size="md"
-                icon={Users}
-                title={unavailable ? 'We could not load the directory' : 'No agents match these filters'}
-                description={
-                  unavailable
-                    ? 'Something went wrong on our side. Try again in a moment.'
-                    : hasFilters
-                      ? 'Try a different board or jurisdiction, or clear the filters to see everyone.'
-                      : 'No agent has an approved, in-date licence for a professional board yet. As agents complete verification they will appear here.'
-                }
-                action={
-                  hasFilters ? (
-                    <Button asChild variant="outline">
-                      <Link href="/find-agent">Clear filters</Link>
-                    </Button>
-                  ) : undefined
-                }
-              />
-            </div>
-          )}
-
-          {totalPages > 1 && (
-            <nav aria-label="Pagination" className="mt-8 flex items-center justify-between gap-4">
-              <Button asChild variant="outline" size="sm" className={page <= 1 ? 'pointer-events-none opacity-50' : ''}>
-                <Link href={directoryHref(current, { board, page: Math.max(1, page - 1) })}>Previous</Link>
-              </Button>
-              <p className="text-sm text-muted-foreground">
-                Page {page} of {totalPages}
-              </p>
-              <Button
-                asChild
-                variant="outline"
-                size="sm"
-                className={page >= totalPages ? 'pointer-events-none opacity-50' : ''}
-              >
-                <Link href={directoryHref(current, { board, page: Math.min(totalPages, page + 1) })}>Next</Link>
-              </Button>
-            </nav>
-          )}
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section className="border-t border-border py-12 md:py-16">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6">
-          <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-            How we vet the network
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            The directory only lists what we can evidence.
-          </p>
-          <div className="mt-8">
-            <FaqAccordion faqs={FAQS} />
+                <p className="text-sm font-semibold text-foreground">{title}</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  {text}
+                </p>
+              </div>
+            ))}
           </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            See something incorrect?{" "}
+            <Link
+              href="/contact-us"
+              className="font-semibold text-primary hover:underline"
+            >
+              Report the information for review
+            </Link>
+            .
+          </p>
         </div>
       </section>
 
-      {/* Jurisdiction ledger */}
-      {facets.territories.length > 0 && (
+      {facets.states.length > 0 || facets.cities.length > 0 ? (
         <section className="border-t border-border py-12 md:py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-              Where agents operate
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Only jurisdictions with at least one listed agent appear here.
-            </p>
+          <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8">
+            <div className="max-w-[65ch]">
+              <h2 className="text-3xl font-semibold tracking-[-0.03em] text-foreground">
+                Browse agents by location
+              </h2>
+              <p className="mt-3 text-base leading-7 text-muted-foreground">
+                States and local areas are listed separately. Counts reflect the
+                active agent profiles currently operating in each place.
+              </p>
+            </div>
 
-            <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {facets.territories.map((entry) => (
-                <li key={entry.value} className="min-w-0">
-                  <Link
-                    href={`/find-agent?territory=${encodeURIComponent(entry.value)}`}
-                    className="glass-card flex min-w-0 items-center justify-between gap-3 p-4 transition-colors hover:border-[rgba(0,108,73,0.45)]"
-                  >
-                    <span className="truncate text-sm font-medium text-foreground">{entry.value}</span>
-                    <span className="shrink-0 text-sm text-muted-foreground">{entry.count}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-8 grid gap-10 lg:grid-cols-2">
+              <div>
+                <div className="flex items-center justify-between border-b border-border pb-3">
+                  <h3 className="text-lg font-semibold text-foreground">
+                    States
+                  </h3>
+                  <span className="text-sm text-muted-foreground">
+                    Geographical level: state
+                  </span>
+                </div>
+                {facets.states.length > 0 ? (
+                  <ul className="divide-y divide-border">
+                    {facets.states.map((state) => (
+                      <li key={state.value}>
+                        <Link
+                          href={`/find-agent?territory=${encodeURIComponent(state.value)}`}
+                          className="group flex min-h-14 items-center justify-between gap-4 py-3 text-foreground hover:text-primary"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <MapPin
+                              className="size-4 text-muted-foreground"
+                              aria-hidden
+                            />
+                            <span className="font-medium">{state.value}</span>
+                          </span>
+                          <span className="flex items-center gap-3 text-sm text-muted-foreground">
+                            {state.count}{" "}
+                            {state.count === 1 ? "agent" : "agents"}
+                            <ArrowRight
+                              className="size-4 transition-transform group-hover:translate-x-0.5"
+                              aria-hidden
+                            />
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-8 text-sm text-muted-foreground">
+                    No verified agents have listed a state yet.
+                  </p>
+                )}
+              </div>
 
-            <div className="mt-8">
-              <Button asChild variant="outline">
-                <Link href="/contact-us">
-                  Ask about another area
-                  <ArrowRight aria-hidden className="h-4 w-4" />
-                </Link>
-              </Button>
+              <div>
+                <div className="flex items-center justify-between border-b border-border pb-3">
+                  <h3 className="text-lg font-semibold text-foreground">
+                    Cities and neighbourhoods
+                  </h3>
+                  <span className="text-sm text-muted-foreground">
+                    Local service areas
+                  </span>
+                </div>
+                {facets.cities.length > 0 ? (
+                  <ul className="divide-y divide-border">
+                    {facets.cities.map((city) => (
+                      <li key={city.value}>
+                        <Link
+                          href={`/find-agent?territory=${encodeURIComponent(city.value)}`}
+                          className="group flex min-h-14 items-center justify-between gap-4 py-3 text-foreground hover:text-primary"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <MapPin
+                              className="size-4 text-muted-foreground"
+                              aria-hidden
+                            />
+                            <span className="font-medium">{city.value}</span>
+                          </span>
+                          <span className="flex items-center gap-3 text-sm text-muted-foreground">
+                            {city.count} {city.count === 1 ? "agent" : "agents"}
+                            <ArrowRight
+                              className="size-4 transition-transform group-hover:translate-x-0.5"
+                              aria-hidden
+                            />
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-8 text-sm text-muted-foreground">
+                    No verified agents have listed a city or neighbourhood yet.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </section>
-      )}
+      ) : null}
 
-      {/* Accreditation CTA */}
+      <section className="border-t border-border bg-muted/20 py-12 md:py-16">
+        <div className="mx-auto grid max-w-[1360px] gap-8 px-4 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:px-8">
+          <div>
+            <h2 className="text-3xl font-semibold tracking-[-0.03em] text-foreground">
+              Questions about verification
+            </h2>
+            <p className="mt-3 max-w-[48ch] text-base leading-7 text-muted-foreground">
+              The answers below describe the records and review states this
+              directory can currently evidence.
+            </p>
+          </div>
+          <FaqAccordion faqs={FAQS} />
+        </div>
+      </section>
+
       <section className="border-t border-border py-12 md:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="glass-card flex flex-col items-start gap-4 p-6 md:flex-row md:items-center md:justify-between md:p-8">
-            <div className="min-w-0">
-              <h2 className="text-xl font-bold text-foreground md:text-2xl">Are you a licensed agent?</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Add your board licence to your PropatiBox profile and it appears here once our verification team
-                approves it.
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-8 rounded-[var(--radius-card)] border border-primary/20 bg-primary/[0.045] p-6 md:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+            <div>
+              <p className="text-sm font-semibold text-primary">
+                Join the directory
               </p>
+              <h2 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-foreground">
+                Are you a real estate professional?
+              </h2>
+              <p className="mt-3 max-w-[65ch] text-base leading-7 text-muted-foreground">
+                Join our verified agent directory and help prospective clients
+                discover your professional services.
+              </p>
+              <div className="mt-5 grid gap-2 text-sm text-foreground sm:grid-cols-2">
+                {[
+                  "Open to individual agents, brokers, agencies and agency representatives",
+                  "Professional profile, service areas and credential details required",
+                  "Only approved, unexpired credentials receive the verified badge",
+                  "Approved profiles can receive enquiries and display active listings",
+                ].map((item) => (
+                  <p key={item} className="flex items-start gap-2">
+                    <CheckCircle2
+                      className="mt-0.5 size-4 shrink-0 text-primary"
+                      aria-hidden
+                    />
+                    <span>{item}</span>
+                  </p>
+                ))}
+              </div>
             </div>
-            <Button asChild className="shrink-0">
-              <Link href="/verification">Submit a licence</Link>
-            </Button>
+            <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
+              <Button asChild className="h-11 px-5">
+                <Link href="/sign-up?role=agent">
+                  Apply to join the directory
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="h-11 px-5">
+                <Link href="/verification">Learn about verification</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </section>

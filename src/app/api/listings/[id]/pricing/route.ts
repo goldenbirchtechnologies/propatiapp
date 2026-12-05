@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse } from '@/lib/api-auth';
 import { createPricingRuleSchema, updatePricingRuleSchema } from '@/lib/validators.short-let';
+import { hasAgentAccessToListing } from '@/lib/agent-access';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -36,7 +37,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     });
 
     if (!listing) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
-    if (listing.ownerId !== user.id && user.role !== 'admin') {
+    const isAssignedAgent = user.role === 'agent' && await hasAgentAccessToListing(user.id, id, 'manage_shortlets', 'manage_shortlet_bookings', 'manage_bookings', 'edit_listings', 'add_listings');
+    if (listing.ownerId !== user.id && !isAssignedAgent && user.role !== 'admin') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 

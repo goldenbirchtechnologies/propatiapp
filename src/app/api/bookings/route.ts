@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse } from '@/lib/api-auth';
 import { createBookingSchema } from '@/lib/validators.short-let';
+import { getAgentShortletListingIds } from '@/lib/agent-access';
 
 export async function GET(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -20,6 +21,8 @@ export async function GET(request: NextRequest) {
       where.guestId = user.id;
     } else if (user.role === 'landlord') {
       where.listing = { ownerId: user.id };
+    } else if (user.role === 'agent') {
+      where.listingId = { in: await getAgentShortletListingIds(user.id) };
     } else if (user.role !== 'admin') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }

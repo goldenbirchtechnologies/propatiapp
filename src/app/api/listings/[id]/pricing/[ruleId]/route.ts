@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, errorResponse } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { updatePricingRuleSchema } from '@/lib/validators.short-let';
+import { hasAgentAccessToListing } from '@/lib/agent-access';
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string; ruleId: string }> }) {
   const authResult = await withAuth(request);
   if (authResult instanceof NextResponse) return authResult;
@@ -23,7 +24,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const user = authResult.user;
     const isOwner = user.role === 'admin' || user.id === rule.listing.ownerId;
-    if (!isOwner) {
+    const isAssignedAgent = user.role === 'agent' && await hasAgentAccessToListing(user.id, id, 'manage_shortlets', 'manage_shortlet_bookings', 'manage_bookings', 'edit_listings', 'add_listings');
+    if (!isOwner && !isAssignedAgent) {
       const approvedHost = await prisma.tenantShortlet.findFirst({
         where: { listingId: id, tenantId: user.id, status: 'approved' },
       });
@@ -60,6 +62,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const { user } = authResult;
 
   try {
+    const { id, ruleId } = await params;
     const rule = await prisma.pricingRule.findUnique({
       where: { id: ruleId },
       include: { listing: { select: { ownerId: true } } },
@@ -69,7 +72,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       return NextResponse.json({ error: 'Pricing rule not found' }, { status: 404 });
     }
 
-    if (rule.listing.ownerId !== user.id && user.role !== 'admin') {
+    const isAssignedAgent = user.role === 'agent' && await hasAgentAccessToListing(user.id, id, 'manage_shortlets', 'manage_shortlet_bookings', 'manage_bookings', 'edit_listings', 'add_listings');
+    if (rule.listing.ownerId !== user.id && !isAssignedAgent && user.role !== 'admin') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 

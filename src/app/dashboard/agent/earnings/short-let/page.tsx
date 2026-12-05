@@ -5,6 +5,7 @@ import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
 import { getOnboardingSnapshot } from '@/lib/onboarding/status';
+import { getAgentShortletListingIds } from '@/lib/agent-access';
 import AgentShortLetEarningsClient, { type ShortLetStay } from './AgentShortLetEarningsClient';
 
 export const dynamic = 'force-dynamic';
@@ -15,8 +16,9 @@ export default async function Page() {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
 
+  const managedListingIds = await getAgentShortletListingIds(user.id);
   const bookings = await prisma.booking.findMany({
-    where: { listing: { agentId: user.id } },
+    where: { listing: { listingType: 'short_let', OR: [{ agentId: user.id }, { id: { in: managedListingIds } }] } },
     orderBy: { checkIn: 'desc' },
     take: 50,
     select: {

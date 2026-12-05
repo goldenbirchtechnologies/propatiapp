@@ -16,9 +16,9 @@ type Tab = 'all' | 'active' | 'pending' | 'history';
 type Role = 'Agent' | 'Property Manager' | 'Owner Co-Manager';
 const permissionOptions = [
   ['add_listings', 'Add listings'], ['edit_listings', 'Edit listings'], ['view_inquiries', 'View inquiries'], ['record_payments', 'Record payments'],
-  ['schedule_viewings', 'Schedule viewings'], ['upload_documents', 'Upload documents'], ['view_reports', 'View reports'], ['manage_team', 'Manage team'],
+  ['schedule_viewings', 'Schedule viewings'], ['upload_documents', 'Upload documents'], ['view_reports', 'View reports'], ['manage_team', 'Manage team'], ['manage_shortlets', 'Manage shortlets'],
 ] as const;
-const rolePresets: Record<Role, string[]> = { Agent: ['add_listings', 'edit_listings', 'view_inquiries', 'schedule_viewings'], 'Property Manager': ['add_listings', 'edit_listings', 'view_inquiries', 'record_payments', 'schedule_viewings', 'upload_documents', 'view_reports'], 'Owner Co-Manager': permissionOptions.map(([id]) => id) };
+const rolePresets: Record<Role, string[]> = { Agent: ['add_listings', 'edit_listings', 'view_inquiries', 'schedule_viewings', 'manage_shortlets'], 'Property Manager': ['add_listings', 'edit_listings', 'view_inquiries', 'record_payments', 'schedule_viewings', 'upload_documents', 'view_reports', 'manage_shortlets'], 'Owner Co-Manager': permissionOptions.map(([id]) => id) };
 
 function status(invite: AgentInviteWithRelations) { if (invite.status === 'accepted') return 'active'; if (invite.status === 'revoked') return 'revoked'; if (Date.now() - new Date(invite.createdAt).getTime() > 30 * 86400000) return 'expired'; return 'pending'; }
 function initials(name: string) { return name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || 'AG'; }

@@ -251,13 +251,22 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
   {
     title: 'Property operations',
     items: [
-      { label: 'Short-let bookings', href: '/dashboard/agent/short-let', icon: <CalendarDays className="h-5 w-5" /> },
       { label: 'Maintenance', href: '/dashboard/agent/maintenance', icon: <Wrench className="h-5 w-5" /> },
       { label: 'Turnover tasks', href: '/dashboard/agent/turnover', icon: <ClipboardList className="h-5 w-5" /> },
       { label: 'Inspections', href: '/dashboard/agent/inspections', icon: <ShieldCheck className="h-5 w-5" /> },
       { label: 'Property documents', href: '/dashboard/agent/documents', icon: <FileText className="h-5 w-5" /> },
       { label: 'Rent collection', href: '/dashboard/agent/collections', icon: <DollarSign className="h-5 w-5" /> },
       { label: 'Payment records', href: '/dashboard/agent/payments', icon: <Receipt className="h-5 w-5" /> },
+    ],
+  },
+  {
+    title: 'Shortlet management',
+    items: [
+      { label: 'Overview', href: '/dashboard/agent/short-let', icon: <CalendarDays className="h-5 w-5" /> },
+      { label: 'Reservations', href: '/dashboard/agent/short-let/reservations', icon: <ClipboardList className="h-5 w-5" /> },
+      { label: 'Availability calendar', href: '/dashboard/agent/short-let/calendar', icon: <CalendarDays className="h-5 w-5" /> },
+      { label: 'Guests', href: '/dashboard/agent/short-let/guests', icon: <Users className="h-5 w-5" /> },
+      { label: 'Payments & earnings', href: '/dashboard/agent/earnings/short-let', icon: <Wallet className="h-5 w-5" /> },
     ],
   },
   {

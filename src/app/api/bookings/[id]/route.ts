@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse } from '@/lib/api-auth';
 import { updateBookingSchema } from '@/lib/validators.short-let';
+import { hasAgentAccessToListing } from '@/lib/agent-access';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,7 +24,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const isOwner = booking.listing.ownerId === user.id;
     const isGuest = booking.guestId === user.id;
-    if (!isOwner && !isGuest && user.role !== 'admin') {
+    const isAssignedAgent = user.role === 'agent' && await hasAgentAccessToListing(user.id, booking.listing.id, 'manage_shortlets', 'manage_shortlet_bookings', 'manage_bookings', 'edit_listings', 'add_listings');
+    if (!isOwner && !isGuest && !isAssignedAgent && user.role !== 'admin') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
@@ -52,7 +54,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const isOwner = existing.listing.ownerId === user.id;
     const isGuest = existing.guestId === user.id;
-    if (!isOwner && !isGuest && user.role !== 'admin') {
+    const isAssignedAgent = user.role === 'agent' && await hasAgentAccessToListing(user.id, existing.listing.id, 'manage_shortlets', 'manage_shortlet_bookings', 'manage_bookings', 'edit_listings', 'add_listings');
+    if (!isOwner && !isGuest && !isAssignedAgent && user.role !== 'admin') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
@@ -94,7 +97,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     const isOwner = booking.listing.ownerId === user.id;
     const isGuest = booking.guestId === user.id;
-    if (!isOwner && !isGuest && user.role !== 'admin') {
+    const isAssignedAgent = user.role === 'agent' && await hasAgentAccessToListing(user.id, booking.listing.id, 'manage_shortlets', 'manage_shortlet_bookings', 'manage_bookings', 'edit_listings', 'add_listings');
+    if (!isOwner && !isGuest && !isAssignedAgent && user.role !== 'admin') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 

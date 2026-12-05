@@ -64,6 +64,24 @@ export async function getAgentPropertyPermissionListingIds(agentId: string, ...a
   return listings.map((listing) => listing.id);
 }
 
+/** Listings an agent may operate as shortlets through an active mandate. */
+export async function getAgentShortletListingIds(agentId: string) {
+  const accepted = [
+    'manage_shortlets',
+    'manage_shortlet_bookings',
+    'manage_bookings',
+    'edit_listings',
+    'add_listings',
+    'manage_turnover_tasks',
+    'manage_turnover',
+  ];
+  const [listingIds, propertyListingIds] = await Promise.all([
+    getAgentPermissionListingIds(agentId, ...accepted),
+    getAgentPropertyPermissionListingIds(agentId, ...accepted),
+  ]);
+  return [...new Set([...listingIds, ...propertyListingIds])];
+}
+
 /** Whether the agent may operate on this listing through either mandate shape. */
 export async function hasAgentAccessToListing(agentId: string, listingId: string, ...accepted: string[]) {
   const listingAssignment = await getActiveAgentAssignment(agentId, listingId);

@@ -24,9 +24,9 @@ export async function POST(request: NextRequest) {
       homeAddress: parsed.homeAddress ?? null,
       businessPhone: parsed.businessPhone,
       corporateEmail: parsed.corporateEmail ?? null,
-      emergencyContactName: parsed.emergencyContactName,
-      emergencyContactPhone: parsed.emergencyContactPhone,
-      emergencyContactRelationship: parsed.emergencyContactRelationship,
+      emergencyContactName: parsed.emergencyContactName ?? null,
+      emergencyContactPhone: parsed.emergencyContactPhone ?? null,
+      emergencyContactRelationship: parsed.emergencyContactRelationship ?? null,
     };
 
     const profile = await prisma.agentProfile.upsert({

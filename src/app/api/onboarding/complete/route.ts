@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { randomBytes } from 'crypto';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { getOnboardingSnapshot } from '@/lib/onboarding/status';
+import { normalizeAgentOnboardingDetails } from '@/lib/onboarding/agent-details';
+
+function agentApplicationReference() {
+  const year = new Date().getUTCFullYear();
+  return `PB-AG-${year}-${randomBytes(4).toString('hex').toUpperCase()}`;
+}
 
 /**
  * POST /api/onboarding/complete
@@ -21,7 +28,20 @@ export async function POST(request: NextRequest) {
     }
 
     if (!snapshot.required) {
-      return NextResponse.json({ success: true, data: { status: 'completed' } });
+      const existingReference =
+        user.role === 'agent'
+          ? await prisma.agentProfile.findUnique({
+              where: { userId: user.id },
+              select: { applicationReference: true },
+            })
+          : null;
+      return NextResponse.json({
+        success: true,
+        data: {
+          status: 'completed',
+          applicationReference: existingReference?.applicationReference ?? null,
+        },
+      });
     }
 
     if (!snapshot.canComplete) {
@@ -36,6 +56,36 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    const applicationReference =
+      user.role === 'agent'
+        ? await prisma.$transaction(async (tx) => {
+            const current = await tx.agentProfile.findUnique({
+              where: { userId: user.id },
+              select: { onboardingDetails: true, applicationReference: true },
+            });
+            const reference = current?.applicationReference ?? agentApplicationReference();
+            const details = normalizeAgentOnboardingDetails(current?.onboardingDetails);
+            details.review = {
+              ...details.review,
+              submittedAt: new Date().toISOString(),
+              applicationReference: reference,
+            };
+            await tx.agentProfile.upsert({
+              where: { userId: user.id },
+              create: {
+                userId: user.id,
+                applicationReference: reference,
+                onboardingDetails: details as never,
+              },
+              update: {
+                applicationReference: reference,
+                onboardingDetails: details as never,
+              },
+            });
+            return reference;
+          })
+        : null;
 
     await prisma.$transaction([
       prisma.user.update({
@@ -64,7 +114,10 @@ export async function POST(request: NextRequest) {
       }),
     ]);
 
-    return NextResponse.json({ success: true, data: { status: 'completed' } });
+    return NextResponse.json({
+      success: true,
+      data: { status: 'completed', applicationReference },
+    });
   } catch (error) {
     console.error('Onboarding complete error:', error);
     return NextResponse.json(

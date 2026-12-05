@@ -1241,14 +1241,18 @@ export const onboardingAgentProfileSchema = z.object({
   homeAddress: z.string().min(4).max(300).optional(),
   businessPhone: phoneSchema,
   corporateEmail: z.string().email('Enter a valid corporate email').optional(),
-  emergencyContactName: z.string().min(2).max(120),
-  emergencyContactPhone: phoneSchema,
-  emergencyContactRelationship: z.string().min(2).max(60),
+  // Kept for legacy clients and existing records. The agent workspace setup
+  // no longer forces an emergency contact into the public profile step.
+  emergencyContactName: z.string().min(2).max(120).optional(),
+  emergencyContactPhone: phoneSchema.optional(),
+  emergencyContactRelationship: z.string().min(2).max(60).optional(),
 });
 
 export const onboardingAgentLicenseSchema = z.object({
-  board: z.string().min(2, 'Enter the board (e.g. REDAN, NIESV)').max(60),
-  licenseNumber: z.string().min(2).max(60),
+  // Professional credentials are conditional. Independent agents may not hold
+  // a broker licence, and REDAN membership is not a universal requirement.
+  board: z.string().min(2, 'Enter the issuing professional body').max(60).optional(),
+  licenseNumber: z.string().min(2, 'Enter the registration or membership number').max(60).optional(),
   certificateFileName: z.string().max(200).optional(),
   isAgency: z.boolean().optional(),
   agencyName: z.string().max(200).optional(),
@@ -1268,7 +1272,10 @@ export const onboardingAgentLicenseSchema = z.object({
 
 export const onboardingAgentTerritorySchema = z.object({
   operationalTerritories: z.array(z.string().min(2)).min(1, 'Select at least one territory'),
-  focusAreas: z.array(z.string().min(2)).min(1, 'Select at least one focus area'),
+  // Property focus is collected in the services stage. Keep this optional at
+  // the territory endpoint so operators can save a location first without
+  // duplicating that requirement.
+  focusAreas: z.array(z.string().min(2)).default([]),
   activeListingsCount: z.coerce.number().int().nonnegative().optional(),
 });
 

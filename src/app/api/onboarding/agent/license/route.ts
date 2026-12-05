@@ -24,8 +24,8 @@ export async function POST(request: NextRequest) {
     const parsed = onboardingAgentLicenseSchema.parse(body);
 
     const data = {
-      board: parsed.board,
-      licenseNumber: parsed.licenseNumber,
+      board: parsed.board ?? null,
+      licenseNumber: parsed.licenseNumber ?? null,
       certificateFileName: parsed.certificateFileName ?? null,
       isAgency: parsed.isAgency ?? false,
       agencyName: parsed.agencyName ?? null,

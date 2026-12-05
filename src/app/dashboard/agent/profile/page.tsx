@@ -5,6 +5,7 @@ import { getSettlementSummary } from '@/lib/settlement';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
+import { normalizeAgentOnboardingDetails } from '@/lib/onboarding/agent-details';
 import AgentProfileClient from './AgentProfileClient';
 
 export default async function Page() {
@@ -32,6 +33,12 @@ export default async function Page() {
       phoneVerified: true,
       idVerified: true,
       profileCompleted: true,
+      agentOnboardingProfile: {
+        select: {
+          onboardingDetails: true,
+          applicationReference: true,
+        },
+      },
       businessProfiles: {
         select: {
           id: true,
@@ -76,7 +83,15 @@ export default async function Page() {
   const settlement = await getSettlementSummary(profile.id);
 
   // BVN is stored encrypted; derive the boolean flag the profile UI renders.
-  const profileWithBvn = { ...profile, bvnVerified: Boolean(profile.bvnEncrypted) };
+  const profileWithBvn = {
+    ...profile,
+    bvnVerified: Boolean(profile.bvnEncrypted),
+    onboardingDetails: normalizeAgentOnboardingDetails(
+      profile.agentOnboardingProfile?.onboardingDetails,
+    ),
+    applicationReference:
+      profile.agentOnboardingProfile?.applicationReference ?? null,
+  };
 
   return (
     <DashboardShell

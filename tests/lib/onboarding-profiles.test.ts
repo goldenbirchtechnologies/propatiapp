@@ -118,10 +118,10 @@ describe('agent step completion', () => {
     expect(isAgentLicenseDone({ ...profile, codeOfConductConsent: false })).toBe(false);
   });
 
-  it('requires at least one territory and one focus area', () => {
+  it('requires at least one operating territory', () => {
     expect(isAgentTerritoryDone({ ...profile, operationalTerritories: [] })).toBe(false);
-    expect(isAgentTerritoryDone({ ...profile, focusAreas: [] })).toBe(false);
-    expect(isAgentTerritoryDone({ ...profile, focusAreas: null })).toBe(false);
+    expect(isAgentTerritoryDone({ ...profile, focusAreas: [] })).toBe(true);
+    expect(isAgentTerritoryDone({ ...profile, focusAreas: null })).toBe(true);
   });
 });
 

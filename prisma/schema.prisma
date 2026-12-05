@@ -3298,6 +3298,12 @@ model AgentProfile {
   primaryDeviceOs        String? @map("primary_device_os")
   crmNotes               String? @map("crm_notes")
 
+  // Extended onboarding draft. The core fields above remain the completion
+  // source of truth; this stores the profile, business, territory, service and
+  // review context introduced by the seven-stage agent onboarding experience.
+  onboardingDetails      Json?   @map("onboarding_details")
+  applicationReference  String? @unique @map("application_reference")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

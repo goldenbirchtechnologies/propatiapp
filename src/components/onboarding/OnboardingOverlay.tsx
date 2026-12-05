@@ -13,6 +13,7 @@ import {
 import OnboardingWizard, {
   type OnboardingStatus,
 } from '@/app/onboarding/OnboardingWizard';
+import AgentOnboardingExperience from '@/components/onboarding/agent/AgentOnboardingExperience';
 import { accountKeys } from '@/hooks/useAccountSettings';
 import { usersKeys } from '@/hooks/useUsers';
 import { cn } from '@/lib/utils';
@@ -82,6 +83,10 @@ export function OnboardingOverlay() {
     if (!wizardOpen && !checklistOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      // The agent experience owns its close confirmation because it can have
+      // unsaved draft state. Letting this global handler close it would bypass
+      // that safety check.
+      if (status?.role === 'agent') return;
       if (wizardOpen) {
         closeWizard();
       } else {
@@ -90,7 +95,7 @@ export function OnboardingOverlay() {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [checklistOpen, closeWizard, wizardOpen]);
+  }, [checklistOpen, closeWizard, status?.role, wizardOpen]);
 
   useEffect(() => {
     if (!checklistOpen) return;
@@ -135,7 +140,7 @@ export function OnboardingOverlay() {
   const totalSteps = status.steps.length;
   const progress = totalSteps === 0 ? 100 : Math.round((completedSteps.length / totalSteps) * 100);
   const shouldShowIndicator =
-    totalSteps > 0 && (remainingSteps.length > 0 || status.required);
+    status.status !== 'completed' && totalSteps > 0 && (remainingSteps.length > 0 || status.required);
 
   if (wizardOpen) {
     return (
@@ -143,21 +148,40 @@ export function OnboardingOverlay() {
         className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-8 lg:p-12"
         role="dialog"
         aria-modal="true"
-        aria-label="Complete your onboarding report"
+        aria-label={
+          status.role === 'agent'
+            ? 'Set up your agent workspace'
+            : 'Complete your onboarding report'
+        }
       >
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-black/50 backdrop-blur-[6px] dark:bg-black/70"
         />
-        <div className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl border border-[var(--outline-variant)] bg-[var(--bg)] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.5)] ring-1 ring-black/10 sm:max-h-[84vh] sm:max-w-[1000px]">
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <OnboardingWizard
+        <div
+          className={cn(
+            'relative z-10 flex w-full flex-col overflow-hidden rounded-2xl bg-[var(--bg)] shadow-[0_28px_80px_-24px_rgba(0,0,0,0.55)]',
+            status.role === 'agent'
+              ? 'h-[calc(100dvh-1.5rem)] max-w-[1200px] sm:h-[min(880px,calc(100dvh-4rem))]'
+              : 'max-h-[calc(100dvh-1.5rem)] border border-[var(--outline-variant)] ring-1 ring-black/10 sm:max-h-[84vh] sm:max-w-[1000px]',
+          )}
+        >
+          {status.role === 'agent' ? (
+            <AgentOnboardingExperience
               initialStatus={status}
-              variant="modal"
               onExit={closeWizard}
               onComplete={handleComplete}
             />
-          </div>
+          ) : (
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <OnboardingWizard
+                initialStatus={status}
+                variant="modal"
+                onExit={closeWizard}
+                onComplete={handleComplete}
+              />
+            </div>
+          )}
         </div>
       </div>
     );

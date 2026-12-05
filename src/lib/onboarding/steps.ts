@@ -123,7 +123,9 @@ export const STEP_DEFINITIONS: Record<StepId, StepDefinition> = {
     id: 'agentSettlement',
     title: 'Settlement',
     description: 'Bank details for commission distributions, commission tier, and CRM/device setup.',
-    skippable: false,
+    // Payout setup may be deferred until the agent has a verified beneficiary
+    // account. Commission processing remains locked until it is completed.
+    skippable: true,
   },
   estateProfile: {
     id: 'estateProfile',

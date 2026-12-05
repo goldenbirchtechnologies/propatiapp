@@ -158,11 +158,15 @@ export function deriveStatus(
   // A deferred optional step holds the account open rather than completing it.
   const deferred = steps.find((s) => s.skipped);
   if (deferred) {
+    const onlyPayoutDeferred =
+      role === 'agent' &&
+      deferred.id === 'agentSettlement' &&
+      steps.every((step) => step.done || step.id === deferred.id);
     return {
-      status: 'blocked',
+      status: onlyPayoutDeferred ? 'in_progress' : 'blocked',
       currentStep: deferred.id,
-      canComplete: false,
-      blocked: true,
+      canComplete: onlyPayoutDeferred,
+      blocked: !onlyPayoutDeferred,
     };
   }
 
@@ -185,6 +189,7 @@ export async function getOnboardingSnapshot(userId: string): Promise<OnboardingS
     select: {
       role: true,
       onboardingRequired: true,
+      onboardingStatus: true,
       fullName: true,
       email: true,
       country: { select: { code: true, name: true } },
@@ -274,14 +279,16 @@ export async function getOnboardingSnapshot(userId: string): Promise<OnboardingS
 
   // Steps are always returned so the dashboard overlay can open the wizard for
   // any signed-in account. `required` stays the flag that forces the flow.
+  const alreadyCompleted = user.onboardingStatus === 'completed';
+
   return {
     role: user.role,
-    status: required ? derived.status : 'completed',
+    status: required && !alreadyCompleted ? derived.status : 'completed',
     required,
-    currentStep: derived.currentStep,
+    currentStep: alreadyCompleted ? null : derived.currentStep,
     steps,
-    canComplete: required ? derived.canComplete : true,
-    blocked: required ? derived.blocked : false,
+    canComplete: required && !alreadyCompleted ? derived.canComplete : true,
+    blocked: required && !alreadyCompleted ? derived.blocked : false,
     facts: {
       fullName: user.fullName,
       email: user.email,

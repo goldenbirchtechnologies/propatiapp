@@ -1336,6 +1336,29 @@ html.dark .dossier-theme {
   .dossier-pulse { animation: none; }
 }
 
+/* Agent workspace setup: a short state transition between form stages. The
+   content is fully visible by default; this only softens the change in task. */
+@keyframes agent-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.agent-step-enter {
+  animation: agent-step-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-step-enter {
+    animation: none;
+  }
+}
+
 /* Public product pages: a shared editorial layer for marketing and legal routes.
    It keeps the existing dark/emerald identity while giving every page one clear
    container, a stronger reading measure, and a quieter surface hierarchy. */

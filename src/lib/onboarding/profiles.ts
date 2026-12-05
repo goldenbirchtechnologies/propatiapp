@@ -2,6 +2,7 @@ import { Prisma, UserRole } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { markStepDone } from './dossier';
 import { ROLE_STEPS, StepId } from './steps';
+import { normalizeAgentOnboardingDetails } from './agent-details';
 
 /**
  * A section counts as done when every field the wizard requires for it holds a
@@ -41,6 +42,7 @@ type AgentRow = {
   accountName: string | null;
   accountNumberEnc: string | null;
   services?: Prisma.JsonValue | null;
+  onboardingDetails?: Prisma.JsonValue | null;
 } | null;
 
 type EstateRow = {
@@ -82,22 +84,29 @@ export function isLandlordPortfolioDone(row: LandlordRow): boolean {
 }
 
 export function isAgentProfileDone(row: AgentRow): boolean {
-  return !!(
-    row &&
-    row.legalName &&
-    row.businessPhone &&
-    row.emergencyContactName &&
-    row.emergencyContactPhone &&
-    row.emergencyContactRelationship
-  );
+  return !!(row && row.legalName && row.businessPhone);
 }
 
 export function isAgentLicenseDone(row: AgentRow): boolean {
-  return !!(row && row.board && row.licenseNumber && row.codeOfConductConsent);
+  if (!row?.codeOfConductConsent) return false;
+  const details = normalizeAgentOnboardingDetails(row.onboardingDetails);
+  const type = details.business.agentType;
+
+  // Legacy rows predate the seven-stage flow and still carry a board licence.
+  if (!type) return !!(row.board && row.licenseNumber);
+
+  if (type === 'independent') return true;
+  if (type === 'affiliated') {
+    return Boolean(details.business.brokerageName && details.business.position);
+  }
+
+  const hasRegistration =
+    details.business.registrationStatus !== 'registered' || Boolean(details.business.cacNumber);
+  return Boolean(details.business.registeredName && hasRegistration);
 }
 
 export function isAgentTerritoryDone(row: AgentRow): boolean {
-  return !!(row && nonEmptyList(row.operationalTerritories) && nonEmptyList(row.focusAreas));
+  return !!(row && nonEmptyList(row.operationalTerritories));
 }
 
 export function isAgentSettlementDone(row: AgentRow): boolean {

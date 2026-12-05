@@ -7,6 +7,8 @@ import { Sun, Moon, Menu } from 'lucide-react';
 import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 import { NotificationsBell } from '@/components/notifications/notifications-bell';
 import GlobalSearch from './GlobalSearch';
+import CommandPalette from './CommandPalette';
+import AgentWorkspaceNavigation from './AgentWorkspaceNavigation';
 import { SidebarOverlay } from '@/components/layout/sidebar';
 import { LandlordSidebar } from '@/components/layout/LandlordSidebar';
 import { TenantSidebar } from '@/components/layout/TenantSidebar';
@@ -216,6 +218,7 @@ export default function TenantRailShell({
             </span>
           </div>
           {!hideGlobalSearch && <GlobalSearch userRole={userRole} />}
+          <CommandPalette userRole={userRole} />
 
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <button
@@ -233,7 +236,10 @@ export default function TenantRailShell({
           </div>
         </header>
 
-        <div className="content-area bg-background pb-20 lg:pb-4">{children}</div>
+        <div className="content-area bg-background pb-20 lg:pb-4">
+          <AgentWorkspaceNavigation userRole={userRole} />
+          {children}
+        </div>
 
         {/* Minimal mobile bottom nav: 4 primary items + menu */}
         <nav

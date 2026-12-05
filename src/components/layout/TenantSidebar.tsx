@@ -87,6 +87,9 @@ function SidebarBody({
   onSectionToggle: (title: string) => void;
   onMobileClose: () => void;
 }) {
+  const itemIsActive = (item: NavItem) =>
+    item.href === activeHref || !!item.children?.some((child) => child.href === activeHref);
+
   return (
     <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Workspace navigation">
       <div className="space-y-0.5">
@@ -96,7 +99,7 @@ function SidebarBody({
               <NavLink
                 key={entry.href || entry.label}
                 item={entry}
-                active={entry.href === activeHref}
+                active={itemIsActive(entry)}
                 collapsed={collapsed}
                 onNavigate={onMobileClose}
               />
@@ -104,7 +107,7 @@ function SidebarBody({
           }
 
           const section = entry as NavSection;
-          const sectionActive = section.items.some((item) => item.href === activeHref);
+          const sectionActive = section.items.some(itemIsActive);
           const open = !collapsed && !!openSections[section.title];
 
           return (
@@ -140,7 +143,7 @@ function SidebarBody({
                     <NavLink
                       key={item.href || `${section.title}-${item.label}`}
                       item={item}
-                      active={item.href === activeHref}
+                      active={itemIsActive(item)}
                       collapsed={collapsed}
                       onNavigate={onMobileClose}
                     />
@@ -171,6 +174,17 @@ export function TenantSidebar({
  );
  return activeSection && 'items' in activeSection ? { [activeSection.title]: true } : {};
  });
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem('propati:agent-sidebar-collapsed');
+    if (stored === 'true') setCollapsed(true);
+  }, []);
+
+  useEffect(() => {
+    if (roleLabel.toLowerCase() === 'agent') {
+      window.localStorage.setItem('propati:agent-sidebar-collapsed', String(collapsed));
+    }
+  }, [collapsed, roleLabel]);
 
   const activeHref = useMemo(
     () => getActiveNavHref(navigation, pathname),

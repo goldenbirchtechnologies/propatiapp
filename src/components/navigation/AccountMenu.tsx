@@ -25,6 +25,7 @@ export default function AccountMenu() {
   const role = typeof user?.publicMetadata?.role === 'string' ? user.publicMetadata.role : 'tenant';
   const paths = rolePaths[role] ?? rolePaths.tenant;
   const firstName = user?.firstName || user?.fullName?.split(' ')[0] || 'Account';
+  const onboardingComplete = user?.publicMetadata?.onboardingComplete === true;
 
   useEffect(() => {
     const pointer = (event: PointerEvent) => { if (!menuRef.current?.contains(event.target as Node)) setOpen(false); };
@@ -51,10 +52,14 @@ export default function AccountMenu() {
         <Link role="menuitem" href="/dashboard" onClick={close} className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"><MoveUpRight className="h-4 w-4 text-muted-foreground" />Dashboard</Link>
         <Link role="menuitem" href="/saved" onClick={close} className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"><Heart className="h-4 w-4 text-muted-foreground" />Saved properties</Link>
         <Link role="menuitem" href={paths.profile} onClick={close} className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"><UserRound className="h-4 w-4 text-muted-foreground" />Profile</Link>
+        {role === 'agent' && <>
+          <Link role="menuitem" href="/dashboard/agent/verifications" onClick={close} className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"><ShieldCheck className="h-4 w-4 text-muted-foreground" />Verification</Link>
+          <Link role="menuitem" href="/dashboard/agent/reputation" onClick={close} className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"><Heart className="h-4 w-4 text-muted-foreground" />Reputation & reviews</Link>
+        </>}
         <Link role="menuitem" href={paths.messages} onClick={close} className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"><ShieldCheck className="h-4 w-4 text-muted-foreground" />Messages</Link>
         {paths.properties && <Link role="menuitem" href={paths.properties} onClick={close} className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"><Settings2 className="h-4 w-4 text-muted-foreground" />My properties</Link>}
       </div>
-      <div className="border-t border-border pt-1"><Link role="menuitem" href="/onboarding" onClick={close} className="block rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">Switch role</Link><button role="menuitem" type="button" onClick={() => signOut({ redirectUrl: '/' })} className="block w-full rounded-md px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-muted hover:text-foreground">Sign out</button></div>
+      <div className="border-t border-border pt-1">{!onboardingComplete && <Link role="menuitem" href={role === 'agent' ? '/dashboard/agent/onboarding' : '/onboarding'} onClick={close} className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"><span>Onboarding</span><span className="h-2 w-2 rounded-full bg-amber-500" aria-label="Onboarding incomplete" /></Link>}<Link role="menuitem" href="/onboarding" onClick={close} className="block rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">Switch role</Link><button role="menuitem" type="button" onClick={() => signOut({ redirectUrl: '/' })} className="block w-full rounded-md px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-muted hover:text-foreground">Sign out</button></div>
     </div>}
   </div>;
 }

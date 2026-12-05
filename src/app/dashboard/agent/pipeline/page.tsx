@@ -22,9 +22,19 @@ const toNumber = (v: unknown): number => {
   return 0;
 };
 
-export default async function AgentPipelinePage() {
+type PipelineType = 'rental' | 'sale' | 'short_let' | 'share';
+
+const PIPELINE_TYPES = new Set<PipelineType>(['rental', 'sale', 'short_let', 'share']);
+
+export default async function AgentPipelinePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ type?: string }>;
+}) {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
+
+  const requestedType = (await searchParams)?.type;
 
   const agentId = user.id;
 
@@ -344,6 +354,11 @@ export default async function AgentPipelinePage() {
             stats,
             agentRef: agentId,
           }}
+          initialType={
+            PIPELINE_TYPES.has(requestedType as PipelineType)
+              ? (requestedType as PipelineType)
+              : 'all'
+          }
         />
       </ErrorBoundary>
     </DashboardShell>

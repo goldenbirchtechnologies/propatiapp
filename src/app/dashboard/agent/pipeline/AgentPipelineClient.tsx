@@ -45,6 +45,7 @@ import {
 import {
   PIPELINE_STAGES,
   daysSince,
+  estimateCommission,
   formatDate,
   formatNairaCompact,
   formatNairaValue,
@@ -60,15 +61,29 @@ import {
 import type { DealRecord, PipelinePayload } from '../_lib/agent-deal-types';
 
 type View = 'kanban' | 'ledger';
+type PipelineType = 'all' | 'rental' | 'sale' | 'short_let' | 'share';
 
 const considerationOf = (d: DealRecord) =>
   (d as DealRecord & { consideration?: number }).consideration ?? d.rentAmount ?? 0;
 
-export default function AgentPipelineClient({ initialData }: { initialData: PipelinePayload }) {
+const PIPELINE_TYPE_LABELS: Record<Exclude<PipelineType, 'all'>, string> = {
+  rental: 'Rent',
+  sale: 'Sales',
+  short_let: 'Short-let',
+  share: 'Share',
+};
+
+export default function AgentPipelineClient({
+  initialData,
+  initialType = 'all',
+}: {
+  initialData: PipelinePayload;
+  initialType?: PipelineType;
+}) {
   const [view, setView] = useState<View>('kanban');
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState<StageId | 'all'>('all');
-  const [typeFilter, setTypeFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState<PipelineType>(initialType);
   const [sort, setSort] = useState('value_desc');
 
   const deals = initialData.deals;
@@ -76,7 +91,10 @@ export default function AgentPipelineClient({ initialData }: { initialData: Pipe
   const typeOptions = useMemo(() => {
     const set = new Map<string, string>();
     deals.forEach((d) => set.set(d.type, typeMeta(d.type).label));
-    return [{ value: 'all', label: 'All Deal Types' }, ...Array.from(set).map(([value, label]) => ({ value, label }))];
+    return [
+      { value: 'all', label: 'All Deal Types' },
+      ...Array.from(set).map(([value, label]) => ({ value, label })),
+    ];
   }, [deals]);
 
   const filtered = useMemo(() => {
@@ -104,6 +122,38 @@ export default function AgentPipelineClient({ initialData }: { initialData: Pipe
 
     return rows;
   }, [deals, search, stageFilter, typeFilter, sort]);
+
+  const stats = useMemo(() => {
+    if (typeFilter === 'all') return initialData.stats;
+
+    const scoped = deals.filter((deal) => deal.type === typeFilter);
+    const grossValue = scoped.reduce((sum, deal) => sum + considerationOf(deal), 0);
+    const escrowValue = scoped
+      .filter((deal) => ['tenant_signed', 'landlord_signed', 'fully_signed'].includes(deal.status))
+      .reduce((sum, deal) => sum + considerationOf(deal), 0);
+    const stageDays = scoped
+      .map((deal) => daysSince(deal.createdAt))
+      .filter((days): days is number => days !== null);
+
+    return {
+      total: scoped.length,
+      active: scoped.filter((deal) =>
+        ['draft', 'pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed'].includes(
+          deal.status
+        )
+      ).length,
+      pending: scoped.filter((deal) => ['draft', 'pending_landlord', 'pending_tenant'].includes(deal.status)).length,
+      closed: scoped.filter((deal) => deal.status === 'fully_signed').length,
+      grossValue,
+      escrowValue,
+      commissionValue: scoped
+        .filter((deal) => deal.status === 'fully_signed')
+        .reduce((sum, deal) => sum + estimateCommission(considerationOf(deal)), 0),
+      averageStageDays: stageDays.length
+        ? Math.round(stageDays.reduce((sum, days) => sum + days, 0) / stageDays.length)
+        : null,
+    };
+  }, [deals, initialData.stats, typeFilter]);
 
   const byStage = useMemo(() => {
     const map = new Map<StageId, DealRecord[]>();
@@ -150,8 +200,6 @@ export default function AgentPipelineClient({ initialData }: { initialData: Pipe
     URL.revokeObjectURL(url);
   };
 
-  const stats = initialData.stats;
-
   return (
     <div className="space-y-6">
       {/* ── Breadcrumb + header ─────────────────────────────────────────── */}
@@ -161,12 +209,20 @@ export default function AgentPipelineClient({ initialData }: { initialData: Pipe
             items={[
               { label: 'Sales & CRM', href: '/dashboard/agent' },
               { label: 'Mandated Conveyancing & Leasing' },
-              { label: 'All Deals Pipeline', current: true },
+              {
+                label:
+                  typeFilter === 'all'
+                    ? 'All Deals Pipeline'
+                    : `${PIPELINE_TYPE_LABELS[typeFilter]} Pipeline`,
+                current: true,
+              },
             ]}
           />
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
-              Deals &amp; Conveyancing Pipeline
+              {typeFilter === 'all'
+                ? 'Deals & Conveyancing Pipeline'
+                : `${PIPELINE_TYPE_LABELS[typeFilter]} Pipeline`}
             </h1>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[13px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
               <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
@@ -174,8 +230,9 @@ export default function AgentPipelineClient({ initialData }: { initialData: Pipe
             </span>
           </div>
           <p className="max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
-            Real-time deal progression ledger mapping Prisma Agreement records, escrow
-            conditions, title conveyance, and statutory compliance.
+            {typeFilter === 'all'
+              ? 'Real-time deal progression across rent, sales, share tenancy, and short-let agreements.'
+              : `Track ${PIPELINE_TYPE_LABELS[typeFilter].toLowerCase()} enquiries, viewings, offers, agreements, and closed transactions in one workflow.`}
           </p>
         </div>
 
@@ -280,7 +337,7 @@ export default function AgentPipelineClient({ initialData }: { initialData: Pipe
             <ToolbarSelect
               ariaLabel="Deal type filter"
               value={typeFilter}
-              onChange={setTypeFilter}
+              onChange={(value) => setTypeFilter(value as PipelineType)}
               options={typeOptions}
             />
           </div>

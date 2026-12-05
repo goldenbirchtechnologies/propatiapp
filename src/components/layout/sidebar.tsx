@@ -348,12 +348,18 @@ export function Sidebar({
 
   const roleThemeClass = `theme-${userRole.toLowerCase().replace('_', '-')}`;
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const navItems = navigation.length > 0 ? navigation : roleNavigation[userRole.toLowerCase()] || roleNavigation.landlord;
 
   const isActive = (href?: string) => {
     if (!href) return false;
-    if (pathname === href) return true;
-    return pathname.startsWith(href + '/');
+    const [hrefPath, hrefQuery] = href.split('?');
+    if (hrefQuery) {
+      return pathname === hrefPath && searchParams.toString() === hrefQuery;
+    }
+    if (searchParams.toString()) return false;
+    if (pathname === hrefPath) return true;
+    return pathname.startsWith(hrefPath + '/');
   };
 
   const isParentActive = (item: NavItem) => {

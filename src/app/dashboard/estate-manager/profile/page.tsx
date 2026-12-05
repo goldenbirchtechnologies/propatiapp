@@ -336,11 +336,11 @@ export default function EstateManagerProfilePage() {
       <main className="mx-auto w-full max-w-[1240px] p-6 lg:p-10">
         {/* Page header */}
         <div className="mb-8">
-          <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-primary dark:text-[#4edea3]">
             <UserCog className="h-3.5 w-3.5" />
             <span>Management Profile</span>
           </div>
-          <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
+          <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
             My Profile
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
@@ -382,7 +382,7 @@ export default function EstateManagerProfilePage() {
 
               <div className={`mt-3.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 ${kycTone.cls}`}>
                 <KycIcon className="h-3.5 w-3.5" />
-                <span className="text-xs font-semibold uppercase tracking-wider">{kycTone.label}</span>
+                <span className="text-xs font-semibold ">{kycTone.label}</span>
               </div>
 
               <div className="my-5 w-full border-t border-zinc-200 dark:border-zinc-800" />
@@ -422,7 +422,7 @@ export default function EstateManagerProfilePage() {
             {/* Readiness */}
             <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                   Profile Readiness
                 </span>
                 <span className="text-xs font-bold text-primary dark:text-[#4edea3]">{readiness}%</span>
@@ -449,7 +449,7 @@ export default function EstateManagerProfilePage() {
                   </h3>
                   <p className={SUB}>Update your company and contact details.</p>
                 </div>
-                <span className="hidden rounded border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 sm:inline-block dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-400">
+                <span className="hidden rounded border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold text-zinc-500 sm:inline-block dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-400">
                   Org Entity
                 </span>
               </div>
@@ -555,11 +555,11 @@ export default function EstateManagerProfilePage() {
                     </div>
                     <div>
                       <p className={`font-medium ${MUTED}`}>Verification tier</p>
-                      <p className="text-sm font-semibold tracking-wide text-zinc-900 dark:text-white">tier_2</p>
+                      <p className="text-sm font-semibold text-zinc-900 dark:text-white">tier_2</p>
                     </div>
                   </div>
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wider ${kycTone.cls}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${kycTone.cls}`}
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-current" />
                     {kyc ?? 'pending'}

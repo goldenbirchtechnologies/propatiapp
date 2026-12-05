@@ -157,7 +157,7 @@ function UsersManagementClient({
                   {['User', 'Role', 'Status', 'Verification', 'Joined Date'].map((h) => (
                     <th
                       key={h}
-                      className="px-6 py-3 text-xs text-label-sm uppercase tracking-wider"
+                      className="px-6 py-3 text-xs text-label-sm "
                     >
                       {h}
                     </th>

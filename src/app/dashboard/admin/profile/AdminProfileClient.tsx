@@ -45,14 +45,14 @@ export default function AdminProfileClient({ user }: { user: AdminProfileUser })
     <DashboardShell navigation={ADMIN_NAVIGATION} userRole="admin" userName={form.fullName}>
       <div className="space-y-6">
         <div>
-          <h1 className="font-headline-sm text-zinc-900 dark:text-white mb-1">My Profile</h1>
+          <h1 className="text-2xl font-headline-sm text-zinc-900 dark:text-white tracking-tight">My Profile</h1>
           <p className="text-zinc-600 dark:text-zinc-400">Manage your administrative account settings</p>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <form className="card-shell p-6" onSubmit={handleSave}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1 block">My Profile</label>
+                <label className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400 mb-1 block">My Profile</label>
                 <input
                   type="text"
                   value={form.fullName}
@@ -62,7 +62,7 @@ export default function AdminProfileClient({ user }: { user: AdminProfileUser })
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Display name used across admin actions.</p>
               </div>
               <div>
-                <label className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1 block">Full Name</label>
+                <label className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400 mb-1 block">Full Name</label>
                 <input
                   type="text"
                   value={form.fullName}
@@ -71,7 +71,7 @@ export default function AdminProfileClient({ user }: { user: AdminProfileUser })
                 />
               </div>
               <div>
-                <label className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1 block">Email Address</label>
+                <label className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400 mb-1 block">Email Address</label>
                 {/* Email is owned by Clerk; an edit here would be silently discarded. */}
                 <input
                   type="email"
@@ -82,7 +82,7 @@ export default function AdminProfileClient({ user }: { user: AdminProfileUser })
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Managed by your sign-in account.</p>
               </div>
               <div>
-                <label className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1 block">Phone Number</label>
+                <label className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400 mb-1 block">Phone Number</label>
                 <input
                   type="tel"
                   value={form.phone}
@@ -92,7 +92,7 @@ export default function AdminProfileClient({ user }: { user: AdminProfileUser })
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Prefer +234 country format for SMS verifications.</p>
               </div>
               <div>
-                <label className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1 block">Platform Role</label>
+                <label className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400 mb-1 block">Platform Role</label>
                 <input
                   type="text"
                   value={form.role}
@@ -102,7 +102,7 @@ export default function AdminProfileClient({ user }: { user: AdminProfileUser })
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Contact super admin to change platform role.</p>
               </div>
               <div>
-                <label className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1 block">Account Status</label>
+                <label className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400 mb-1 block">Account Status</label>
                 <input
                   type="text"
                   value="Active"

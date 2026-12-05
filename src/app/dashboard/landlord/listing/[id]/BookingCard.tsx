@@ -61,7 +61,7 @@ export default function BookingCard({ listing }: Props) {
       )}
 
       <div>
-        <p className="text-xs uppercase font-semibold text-zinc-600 dark:text-zinc-400">Rent Price</p>
+        <p className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Rent Price</p>
         <div className="flex items-baseline gap-1 mt-1">
           <span className="text-3xl font-extrabold text-zinc-900 dark:text-white">
             {formatCurrency(listing.price)}
@@ -71,7 +71,7 @@ export default function BookingCard({ listing }: Props) {
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-zinc-900 dark:text-white uppercase mb-2">
+        <label className="block text-xs font-semibold text-zinc-900 dark:text-white mb-2">
           Select Duration
         </label>
         <select

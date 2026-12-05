@@ -162,7 +162,7 @@ export default function AgentDealsClient({
             ]}
           />
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
               Deals &amp; Agreements Ledger
             </h1>
             <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 font-mono-numeric text-[11px] font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
@@ -303,7 +303,7 @@ export default function AgentDealsClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+          <span className="mr-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
             Active Criteria:
           </span>
           <FilterPill active={statusFilter === 'all'} onClick={() => setStatusFilter('all')} count={initialDeals.length}>
@@ -385,7 +385,7 @@ export default function AgentDealsClient({
                         >
                           {d.reference}
                         </Link>
-                        <span className="text-[11px] uppercase text-zinc-500">
+                        <span className="text-[11px] text-zinc-500">
                           {d.type.replace(/_/g, ' ')}
                         </span>
                       </div>

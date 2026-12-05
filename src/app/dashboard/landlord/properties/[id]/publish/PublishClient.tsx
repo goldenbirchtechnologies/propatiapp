@@ -69,10 +69,10 @@ export default function PublishClient({ listing }: { listing: ListingData }) {
       <header className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl shadow-sm p-6 flex flex-col xl:flex-row xl:items-end justify-between gap-6">
         <div className="max-w-3xl">
           <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded text-white bg-primary text-xs tracking-widest uppercase font-bold">Marketplace Syndication</span>
+            <span className="px-2.5 py-0.5 rounded text-white bg-primary text-xs font-bold">Marketplace Syndication</span>
             <span className="text-zinc-500 dark:text-zinc-400 text-xs">Publishing</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Publish Listing — {listing.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Publish Listing — {listing.title}</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">Review listing specifications, leasable units, statutory terms, and media before activating live syndication.</p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
@@ -125,15 +125,15 @@ export default function PublishClient({ listing }: { listing: ListingData }) {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                  <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Type</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Type</div>
                   <div className="text-sm text-zinc-900 dark:text-white mt-1">{listing.listingType}</div>
                 </div>
                 <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                  <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Property Type</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Property Type</div>
                   <div className="text-sm text-zinc-900 dark:text-white mt-1">{listing.propertyType?.replace(/_/g, ' ') || '—'}</div>
                 </div>
                 <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                  <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Status</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Status</div>
                   <div className="text-sm text-zinc-900 dark:text-white mt-1">{listing.status}</div>
                 </div>
               </div>
@@ -156,16 +156,16 @@ export default function PublishClient({ listing }: { listing: ListingData }) {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-4">
-                <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Base Lease Rate</div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Base Lease Rate</div>
                 <div className="text-lg font-bold text-zinc-900 dark:text-white mt-1">₦{listing.price.toLocaleString()}</div>
                 <div className="text-xs text-zinc-600 dark:text-zinc-400">{listing.pricePeriod || 'per year'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-4">
-                <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Caution Deposit</div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Caution Deposit</div>
                 <div className="text-lg font-bold text-zinc-900 dark:text-white mt-1">{listing.cautionDeposit ? `₦${listing.cautionDeposit.toLocaleString()}` : '—'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-4">
-                <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Service Charge</div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Service Charge</div>
                 <div className="text-lg font-bold text-zinc-900 dark:text-white mt-1">{listing.serviceCharge ? `₦${listing.serviceCharge.toLocaleString()}` : '—'}</div>
               </div>
             </div>
@@ -258,7 +258,7 @@ export default function PublishClient({ listing }: { listing: ListingData }) {
         {/* Right sticky summary */}
         <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl shadow-sm p-5 space-y-3">
-            <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Listing Summary</div>
+            <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Listing Summary</div>
             <div className="text-sm text-zinc-900 dark:text-white font-semibold">{listing.title}</div>
             <div className="text-xs text-zinc-600 dark:text-zinc-400">{listing.address}, {listing.area}</div>
             <div className="text-lg font-bold text-zinc-900 dark:text-white">₦{listing.price.toLocaleString()}</div>

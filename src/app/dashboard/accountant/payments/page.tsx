@@ -30,7 +30,7 @@ export default async function AccountantPaymentsPage() {
           <TabsContent value="overview">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
               <div>
-                <h1 className="text-4xl font-bold text-zinc-900 dark:text-white tracking-tight">Rent & Payments</h1>
+                <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Rent & Payments</h1>
                 <p className="text-zinc-600 dark:text-zinc-400 mt-3 text-base">Monitor payments, disbursements, and platform financial activity.</p>
               </div>
 

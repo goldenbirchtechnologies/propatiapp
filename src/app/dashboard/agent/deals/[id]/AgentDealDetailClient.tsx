@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowLeft,
   Share2,
   FileDown,
   Printer,
@@ -40,6 +39,7 @@ import {
   AgentCard,
   AgentCardHeader,
   AgentEmptyState,
+  AgentPageHeader,
   AgentStatCard,
   ToneBadge,
 } from '../../_lib/agent-ui';
@@ -74,7 +74,11 @@ const STEPS: { key: StageId; label: string; caption: string }[] = [
   { key: 'enquiries', label: '1. Qualified', caption: 'Mandate verified' },
   { key: 'viewings', label: '2. Inspection', caption: 'Physical verification' },
   { key: 'offers', label: '3. Agreement', caption: 'Terms in drafting' },
-  { key: 'agreements', label: '4. Execution', caption: 'Signatures & secure payment' },
+  {
+    key: 'agreements',
+    label: '4. Execution',
+    caption: 'Signatures & secure payment',
+  },
   { key: 'closed', label: '5. Handover', caption: 'Final closure' },
 ];
 
@@ -104,70 +108,53 @@ export default function AgentDealDetailClient({
 
   return (
     <div className="space-y-6">
-      {/* ── Breadcrumb + actions ───────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-1.5 text-[13px] text-zinc-600 dark:text-zinc-400"
-        >
-          <Link
-            href="/dashboard/agent/deals"
-            className="inline-flex items-center gap-1.5 font-semibold text-[var(--sovereign-hover)] transition-colors hover:text-[var(--sovereign-hover)] dark:text-[#4edea3]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Deal Pipeline
-          </Link>
-          <span className="text-zinc-400">•</span>
-          <Link
-            href="/dashboard/agent/pipeline"
-            className="transition-colors hover:text-zinc-900 dark:hover:text-white"
-          >
-            Pipelines &amp; Deals
-          </Link>
-          <span className="text-zinc-400">/</span>
-          <span className="rounded bg-zinc-200 px-2 py-0.5 font-mono-numeric text-[13px] font-semibold text-zinc-900 dark:bg-zinc-700 dark:text-white">
-            {deal.reference}
-          </span>
-        </nav>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {deal.pdfUrl ? (
-            <a
-              href={deal.pdfUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[13px] font-medium text-zinc-900 shadow-sm transition-colors hover:bg-zinc-50 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
+      <AgentPageHeader
+        title="Deal details"
+        description={`${deal.reference} · ${status.label} · ${type.label}`}
+        breadcrumb={[
+          { label: 'Clients & deals', href: '/dashboard/agent' },
+          { label: 'All deals', href: '/dashboard/agent/deals' },
+          { label: deal.reference, current: true },
+        ]}
+        actions={
+          <>
+            {deal.pdfUrl ? (
+              <a
+                href={deal.pdfUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
+              >
+                <Share2 className="h-4 w-4 text-zinc-500" />
+                Share
+              </a>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
             >
-              <Share2 className="h-4 w-4 text-zinc-500" />
-              Share Report
-            </a>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[13px] font-medium text-zinc-900 shadow-sm transition-colors hover:bg-zinc-50 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
-          >
-            <FileDown className="h-4 w-4 text-zinc-500" />
-            Export Audit PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            aria-label="Print report"
-            className="inline-flex items-center rounded-lg bg-white px-3 py-1.5 text-zinc-900 shadow-sm transition-colors hover:bg-zinc-50 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
-          >
-            <Printer className="h-4 w-4 text-zinc-500" />
-          </button>
-        </div>
-      </div>
+              <FileDown className="h-4 w-4 text-zinc-500" />
+              Export PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              aria-label="Print report"
+              className="inline-flex h-10 items-center rounded-lg border border-zinc-200 bg-white px-3 text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
+            >
+              <Printer className="h-4 w-4 text-zinc-500" />
+            </button>
+          </>
+        }
+      />
 
       {/* ── Hero dossier header ────────────────────────────────────────── */}
       <AgentCard className="relative overflow-hidden p-6">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 max-w-4xl space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--sovereign-hover)] dark:text-[#4edea3]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
                 {status.label}
               </span>
@@ -188,7 +175,7 @@ export default function AgentDealDetailClient({
               ) : null}
             </div>
 
-            <h1 className="text-2xl font-bold leading-tight tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
+            <h1 className="text-2xl font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white">
               {deal.reference}: {deal.property?.title ?? 'Untitled listing'}
             </h1>
 
@@ -208,7 +195,7 @@ export default function AgentDealDetailClient({
           </div>
 
           <div className="flex shrink-0 flex-col items-start gap-2 rounded-xl bg-zinc-50 p-4 lg:items-end dark:bg-zinc-800/50">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+            <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
               Total Deal Value
             </span>
             <span className="font-mono-numeric text-3xl font-bold leading-none tracking-tight text-[var(--sovereign-hover)] dark:text-[#4edea3]">
@@ -223,11 +210,11 @@ export default function AgentDealDetailClient({
 
         {/* Stepper */}
         <div className="relative space-y-3 pt-4">
-          <div className="flex items-center justify-between px-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+          <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
             <span>Transaction Progress</span>
             <span className="font-mono-numeric text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-              Stage {stageIndex + 1} of {STEPS.length} (
-              {Math.round((progress / 100) * 100)}% Complete)
+              Stage {stageIndex + 1} of {STEPS.length} ({Math.round((progress / 100) * 100)}%
+              Complete)
             </span>
           </div>
           <div className="relative h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
@@ -284,7 +271,7 @@ export default function AgentDealDetailClient({
       </AgentCard>
 
       {/* ── Escrow & settlement operations ─────────────────────────────── */}
-      <AgentCard className="space-y-5 bg-gradient-to-r from-white via-zinc-50 to-white p-6 shadow-md dark:from-zinc-900 dark:via-zinc-800/60 dark:to-zinc-900">
+      <AgentCard className="space-y-5 p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-start gap-3 sm:items-center">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm dark:text-[#4edea3]">
@@ -293,9 +280,9 @@ export default function AgentDealDetailClient({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">
-Payment and Payout Operations (Secure Clearing Hub)
+                  Payment and Payout Operations (Secure Clearing Hub)
                 </h2>
-                <span className="rounded bg-primary px-2 py-0.5 text-[11px] font-semibold uppercase text-white dark:bg-primary dark:text-zinc-900">
+                <span className="rounded bg-primary px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-primary dark:text-zinc-900">
                   Verified
                 </span>
               </div>
@@ -304,14 +291,14 @@ Payment and Payout Operations (Secure Clearing Hub)
                 <span className="font-mono-numeric font-semibold text-zinc-900 dark:text-white">
                   {deal.reference}
                 </span>{' '}
-• Regulated by the real estate license and central bank
+                • Regulated by the real estate license and central bank
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3 self-stretch rounded-lg bg-white px-4 py-2 shadow-sm dark:bg-zinc-900">
             <div className="text-right">
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+              <span className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
                 Secured Funds
               </span>
               <span className="font-mono-numeric text-lg font-bold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
@@ -332,14 +319,13 @@ Payment and Payout Operations (Secure Clearing Hub)
                   {formatNairaValue(deal.cautionDeposit)}
                 </strong>{' '}
                 is locked pending final counterparty clearance and authorisation of broker
-                disbursement under the real estate license standard
-                payment guidelines.
+                disbursement under the real estate license standard payment guidelines.
               </>
             ) : (
               <>
                 No caution deposit is recorded against this matter yet. Secure Payment funding is
-                required before title conveyance and handover can proceed under the real estate license standard
-                payment guidelines.
+                required before title conveyance and handover can proceed under the real estate
+                license standard payment guidelines.
               </>
             )}
           </p>
@@ -379,9 +365,7 @@ Payment and Payout Operations (Secure Clearing Hub)
               <Scale className="h-4 w-4" />
               File Dispute
             </Link>
-            <span className="hidden text-[11px] text-zinc-500 xl:inline">
-              Arbitration 24H SLA
-            </span>
+            <span className="hidden text-[11px] text-zinc-500 xl:inline">Arbitration 24H SLA</span>
           </div>
         </div>
       </AgentCard>
@@ -391,7 +375,12 @@ Payment and Payout Operations (Secure Clearing Hub)
         {(
           [
             { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-            { key: 'timeline', label: 'Timeline', icon: History, badge: timeline.length },
+            {
+              key: 'timeline',
+              label: 'Timeline',
+              icon: History,
+              badge: timeline.length,
+            },
             { key: 'actions', label: 'Quick Actions', icon: Zap },
             {
               key: 'documents',
@@ -399,7 +388,12 @@ Payment and Payout Operations (Secure Clearing Hub)
               icon: FolderOpen,
               badge: [deal.pdfUrl, deal.stampDutyCertificateUrl].filter(Boolean).length,
             },
-          ] as { key: Tab; label: string; icon: typeof LayoutDashboard; badge?: number }[]
+          ] as {
+            key: Tab;
+            label: string;
+            icon: typeof LayoutDashboard;
+            badge?: number;
+          }[]
         ).map((t) => {
           const Icon = t.icon;
           const active = tab === t.key;
@@ -428,7 +422,12 @@ Payment and Payout Operations (Secure Clearing Hub)
 
       {/* ── Tab content ────────────────────────────────────────────────── */}
       {tab === 'overview' ? (
-        <OverviewTab deal={deal} consideration={consideration} commission={commission} stampDuty={stampDuty} />
+        <OverviewTab
+          deal={deal}
+          consideration={consideration}
+          commission={commission}
+          stampDuty={stampDuty}
+        />
       ) : null}
       {tab === 'timeline' ? <TimelineTab deal={deal} entries={timeline} /> : null}
       {tab === 'actions' ? <ActionsTab deal={deal} /> : null}
@@ -513,7 +512,11 @@ function OverviewTab({
                   ? `${deal.property.area}${deal.property.city ? ` · ${deal.property.city}` : ''}`
                   : deal.property?.address
               }
-              tags={[deal.property?.propertyType, deal.property?.listingType].filter(Boolean) as string[]}
+              tags={
+                [deal.property?.propertyType, deal.property?.listingType].filter(
+                  Boolean
+                ) as string[]
+              }
             />
             <InfoTile
               icon={<Handshake className="h-4 w-4" />}
@@ -535,8 +538,16 @@ function OverviewTab({
               label="Caution &amp; Commission Split"
               body={undefined}
               figures={[
-                { label: 'Caution Deposit', value: deal.cautionDeposit, note: 'Secured' },
-                { label: 'Broker Fee (10%)', value: commission, note: '5% agency + 5% legal' },
+                {
+                  label: 'Caution Deposit',
+                  value: deal.cautionDeposit,
+                  note: 'Secured',
+                },
+                {
+                  label: 'Broker Fee (10%)',
+                  value: commission,
+                  note: '5% agency + 5% legal',
+                },
               ]}
             />
           </div>
@@ -565,7 +576,7 @@ function OverviewTab({
                 className="h-full w-full object-cover"
               />
               <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/75 via-black/20 to-transparent p-4 text-white">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#6ffbbe]">
+                <span className="text-xs font-semibold text-[#6ffbbe]">
                   Listing Report Preview
                 </span>
                 <p className="text-sm font-semibold">{deal.property.title}</p>
@@ -585,7 +596,9 @@ function OverviewTab({
               </h3>
             </div>
             <span className="rounded bg-primary/10 px-2 py-0.5 font-mono-numeric text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-              {deal.stampDutyStatus ? `Stamp duty: ${humanise(deal.stampDutyStatus)}` : 'Secure Payment Verified'}
+              {deal.stampDutyStatus
+                ? `Stamp duty: ${humanise(deal.stampDutyStatus)}`
+                : 'Secure Payment Verified'}
             </span>
           </div>
 
@@ -650,7 +663,9 @@ function OverviewTab({
             </div>
             <div className="flex justify-between">
               <span className="text-zinc-500">Agreement Reference:</span>
-              <span className="font-mono-numeric text-zinc-900 dark:text-white">{deal.reference}</span>
+              <span className="font-mono-numeric text-zinc-900 dark:text-white">
+                {deal.reference}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-zinc-500">Lock Status:</span>
@@ -742,9 +757,7 @@ function buildTimeline(deal: DetailDeal, signatures: Signature[]): TimelineEntry
     icon: 'flag',
   });
 
-  return entries.sort(
-    (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()
-  );
+  return entries.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 }
 
 function TimelineTab({ deal, entries }: { deal: DetailDeal; entries: TimelineEntry[] }) {
@@ -756,8 +769,8 @@ function TimelineTab({ deal, entries }: { deal: DetailDeal; entries: TimelineEnt
             Audit Trail &amp; Transaction Chronology
           </h3>
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Immutable system event log for {deal.reference}, hashed against the signing and
-            payment providers.
+            Immutable system event log for {deal.reference}, hashed against the signing and payment
+            providers.
           </p>
         </div>
         <span className="self-start rounded-full bg-primary/10 px-3 py-1 font-mono-numeric text-xs font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3] sm:self-auto">
@@ -772,7 +785,7 @@ function TimelineTab({ deal, entries }: { deal: DetailDeal; entries: TimelineEnt
           description="Signature, payment and finalization events will appear here as the matter progresses."
         />
       ) : (
-        <div className="relative space-y-8 pl-6 before:absolute before:bottom-3 before:left-2.5 before:top-3 before:w-0.5 before:bg-zinc-200 sm:pl-8 before:left-3.5 dark:before:bg-zinc-700">
+        <div className="relative space-y-6 pl-6 before:absolute before:bottom-3 before:left-2.5 before:top-3 before:w-0.5 before:bg-zinc-200 sm:pl-8 before:left-3.5 dark:before:bg-zinc-700">
           {entries.map((entry) => {
             const dot =
               entry.tone === 'active'
@@ -848,12 +861,9 @@ function ActionsTab({ deal }: { deal: DetailDeal }) {
       </AgentCard>
 
       <AgentCard className="space-y-4 p-6">
-        <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
-          Compliance Tools
-        </h3>
+        <h3 className="text-base font-semibold text-zinc-900 dark:text-white">Compliance Tools</h3>
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          Direct integrations with the Lagos State Lands Bureau and Corporate Affairs
-          Commission.
+          Direct integrations with the Lagos State Lands Bureau and Corporate Affairs Commission.
         </p>
         <div className="space-y-3 pt-2">
           <ActionRow
@@ -906,7 +916,13 @@ function UsersIcon() {
 // ─── Documents ───────────────────────────────────────────────────────────────
 
 function DocumentsTab({ deal }: { deal: DetailDeal }) {
-  const docs: { id: string; name: string; type: string; url: string | null; at: string | null }[] = [
+  const docs: {
+    id: string;
+    name: string;
+    type: string;
+    url: string | null;
+    at: string | null;
+  }[] = [
     {
       id: 'agreement',
       name: 'Executed Tenancy Agreement',
@@ -952,16 +968,16 @@ function DocumentsTab({ deal }: { deal: DetailDeal }) {
           <table className="w-full border-collapse text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-800/50">
               <tr>
-                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <th className="px-4 py-3 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
                   Name
                 </th>
-                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <th className="px-4 py-3 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
                   Type
                 </th>
-                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <th className="px-4 py-3 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
                   Issued
                 </th>
-                <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <th className="px-4 py-3 text-right text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
                   Action
                 </th>
               </tr>
@@ -975,7 +991,9 @@ function DocumentsTab({ deal }: { deal: DetailDeal }) {
                       {doc.name}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 text-xs text-zinc-600 dark:text-zinc-400">{doc.type}</td>
+                  <td className="px-4 py-3.5 text-xs text-zinc-600 dark:text-zinc-400">
+                    {doc.type}
+                  </td>
                   <td className="px-4 py-3.5 text-xs text-zinc-600 dark:text-zinc-400">
                     {formatDate(doc.at)}
                   </td>
@@ -1023,7 +1041,7 @@ function InfoTile({
 }) {
   return (
     <div className="space-y-2 rounded-xl bg-zinc-50 p-3.5 dark:bg-zinc-800/60">
-      <div className="flex items-center gap-2 text-[11px] uppercase text-zinc-600 dark:text-zinc-400">
+      <div className="flex items-center gap-2 text-[11px] text-zinc-600 dark:text-zinc-400">
         {icon}
         <span>{label}</span>
       </div>
@@ -1031,13 +1049,9 @@ function InfoTile({
         <div>
           <div className="flex items-center gap-1.5">
             <h4 className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</h4>
-            {verified ? (
-              <BadgeCheck className="h-4 w-4 text-primary dark:text-[#4edea3]" />
-            ) : null}
+            {verified ? <BadgeCheck className="h-4 w-4 text-primary dark:text-[#4edea3]" /> : null}
           </div>
-          {body ? (
-            <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">{body}</p>
-          ) : null}
+          {body ? <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">{body}</p> : null}
         </div>
       ) : null}
       {tags && tags.length > 0 ? (
@@ -1066,7 +1080,7 @@ function InfoTile({
         <div className="grid grid-cols-2 gap-2 pt-0.5">
           {figures.map((f) => (
             <div key={f.label}>
-              <span className="block text-[10px] uppercase text-zinc-600 dark:text-zinc-400">
+              <span className="block text-[10px] text-zinc-600 dark:text-zinc-400">
                 {f.label}
               </span>
               <span className="font-mono-numeric text-sm font-bold text-zinc-900 dark:text-white">
@@ -1159,22 +1173,18 @@ function ActionRow({
       className="flex w-full items-center justify-between gap-3 rounded-lg bg-zinc-50 p-3.5 text-left transition-colors hover:bg-zinc-100 dark:bg-zinc-800/60 dark:hover:bg-zinc-800"
     >
       <div className="flex min-w-0 items-center gap-3">
-        <span className={danger ? 'text-red-500' : 'text-primary dark:text-[#4edea3]'}>
-          {icon}
-        </span>
+        <span className={danger ? 'text-red-500' : 'text-primary dark:text-[#4edea3]'}>{icon}</span>
         <div className="min-w-0">
           <span className="block truncate text-sm font-semibold text-zinc-900 dark:text-white">
             {title}
           </span>
-          <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{description}</span>
+          <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+            {description}
+          </span>
         </div>
       </div>
       <span className="shrink-0 text-zinc-500">
-        {external ? (
-          <ArrowRight className="h-4 w-4" />
-        ) : (
-          <ArrowRight className="h-4 w-4" />
-        )}
+        {external ? <ArrowRight className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
       </span>
     </Link>
   );

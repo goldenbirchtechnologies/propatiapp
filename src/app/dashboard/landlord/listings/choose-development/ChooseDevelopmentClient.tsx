@@ -168,17 +168,17 @@ export default function ChooseDevelopmentClient({ initialDevelopments }: Props) 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="bg-primary/10 text-primary dark:text-[#4edea3] font-label-sm text-label-sm uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full">
+            <span className="bg-primary/10 text-primary dark:text-[#4edea3] font-label-sm text-label-sm font-bold px-2.5 py-0.5 rounded-full">
               Marketplace Syndication
             </span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Create Public Listing</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Create Public Listing</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
             Choose a registered development and vacant units to syndicate to the Propati marketplace.
           </p>
         </div>
         <div className="bg-zinc-100 dark:bg-zinc-800 rounded-xl p-3 text-right shrink-0">
-          <span className="text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold block">Active Pipeline</span>
+          <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-semibold block">Active Pipeline</span>
           <span className="text-title-sm text-title-sm font-bold text-zinc-900 dark:text-white">
             {developments.length} Developments, {developments.reduce((acc, d) => acc + d.units.length, 0)} Vacant Units
           </span>
@@ -197,7 +197,7 @@ export default function ChooseDevelopmentClient({ initialDevelopments }: Props) 
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className={`text-xs uppercase tracking-wider font-bold ${step >= s.num ? 'text-primary dark:text-[#4edea3]' : 'text-zinc-500 dark:text-zinc-400'}`}>
+                <span className={`text-xs font-bold ${step >= s.num ? 'text-primary dark:text-[#4edea3]' : 'text-zinc-500 dark:text-zinc-400'}`}>
                   Phase {String(s.num).padStart(2, '0')}
                 </span>
                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${s.badge === 'Active' ? 'bg-primary/10 text-primary dark:text-[#4edea3]' : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400'}`}>

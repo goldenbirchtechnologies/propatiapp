@@ -44,9 +44,9 @@ interface UtilityRollup {
 
 // ─── Style primitives ───
 const CARD = 'rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900';
-const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
-const TH = 'px-6 py-4 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const TH = 'px-6 py-4 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const SELECT =
   'appearance-none rounded-lg border border-zinc-200 bg-white py-2.5 pl-3.5 pr-8 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white';
 
@@ -316,8 +316,8 @@ export default function EstateManagerCommercialLeasesPage() {
         <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
           <div>
             <div className="mb-1 flex items-center gap-2">
-              <h1 className="text-xl font-bold text-zinc-900 dark:text-white">Commercial Lease Collection</h1>
-              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Commercial Lease Collection</h1>
+              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
                 {organization.name}
               </span>
@@ -403,7 +403,7 @@ export default function EstateManagerCommercialLeasesPage() {
                 <button
                   key={s}
                   onClick={() => setStatusFilter(s)}
-                  className={`rounded-md px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-colors ${
+                  className={`rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors ${
                     statusFilter === s
                       ? 'bg-white text-primary shadow-sm dark:bg-zinc-900 dark:text-[#4edea3]'
                       : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'

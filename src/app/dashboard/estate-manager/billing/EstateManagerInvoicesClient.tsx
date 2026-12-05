@@ -39,9 +39,9 @@ const STATUS_META: Record<string, { label: string; cls: string; dot: string }> =
   cancelled: { label: 'Cancelled', cls: 'bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:border-zinc-700', dot: 'bg-zinc-400' },
 };
 
-const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
-const TH = 'px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const TH = 'px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const CARD = 'rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900';
 const CARD_DARK = 'rounded-xl bg-white shadow-sm border border-zinc-200 dark:border-zinc-800 dark:bg-zinc-900';
 
@@ -117,10 +117,10 @@ export default function EstateManagerInvoicesClient({ initialInvoices }: { initi
       {/* Header */}
       <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
         <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+          <span className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary dark:text-[#4edea3]">
             Receivables Tracking
           </span>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Invoices</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Invoices</h1>
           <p className={`mt-1 text-sm ${MUTED}`}>
             Rent and service charge invoices issued across your managed properties.
           </p>

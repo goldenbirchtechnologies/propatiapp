@@ -127,7 +127,7 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div>
-          <h1 className="text-3xl font-bold">Initiate Payment</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Initiate Payment</h1>
           <p className="text-zinc-600 dark:text-zinc-400">
             Make a secure payment for rent, deposits, or service charges
           </p>

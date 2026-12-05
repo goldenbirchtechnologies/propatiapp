@@ -160,7 +160,7 @@ export default function LandlordDashboardClient({
       {/* Header — Stitch: Welcome + last login + Pro Tip */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
             Welcome back, {firstName}!
           </h1>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-zinc-500 dark:text-zinc-400">
@@ -378,15 +378,15 @@ export default function LandlordDashboardClient({
           {totalRevenue > 0 && (
             <div className="mt-4 grid grid-cols-1 gap-2 rounded-lg bg-zinc-50 p-3 dark:bg-white/[0.04] sm:grid-cols-3">
               <span className="flex flex-col">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Net Payout (Month)</span>
+                <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">Net Payout (Month)</span>
                 <span className="mt-0.5 font-mono text-sm font-bold text-zinc-900 dark:text-white">{formatCurrency(totalRevenue * 0.93)}</span>
               </span>
               <span className="flex flex-col">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">WHT (10%)</span>
+                <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">WHT (10%)</span>
                 <span className="mt-0.5 font-mono text-sm font-bold text-zinc-900 dark:text-white">{formatCurrency(totalRevenue * 0.07)}</span>
               </span>
               <span className="flex flex-col">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Pending</span>
+                <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">Pending</span>
                 <span className="mt-0.5 font-mono text-sm font-bold text-primary dark:text-[#4edea3]">{formatCurrency(totalRevenue * 0.05)}</span>
               </span>
             </div>
@@ -429,7 +429,7 @@ export default function LandlordDashboardClient({
                       {insight.title}
                     </span>
                     <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                      className={`rounded px-2 py-0.5 text-[10px] font-bold ${
                         insight.type === 'urgent'
                           ? 'bg-red-500/10 text-red-500'
                           : insight.type === 'pending'
@@ -484,7 +484,7 @@ export default function LandlordDashboardClient({
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
-              <thead className="bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:bg-white/[0.04] dark:text-zinc-400">
+              <thead className="bg-zinc-50 text-xs font-semibold text-zinc-500 dark:bg-white/[0.04] dark:text-zinc-400">
                 <tr>
                   <th className="px-6 py-3">Property</th>
                   <th className="px-6 py-3">Category</th>
@@ -590,7 +590,7 @@ export default function LandlordDashboardClient({
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900 lg:col-span-4">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="font-semibold text-zinc-900 dark:text-white">Portfolio Health</h3>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-primary dark:text-[#4edea3]">Lagos Zone A</span>
+            <span className="text-[10px] font-bold text-primary dark:text-[#4edea3]">Lagos Zone A</span>
           </div>
           <div className="mb-3 rounded-lg bg-zinc-50 p-3 dark:bg-white/[0.04]">
             <div className="mb-2 flex items-center justify-between">
@@ -612,11 +612,11 @@ export default function LandlordDashboardClient({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <span className="rounded-lg bg-zinc-50 p-2.5 dark:bg-white/[0.04]">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Avg Lease Length</span>
+              <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">Avg Lease Length</span>
               <p className="mt-1 text-sm font-bold text-zinc-900 dark:text-white">—</p>
             </span>
             <span className="rounded-lg bg-zinc-50 p-2.5 dark:bg-white/[0.04]">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">On-Time Pay</span>
+              <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">On-Time Pay</span>
               <p className="mt-1 text-sm font-bold text-zinc-900 dark:text-white">—</p>
             </span>
           </div>
@@ -654,7 +654,7 @@ export default function LandlordDashboardClient({
                   <span className="flex items-start justify-between gap-2">
                     <span className="text-xs font-semibold leading-tight text-zinc-900 dark:text-white">{t.title}</span>
                     <span
-                      className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
+                      className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold ${
                         t.priority === 'Critical'
                           ? 'bg-red-500/10 text-red-500'
                           : t.priority === 'High'

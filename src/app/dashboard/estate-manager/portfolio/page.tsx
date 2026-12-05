@@ -103,7 +103,7 @@ export default function PortfolioPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Portfolio</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Portfolio</h1>
           <p className="text-zinc-600 dark:text-zinc-400">
             Manage all properties under {organization.name}
           </p>

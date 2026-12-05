@@ -122,7 +122,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+      <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
         <Link href="/dashboard/landlord/revenue-forecast" className="hover:text-primary transition-colors">
           Revenue Forecasting
         </Link>
@@ -133,7 +133,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Annual Revenue Forecast Report</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Annual Revenue Forecast Report</h1>
           <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             Comprehensive monthly variance audit and cash flow analysis.{' '}
             {liveTotal !== null && <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">Live YTD {formatNairaFull(liveTotal)} • {liveCount} tx</span>}
@@ -179,7 +179,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Projected Annual Run-Rate</span>
+          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Projected Annual Run-Rate</span>
           <div className="mt-1 font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
             {liveTotal !== null ? formatNairaFull(liveTotal) : '—'}
           </div>
@@ -188,7 +188,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
           </div>
         </div>
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">YTD Actual Revenue</span>
+          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">YTD Actual Revenue</span>
           <div className="mt-1 font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
             {liveTotal !== null ? formatNairaFull(liveTotal) : '—'}
           </div>
@@ -200,7 +200,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
           </div>
         </div>
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Settled This Period</span>
+          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Settled This Period</span>
           <div className="mt-1 font-mono text-2xl font-bold tracking-tight text-primary">
             {liveTotal !== null ? formatNairaFull(liveTotal) : '—'}
           </div>
@@ -209,7 +209,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
           </div>
         </div>
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Settlement Account</span>
+          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Settlement Account</span>
           <div className="mt-1 font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
             {settlementState === 'verified' ? 'Linked' : settlementState === 'pending' ? 'Pending' : 'Not set'}
           </div>
@@ -240,7 +240,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
                     title={`Act ${formatNairaFull(m.act)}`}
                   />
                 </div>
-                <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{m.month.slice(0, 3)}</span>
+                <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">{m.month.slice(0, 3)}</span>
               </div>
             );
           })}
@@ -273,7 +273,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
+              <tr className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
                 <th className="px-4 py-3 font-semibold">Month / Cycle</th>
                 <th className="px-4 py-3 font-semibold">Asset Sector</th>
                 <th className="px-4 py-3 font-semibold text-right">Projected (₦)</th>
@@ -318,7 +318,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
                   values (₦319.9m, ₦323.75m, +5.27%, "12 Active Portfolios")
                   were unrelated literals that never matched the table. */}
               <tr className="border-t border-zinc-200 bg-zinc-50 text-xs font-semibold dark:border-white/[0.08] dark:bg-white/[0.04]">
-                <td className="px-4 py-3 uppercase font-bold text-primary">Aggregate Totals</td>
+                <td className="px-4 py-3 font-bold text-primary">Aggregate Totals</td>
                 <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400">
                   {totals.count} month{totals.count === 1 ? '' : 's'} shown
                 </td>

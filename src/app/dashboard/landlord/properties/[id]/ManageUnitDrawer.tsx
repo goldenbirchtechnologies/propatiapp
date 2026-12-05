@@ -221,7 +221,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     Unit Number
                   </label>
                   {editingSpecs ? (
@@ -237,7 +237,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     Type
                   </label>
                   {editingSpecs ? (
@@ -255,7 +255,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     Bedrooms
                   </label>
                   {editingSpecs ? (
@@ -269,7 +269,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     Bathrooms
                   </label>
                   {editingSpecs ? (
@@ -283,7 +283,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     Size
                   </label>
                   {editingSpecs ? (
@@ -297,7 +297,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     Listing Intent
                   </label>
                   {editingSpecs ? (
@@ -320,7 +320,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     {priceLabel}
                   </label>
                   {editingSpecs ? (
@@ -334,7 +334,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     Price Period
                   </label>
                   {editingSpecs ? (
@@ -353,7 +353,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     Caution Deposit
                   </label>
                   {editingSpecs ? (
@@ -367,7 +367,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     Service Charge
                   </label>
                   {editingSpecs ? (
@@ -383,7 +383,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
               </div>
 
               <div>
-                <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                   Unit Photos
                 </label>
                 <div className="mt-2">
@@ -415,7 +415,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   {unit.occupancy}
                 </span>
                 {isShortLet && unit.occupancy === "VACANT" && (
-                  <span className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <span className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                     Short-Let
                   </span>
                 )}
@@ -478,25 +478,25 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <p className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                          <p className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                             Lease Start
                           </p>
                           <p className="text-sm text-zinc-900 dark:text-white">--</p>
                         </div>
                         <div>
-                          <p className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                          <p className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                             Lease End
                           </p>
                           <p className="text-sm text-zinc-900 dark:text-white">--</p>
                         </div>
                         <div>
-                          <p className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                          <p className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                             Days Remaining
                           </p>
                           <p className="text-sm text-zinc-900 dark:text-white">--</p>
                         </div>
                         <div>
-                          <p className="text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                          <p className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                             Outstanding Rent
                           </p>
                           <p className="text-sm text-zinc-900 dark:text-white">--</p>
@@ -551,7 +551,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
               </div>
 
               <div>
-                <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                   Listing Headline
                 </label>
                 <input
@@ -562,7 +562,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
               </div>
 
               <div>
-                <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                   Marketing Description
                 </label>
                 <textarea
@@ -576,12 +576,12 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
 
               {isShortLet && (
                 <div className="space-y-3 rounded-xl border border-zinc-200 dark:border-white/[0.08] p-4">
-                  <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                  <p className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">
                     Short-Let Listing Controls
                   </p>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div>
-                      <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                      <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                         Minimum Stay
                       </label>
                       <select
@@ -596,7 +596,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                      <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                         Check-in
                       </label>
                       <input
@@ -607,7 +607,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                      <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                         Check-out
                       </label>
                       <input
@@ -618,7 +618,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                      <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                         Instant Booking
                       </label>
                       <select
@@ -631,7 +631,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                      <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
                         Caution Deposit
                       </label>
                       <input
@@ -646,7 +646,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
               )}
 
               <div className="space-y-2">
-                <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <p className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">
                   Listing Media Preview
                 </p>
                 <div className="grid grid-cols-2 gap-2">

@@ -82,8 +82,8 @@ export default async function LandlordDashboardPage() {
           title: true,
           status: true,
           priority: true,
-          unit: true,
-          tenant: { select: { fullName: true } },
+          space: { select: { name: true, identifier: true } },
+          raisedByUser: { select: { fullName: true } },
         },
       }),
       prisma.agreement.findMany({
@@ -113,7 +113,14 @@ export default async function LandlordDashboardPage() {
       price: Number(l.price || 0),
       createdAt: l.createdAt?.toISOString() ?? null,
     }));
-    maintenanceTickets = mTickets;
+    maintenanceTickets = mTickets.map((t) => ({
+      id: t.id,
+      title: t.title,
+      status: t.status,
+      priority: t.priority,
+      unit: t.space ? `${t.space.name} (${t.space.identifier})` : undefined,
+      tenant: t.raisedByUser ? { fullName: t.raisedByUser.fullName } : null,
+    }));
     recentTenants = rTenants.map((t: any) => ({
       id: t.id,
       tenant: t.tenant,

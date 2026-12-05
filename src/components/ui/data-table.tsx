@@ -24,14 +24,14 @@ function DataTable<T extends Record<string, unknown>>({
   className,
 }: DataTableProps<T>) {
   return (
-    <div className={cn("overflow-x-auto rounded-xl border border-white/[0.08]", className)}>
+    <div className={cn("overflow-x-auto rounded-xl border border-border bg-card", className)}>
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-white/[0.08]">
+          <tr className="border-b border-border bg-muted/50">
             {columns.map((col) => (
               <th
                 key={col.key}
-                className="px-4 py-3 text-left text-xs text-zinc-500 uppercase tracking-wider font-medium bg-zinc-950"
+                className="px-4 py-3 text-left text-xs font-medium text-muted-foreground"
               >
                 {col.label}
               </th>
@@ -49,10 +49,10 @@ function DataTable<T extends Record<string, unknown>>({
             data.map((row, i) => (
               <tr
                 key={i}
-                className="border-b border-white/[0.04] hover:bg-white/[0.025] transition-colors cursor-pointer"
+                className="cursor-pointer border-b border-border/70 transition-colors last:border-0 hover:bg-muted/40"
               >
                 {columns.map((col) => (
-                  <td key={col.key} className="px-4 py-3 text-zinc-300">
+                  <td key={col.key} className="px-4 py-3 text-foreground">
                     {col.render ? col.render(row) : String(row[col.key] ?? "")}
                   </td>
                 ))}

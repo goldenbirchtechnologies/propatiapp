@@ -6,6 +6,7 @@ import { useOrganizationTickets } from '@/hooks/useOrganizationTickets';
 import { useOrganizations } from '@/hooks/useOrganizations';
 import { useUnits } from '@/hooks/useUnits';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
@@ -99,7 +100,7 @@ export default function UnitDetailPage() {
             Back
           </Button>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">{listing.title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{listing.title}</h1>
             <p className="text-zinc-600 dark:text-zinc-400 flex items-center gap-1">
               <MapPin className="h-4 w-4" />
               {listing.address}

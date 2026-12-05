@@ -20,7 +20,7 @@ export default function Step9Title({ title, onChange }: Step9Props) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold tracking-wider uppercase text-primary dark:text-[#4edea3]">Step 09 / Listing Title</span>
+        <span className="text-xs font-bold text-primary dark:text-[#4edea3]">Step 09 / Listing Title</span>
         <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">Title / Listing Title</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Create a catchy title that describes your place. Keep it short and sweet.</p>
       </div>

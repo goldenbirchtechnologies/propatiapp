@@ -74,7 +74,7 @@ function compactNgn(amount: number): string {
 // ─── Style primitives (bichrome light/dark, emerald accent) ───
 const CARD = 'rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900';
 const SECTION_CARD = 'rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900';
-const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
 
 function KpiSkeleton() {
@@ -146,7 +146,7 @@ export default function EstateManagerFinancialsPage() {
   if (orgLoading || loading) {
     return (
       <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager">
-        <div className="mx-auto w-full max-w-[1240px] space-y-8" aria-busy="true">
+        <div className="mx-auto w-full max-w-[1240px] space-y-6" aria-busy="true">
           <Skeleton className="h-9 w-56" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => <KpiSkeleton key={i} />)}
@@ -236,7 +236,7 @@ export default function EstateManagerFinancialsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className={`border-b border-zinc-200 text-[11px] font-semibold uppercase tracking-wider dark:border-zinc-800 ${LABEL}`}>
+                <tr className={`border-b border-zinc-200 text-[11px] font-semibold dark:border-zinc-800 ${LABEL}`}>
                   <th className="pb-3 font-semibold">{title === 'Revenue Sources' ? 'Source' : 'Category'}</th>
                   <th className="pb-3 text-right font-semibold">Amount (NGN)</th>
                   <th className="pb-3 pl-6 text-right font-semibold">Share %</th>
@@ -296,15 +296,15 @@ export default function EstateManagerFinancialsPage() {
         <div className="mb-8 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-widest text-primary dark:text-[#4edea3]">
+              <span className="text-[11px] font-semibold text-primary dark:text-[#4edea3]">
                 Portfolio Intelligence
               </span>
               <span className="text-zinc-400">•</span>
-              <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
                 {organization.name}
               </span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Financials</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Financials</h1>
             <p className="max-w-xl text-sm text-zinc-500 dark:text-zinc-400">
               Profit and loss summary, yield efficiency, and revenue-to-expense allocations across your managed titles.
             </p>

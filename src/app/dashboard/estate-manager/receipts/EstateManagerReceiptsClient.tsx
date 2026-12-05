@@ -57,9 +57,9 @@ const STATUS_META: Record<string, { label: string; cls: string; dot: string }> =
 };
 
 const CARD = 'rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900';
-const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
-const TH = 'px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const TH = 'px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 
 function ngn(amount: number): string {
   return `₦${Math.round(amount).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -184,10 +184,10 @@ export default function EstateManagerReceiptsClient({ initialReceipts }: { initi
       {/* Header */}
       <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
         <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+          <span className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary dark:text-[#4edea3]">
             Settlement Records
           </span>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Receipts</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Receipts</h1>
           <p className={`mt-1 text-sm ${MUTED}`}>
             Payment vouchers and settled invoice records across your managed properties.
           </p>

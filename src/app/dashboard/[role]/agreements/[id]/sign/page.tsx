@@ -108,7 +108,7 @@ export default function SignAgreementPage() {
     <div className="container max-w-4xl mx-auto py-8 px-4">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Sign Agreement</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Sign Agreement</h1>
         <p className="text-zinc-600 dark:text-zinc-400">
           Review the agreement carefully and provide your electronic signature
         </p>

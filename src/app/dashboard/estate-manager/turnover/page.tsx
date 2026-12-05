@@ -61,25 +61,25 @@ export default async function EstateManagerTurnoverPage() {
       <ErrorBoundary>
         <div className="space-y-6">
           <div>
-            <h1 className="font-bold text-zinc-900 dark:text-white">Turnover</h1>
-            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mt-1">Vacate / handover checklist and inspection tracking</p>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Turnover</h1>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Vacate / handover checklist and inspection tracking</p>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="glass-card p-4">
-              <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Pending Handovers</p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">Pending Handovers</p>
               <p className="text-2xl font-bold text-zinc-900 dark:text-white">{openTasks.length}</p>
             </div>
             <div className="glass-card p-4">
-              <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Completed</p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">Completed</p>
               <p className="text-2xl font-bold text-zinc-900 dark:text-white">{completed.length}</p>
             </div>
             <div className="glass-card p-4">
-              <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Avg Checklist</p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">Avg Checklist</p>
               <p className="text-2xl font-bold text-primary">{avgScore}%</p>
             </div>
             <div className="glass-card p-4">
-              <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">High Priority</p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">High Priority</p>
               <p className="text-2xl font-bold text-red-500">{highPriority}</p>
             </div>
           </div>
@@ -90,7 +90,7 @@ export default async function EstateManagerTurnoverPage() {
             </div>
             <div className="p-6">
               {openTasks.length === 0 ? (
-                <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">No turnover tasks in queue.</p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">No turnover tasks in queue.</p>
               ) : (
                 <div className="space-y-3">
                   {openTasks.map((t) => (
@@ -99,7 +99,7 @@ export default async function EstateManagerTurnoverPage() {
                         <p className="font-medium text-sm text-zinc-900 dark:text-white truncate">
                           {t.listing?.title ?? 'Unassigned unit'}
                         </p>
-                        <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400">
                           {t.status.replace(/_/g, ' ')}
                           {t.assignedToUser?.fullName ? ` · ${t.assignedToUser.fullName}` : ''}
                         </p>
@@ -120,7 +120,7 @@ export default async function EstateManagerTurnoverPage() {
             </div>
             <div className="p-6">
               {completed.length === 0 ? (
-                <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">No completed turnovers yet.</p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">No completed turnovers yet.</p>
               ) : (
                 <div className="space-y-3">
                   {completed.slice(0, 10).map((t) => {
@@ -130,7 +130,7 @@ export default async function EstateManagerTurnoverPage() {
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="font-medium text-sm text-zinc-900 dark:text-white">{t.listing?.title ?? 'Unit'}</p>
-                            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                            <p className="text-xs text-zinc-600 dark:text-zinc-400">
                               {t.scheduledStart ? new Date(t.scheduledStart).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' }) : 'No date'}
                             </p>
                           </div>
@@ -140,7 +140,7 @@ export default async function EstateManagerTurnoverPage() {
                         </div>
                         <div className="mt-3">
                           <Progress value={score} className="h-2" />
-                          <p className="text-xs uppercase tracking-wider mt-1 text-right text-zinc-600 dark:text-zinc-400">{score}%</p>
+                          <p className="text-xs mt-1 text-right text-zinc-600 dark:text-zinc-400">{score}%</p>
                         </div>
                       </div>
                     );

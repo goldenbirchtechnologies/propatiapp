@@ -192,7 +192,6 @@ export async function POST(
       },
       include: {
         listing: { select: { id: true, title: true, address: true } },
-        tenant: { select: { id: true, fullName: true, email: true, phone: true } },
         raisedByUser: { select: { id: true, fullName: true, email: true } },
         assignedToUser: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
       },
@@ -200,7 +199,7 @@ export async function POST(
 
     // Notify assigned user and org managers
     const managerIds = await prisma.orgMember.findMany({
-      where: { orgId, role: { in: ['manager', 'maintenance'] } },
+      where: { orgId: id, role: { in: ['manager', 'maintenance'] } },
       select: { userId: true },
     });
 
@@ -212,7 +211,7 @@ export async function POST(
         type: 'maintenance',
         title: 'Maintenance Ticket Created',
         message: `A maintenance ticket has been raised for ${ticket.listing.title || 'a property'}. Priority: ${validated.priority}.`,
-        actionUrl: `/dashboard/orgs/${orgId}/tickets/${ticket.id}`,
+        actionUrl: `/dashboard/orgs/${id}/tickets/${ticket.id}`,
         metadata: { ticketId: ticket.id, listingId: ticket.listingId },
         channels: ['inapp'],
       }).catch(() => undefined);

@@ -150,7 +150,7 @@ export default function EstateManagerMoveInPage() {
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
               <KeyRound className="h-9 w-9 opacity-50" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Move-in Coordination Hub</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Move-in</h1>
             <p className={`mt-2 max-w-md text-sm ${MUTED}`}>
               There are no active tenancies under {organization.name} to coordinate a handover for. Once a unit is
               leased and a tenant is assigned with a live lease window, move-in onboarding appears here.
@@ -175,10 +175,10 @@ export default function EstateManagerMoveInPage() {
 
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager">
-      <main className="mx-auto w-full max-w-[1240px] space-y-8 p-6 lg:p-10">
+      <main className="mx-auto w-full max-w-[1240px] space-y-6 p-6 lg:p-10">
         {/* Breadcrumb */}
         <div className="flex items-center justify-between">
-          <nav className={`flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider ${MUTED}`}>
+          <nav className={`flex items-center gap-2 text-[11px] font-semibold ${MUTED}`}>
             <Link href="/dashboard/estate-manager" className="transition-colors hover:text-primary">Home</Link>
             <span className="text-zinc-300 dark:text-zinc-600">/</span>
             <Link href="/dashboard/estate-manager/units" className="transition-colors hover:text-primary">Onboarding</Link>
@@ -203,8 +203,8 @@ export default function EstateManagerMoveInPage() {
         {/* Header */}
         <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              Move-in Coordination Hub
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+              Move-in
             </h1>
             <p className={`mt-1 text-sm ${MUTED}`}>
               Handover and onboarding workflow for tenants under {organization.name}.
@@ -228,7 +228,7 @@ export default function EstateManagerMoveInPage() {
           <div className="pointer-events-none absolute -right-16 -top-16 h-80 w-80 rounded-full bg-white/10 blur-2xl" />
           <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-3xl space-y-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/10 px-3 py-1 text-[11px] font-semibold text-white">
                 <ClipboardList className="h-3.5 w-3.5" /> Handover Ready
               </span>
               <h2 className="text-2xl font-bold tracking-tight text-white lg:text-3xl">
@@ -244,7 +244,7 @@ export default function EstateManagerMoveInPage() {
               </p>
             </div>
             <div className="shrink-0 rounded-lg bg-black/10 p-4 text-xs text-white backdrop-blur-sm lg:text-right">
-              <p className="text-sm font-semibold uppercase tracking-wider">{selected.currentTenant?.fullName ?? 'Tenant'}</p>
+              <p className="text-sm font-semibold ">{selected.currentTenant?.fullName ?? 'Tenant'}</p>
               <div className="mt-2 inline-block rounded bg-black/10 px-2.5 py-1">
                 <span className="text-white/75">Lease Commencement:</span>{' '}
                 <span className="ml-1 font-bold text-white">{formatDate(selected.leaseStartDate)}</span>
@@ -267,7 +267,7 @@ export default function EstateManagerMoveInPage() {
                   <p className={MUTED}>Live unit + tenancy records</p>
                 </div>
               </div>
-              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-primary dark:text-[#4edea3]">
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary dark:text-[#4edea3]">
                 Active
               </span>
             </div>
@@ -355,7 +355,7 @@ export default function EstateManagerMoveInPage() {
                         <p className={MUTED}>{item.detail}</p>
                       </div>
                     </div>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${badge}`}>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badge}`}>
                       {item.state === 'done' ? 'Done' : 'Pending'}
                     </span>
                   </div>

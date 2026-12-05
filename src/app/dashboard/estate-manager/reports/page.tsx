@@ -6,7 +6,7 @@ import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
 import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
 import { NoOrgState } from '@/components/organizations/NoOrgState';
-import { BarChart3, Download, Loader2, TrendingUp, CheckCircle2, Hourglass, AlertCircle } from 'lucide-react';
+import { BarChart3, Download, Loader2, TrendingUp, CheckCircle2, Hourglass, AlertCircle, PieChart } from 'lucide-react';
 import {
   BarChart as RechartsBar,
   Bar,
@@ -200,7 +200,7 @@ export default function EstateManagerReportsPage() {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="font-heading text-2xl font-bold text-zinc-900 dark:text-white">Reports</h1>
+              <h1 className="font-heading text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Reports</h1>
               <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Portfolio performance and financial insights for {activeOrg?.name}</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -225,23 +225,23 @@ export default function EstateManagerReportsPage() {
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
               {plLoading ? <div className="h-7 w-3/4 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" /> :
-                <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Portfolio Value</p>}
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">Portfolio Value</p>}
               <p className="mt-1 text-2xl font-bold font-mono text-zinc-900 dark:text-white">{pl ? `₦${Math.round(pl.totalRevenue).toLocaleString('en-NG')}` : '—'}</p>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs uppercase tracking-wider text-primary dark:text-[#4edea3]">Collections</p>
+              <p className="text-xs text-primary dark:text-[#4edea3]">Collections</p>
               <p className="mt-1 text-2xl font-bold font-mono text-primary dark:text-[#4edea3]">{pl ? `₦${Math.round(pl.totalRevenue).toLocaleString('en-NG')}` : '—'}</p>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{pl ? `${pl.unitCount || 0} units` : '—'}</p>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Net Profit</p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">Net Profit</p>
               <p className={`mt-1 text-2xl font-bold font-mono ${pl && pl.netProfit >= 0 ? 'text-primary dark:text-[#4edea3]' : 'text-rose-600 dark:text-rose-400'}`}>
                 {pl ? `${pl.netProfit >= 0 ? '+' : ''}₦${Math.round(pl.netProfit).toLocaleString('en-NG')}` : '—'}
               </p>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{pl ? `${pl.margin ?? 0}% margin` : '—'}</p>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Growth</p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">Growth</p>
               <p className="mt-1 text-2xl font-bold font-mono text-zinc-900 dark:text-white">
                 {pl && pl.monthlyTrend && pl.monthlyTrend.length >= 2
                   ? (() => { const f = pl.monthlyTrend[0]?.revenue || 1; const l = pl.monthlyTrend[pl.monthlyTrend.length - 1]?.revenue || 0; return `+${Math.round(((l - f) / f) * 100)}%`; })()
@@ -308,9 +308,9 @@ export default function EstateManagerReportsPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-zinc-200 dark:border-zinc-800">
-                    <th className="p-4 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Transactions</th>
-                    <th className="p-4 text-right text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Amount (₦)</th>
-                    <th className="p-4 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Date</th>
+                    <th className="p-4 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400">Transactions</th>
+                    <th className="p-4 text-right text-xs font-semibold text-zinc-500 dark:text-zinc-400">Amount (₦)</th>
+                    <th className="p-4 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400">Date</th>
                   </tr>
                 </thead>
                 <tbody>

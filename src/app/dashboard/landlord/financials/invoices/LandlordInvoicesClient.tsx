@@ -186,12 +186,12 @@ export default function LandlordInvoicesClient() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <nav className="flex items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">
+          <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400 mb-1">
             <span>Financials &amp; Payouts</span>
             <span className="text-zinc-300 dark:text-zinc-600">/</span>
             <span className="text-primary font-semibold">Invoices &amp; Billings</span>
           </nav>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Institutional Invoices</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Institutional Invoices</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
             Create and track rent, service charge, and other property invoices.
           </p>
@@ -214,7 +214,7 @@ export default function LandlordInvoicesClient() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Total Invoiced</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Total Invoiced</span>
             <div className="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-white/[0.04] flex items-center justify-center text-primary">
               <Receipt className="w-5 h-5" />
             </div>
@@ -224,7 +224,7 @@ export default function LandlordInvoicesClient() {
         </div>
         <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Pending Processing</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Pending Processing</span>
             <div className="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-white/[0.04] flex items-center justify-center text-zinc-600 dark:text-zinc-400">
               <Clock className="w-5 h-5" />
             </div>
@@ -234,7 +234,7 @@ export default function LandlordInvoicesClient() {
         </div>
         <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Settled to Escrow</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Settled to Escrow</span>
             <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
               <CheckCircle2 className="w-5 h-5" />
             </div>
@@ -244,7 +244,7 @@ export default function LandlordInvoicesClient() {
         </div>
         <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs uppercase tracking-wider text-red-500 font-semibold">Overdue Balances</span>
+            <span className="text-xs text-red-500 font-semibold">Overdue Balances</span>
             <div className="w-9 h-9 rounded-lg bg-red-500/10 flex items-center justify-center text-red-600">
               <AlertCircle className="w-5 h-5" />
             </div>
@@ -338,7 +338,7 @@ export default function LandlordInvoicesClient() {
       ) : (
         <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-sm overflow-hidden">
           <div className="px-6 py-3 bg-zinc-50 dark:bg-white/[0.04] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">
+            <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 font-semibold">
               <CheckCircle2 className="w-4 h-4 text-primary" />
               Direct Interbank &amp; NIBSS Auto-Reconciled
             </div>
@@ -349,7 +349,7 @@ export default function LandlordInvoicesClient() {
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="bg-white dark:bg-zinc-900 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+                <tr className="bg-white dark:bg-zinc-900 text-xs text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
                   <th className="py-3 px-6 font-semibold">Invoice Ref</th>
                   <th className="py-3 px-4 font-semibold">Tenant &amp; Corporate Entity</th>
                   <th className="py-3 px-4 font-semibold">Property / Unit</th>

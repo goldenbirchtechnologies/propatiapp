@@ -60,7 +60,7 @@ export default function Step14Safety({ value, onChange }: Step14Props) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold tracking-wider uppercase text-primary dark:text-[#4edea3]">Step 14 / Safety Protocols & Audit</span>
+        <span className="text-xs font-bold text-primary dark:text-[#4edea3]">Step 14 / Safety Protocols & Audit</span>
         <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">Fire Safety, Life Protection & Statutory Verification</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Affirm compliance with Lagos State Safety Commission (LSSC) high-rise directives.</p>
       </div>

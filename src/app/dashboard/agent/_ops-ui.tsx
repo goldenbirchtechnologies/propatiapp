@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
+import { AgentPageHeader } from './_lib/agent-ui';
 
 /**
  * Shared presentational primitives for the agent Operations desk screens.
@@ -12,17 +13,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 /* Surfaces                                                           */
 /* ------------------------------------------------------------------ */
 
-export function OpsCard({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
+export function OpsCard({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div
       className={cn(
-        'rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] shadow-sm',
+        'rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-white/[0.08]',
         className
       )}
     >
@@ -59,11 +54,13 @@ export function OpsCardHeader({
         ) : null}
         <div className="min-w-0">
           {eyebrow ? (
-            <span className="block text-[11px] uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400">
+            <span className="block text-xs font-medium text-zinc-500 dark:text-zinc-400">
               {eyebrow}
             </span>
           ) : null}
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-white truncate">{title}</h2>
+          <h2 className="text-base font-semibold text-zinc-900 dark:text-white truncate">
+            {title}
+          </h2>
         </div>
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -77,12 +74,7 @@ export function OpsCardHeader({
 
 export function OpsEyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span
-      className={cn(
-        'text-[11px] uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400',
-        className
-      )}
-    >
+    <span className={cn('text-xs font-medium text-zinc-500 dark:text-zinc-400', className)}>
       {children}
     </span>
   );
@@ -90,12 +82,7 @@ export function OpsEyebrow({ children, className }: { children: ReactNode; class
 
 export function OpsLabel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span
-      className={cn(
-        'text-[11px] uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400',
-        className
-      )}
-    >
+    <span className={cn('text-xs font-medium text-zinc-500 dark:text-zinc-400', className)}>
       {children}
     </span>
   );
@@ -135,7 +122,7 @@ export function OpsBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
         toneClasses[tone],
         className
       )}
@@ -161,8 +148,7 @@ export function OpsButton({
   className?: string;
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const variants: Record<string, string> = {
-    primary:
-      'bg-primary hover:bg-[var(--sovereign-hover)] text-white disabled:bg-primary/50',
+    primary: 'bg-primary hover:bg-[var(--sovereign-hover)] text-white disabled:bg-primary/50',
     secondary:
       'bg-zinc-100 hover:bg-zinc-200 text-zinc-900 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-white',
     ghost:
@@ -208,7 +194,10 @@ export function OpsSelect({
   className,
   children,
   ...rest
-}: { className?: string; children: ReactNode } & React.SelectHTMLAttributes<HTMLSelectElement>) {
+}: {
+  className?: string;
+  children: ReactNode;
+} & React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
       {...rest}
@@ -250,7 +239,7 @@ export function OpsField({
 }) {
   return (
     <div className={cn('space-y-1.5', className)}>
-      <label className="block text-[11px] uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400">
+      <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
         {label}
       </label>
       {children}
@@ -263,23 +252,13 @@ export function OpsField({
 /* Layout                                                              */
 /* ------------------------------------------------------------------ */
 
-export function OpsPage({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function OpsPage({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('space-y-6', className)}>{children}</div>;
 }
 
-export function OpsBreadcrumb({
-  items,
-}: {
-  items: { label: string; href?: string }[];
-}) {
+export function OpsBreadcrumb({ items }: { items: { label: string; href?: string }[] }) {
   return (
-    <nav className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400">
+    <nav className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
       {items.map((item, i) => (
         <span key={`${item.label}-${i}`} className="flex items-center gap-1.5">
           {i > 0 ? <span className="text-zinc-400 dark:text-zinc-600">/</span> : null}
@@ -324,18 +303,22 @@ export function OpsStatCard({
   };
   const iconTone: Record<OpsTone, string> = {
     neutral: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300',
-    primary: 'bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-primary dark:text-[#4edea3]',
-    success: 'bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-primary dark:text-[#4edea3]',
+    primary:
+      'bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-primary dark:text-[#4edea3]',
+    success:
+      'bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-primary dark:text-[#4edea3]',
     warning: 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400',
     danger: 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400',
     info: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300',
   };
   return (
-    <OpsCard className="p-4 flex flex-col justify-between gap-3">
+    <OpsCard className="min-h-[128px] p-4 flex flex-col justify-between gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <OpsLabel>{label}</OpsLabel>
-          <div className={cn('mt-1 text-2xl font-bold tracking-tight', valueTone[tone])}>{value}</div>
+          <div className={cn('mt-1 text-2xl font-bold tracking-tight', valueTone[tone])}>
+            {value}
+          </div>
         </div>
         {icon ? (
           <span
@@ -374,7 +357,30 @@ export function OpsEmptyState({
   description: string;
   action?: ReactNode;
 }) {
-  return <EmptyState size="lg" icon={icon} title={title} description={description} action={action} />;
+  return (
+    <EmptyState size="sm" icon={icon} title={title} description={description} action={action} />
+  );
+}
+
+export function OpsPageHeader({
+  title,
+  description,
+  breadcrumb,
+  action,
+}: {
+  title: string;
+  description?: string;
+  breadcrumb?: { label: string; href?: string }[];
+  action?: ReactNode;
+}) {
+  return (
+    <AgentPageHeader
+      title={title}
+      description={description}
+      breadcrumb={breadcrumb}
+      actions={action}
+    />
+  );
 }
 
 export function OpsSectionTitle({
@@ -391,9 +397,7 @@ export function OpsSectionTitle({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-center gap-2 min-w-0">
-        {icon ? (
-          <span className="text-primary dark:text-[#4edea3] shrink-0">{icon}</span>
-        ) : null}
+        {icon ? <span className="text-primary dark:text-[#4edea3] shrink-0">{icon}</span> : null}
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-zinc-900 dark:text-white">{title}</h3>
           {description ? (
@@ -437,7 +441,11 @@ export function formatCompactNaira(value: number | string | null | undefined): s
 
 export function formatDate(
   value: string | Date | null | undefined,
-  opts: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' }
+  opts: Intl.DateTimeFormatOptions = {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }
 ): string {
   if (!value) return '—';
   const d = value instanceof Date ? value : new Date(value);
@@ -449,7 +457,11 @@ export function formatTime(value: string | Date | null | undefined): string {
   if (!value) return '—';
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return d.toLocaleTimeString('en-NG', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 }
 
 export function formatRelative(value: string | Date | null | undefined): string {

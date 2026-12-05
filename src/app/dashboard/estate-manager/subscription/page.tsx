@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
@@ -107,7 +108,7 @@ export default function SubscriptionPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Subscription & Billing</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Subscription & Billing</h1>
         <p className="text-zinc-600 dark:text-zinc-400">
           Manage your subscription plan and billing
         </p>

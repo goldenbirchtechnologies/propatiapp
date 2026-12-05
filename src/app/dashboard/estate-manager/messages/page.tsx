@@ -167,7 +167,7 @@ export default function MessagesPage() {
           {/* Header */}
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
-              <h1 className="font-heading text-2xl font-bold text-zinc-900 dark:text-white">Messages & Comms Ledger</h1>
+              <h1 className="font-heading text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Messages & Comms Ledger</h1>
               <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                 Messages with tenants, landlords, and maintenance teams.
               </p>
@@ -278,7 +278,7 @@ export default function MessagesPage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold text-zinc-900 dark:text-white">{activeName}</span>
-                          <span className="rounded bg-[var(--sovereign-container-bg)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--sovereign-hover)] dark:bg-primary/10 dark:text-[#4edea3]">
+                          <span className="rounded bg-[var(--sovereign-container-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sovereign-hover)] dark:bg-primary/10 dark:text-[#4edea3]">
                             {activeConvo.tenant ? 'Tenant' : activeConvo.landlord ? 'Landlord' : 'Team'}
                           </span>
                         </div>
@@ -344,7 +344,7 @@ export default function MessagesPage() {
                   {/* Compose */}
                   <div className="border-t border-zinc-200 p-4 dark:border-zinc-800">
                     <div className="mb-2 flex items-center gap-2 overflow-x-auto">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Templates:</span>
+                      <span className="text-[10px] font-semibold text-zinc-500">Templates:</span>
                       {CANNED_RESPONSES.map((cr) => (
                         <button
                           key={cr.label}
@@ -413,7 +413,7 @@ export default function MessagesPage() {
                 <>
                   <div className="rounded-xl bg-white p-4 shadow-sm dark:bg-zinc-800">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-primary dark:text-[#4edea3]">Unit Summary</span>
+                      <span className="text-[11px] font-bold text-primary dark:text-[#4edea3]">Unit Summary</span>
                       <span className="rounded bg-[var(--sovereign-container-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--sovereign-hover)] dark:bg-primary/10 dark:text-[#4edea3]">
                         {activeConvo.status}
                       </span>
@@ -433,7 +433,7 @@ export default function MessagesPage() {
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between px-1">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Participants</span>
+                      <span className="text-[11px] font-bold text-zinc-500">Participants</span>
                     </div>
                     {activeConvo.participants.map((p) => (
                       <div key={p.id} className="flex items-center gap-2 rounded-lg bg-white p-2.5 shadow-sm dark:bg-zinc-800">

@@ -80,7 +80,7 @@ export default async function CommercialLeasesPage() {
           {/* Breadcrumb & Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
             <div className="flex flex-col gap-1">
-              <nav className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400 text-xs uppercase tracking-wider">
+              <nav className="flex items-center gap-2 text-zinc-500 dark:text-zinc-400 text-xs ">
                 <a className="hover:text-primary transition-colors" href="#">Home</a>
                 <ChevronRight className="h-3.5 w-3.5" />
                 <a className="hover:text-primary transition-colors" href="#">Portfolio</a>
@@ -88,7 +88,7 @@ export default async function CommercialLeasesPage() {
                 <span className="text-zinc-900 dark:text-white font-semibold">Commercial Leases</span>
               </nav>
               <div className="flex flex-wrap items-center gap-2 mt-1">
-                <h1 className="text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">Commercial Lease Management</h1>
+                <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Commercial Lease Management</h1>
                 <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs">
                   <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
                   <span>Lagos Commercial Portfolio</span>
@@ -115,7 +115,7 @@ export default async function CommercialLeasesPage() {
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-4 shadow-sm flex flex-col justify-between border border-zinc-200 dark:border-zinc-800">
               <div className="flex items-start justify-between">
                 <div className="flex flex-col">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Total Commercial Leases</span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400 ">Total Commercial Leases</span>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-4xl font-bold text-zinc-900 dark:text-white">{total}</span>
                     <span className="text-sm text-zinc-500 dark:text-zinc-400">Covenants</span>
@@ -134,7 +134,7 @@ export default async function CommercialLeasesPage() {
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-4 shadow-sm flex flex-col justify-between border border-zinc-200 dark:border-zinc-800">
               <div className="flex items-start justify-between">
                 <div className="flex flex-col">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Active Leases</span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400 ">Active Leases</span>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-4xl font-bold text-primary">{activeCount}</span>
                     <span className="text-sm text-zinc-500 dark:text-zinc-400">Enforced</span>
@@ -155,7 +155,7 @@ export default async function CommercialLeasesPage() {
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-4 shadow-sm flex flex-col justify-between border border-zinc-200 dark:border-zinc-800">
               <div className="flex items-start justify-between">
                 <div className="flex flex-col">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Expiring Soon (&lt; 30 Days)</span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400 ">Expiring Soon (&lt; 30 Days)</span>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-4xl font-bold text-zinc-900 dark:text-white">{expiringCount}</span>
                     <span className="text-sm text-zinc-500 dark:text-zinc-400">Renewals</span>
@@ -175,7 +175,7 @@ export default async function CommercialLeasesPage() {
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-4 shadow-sm flex flex-col justify-between border border-zinc-200 dark:border-zinc-800">
               <div className="flex items-start justify-between">
                 <div className="flex flex-col">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Expired / Terminated</span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400 ">Expired / Terminated</span>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-4xl font-bold text-red-500">{expiredCount}</span>
                     <span className="text-sm text-zinc-500 dark:text-zinc-400">Lapsed</span>
@@ -222,7 +222,7 @@ export default async function CommercialLeasesPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-xs uppercase tracking-wider">
+                  <thead className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-xs ">
                     <tr>
                       <th className="py-3 px-4 font-semibold">Property Asset &amp; Address</th>
                       <th className="py-3 px-4 font-semibold">Corporate Tenant</th>
@@ -356,11 +356,11 @@ export default async function CommercialLeasesPage() {
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
                 <div className="flex flex-col">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400 uppercase">Custody Account</span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400 ">Custody Account</span>
                   <span className="text-sm font-mono text-zinc-900 dark:text-white font-bold">{user.fullName}</span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400 uppercase">Deposit Escrow Total</span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400 ">Deposit Escrow Total</span>
                   <span className="text-sm font-mono text-primary font-bold">{formatNaira(cumulativeRent)}</span>
                 </div>
               </div>

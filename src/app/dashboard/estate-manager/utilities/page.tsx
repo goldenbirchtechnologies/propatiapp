@@ -250,22 +250,22 @@ export default function UtilitiesPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-zinc-200 dark:border-white/[0.08]">
-                <th className="text-left p-4 text-[10px] text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
                   Unit
                 </th>
-                <th className="text-left p-4 text-[10px] text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
                   Type
                 </th>
-                <th className="text-right p-4 text-[10px] text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <th className="text-right p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
                   Amount
                 </th>
-                <th className="text-left p-4 text-[10px] text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
                   Billing Period
                 </th>
-                <th className="text-left p-4 text-[10px] text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
                   Due Date
                 </th>
-                <th className="text-left p-4 text-[10px] text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
                   Status
                 </th>
               </tr>

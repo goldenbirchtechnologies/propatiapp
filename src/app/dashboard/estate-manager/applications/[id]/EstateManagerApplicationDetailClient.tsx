@@ -27,6 +27,7 @@ import {
   UserX,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Avatar } from '@/components/ui/avatar';
 import {
   Card,
   CardContent,
@@ -353,7 +354,7 @@ export default function EstateManagerApplicationDetailClient({
             <div className="flex items-start gap-3">
               <MessageSquare className="w-5 h-5 mt-0.5 text-[#4edea3]" />
               <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-1">Applicant Message</p>
+                <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Applicant Message</p>
                 <p className="text-sm p-3 rounded-lg bg-white dark:bg-white dark:bg-zinc-950 text-zinc-900 dark:text-white">{application.message}</p>
               </div>
             </div>

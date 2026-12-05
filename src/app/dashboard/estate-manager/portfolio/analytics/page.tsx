@@ -17,7 +17,7 @@ export default async function PortfolioAnalyticsPage() {
   }
 
   const displayName = user.fullName || 'Estate Manager';
-  const activeOrg = user.ownedOrganisations[0] || user.orgMemberships[0]?.org;
+  const activeOrg = user.ownedOrganisations?.[0] || user.orgMemberships?.[0]?.org;
 
   let totalUnits = 0;
   let occupancyRate = 0;

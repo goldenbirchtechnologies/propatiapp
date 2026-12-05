@@ -6,7 +6,11 @@ export * from './badge';
 export * from './avatar';
 export * from './dropdown-menu';
 export * from './data-table';
-export * from './modal';
+// Explicit exports: both ./modal and ./alert-dialog declare `AlertDialog`, and
+// `export *` from both makes the name ambiguous — consumers importing
+// AlertDialog from this barrel would silently receive `undefined` and React
+// would throw "Element type is invalid" at render time.
+export { Modal, BottomSheet, Drawer, ConfirmDialog } from './modal';
 export * from './dialog';
 export * from './alert-dialog';
 export * from './collapsible';

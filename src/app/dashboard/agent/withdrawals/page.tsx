@@ -23,7 +23,7 @@ export default async function AgentWithdrawalsPage() {
       <ErrorBoundary>
         <div className="space-y-6">
           <div>
-            <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Withdrawals</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Withdrawals</h1>
             <p className="text-zinc-600 dark:text-zinc-400 mt-1">Payout history and fund transfers.</p>
           </div>
 

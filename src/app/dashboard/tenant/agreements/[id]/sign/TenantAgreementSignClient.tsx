@@ -176,7 +176,7 @@ export default function TenantAgreementSignClient() {
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2 font-mono tracking-widest text-zinc-500">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-zinc-500">
           <Link href="/dashboard/tenant/agreements" className="hover:text-zinc-900 dark:hover:text-white">DASHBOARD</Link>
           <span className="text-zinc-300 dark:text-zinc-700">/</span>
           <span>DOCUMENTS &amp; LEASES</span>
@@ -184,15 +184,15 @@ export default function TenantAgreementSignClient() {
           <span className="font-semibold text-zinc-900 dark:text-white">{deedRef(agreement.id)}</span>
           <span className="rounded bg-primary/10 px-2 py-0.5 font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">SIGN</span>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-amber-700 dark:text-amber-300"><span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" /> Action Mandatory — Signature Pending</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-[11px] font-bold text-amber-700 dark:text-amber-300"><span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" /> Action Mandatory — Signature Pending</span>
       </div>
 
       {/* Title banner */}
       <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="max-w-3xl">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-widest text-primary dark:text-[#4edea3]"><ShieldCheck className="h-3.5 w-3.5" /> Lagos State Real Estate Regulatory Authority (LASRERA) Certified Execution</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Sign Tenancy Agreement</h1>
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-primary dark:text-[#4edea3]"><ShieldCheck className="h-3.5 w-3.5" /> Lagos State Real Estate Regulatory Authority (LASRERA) Certified Execution</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Sign Tenancy Agreement</h1>
             <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">Execute a legally binding electronic tenancy deed under Section 93 &amp; 94 of the Nigerian Evidence Act and LASRERA regulations. Encrypted cryptographic stamp applied upon perfection.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -213,7 +213,7 @@ export default function TenantAgreementSignClient() {
                 <span className="inline-flex items-center gap-1.5 rounded bg-primary px-2.5 py-1 text-white"><ShieldCheck className="h-3.5 w-3.5" /> Tier 1 Verified Sovereign Asset</span>
               </div>
               <div className="absolute bottom-4 left-4 right-4 text-white">
-                <p className="text-[11px] font-semibold tracking-widest text-[#6ffbbe]">
+                <p className="text-[11px] font-semibold text-[#6ffbbe]">
                   {[agreement.listing?.area, agreement.listing?.state].filter(Boolean).join(' · ') || '—'}
                 </p>
                 <h2 className="text-base font-bold leading-tight">{agreement.listing?.title ?? '—'}</h2>
@@ -222,15 +222,15 @@ export default function TenantAgreementSignClient() {
             </div>
             <div className="grid grid-cols-3 bg-zinc-50 dark:bg-white/[0.04] px-4 py-3 text-center text-xs">
               <div>
-                <p className="text-[11px] tracking-widest text-zinc-500">ANNUAL RENT</p>
+                <p className="text-[11px] text-zinc-500">ANNUAL RENT</p>
                 <p className="font-semibold text-zinc-900 dark:text-white">{formatCurrency(agreement.rentAmount)}</p>
               </div>
               <div>
-                <p className="text-[11px] tracking-widest text-zinc-500">CAUTION</p>
+                <p className="text-[11px] text-zinc-500">CAUTION</p>
                 <p className="font-semibold text-zinc-900 dark:text-white">{formatCurrency(agreement.cautionDeposit)}</p>
               </div>
               <div>
-                <p className="text-[11px] tracking-widest text-zinc-500">SERVICE CHARGE</p>
+                <p className="text-[11px] text-zinc-500">SERVICE CHARGE</p>
                 <p className="font-semibold text-primary dark:text-[#4edea3]">{formatCurrency(agreement.serviceCharge)}</p>
               </div>
             </div>
@@ -264,7 +264,7 @@ export default function TenantAgreementSignClient() {
               </div>
             </div>
             <div className="mt-4 flex items-center justify-between rounded-lg bg-zinc-900 p-4 text-white dark:bg-white dark:text-zinc-900">
-              <div><p className="text-[11px] tracking-widest text-white/70 dark:text-zinc-500">TOTAL INITIAL PERFECTION OBLIGATION</p><p className="text-xs text-white/70 dark:text-zinc-500">Includes rent, caution, service &amp; stamp duties</p></div>
+              <div><p className="text-[11px] text-white/70 dark:text-zinc-500">TOTAL INITIAL PERFECTION OBLIGATION</p><p className="text-xs text-white/70 dark:text-zinc-500">Includes rent, caution, service &amp; stamp duties</p></div>
               <div className="text-right"><p className="font-mono text-lg font-bold">{formatNairaFull(totalObligation)}</p><p className="text-[11px] font-medium text-[#6ffbbe] dark:text-primary">Secured Payment Escrow</p></div>
             </div>
           </div>
@@ -330,7 +330,7 @@ export default function TenantAgreementSignClient() {
               <div className="pointer-events-none absolute bottom-12 left-8 right-8 flex items-center gap-2 text-xs text-zinc-400">
                 <span className="font-mono">Sign here:</span><span className="h-px flex-1 bg-zinc-200 dark:bg-white/[0.08]" /><Pen className="h-4 w-4" />
               </div>
-              <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400"><Fingerprint className="h-3.5 w-3.5" /> Sovereign Secure Pad v3.2</div>
+              <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1 font-mono text-[10px] text-zinc-400"><Fingerprint className="h-3.5 w-3.5" /> Sovereign Secure Pad v3.2</div>
               <canvas
                 ref={canvasRef}
                 className={`h-52 w-full touch-none ${mode==='draw' ? 'cursor-crosshair' : 'cursor-default'}`}
@@ -345,7 +345,7 @@ export default function TenantAgreementSignClient() {
               {mode==='type' && (
                 <div className="absolute inset-0 flex flex-col justify-center bg-white/95 p-6 backdrop-blur-sm dark:bg-zinc-950/95">
                   <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Type legal signatory name</label>
-                  <Input value={typedName} onChange={e=>setTypedName(e.target.value)} className="mt-1 font-serif text-2xl italic tracking-wide" placeholder="Your full legal name" />
+                  <Input value={typedName} onChange={e=>setTypedName(e.target.value)} className="mt-1 font-serif text-2xl italic " placeholder="Your full legal name" />
                   <p className="mt-2 font-mono text-xs text-zinc-500">Rendered cursive cryptographic representation</p>
                   <p className="mt-4 font-serif text-3xl italic text-[var(--sovereign-hover)] dark:text-[#4edea3]">{typedName || '—'}</p>
                 </div>
@@ -370,7 +370,7 @@ export default function TenantAgreementSignClient() {
             </div>
 
             <div className="mt-4 rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3 font-mono text-xs text-zinc-600 dark:text-zinc-400">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-widest text-zinc-700 dark:text-zinc-300"><Fingerprint className="h-4 w-4 text-primary" /> EVIDENTIARY AUDIT STAMP (Sec. 93/94)</p>
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300"><Fingerprint className="h-4 w-4 text-primary" /> EVIDENTIARY AUDIT STAMP (Sec. 93/94)</p>
               <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                 <span>Signer: <strong className="text-zinc-900 dark:text-white">{tenantName}</strong></span>
                 <span>Deed: <strong className="text-zinc-900 dark:text-white">{deedRef(agreement.id)}</strong></span>
@@ -410,7 +410,7 @@ export default function TenantAgreementSignClient() {
             <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between font-semibold"><span>Clause 4.1: Subletting &amp; Assignment</span><Badge variant="destructive" className="text-[11px]">Strict Covenant</Badge></div><p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">The Lessee shall NOT assign, underlet, sublet, or part with possession without prior written consent. Short-letting (Airbnb) constitutes immediate repudiation.</p></div>
             <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between font-semibold"><span>Clause 7.3: Maintenance &amp; Generator Levies</span><Badge className="bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#6ffbbe] text-[11px]">Operational Policy</Badge></div><p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">Service Charge of {formatNairaFull(agreement.serviceCharge)} covers facility, pool, 24/7 security, and generator operations. Diesel surcharges reconciled quarterly.</p></div>
             <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between font-semibold"><span>Clause 12.0: Notice to Quit</span><Badge variant="outline" className="text-[11px]">Notice Terms</Badge></div><p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">Either party may terminate by serving three calendar months written notice prior to {agreement.endDate ? formatDateLong(agreement.endDate) : 'term end'}. Inspection precedes escrow refund within 14 banking days.</p></div>
-            {agreement.specialClauses && <div className="rounded-lg border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 p-4"><p className="text-xs font-semibold tracking-widest text-amber-700 dark:text-amber-300">SPECIAL CLAUSES</p><p className="mt-1 whitespace-pre-wrap text-sm text-zinc-900 dark:text-white">{agreement.specialClauses}</p></div>}
+            {agreement.specialClauses && <div className="rounded-lg border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 p-4"><p className="text-xs font-semibold text-amber-700 dark:text-amber-300">SPECIAL CLAUSES</p><p className="mt-1 whitespace-pre-wrap text-sm text-zinc-900 dark:text-white">{agreement.specialClauses}</p></div>}
             <div className="flex gap-2 pt-2">
               <Button variant="outline" onClick={()=>setShowClauses(false)}>Close</Button>
               <Button onClick={()=>{ setConsent(true); setShowClauses(false); }}>Acknowledge &amp; Proceed</Button>

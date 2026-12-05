@@ -23,7 +23,7 @@ export default function TenantOverdueClient({ rows, totalOverdue }: { rows: Row[
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm">
         <Link href="/dashboard/tenant/payments" className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 hover:text-primary transition-colors">
-          <ArrowLeft className="h-4 w-4" /> Back to Rent &amp; Payments
+          <ArrowLeft className="h-4 w-4" /> Back to Payments
         </Link>
         <span className="text-zinc-400">/</span>
         <span className="font-semibold text-zinc-900 dark:text-white">Overdue Payments</span>
@@ -33,7 +33,7 @@ export default function TenantOverdueClient({ rows, totalOverdue }: { rows: Row[
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="max-w-2xl">
           <div className="flex items-center gap-2 mb-1.5">
-            <h1 className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Overdue Payment Notice</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Overdue Payment Notice</h1>
             <span className="px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400 text-xs font-semibold flex items-center gap-1">
               <AlertTriangle className="h-3 w-3" /> Legal Notice Active
             </span>
@@ -45,7 +45,7 @@ export default function TenantOverdueClient({ rows, totalOverdue }: { rows: Row[
         <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 self-start lg:self-auto">
           <Shield className="h-5 w-5 text-red-600 dark:text-red-400" />
           <div className="flex flex-col">
-            <span className="text-xs font-bold text-zinc-900 dark:text-white uppercase tracking-wider">Compliance at Risk</span>
+            <span className="text-xs font-bold text-zinc-900 dark:text-white ">Compliance at Risk</span>
             <span className="text-xs text-zinc-600 dark:text-zinc-400">FIRS &amp; CAC Audited</span>
           </div>
         </div>
@@ -101,7 +101,7 @@ export default function TenantOverdueClient({ rows, totalOverdue }: { rows: Row[
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 uppercase tracking-wider text-xs">
+              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-xs">
                 <th className="py-3 px-4 font-semibold">Property &amp; Reference</th>
                 <th className="py-3 px-4 font-semibold">Due Date</th>
                 <th className="py-3 px-4 font-semibold text-right">Amount (NGN)</th>
@@ -156,7 +156,7 @@ export default function TenantOverdueClient({ rows, totalOverdue }: { rows: Row[
         <h3 className="font-semibold text-zinc-900 dark:text-white mb-3">Next Steps</h3>
         <ul className="list-disc pl-5 space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
           <li>Review your current agreements and outstanding invoices.</li>
-          <li>Use Rent &amp; Payments to make a partial or full payment.</li>
+          <li>Use Payments to make a partial or full payment.</li>
           <li>Contact your landlord or agent if you need a payment plan.</li>
         </ul>
       </div>

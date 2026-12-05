@@ -41,7 +41,7 @@ export default function LandlordVerifyClient({ initialVerifications }: { initial
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading font-bold font-headline-sm text-zinc-900 dark:text-white text-zinc-900 dark:text-white">
+        <h1 className="text-2xl font-heading font-semibold font-headline-sm text-zinc-900 dark:text-white tracking-tight">
           Verifications
         </h1>
         <p className="text-zinc-600 dark:text-zinc-400">
@@ -101,9 +101,9 @@ export default function LandlordVerifyClient({ initialVerifications }: { initial
 
                   {/* Progress */}
                   <div className="mb-4">
-                    <div className="text-zinc-600 dark:text-zinc-400">
-                      <AppIcon name="Progress" className="lucide" />
-                      <AppIcon name="{progress}%" className="lucide" />
+                    <div className="flex items-center justify-between text-sm text-zinc-600 dark:text-zinc-400">
+                      <span>Verification progress</span>
+                      <span className="font-medium text-zinc-900 dark:text-white">{progress}%</span>
                     </div>
                     <div className="h-2 rounded-full bg-muted/30">
                       <div
@@ -141,7 +141,7 @@ export default function LandlordVerifyClient({ initialVerifications }: { initial
                                 ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white border-zinc-200 dark:border-white/[0.08]/20'
                                 : 'bg-outline-variant text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-white/[0.08]'
                           }`}>
-                            {isApproved ? <CheckCircle className="w-4 h-4" /> : <AppIcon name={index + 1} className="lucide" />}
+                            {isApproved ? <CheckCircle className="w-4 h-4" /> : <span className="text-xs font-semibold">{index + 1}</span>}
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-zinc-900 dark:text-white">

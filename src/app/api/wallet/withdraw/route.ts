@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { paystack } from '@/lib/paystack';
+import { reconcilePaystackBalance } from '@/lib/wallet-service';
 
 export async function POST(request: NextRequest) {
   const authResult = await withAuth(request);

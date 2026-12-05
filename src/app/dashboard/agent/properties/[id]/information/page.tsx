@@ -39,7 +39,7 @@ export default async function EstateInformationPage({ params }: { params: Promis
               ]} />
               {estate.description && (
                 <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800/70">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Description</p>
+                  <p className="text-[11px] font-medium text-zinc-500">Description</p>
                   <p className="mt-1 whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">{estate.description}</p>
                 </div>
               )}

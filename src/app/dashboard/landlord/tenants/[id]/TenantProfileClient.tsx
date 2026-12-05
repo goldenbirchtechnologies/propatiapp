@@ -152,7 +152,7 @@ const AGREEMENT_STATUS_CONFIG: Record<string, { class: string; label: string }> 
 
 function AgreementStatusBadge({ status }: { status: string }) {
   const cfg = AGREEMENT_STATUS_CONFIG[status] || { class: 'bg-zinc-100 text-zinc-600 border-zinc-200', label: status };
-  return <span className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${cfg.class}`}>{cfg.label}</span>;
+  return <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${cfg.class}`}>{cfg.label}</span>;
 }
 
 const INVOICE_STATUS_CONFIG: Record<string, { class: string; label: string }> = {
@@ -165,7 +165,7 @@ const INVOICE_STATUS_CONFIG: Record<string, { class: string; label: string }> = 
 
 function InvoiceStatusBadge({ status }: { status: string }) {
   const cfg = INVOICE_STATUS_CONFIG[status] || { class: 'bg-zinc-100 text-zinc-600 border-zinc-200', label: status };
-  return <span className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${cfg.class}`}>{cfg.label}</span>;
+  return <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${cfg.class}`}>{cfg.label}</span>;
 }
 
 const TICKET_STATUS_CONFIG: Record<string, { class: string; label: string }> = {
@@ -177,7 +177,7 @@ const TICKET_STATUS_CONFIG: Record<string, { class: string; label: string }> = {
 
 function TicketStatusBadge({ status }: { status: string }) {
   const cfg = TICKET_STATUS_CONFIG[status] || { class: 'bg-zinc-100 text-zinc-600 border-zinc-200', label: status };
-  return <span className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${cfg.class}`}>{cfg.label}</span>;
+  return <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${cfg.class}`}>{cfg.label}</span>;
 }
 
 function kycLabel(status: string | undefined) {
@@ -293,8 +293,8 @@ export default function TenantProfileClient({
             </div>
             <div className="space-y-1">
               <div className="flex items-center flex-wrap gap-2.5">
-                <h1 className="text-xl font-bold text-zinc-900 dark:text-white tracking-tight">{tenant.fullName}</h1>
-                <span className={`text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full ${statusChipClass(overallStatus)}`}>
+                <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{tenant.fullName}</h1>
+                <span className={`text-[11px] font-semibold px-3 py-1 rounded-full ${statusChipClass(overallStatus)}`}>
                   {String(overallStatus).replace(/_/g, ' ')}
                 </span>
               </div>
@@ -316,7 +316,7 @@ export default function TenantProfileClient({
                 )}
               </div>
               <div className="pt-1 flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 ">
                   REF: {tenant.id.slice(0, 8).toUpperCase()}
                 </span>
                 {primaryAgreement?.startDate && (
@@ -329,12 +329,12 @@ export default function TenantProfileClient({
           </div>
           <div className="flex flex-col items-start md:items-end justify-between self-stretch pt-1 gap-2">
             <div className="text-left md:text-right">
-              <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">Target Property</span>
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Target Property</span>
               <span className="text-sm font-semibold text-primary">{listingTitle}</span>
             </div>
             {primaryAgreement?.rentAmount != null && (
               <div className="text-left md:text-right">
-                <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">Annual Rent</span>
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Annual Rent</span>
                 <span className="text-base font-bold text-zinc-900 dark:text-white font-mono">
                   {formatCurrency(primaryAgreement.rentAmount)}
                 </span>
@@ -378,13 +378,13 @@ export default function TenantProfileClient({
                   </div>
                   <h2 className="text-base font-bold text-zinc-900 dark:text-white">Tenancy Details</h2>
                 </div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--sovereign-hover)] dark:text-[#4edea3] px-2.5 py-0.5 rounded-full bg-primary/10">
+                <span className="text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3] px-2.5 py-0.5 rounded-full bg-primary/10">
                   {primaryAgreement?.status ? primaryAgreement.status.replace(/_/g, ' ') : 'Residential'}
                 </span>
               </div>
               <div className="space-y-3 text-sm">
                 <div className="bg-zinc-50 dark:bg-zinc-800/50 p-3.5 rounded-lg space-y-1">
-                  <div className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Target Property</div>
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-semibold">Target Property</div>
                   <div className="text-sm font-semibold text-zinc-900 dark:text-white">{listingTitle}</div>
                   {listingLocation && (
                     <div className="flex items-center gap-1 text-zinc-500 dark:text-zinc-400 text-xs">
@@ -395,11 +395,11 @@ export default function TenantProfileClient({
                 </div>
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div className="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/50">
-                    <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">Listing Type</span>
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Listing Type</span>
                     <span className="text-sm font-medium text-zinc-900 dark:text-white">Residential Long-Term</span>
                   </div>
                   <div className="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/50">
-                    <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">Tenancy Term</span>
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Tenancy Term</span>
                     <span className="text-sm font-medium text-zinc-900 dark:text-white">
                       {primaryAgreement?.startDate && primaryAgreement?.endDate
                         ? `${Math.round((new Date(primaryAgreement.endDate).getTime() - new Date(primaryAgreement.startDate).getTime()) / (1000 * 60 * 60 * 24 * 30))} Months`
@@ -410,7 +410,7 @@ export default function TenantProfileClient({
 
                 {primaryAgreement && (
                   <div className="pt-1">
-                    <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold block mb-2">
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-semibold block mb-2">
                       Itemized Financial Breakdown
                     </span>
                     <div className="rounded-lg bg-zinc-50 dark:bg-zinc-800/50 p-3 space-y-2">
@@ -470,7 +470,7 @@ export default function TenantProfileClient({
                   <h2 className="text-base font-bold text-zinc-900 dark:text-white">Tenant Profile &amp; Background</h2>
                 </div>
                 {kyc && (
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--sovereign-hover)] dark:text-[#4edea3] px-2.5 py-0.5 rounded bg-primary/10">
+                  <span className="text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3] px-2.5 py-0.5 rounded bg-primary/10">
                     {kycLabel(kyc.status)}
                   </span>
                 )}
@@ -478,18 +478,18 @@ export default function TenantProfileClient({
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/50">
                   <div>
-                    <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">Employment Status</span>
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Employment Status</span>
                     <span className="text-sm font-medium text-zinc-900 dark:text-white">{tenant.employmentStatus || '—'}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">Employment Type</span>
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Employment Type</span>
                     <span className="text-sm font-medium text-zinc-900 dark:text-white">{tenant.employmentType || '—'}</span>
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Employer</span>
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-semibold">Employer</span>
                     {tenant.incomeVerified && (
                       <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                         Verified
@@ -500,11 +500,11 @@ export default function TenantProfileClient({
                   {tenant.jobTitle && <div className="text-zinc-500 dark:text-zinc-400 text-xs">{tenant.jobTitle}</div>}
                   <div className="pt-2 grid grid-cols-2 gap-2">
                     <div className="bg-white dark:bg-zinc-900 p-2.5 rounded border border-zinc-200 dark:border-white/[0.08]">
-                      <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">Yearly Income</span>
+                      <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Yearly Income</span>
                       <span className="text-sm font-bold text-primary font-mono">{tenant.yearlyIncome ? `₦${Number(tenant.yearlyIncome).toLocaleString()}` : '—'}</span>
                     </div>
                     <div className="bg-white dark:bg-zinc-900 p-2.5 rounded border border-zinc-200 dark:border-white/[0.08]">
-                      <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">Income Verified</span>
+                      <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Income Verified</span>
                       <span className={`text-sm font-bold font-mono ${tenant.incomeVerified ? 'text-primary' : 'text-zinc-400'}`}>
                         {tenant.incomeVerified ? 'Yes' : 'No'}
                       </span>
@@ -519,7 +519,7 @@ export default function TenantProfileClient({
                 )}
 
                 <div className="space-y-1.5 pt-1">
-                  <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold block">
+                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-semibold block">
                     Statutory Identity Tokens
                   </span>
                   <div className="flex flex-col gap-1.5">
@@ -528,21 +528,21 @@ export default function TenantProfileClient({
                         <BadgeCheck className="w-4 h-4" />
                         <span className="text-sm font-medium">ID Verification</span>
                       </div>
-                      <span className="text-[11px] font-mono uppercase font-bold">{tenant.idVerified ? 'Validated' : 'Pending'}</span>
+                      <span className="text-[11px] font-mono font-bold">{tenant.idVerified ? 'Validated' : 'Pending'}</span>
                     </div>
                     <div className={`flex items-center justify-between px-3 py-2 rounded-lg ${tenant.ninVerified ? 'bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3]' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'}`}>
                       <div className="flex items-center gap-2">
                         <Fingerprint className="w-4 h-4" />
                         <span className="text-sm font-medium">NIN Verification</span>
                       </div>
-                      <span className="text-[11px] font-mono uppercase font-bold">{tenant.ninVerified ? 'NIMC Active' : 'Pending'}</span>
+                      <span className="text-[11px] font-mono font-bold">{tenant.ninVerified ? 'NIMC Active' : 'Pending'}</span>
                     </div>
                     <div className={`flex items-center justify-between px-3 py-2 rounded-lg ${tenant.phoneVerified ? 'bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3]' : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'}`}>
                       <div className="flex items-center gap-2">
                         <MessageSquare className="w-4 h-4" />
                         <span className="text-sm font-medium">Phone OTP</span>
                       </div>
-                      <span className="text-[11px] font-mono uppercase font-bold">{tenant.phoneVerified ? 'Confirmed' : 'Pending'}</span>
+                      <span className="text-[11px] font-mono font-bold">{tenant.phoneVerified ? 'Confirmed' : 'Pending'}</span>
                     </div>
                   </div>
                 </div>
@@ -568,7 +568,7 @@ export default function TenantProfileClient({
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     <div className="p-2.5 rounded bg-zinc-50 dark:bg-zinc-800/50">
-                      <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">Phone</span>
+                      <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block">Phone</span>
                       <span className="font-mono font-medium text-zinc-900 dark:text-white">{tenant.guarantorPhone || '—'}</span>
                     </div>
                   </div>
@@ -596,7 +596,7 @@ export default function TenantProfileClient({
               <div className="space-y-2.5">
                 <div className="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-800/50 flex items-start justify-between gap-3">
                   <div className="space-y-0.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-900 dark:text-white">Status</span>
+                    <span className="text-[11px] font-bold text-zinc-900 dark:text-white">Status</span>
                     <div className="text-xs text-zinc-500 dark:text-zinc-400">{kyc ? kycLabel(kyc.status) : 'Not Started'}</div>
                   </div>
                   <span className={`flex items-center gap-1 text-[11px] font-bold ${kyc?.status === 'approved' ? 'text-primary' : 'text-zinc-400'}`}>
@@ -673,10 +673,10 @@ export default function TenantProfileClient({
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-zinc-200 dark:border-white/[0.08]">
-                        <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Invoice</th>
-                        <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Due</th>
-                        <th className="px-3 py-2 text-right text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Amount</th>
-                        <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Status</th>
+                        <th className="px-3 py-2 text-left text-[10px] text-zinc-500 dark:text-zinc-400">Invoice</th>
+                        <th className="px-3 py-2 text-left text-[10px] text-zinc-500 dark:text-zinc-400">Due</th>
+                        <th className="px-3 py-2 text-right text-[10px] text-zinc-500 dark:text-zinc-400">Amount</th>
+                        <th className="px-3 py-2 text-left text-[10px] text-zinc-500 dark:text-zinc-400">Status</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -712,10 +712,10 @@ export default function TenantProfileClient({
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-zinc-200 dark:border-white/[0.08]">
-                        <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Ticket</th>
-                        <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Category</th>
-                        <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Status</th>
-                        <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Created</th>
+                        <th className="px-3 py-2 text-left text-[10px] text-zinc-500 dark:text-zinc-400">Ticket</th>
+                        <th className="px-3 py-2 text-left text-[10px] text-zinc-500 dark:text-zinc-400">Category</th>
+                        <th className="px-3 py-2 text-left text-[10px] text-zinc-500 dark:text-zinc-400">Status</th>
+                        <th className="px-3 py-2 text-left text-[10px] text-zinc-500 dark:text-zinc-400">Created</th>
                       </tr>
                     </thead>
                     <tbody>

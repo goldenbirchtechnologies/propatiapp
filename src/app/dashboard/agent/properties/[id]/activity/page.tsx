@@ -29,7 +29,7 @@ export default async function EstateActivityPage({ params }: { params: Promise<{
         <ol className="space-y-6">
           {Object.entries(groups).map(([date, items]) => (
             <li key={date}>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">{date}</p>
+              <p className="mb-2 text-[11px] font-semibold text-zinc-500">{date}</p>
               <ul className="space-y-3 border-l border-zinc-200 pl-4 dark:border-zinc-800">
                 {items.map((item) => (
                   <li key={item.id} className="relative">

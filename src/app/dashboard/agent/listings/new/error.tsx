@@ -17,7 +17,7 @@ export default function NewAgentListingError({
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300">
           <AlertTriangle className="h-5 w-5" />
         </div>
-        <h1 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">
+        <h1 className="text-2xl mt-4 text-lg font-semibold text-zinc-950 dark:text-white tracking-tight">
           Eligible properties could not be loaded
         </h1>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">

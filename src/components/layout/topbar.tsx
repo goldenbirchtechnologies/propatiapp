@@ -7,10 +7,11 @@ import { cn } from '@/lib/utils';
 import GlobalSearch from './GlobalSearch';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuCheckboxItem, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu';
 import { Bell, BellRing, Building, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CreditCard, FileText, HelpCircle, Home, LayoutDashboard, LogOut, Mail, MapPin, Monitor, Moon, Search, Settings, Shield, Sun, User, Users } from 'lucide-react';
 import { NotificationsBell } from '@/components/notifications/notifications-bell';
 import { useTheme } from '@/components/providers/ThemeProvider';
+import { PageHeader as SharedPageHeader } from '@/components/ui/page-header';
 
 interface TopbarProps {
   onMenuClick?: () => void;
@@ -101,24 +102,18 @@ function ThemeToggle() {
       <DropdownMenuContent align="end" className="w-40">
         <DropdownMenuLabel>Appearance</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuRadioItem
-          {...{ value: 'light', checked: theme === 'light', onCheckedChange: () => setTheme('light') } as unknown}
-        >
+        <DropdownMenuCheckboxItem checked={theme === 'light'} onCheckedChange={() => setTheme('light')}>
           <Sun className="mr-2 h-4 w-4" />
           Light
-        </DropdownMenuRadioItem>
-        <DropdownMenuRadioItem
-          {...{ value: 'dark', checked: theme === 'dark', onCheckedChange: () => setTheme('dark') } as unknown}
-        >
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem checked={theme === 'dark'} onCheckedChange={() => setTheme('dark')}>
           <Moon className="mr-2 h-4 w-4" />
           Dark
-        </DropdownMenuRadioItem>
-        <DropdownMenuRadioItem
-          {...{ value: 'system', checked: theme === 'system', onCheckedChange: () => setTheme('system') } as unknown}
-        >
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem checked={theme === 'system'} onCheckedChange={() => setTheme('system')}>
           <Monitor className="mr-2 h-4 w-4" />
           System
-        </DropdownMenuRadioItem>
+        </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -329,25 +324,12 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn('space-y-4', className)}>
-      {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-foreground">
-            {title}
-          </h1>
-          {description && (
-            <p className="text-sm mt-1 text-muted-foreground">
-              {description}
-            </p>
-          )}
-        </div>
-        {actions && (
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            {actions}
-          </div>
-        )}
-      </div>
-    </div>
+    <SharedPageHeader
+      title={title}
+      description={description}
+      actions={actions}
+      breadcrumb={breadcrumbs}
+      className={className}
+    />
   );
 }

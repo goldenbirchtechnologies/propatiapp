@@ -121,11 +121,11 @@ export default function LandlordPropertyVerificationClient({ listings }: { listi
   }, [filter, listings, query, sort]);
 
   return (
-    <main className="mx-auto w-full max-w-[1400px] space-y-7 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+    <main className="mx-auto w-full max-w-[1400px] space-y-7 px-4 py-5 sm:px-6 lg:px-8 lg:py-5">
       <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-2 text-sm font-medium text-muted-foreground">Landlord workspace / Verification</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Property Verification</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Property Verification</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Manage property verification and certification across your portfolio.</p>
         </div>
         <Link href="/dashboard/verification/guide?type=property" className="inline-flex h-9 items-center justify-center gap-2 rounded-[var(--radius-btn)] border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">

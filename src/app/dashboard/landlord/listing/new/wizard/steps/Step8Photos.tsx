@@ -76,7 +76,7 @@ export default function Step8Photos({ value = [], onChange }: Step8Props) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-bold tracking-wider uppercase text-primary dark:text-[#4edea3]">Step 08 / Architectural Gallery</span>
+          <span className="text-xs font-bold text-primary dark:text-[#4edea3]">Step 08 / Architectural Gallery</span>
           <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">Media & High-Resolution Asset Library</h2>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">Arrange gallery order and designate primary hero syndicate thumbnail.</p>
         </div>

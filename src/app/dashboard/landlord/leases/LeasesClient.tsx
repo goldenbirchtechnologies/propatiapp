@@ -314,13 +314,13 @@ export default function LandlordLeasesClient({
       <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] uppercase tracking-wider text-primary dark:text-[#4edea3] font-bold bg-primary/10 px-2.5 py-0.5 rounded-full">
+            <span className="text-[10px] text-primary dark:text-[#4edea3] font-bold bg-primary/10 px-2.5 py-0.5 rounded-full">
               FY 2024–2025 Ledger
             </span>
             <span className="text-zinc-400 text-xs">•</span>
             <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">Legal Covenants</span>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white mt-2">Leases &amp; Agreements</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Leases &amp; Agreements</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1 max-w-2xl">
             Overview of legal covenants, tenure expirations, stamp-duty verifications, and tenant payment liabilities
             across Lagos asset clusters.
@@ -348,7 +348,7 @@ export default function LandlordLeasesClient({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#18181b] p-5 shadow-none">
           <div className="flex items-start justify-between">
-            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium uppercase tracking-wider">Total Leases</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium ">Total Leases</p>
             <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary/10 border border-zinc-200 dark:border-white/[0.08]">
               <FileText size={15} className="text-primary dark:text-[#4edea3]" />
             </div>
@@ -367,7 +367,7 @@ export default function LandlordLeasesClient({
 
         <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#18181b] p-5 shadow-none">
           <div className="flex items-start justify-between">
-            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium uppercase tracking-wider">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium ">
               Active &amp; Performing
             </p>
             <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary/10 border border-zinc-200 dark:border-white/[0.08]">
@@ -385,7 +385,7 @@ export default function LandlordLeasesClient({
 
         <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#18181b] p-5 shadow-none">
           <div className="flex items-start justify-between">
-            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium uppercase tracking-wider">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium ">
               Expiring &lt; 30 Days
             </p>
             <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-500/10 border border-zinc-200 dark:border-white/[0.08]">
@@ -401,7 +401,7 @@ export default function LandlordLeasesClient({
 
         <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#18181b] p-5 shadow-none">
           <div className="flex items-start justify-between">
-            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium uppercase tracking-wider">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium ">
               Expired / Delinquent
             </p>
             <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-red-500/10 border border-zinc-200 dark:border-white/[0.08]">
@@ -693,7 +693,7 @@ export default function LandlordLeasesClient({
                 In Yield-bearing Vault — Protected against dilapidations, utility arrears, and diesel maintenance
                 surcharges under the landlord custody account.
               </p>
-              <p className="text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-3">
+              <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-3">
                 Lagos State Tenancy Law Compliant
               </p>
             </div>

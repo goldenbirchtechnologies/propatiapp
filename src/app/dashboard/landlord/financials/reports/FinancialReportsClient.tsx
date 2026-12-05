@@ -158,14 +158,14 @@ export default function FinancialReportsClient({ userId }: { userId: string }) {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <nav className="flex items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">
+          <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400 mb-1">
             <span>Financials &amp; Payouts</span>
             <span className="text-zinc-300 dark:text-zinc-600">/</span>
             <span className="text-primary font-semibold">Financial Reports</span>
           </nav>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Financial Reports</h1>
-            <span className="bg-primary text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider">IFRS &amp; LASRERA Ready</span>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Financial Reports</h1>
+            <span className="bg-primary text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold ">IFRS &amp; LASRERA Ready</span>
           </div>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1 max-w-2xl">
             Generate, schedule, and export financial statements, tax filings, and audited portfolio yield ledgers.
@@ -201,7 +201,7 @@ export default function FinancialReportsClient({ userId }: { userId: string }) {
           <>
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Reports Archive</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Reports Archive</span>
                 <div className="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-white/[0.04] flex items-center justify-center text-primary">
                   <FileText className="w-5 h-5" />
                 </div>
@@ -211,7 +211,7 @@ export default function FinancialReportsClient({ userId }: { userId: string }) {
             </div>
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Ready to Export</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Ready to Export</span>
                 <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
@@ -221,7 +221,7 @@ export default function FinancialReportsClient({ userId }: { userId: string }) {
             </div>
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Pending</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Pending</span>
                 <div className="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-white/[0.04] flex items-center justify-center text-zinc-500">
                   <Clock className="w-5 h-5" />
                 </div>
@@ -231,7 +231,7 @@ export default function FinancialReportsClient({ userId }: { userId: string }) {
             </div>
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Total Income</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Total Income</span>
                 <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
@@ -308,7 +308,7 @@ export default function FinancialReportsClient({ userId }: { userId: string }) {
       {/* Table */}
       <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-sm overflow-hidden">
         <div className="px-6 py-3 bg-zinc-50 dark:bg-white/[0.04] border-b border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">
+          <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 font-semibold">
             <BarChart3 className="w-4 h-4 text-primary" />
             Ledger Snapshot — {periodLabel}
           </div>
@@ -319,7 +319,7 @@ export default function FinancialReportsClient({ userId }: { userId: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="bg-white dark:bg-zinc-900 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+              <tr className="bg-white dark:bg-zinc-900 text-xs text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
                 <th className="py-3 px-6 font-semibold">Report Statement / Type</th>
                 <th className="py-3 px-4 font-semibold">Coverage Period</th>
                 <th className="py-3 px-4 font-semibold">Timestamp (WAT)</th>

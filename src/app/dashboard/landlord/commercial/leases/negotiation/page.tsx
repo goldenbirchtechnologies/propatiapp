@@ -100,7 +100,7 @@ export default async function CommercialLeaseNegotiationPage() {
         <div className="space-y-6">
           {/* Breadcrumbs & header */}
           <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <div className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
               <span className="hover:text-primary cursor-pointer transition-colors">Home</span>
               <span>/</span>
               <span className="hover:text-primary cursor-pointer transition-colors">Portfolio</span>
@@ -111,7 +111,7 @@ export default async function CommercialLeaseNegotiationPage() {
             </div>
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mt-2">
               <div>
-                <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                   Commercial Lease Negotiation
                 </h1>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
@@ -171,7 +171,7 @@ export default async function CommercialLeaseNegotiationPage() {
                     <span className="hidden sm:inline">Sort</span>
                   </button>
                 </div>
-                <div className="flex items-center justify-between pt-3 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                <div className="flex items-center justify-between pt-3 text-[11px] text-zinc-500 dark:text-zinc-400">
                   <span>Commercial Covenant Inquiries</span>
                   <span className="font-semibold text-primary">Portfolio Ledger</span>
                 </div>
@@ -204,7 +204,7 @@ export default async function CommercialLeaseNegotiationPage() {
                             </p>
                           </div>
                           <div className="text-right">
-                            <span className="block text-[10px] uppercase text-zinc-500 dark:text-zinc-400">
+                            <span className="block text-[10px] text-zinc-500 dark:text-zinc-400">
                               {a.status === 'fully_signed' ? 'Agreed Base' : 'Proposed Base'}
                             </span>
                             <span className="font-mono text-sm font-bold text-primary">
@@ -314,7 +314,7 @@ export default async function CommercialLeaseNegotiationPage() {
                         </div>
                         <div className="flex flex-col items-start rounded-lg bg-white px-4 py-2 shadow-sm md:items-end dark:bg-zinc-900">
                           <div className="flex items-center gap-1">
-                            <span className="text-[10px] uppercase text-zinc-500 dark:text-zinc-400">Asking Variance</span>
+                            <span className="text-[10px] text-zinc-500 dark:text-zinc-400">Asking Variance</span>
                             <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-900/30 dark:text-red-400">
                               -6.25%
                             </span>
@@ -334,7 +334,7 @@ export default async function CommercialLeaseNegotiationPage() {
                           <PaymentsIcon className="h-5 w-5 text-primary" />
                           Financial Covenant &amp; Escalations
                         </h4>
-                        <span className="text-[10px] uppercase text-zinc-500 dark:text-zinc-400">Currency: NGN</span>
+                        <span className="text-[10px] text-zinc-500 dark:text-zinc-400">Currency: NGN</span>
                       </div>
                       <div className="grid grid-cols-1 gap-4 rounded-xl bg-zinc-50 p-4 md:grid-cols-2 dark:bg-zinc-800">
                         <div className="flex flex-col gap-1">
@@ -432,7 +432,7 @@ export default async function CommercialLeaseNegotiationPage() {
                           <Gavel className="h-5 w-5 text-primary" />
                           Tenancy Governance &amp; Covenants
                         </h4>
-                        <span className="text-[10px] uppercase text-zinc-500 dark:text-zinc-400">Lagos Tenancy Law 2011</span>
+                        <span className="text-[10px] text-zinc-500 dark:text-zinc-400">Lagos Tenancy Law 2011</span>
                       </div>
                       <div className="flex flex-col gap-4 rounded-xl bg-zinc-50 p-4 dark:bg-zinc-800">
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

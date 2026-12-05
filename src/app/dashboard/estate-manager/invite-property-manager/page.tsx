@@ -127,7 +127,7 @@ export default function InvitePropertyManagerPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
@@ -138,7 +138,7 @@ export default function InvitePropertyManagerPage() {
             <ArrowLeft className="size-4" />
             Back
           </Link>
-          <h1 className="font-heading text-headline-lg text-zinc-900 dark:text-white">
+          <h1 className="text-2xl font-heading text-zinc-900 dark:text-white tracking-tight">
             {inviteType === 'owner' ? 'Invite property owner' : 'Invite property manager'}
           </h1>
           <p className="text-zinc-600 dark:text-zinc-400">
@@ -203,7 +203,7 @@ export default function InvitePropertyManagerPage() {
         {/* Email Input */}
         <div className="glass-card p-6 border-0 ring-1 ring-foreground/5">
           <div className="space-y-2">
-            <Label htmlFor="email" className="font-label-sm uppercase tracking-wide">
+            <Label htmlFor="email" className="font-label-sm ">
               Email
             </Label>
             <Input
@@ -226,7 +226,7 @@ export default function InvitePropertyManagerPage() {
         <div className="glass-card p-6 border-0 ring-1 ring-foreground/5">
           <div className="space-y-4">
             <div className="space-y-1">
-              <h2 className="font-label-sm uppercase tracking-wide text-zinc-900 dark:text-white">Permissions</h2>
+              <h2 className="font-label-sm text-zinc-900 dark:text-white">Permissions</h2>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
                 Pick what this property manager can do. You can change this later.
               </p>
@@ -273,7 +273,7 @@ export default function InvitePropertyManagerPage() {
         {/* Scope */}
         <div className="glass-card p-6 border-0 ring-1 ring-foreground/5">
           <div className="space-y-2">
-            <h2 className="font-label-sm uppercase tracking-wide text-zinc-900 dark:text-white">
+            <h2 className="font-label-sm text-zinc-900 dark:text-white">
               {inviteType === 'owner' ? 'Property to Transfer' : 'Scope'}
             </h2>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">

@@ -155,7 +155,7 @@ function Pill({ label, tone }: { label: string; tone: 'success' | 'warn' | 'dang
     muted: 'bg-surface-container-high text-muted-foreground',
   };
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${tones[tone]}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${tones[tone]}`}>
       {label}
     </span>
   );
@@ -208,7 +208,7 @@ function KpiCard({
         </div>
         <Pill label={badge} tone={badgeTone} />
       </div>
-      <span className="block text-[11px] font-medium uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }}>
+      <span className="block text-[11px] font-medium " style={{ color: 'var(--muted-foreground)' }}>
         {label}
       </span>
       <div className="mt-1 flex items-baseline gap-2">
@@ -387,7 +387,7 @@ function UnitsTable({ units, overdueUnitIds }: { units: EstateCommandUnit[]; ove
         <div className="overflow-x-auto rounded-xl">
           <table className="w-full text-left">
             <thead>
-              <tr className="bg-surface-elevated text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }}>
+              <tr className="bg-surface-elevated text-[11px] font-semibold " style={{ color: 'var(--muted-foreground)' }}>
                 <th className="px-4 py-3.5">Unit &amp; Resident</th>
                 <th className="px-4 py-3.5">Estate &amp; Typology</th>
                 <th className="px-4 py-3.5">Service Charge</th>
@@ -750,7 +750,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
 
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName={userName}>
-      <div className="space-y-8">
+      <div className="space-y-6">
         {/* ── Live telemetry ribbon ── */}
         <div className="flex flex-col items-start justify-between gap-3 rounded-xl bg-surface-container-high/60 p-4 backdrop-blur-xl md:flex-row md:items-center">
           <div className="flex items-center gap-3">
@@ -787,7 +787,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
         <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
           <div className="max-w-3xl space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: ACCENT }}>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/20 px-3 py-1 text-[11px] font-semibold " style={{ color: ACCENT }}>
                 <Radio className="h-3.5 w-3.5" />
                 Estate Operations Protocol • {organization.name}
               </span>
@@ -807,7 +807,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                 </select>
               )}
             </div>
-            <h1 className="text-4xl font-extrabold tracking-tight" style={{ color: 'var(--text)' }}>
+            <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>
               Estate Operations &amp; Facility Command
             </h1>
             <p className="text-sm leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>
@@ -905,7 +905,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                 <div>
                   <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: ACCENT }}>
+                      <span className="text-[11px] font-bold " style={{ color: ACCENT }}>
                         Escrow Inflow Telemetry
                       </span>
                       <h2 className="text-lg font-bold" style={{ color: 'var(--text)' }}>
@@ -1016,7 +1016,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
                     <thead>
-                      <tr className="bg-surface-elevated text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--muted-foreground)' }}>
+                      <tr className="bg-surface-elevated text-[11px] font-semibold " style={{ color: 'var(--muted-foreground)' }}>
                         <th className="px-4 py-3">Cycle</th>
                         <th className="px-4 py-3">Estate</th>
                         <th className="px-4 py-3">Amount</th>

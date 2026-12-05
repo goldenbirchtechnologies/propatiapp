@@ -40,7 +40,7 @@ export default async function RoleLayout({
   const navigation = getNavigationForRole(canonicalRole);
   const displayName = user.fullName || 'User';
 
-  const activeOrg = user.ownedOrganisations[0] || user.orgMemberships[0]?.org || null;
+  const activeOrg = user.ownedOrganisations?.[0] || user.orgMemberships?.[0]?.org || null;
   const orgName = activeOrg?.name || null;
 
   return (

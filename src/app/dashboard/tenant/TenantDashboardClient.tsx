@@ -99,7 +99,7 @@ export default function TenantDashboardClient({
               Unit: {activeAgreement?.listing?.title ?? '—'}
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">My Home</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">My Home</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
             Welcome back, {firstName}. Here&apos;s what&apos;s happening with your tenancy.
           </p>
@@ -142,7 +142,7 @@ export default function TenantDashboardClient({
           <div className="flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 pb-3 border-b border-zinc-100 dark:border-white/[0.06]">
               <div className="flex flex-col">
-                <span className="text-xs text-primary dark:text-[#4edea3] uppercase font-bold tracking-wider">Lease Agreement • Primary Unit</span>
+                <span className="text-xs text-primary dark:text-[#4edea3] font-bold ">Lease Agreement • Primary Unit</span>
                 <h2 className="text-lg font-semibold text-zinc-900 dark:text-white tracking-tight">Current Lease</h2>
                 <div className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400 mt-0.5">
                   <MapPin className="w-3.5 h-3.5 text-zinc-400" />
@@ -236,7 +236,7 @@ export default function TenantDashboardClient({
             </div>
 
             <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 flex flex-col">
-              <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium uppercase tracking-wider">Total Due Payable</span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium ">Total Due Payable</span>
               <div className="flex items-baseline gap-1 mt-1">
                 <span className="text-sm font-bold text-primary dark:text-[#4edea3]">₦</span>
                 <span className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">
@@ -278,7 +278,7 @@ export default function TenantDashboardClient({
           <div className="overflow-x-auto -mx-2">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-zinc-50 dark:bg-zinc-800/60 text-zinc-500 dark:text-zinc-400 text-xs uppercase tracking-wider">
+                <tr className="bg-zinc-50 dark:bg-zinc-800/60 text-zinc-500 dark:text-zinc-400 text-xs ">
                   <th className="py-2.5 px-3 rounded-l-lg">Transaction</th>
                   <th className="py-2.5 px-3">Date</th>
                   <th className="py-2.5 px-3 text-right">Amount</th>

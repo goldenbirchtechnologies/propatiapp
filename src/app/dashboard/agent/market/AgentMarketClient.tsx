@@ -536,7 +536,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
     <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
         <Link href="/dashboard/agent" className="hover:text-emerald-700 dark:hover:text-emerald-300">
-          Agent workspace
+          Dashboard
         </Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Market &amp; leads</span>
@@ -547,7 +547,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
       <header className="flex flex-col gap-5 border-b border-zinc-200 pb-6 dark:border-zinc-800 xl:flex-row xl:items-end xl:justify-between">
         <div className="max-w-3xl">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-zinc-950 dark:text-white sm:text-3xl">
+            <h1 className="text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight">
               Market overview
             </h1>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
@@ -999,7 +999,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1180px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-400">
+                <tr className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-400">
                   <th className="px-4 py-3">Property</th>
                   <th className="px-4 py-3">Location</th>
                   <th className="px-4 py-3">Type &amp; purpose</th>

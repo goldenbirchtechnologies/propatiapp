@@ -18,14 +18,14 @@ export default function AgentReputationClient({ initialReviews }: { initialRevie
     <div className="space-y-6">
       <div>
         <h1 className="font-headline-sm font-bold" style={{ fontSize: 'font-headline-sm', color: 'text-zinc-900 dark:text-white' }}>Reputation</h1>
-        <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mt-1">Client reviews and ratings</p>
+        <p className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400 mt-1">Client reviews and ratings</p>
       </div>
 
       <div className="glass-card p-6">
         <div className="flex items-center gap-4">
           <div className="text-zinc-900 dark:text-white font-bold text-zinc-900 dark:text-white">{avgRating.toFixed(1)}</div>
           <div className="flex gap-1">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`w-6 h-6 ${i < Math.round(avgRating) ? 'fill-neutral-300 text-zinc-600 dark:text-zinc-400' : 'text-zinc-600 dark:text-zinc-400'}`} />)}</div>
-          <span className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">{initialReviews.length} reviews</span>
+          <span className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">{initialReviews.length} reviews</span>
         </div>
       </div>
 
@@ -42,10 +42,10 @@ export default function AgentReputationClient({ initialReviews }: { initialRevie
             <div key={r.id} className="glass-card p-6">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-sm font-medium text-zinc-900 dark:text-white">{r.author}</p>
-                <span className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">{new Date(r.date).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                <span className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">{new Date(r.date).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
               </div>
               <div className="flex gap-1 mb-2">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`w-4 h-4 ${i < r.rating ? 'fill-neutral-300 text-zinc-600 dark:text-zinc-400' : 'text-zinc-600 dark:text-zinc-400'}`} />)}</div>
-              <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">{r.comment}</p>
+              <p className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">{r.comment}</p>
             </div>
           ))}
         </div>

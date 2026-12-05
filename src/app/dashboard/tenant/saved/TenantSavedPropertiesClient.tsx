@@ -55,7 +55,7 @@ export default function TenantSavedPropertiesClient({ initialSavedProperties }: 
     <div className="space-y-6">
       <PageHeader
         title="Saved Properties"
-        description="Your collection of favorite properties."
+        description="Saved properties."
       />
 
       <div className="flex items-center justify-between">

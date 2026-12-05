@@ -74,7 +74,7 @@ export default function CountriesAdminPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">Countries</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Countries</h1>
           <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">Manage supported countries, jurisdictions, and feature availability</p>
         </div>
         <button

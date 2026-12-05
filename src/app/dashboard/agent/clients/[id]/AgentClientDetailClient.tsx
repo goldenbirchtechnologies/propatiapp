@@ -30,6 +30,7 @@ import {
   AgentCard,
   AgentCardHeader,
   AgentEmptyState,
+  AgentPageHeader,
   AgentStatCard,
   AgentTableWrap,
   AgentTd,
@@ -135,52 +136,37 @@ export default function AgentClientDetailClient({
 
   return (
     <div className="space-y-6">
-      {/* ── Sub-bar + breadcrumb ───────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white px-4 py-3 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-zinc-600 dark:text-zinc-400"
-        >
-          <Link
-            href="/dashboard/agent"
-            className="transition-colors hover:text-[var(--sovereign-hover)] dark:hover:text-[#4edea3]"
-          >
-            Sales &amp; CRM
-          </Link>
-          <span className="text-zinc-400">/</span>
-          <Link
-            href="/dashboard/agent/clients"
-            className="transition-colors hover:text-[var(--sovereign-hover)] dark:hover:text-[#4edea3]"
-          >
-            Clients
-          </Link>
-          <span className="text-zinc-400">/</span>
-          <span className="max-w-xs truncate font-mono-numeric font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3] md:max-w-md">
-            {client.id.toUpperCase()} · {client.name}
-          </span>
-        </nav>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/dashboard/agent/clients"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 text-[13px] font-medium text-zinc-900 transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Clients
-          </Link>
-          <span className="inline-flex items-center gap-1 rounded bg-zinc-100 px-2.5 py-1 font-mono-numeric text-[13px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-            {metrics.activeDeals > 0 ? 'Active Mandate File' : 'Dormant Mandate File'}
-          </span>
-        </div>
-      </div>
+      <AgentPageHeader
+        title={client.name}
+        description={`${humanise(client.role)} · ${client.type}`}
+        breadcrumb={[
+          { label: 'Clients & deals', href: '/dashboard/agent' },
+          { label: 'Clients', href: '/dashboard/agent/clients' },
+          { label: client.name, current: true },
+        ]}
+        actions={
+          <>
+            <Link
+              href="/dashboard/agent/clients"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-4 text-[13px] font-medium text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to clients
+            </Link>
+            <span className="inline-flex h-10 items-center gap-1 rounded-lg bg-zinc-100 px-3 text-[13px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+              {metrics.activeDeals > 0 ? 'Active client' : 'No active deals'}
+            </span>
+          </>
+        }
+      />
 
       {/* ── Client header card ─────────────────────────────────────────── */}
       <AgentCard className="relative overflow-hidden p-6">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center">
             <div className="relative shrink-0">
-              <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-primary text-xl font-bold tracking-tight text-white shadow-md dark:text-zinc-900">
+              <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-primary text-xl font-bold tracking-tight text-white dark:text-zinc-900">
                 {client.avatarUrl ? (
                   <img
                     src={client.avatarUrl}
@@ -203,12 +189,9 @@ export default function AgentClientDetailClient({
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-                  {client.name}
-                </h1>
                 <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 font-mono-numeric text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                   <ShieldCheck className="h-3 w-3" />
-                  {verified ? 'CAC Verified' : 'Verification pending'}
+                  {verified ? 'Identity verified' : 'Verification pending'}
                 </span>
               </div>
               <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
@@ -219,7 +202,7 @@ export default function AgentClientDetailClient({
                 {client.type}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
-                <span className="inline-flex items-center gap-1 rounded bg-zinc-100 px-2 py-0.5 font-semibold uppercase tracking-wider text-zinc-900 dark:bg-zinc-800 dark:text-white">
+                <span className="inline-flex items-center gap-1 rounded bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-white">
                   {client.type} Relationship
                 </span>
                 <span className="inline-flex items-center gap-1">
@@ -256,8 +239,7 @@ export default function AgentClientDetailClient({
               href={`/dashboard/agent/agreements/new?clientId=${client.id}`}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
             >
-              <Plus className="h-4 w-4" />
-              + New Agreement
+              <Plus className="h-4 w-4" />+ New Agreement
             </Link>
           </div>
         </div>
@@ -269,11 +251,11 @@ export default function AgentClientDetailClient({
         ) : null}
 
         {noteOpen ? (
-          <div className="relative mt-4 rounded-xl bg-zinc-50 p-4 shadow-md dark:bg-zinc-800/60">
+          <div className="relative mt-4 rounded-xl bg-zinc-50 p-4 dark:bg-zinc-800/60">
             <div className="mb-2 flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-sm font-semibold text-zinc-900 dark:text-white">
                 <NotebookPen className="h-4 w-4 text-primary dark:text-[#4edea3]" />
-                Record Institutional Memorandum / Executive Note
+                Add internal note
               </span>
               <button
                 type="button"
@@ -321,14 +303,14 @@ export default function AgentClientDetailClient({
                 <Building2 className="h-5 w-5 text-primary dark:text-[#4edea3]" />
                 Entity &amp; Contact Record
               </span>
-              <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 font-mono-numeric text-[10px] font-semibold uppercase text-[var(--sovereign-hover)] dark:text-[#4edea3]">
+              <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 font-mono-numeric text-[10px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                 {verified ? 'Verified' : 'Pending'}
               </span>
             </div>
 
             <div className="space-y-3 text-[13px]">
               <div className="flex flex-col gap-1 rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
-                <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-zinc-500">
+                <div className="flex items-center justify-between text-[11px] text-zinc-500">
                   <span>Official Contact Desk</span>
                   <span className="flex items-center gap-0.5 text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -353,7 +335,7 @@ export default function AgentClientDetailClient({
 
               {client.phone ? (
                 <div className="flex flex-col gap-2 rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
-                  <span className="text-[11px] uppercase tracking-wider text-zinc-500">
+                  <span className="text-[11px] text-zinc-500">
                     Direct Telephone
                   </span>
                   <div className="flex items-center justify-between gap-2">
@@ -372,7 +354,7 @@ export default function AgentClientDetailClient({
               ) : null}
 
               <div className="flex flex-col gap-1 rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
-                <span className="text-[11px] uppercase tracking-wider text-zinc-500">
+                <span className="text-[11px] text-zinc-500">
                   Identity Verification
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -389,7 +371,7 @@ export default function AgentClientDetailClient({
 
               <div className="flex items-center justify-between gap-2 rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
                 <div className="flex flex-col">
-                  <span className="text-[11px] uppercase tracking-wider text-zinc-500">
+                  <span className="text-[11px] text-zinc-500">
                     Client Since
                   </span>
                   <span className="font-mono-numeric text-zinc-900 dark:text-white">
@@ -425,29 +407,27 @@ export default function AgentClientDetailClient({
             )}
             <div className="grid grid-cols-2 gap-2 text-[13px]">
               <div className="flex flex-col rounded bg-zinc-50 p-2 dark:bg-zinc-800/60">
-                <span className="text-[11px] uppercase text-zinc-500">Relationship</span>
+                <span className="text-[11px] text-zinc-500">Relationship</span>
                 <span className="mt-0.5 font-semibold text-zinc-900 dark:text-white">
                   {client.type}
                 </span>
               </div>
               <div className="flex flex-col rounded bg-zinc-50 p-2 dark:bg-zinc-800/60">
-                <span className="text-[11px] uppercase text-zinc-500">Platform Role</span>
+                <span className="text-[11px] text-zinc-500">Platform Role</span>
                 <span className="mt-0.5 font-semibold text-zinc-900 dark:text-white">
                   {humanise(client.role)}
                 </span>
               </div>
               <div className="flex flex-col rounded bg-zinc-50 p-2 dark:bg-zinc-800/60">
-                <span className="text-[11px] uppercase text-zinc-500">Open Matters</span>
+                <span className="text-[11px] text-zinc-500">Open Matters</span>
                 <span className="mt-0.5 font-semibold text-zinc-900 dark:text-white">
                   {metrics.activeDeals}
                 </span>
               </div>
               <div className="flex flex-col rounded bg-zinc-50 p-2 dark:bg-zinc-800/60">
-                <span className="text-[11px] uppercase text-zinc-500">Ticket Size</span>
+                <span className="text-[11px] text-zinc-500">Ticket Size</span>
                 <span className="mt-0.5 font-mono-numeric font-semibold text-zinc-900 dark:text-white">
-                  {metrics.transactedValue > 0
-                    ? formatNairaCompact(metrics.transactedValue)
-                    : '—'}
+                  {metrics.transactedValue > 0 ? formatNairaCompact(metrics.transactedValue) : '—'}
                 </span>
               </div>
             </div>
@@ -459,7 +439,7 @@ export default function AgentClientDetailClient({
                 <History className="h-5 w-5 text-primary dark:text-[#4edea3]" />
                 Audit Trail &amp; Activity
               </span>
-              <span className="text-[11px] uppercase text-zinc-500">Real-time Log</span>
+              <span className="text-[11px] text-zinc-500">Real-time Log</span>
             </div>
             {deals.length === 0 ? (
               <p className="rounded-lg bg-zinc-50 p-3 text-xs text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-400">
@@ -471,7 +451,9 @@ export default function AgentClientDetailClient({
                   <div key={d.id} className="flex items-start gap-3">
                     <span
                       className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                        i === 0 ? 'bg-primary ring-4 ring-primary/20' : 'bg-zinc-300 dark:bg-zinc-600'
+                        i === 0
+                          ? 'bg-primary ring-4 ring-primary/20'
+                          : 'bg-zinc-300 dark:bg-zinc-600'
                       }`}
                     />
                     <div className="flex min-w-0 flex-col">
@@ -513,9 +495,7 @@ export default function AgentClientDetailClient({
               value={formatNairaCompact(metrics.transactedValue)}
               icon={<Wallet className="h-5 w-5" />}
               accent="neutral"
-              sublabel={
-                <span className="mt-0.5 block text-zinc-500">Cumulative NGN Flow</span>
-              }
+              sublabel={<span className="mt-0.5 block text-zinc-500">Cumulative NGN Flow</span>}
             />
             <AgentStatCard
               label="Pending Escrow"
@@ -535,7 +515,7 @@ export default function AgentClientDetailClient({
               accent="neutral"
               sublabel={
                 <span className="mt-0.5 block font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-                  Institutional Representation
+                  Client type
                 </span>
               }
             />
@@ -557,7 +537,10 @@ export default function AgentClientDetailClient({
                   [
                     { key: 'all', label: `All (${deals.length})` },
                     { key: 'active', label: `Active (${metrics.activeDeals})` },
-                    { key: 'completed', label: `Conveyed (${metrics.closedDeals})` },
+                    {
+                      key: 'completed',
+                      label: `Conveyed (${metrics.closedDeals})`,
+                    },
                   ] as { key: LedgerFilter; label: string }[]
                 ).map((tab) => (
                   <button
@@ -586,8 +569,7 @@ export default function AgentClientDetailClient({
                     href={`/dashboard/agent/agreements/new?clientId=${client.id}`}
                     className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900"
                   >
-                    <Plus className="h-4 w-4" />
-                    + New Agreement
+                    <Plus className="h-4 w-4" />+ New Agreement
                   </Link>
                 }
               />
@@ -722,9 +704,7 @@ export default function AgentClientDetailClient({
                           <span className="font-mono-numeric text-sm font-bold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                             {formatNairaCompact(asset.value)}
                           </span>
-                          <span className="text-[11px] text-zinc-500">
-                            {status.label}
-                          </span>
+                          <span className="text-[11px] text-zinc-500">{status.label}</span>
                         </div>
                       </div>
                       <ChevronRight className="mt-1 h-4 w-4 shrink-0 self-start text-zinc-400" />

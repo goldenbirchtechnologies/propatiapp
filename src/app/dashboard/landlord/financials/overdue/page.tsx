@@ -90,7 +90,7 @@ export default async function LandlordOverduePaymentsPage() {
       <ErrorBoundary>
         <div className="space-y-6">
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
             <span>Financials &amp; Payouts</span>
             <span className="text-zinc-300 dark:text-zinc-600">/</span>
             <span className="text-zinc-900 dark:text-white font-semibold">Overdue Balances &amp; Statutory Recovery</span>
@@ -99,10 +99,10 @@ export default async function LandlordOverduePaymentsPage() {
           {/* Header */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-3xl">
-              <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-2">
+              <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 mb-2">
                 Statutory Enforcement Mode
               </span>
-              <h1 className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Overdue Payments</h1>
+              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Overdue Payments</h1>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
                 Track delinquent institutional lease obligations, aged estate facility invoices, and trigger formal notices compliant with the Lagos State Tenancy Law (Cap L29).
               </p>
@@ -123,7 +123,7 @@ export default async function LandlordOverduePaymentsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             <div className="relative overflow-hidden bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Total Overdue Ledger</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Total Overdue Ledger</span>
                 <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-600">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
@@ -137,7 +137,7 @@ export default async function LandlordOverduePaymentsPage() {
             </div>
             <div className="relative overflow-hidden bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Critical Aged (≥ 30 Days)</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Critical Aged (≥ 30 Days)</span>
                 <div className="w-8 h-8 rounded-lg bg-red-600 text-white flex items-center justify-center">
                   <Clock className="w-5 h-5" />
                 </div>
@@ -149,7 +149,7 @@ export default async function LandlordOverduePaymentsPage() {
             </div>
             <div className="relative overflow-hidden bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Early Default (&lt; 30 Days)</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Early Default (&lt; 30 Days)</span>
                 <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-white/[0.04] text-zinc-700 dark:text-zinc-300 flex items-center justify-center border border-zinc-200 dark:border-white/[0.08]">
                   <Clock className="w-5 h-5" />
                 </div>
@@ -161,7 +161,7 @@ export default async function LandlordOverduePaymentsPage() {
             </div>
             <div className="relative overflow-hidden bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">Legal Recovery Pipeline</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold">Legal Recovery Pipeline</span>
                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                   <Scale className="w-5 h-5" />
                 </div>
@@ -204,7 +204,7 @@ export default async function LandlordOverduePaymentsPage() {
                 />
               </div>
               <div className="md:col-span-4 flex items-center bg-zinc-50 dark:bg-white/[0.04] rounded-lg px-3 border border-zinc-200 dark:border-white/[0.08]">
-                <span className="text-xs text-zinc-500 dark:text-zinc-400 uppercase mr-2 shrink-0">Aging:</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 mr-2 shrink-0">Aging:</span>
                 <select className="w-full bg-transparent text-sm text-zinc-900 dark:text-white py-2 focus:outline-none cursor-pointer">
                   <option value="all">All Delinquency Tiers</option>
                   <option value="early">&lt; 30 Days (Early Default)</option>
@@ -213,7 +213,7 @@ export default async function LandlordOverduePaymentsPage() {
                 </select>
               </div>
               <div className="md:col-span-3 flex items-center bg-zinc-50 dark:bg-white/[0.04] rounded-lg px-3 border border-zinc-200 dark:border-white/[0.08]">
-                <span className="text-xs text-zinc-500 dark:text-zinc-400 uppercase mr-2 shrink-0">Notice:</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 mr-2 shrink-0">Notice:</span>
                 <select className="w-full bg-transparent text-sm text-zinc-900 dark:text-white py-2 focus:outline-none cursor-pointer">
                   <option value="all">All Statuses</option>
                   <option value="sent">Notice Served (Dispatched)</option>
@@ -233,7 +233,7 @@ export default async function LandlordOverduePaymentsPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
-                  <thead className="bg-zinc-50 dark:bg-white/[0.04] border-b border-zinc-200 dark:border-white/[0.08] text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <thead className="bg-zinc-50 dark:bg-white/[0.04] border-b border-zinc-200 dark:border-white/[0.08] text-xs text-zinc-500 dark:text-zinc-400">
                     <tr>
                       <th className="py-3 px-5 font-semibold">Tenant &amp; Corporate Entity</th>
                       <th className="py-3 px-5 font-semibold">Property / Institutional Unit</th>

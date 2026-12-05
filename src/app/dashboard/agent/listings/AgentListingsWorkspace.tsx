@@ -616,7 +616,7 @@ export default function AgentListingsWorkspace({
     <div className="space-y-4">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[30px] font-bold tracking-[-0.03em] text-zinc-950 dark:text-white">My Listings</h1>
+          <h1 className="text-2xl text-[30px] font-semibold text-zinc-950 dark:text-white tracking-tight">My Listings</h1>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
             Manage properties assigned to you and the marketplace adverts you publish.
           </p>
@@ -886,7 +886,7 @@ export default function AgentListingsWorkspace({
       ) : (
         <>
           <div className={cn(CARD, 'hidden overflow-hidden lg:block')}>
-            <div className="grid grid-cols-[minmax(280px,2.1fr)_1fr_1fr_0.9fr_0.55fr_1fr_0.82fr] items-center gap-4 bg-zinc-50/80 px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.075em] text-zinc-500 dark:bg-zinc-900/60 dark:text-zinc-400">
+            <div className="grid grid-cols-[minmax(280px,2.1fr)_1fr_1fr_0.9fr_0.55fr_1fr_0.82fr] items-center gap-4 bg-zinc-50/80 px-4 py-2.5 text-[10px] font-semibold tracking-[0.075em] text-zinc-500 dark:bg-zinc-900/60 dark:text-zinc-400">
               <span>Property</span>
               <span>Assignment</span>
               <span>Listing status</span>
@@ -1022,15 +1022,15 @@ export default function AgentListingsWorkspace({
                   </div>
                   <div className="mt-4 grid grid-cols-3 gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                     <div>
-                      <p className="text-[10px] uppercase tracking-wide text-zinc-400">Price</p>
+                      <p className="text-[10px] text-zinc-400">Price</p>
                       <p className="mt-0.5 truncate text-xs font-semibold text-zinc-900 dark:text-white">{naira(row.price)}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-wide text-zinc-400">Inquiries</p>
+                      <p className="text-[10px] text-zinc-400">Inquiries</p>
                       <p className="mt-0.5 text-xs font-semibold text-zinc-900 dark:text-white">{row.inquiryCount}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-wide text-zinc-400">Verification</p>
+                      <p className="text-[10px] text-zinc-400">Verification</p>
                       <div className="mt-1"><VerificationBadge status={row.verificationStatus} /></div>
                     </div>
                   </div>

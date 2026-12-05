@@ -46,7 +46,7 @@ function MiniBarChart({ data }: { data: { label: string; amount: number }[] }) {
 
   return (
     <div className="relative ml-2 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-4 ">
-      <p className="mb-3 text-xs text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Recent trend</p>
+      <p className="mb-3 text-xs text-xs text-zinc-600 dark:text-zinc-400">Recent trend</p>
       <svg width={width} height={height} className="overflow-visible">
         <line x1={0} y1={height - 20} x2={width} y2={height - 20} stroke="currentColor" className="text-border" strokeWidth="1" />
         {chartData.map((d, idx) => {
@@ -152,7 +152,7 @@ export default function AdminReportsPage() {
       <section className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Admin Reports</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Admin Reports</h1>
             <p className="text-zinc-600 dark:text-zinc-400 mt-1">Accounting reports, revenue trends, and exports for the platform.</p>
           </div>
           <div className="flex flex-wrap items-end gap-2">
@@ -240,7 +240,7 @@ export default function AdminReportsPage() {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {Object.entries(totals).slice(0, 4).map(([key, value]) => (
                 <div key={key} className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-4 ">
-                  <p className="text-xs text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">{key}</p>
+                  <p className="text-xs text-xs text-zinc-600 dark:text-zinc-400">{key}</p>
                   <p className="mt-1 text-xl font-semibold text-zinc-900 dark:text-white">{fmt(Number(value))}</p>
                 </div>
               ))}
@@ -251,7 +251,7 @@ export default function AdminReportsPage() {
                 <MiniBarChart data={recentTrend} />
               </div>
               <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-4 ">
-                <p className="text-xs text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Period summary</p>
+                <p className="text-xs text-xs text-zinc-600 dark:text-zinc-400">Period summary</p>
                 <div className="mt-2 space-y-1 text-sm text-zinc-900 dark:text-white">
                   <p>Type: <span className="font-medium capitalize">{report.type.replace('-', ' ')}</span></p>
                   <p>From: <span className="font-medium">{toISODate(new Date(report.periodFrom))}</span></p>
@@ -266,12 +266,12 @@ export default function AdminReportsPage() {
                 <table className="w-full min-w-[720px] table-auto text-left text-sm">
                   <thead className="sticky top-0 bg-inherit">
                     <tr>
-                      <th className="px-4 py-2 text-xs text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Property</th>
-                      <th className="px-4 py-2 text-xs text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Category</th>
-                      <th className="px-4 py-2 text-xs text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 text-right">Amount</th>
-                      <th className="px-4 py-2 text-xs text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Date</th>
-                      <th className="px-4 py-2 text-xs text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Reference</th>
-                      <th className="px-4 py-2 text-xs text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Status</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">Property</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">Category</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400 text-right">Amount</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">Date</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">Reference</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">

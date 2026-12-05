@@ -60,7 +60,7 @@ const emptyUnit = (n: number): UnitDraft => ({
   rent: '',
 });
 const CARD = 'rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900';
-const LABEL = 'mb-1 block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'mb-1 block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
 const INPUT =
   'w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white';
@@ -278,21 +278,21 @@ export default function AddPropertyAndUnitsPage() {
         <div className="mb-6">
           <Link
             href="/dashboard/estate-manager/units"
-            className="group mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-500 transition-colors hover:text-primary dark:text-zinc-400"
+            className="group mb-3 inline-flex items-center gap-2 text-xs font-semibold text-zinc-500 transition-colors hover:text-primary dark:text-zinc-400"
           >
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
             Back to Units
           </Link>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+            <span className="text-xs font-semibold text-primary dark:text-[#4edea3]">
               Portfolio Onboarding
             </span>
             <span className="text-zinc-300 dark:text-zinc-600">•</span>
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
               {organization.name}
             </span>
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
             Add Property &amp; Units
           </h1>
         </div>

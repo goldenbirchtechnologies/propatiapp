@@ -214,7 +214,7 @@ export default function LandlordReceiptsClient() {
   if (rows.length === 0) {
     return (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        <nav className="flex items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-6">
+        <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400 mb-6">
           <span>Financials &amp; Payouts</span>
           <ChevronRight className="h-3.5 w-3.5 opacity-40" />
           <span className="text-zinc-900 dark:text-white font-semibold">Receipts</span>
@@ -238,7 +238,7 @@ export default function LandlordReceiptsClient() {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+      <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
         <span>Financials &amp; Payouts</span>
         <ChevronRight className="h-3.5 w-3.5 opacity-40" />
         <span className="text-primary dark:text-[#4edea3] font-semibold">Receipts</span>
@@ -247,7 +247,7 @@ export default function LandlordReceiptsClient() {
       {/* Header */}
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Receipts</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Receipts</h1>
           <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             Payment receipts for rent remittances, caution secure payment, and commercial service charges. Live from{' '}
             <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-xs dark:bg-white/[0.06]">/api/payments/transactions</code> and{' '}
@@ -278,7 +278,7 @@ export default function LandlordReceiptsClient() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Collected Receipts</span>
+            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Total Collected Receipts</span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary dark:text-[#4edea3]">
               <Wallet className="h-5 w-5" />
             </div>
@@ -292,7 +292,7 @@ export default function LandlordReceiptsClient() {
         </div>
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Rent Remittances</span>
+            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Rent Remittances</span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
               <Building2 className="h-5 w-5" />
             </div>
@@ -304,7 +304,7 @@ export default function LandlordReceiptsClient() {
         </div>
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Service Charge &amp; Levies</span>
+            <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Service Charge &amp; Levies</span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 dark:bg-white/[0.04] text-zinc-600 dark:text-zinc-400">
               <Zap className="h-5 w-5" />
             </div>
@@ -314,7 +314,7 @@ export default function LandlordReceiptsClient() {
         </div>
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-red-500">Reversals &amp; Failed</span>
+            <span className="text-xs font-semibold text-red-500">Reversals &amp; Failed</span>
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-600">
               <AlertTriangle className="h-5 w-5" />
             </div>
@@ -373,7 +373,7 @@ export default function LandlordReceiptsClient() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
+              <tr className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
                 <th className="px-4 py-3 font-semibold">Receipt #</th>
                 <th className="px-4 py-3 font-semibold">Issued Date</th>
                 <th className="px-4 py-3 font-semibold">Corporate Tenant</th>
@@ -482,7 +482,7 @@ export default function LandlordReceiptsClient() {
             <div className="flex items-center justify-between bg-zinc-900 px-6 py-4 text-white dark:bg-black">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-[#4edea3]" />
-                <span className="text-sm font-semibold tracking-wide">Official E-Receipt</span>
+                <span className="text-sm font-semibold ">Official E-Receipt</span>
               </div>
               <button
                 onClick={() => setModal(null)}
@@ -495,19 +495,19 @@ export default function LandlordReceiptsClient() {
             <div className="overflow-y-auto p-6 space-y-6">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-white/[0.06] dark:bg-white/[0.04]">
                 <div>
-                  <span className="block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Receipt Ref</span>
+                  <span className="block text-xs text-zinc-500 dark:text-zinc-400">Receipt Ref</span>
                   <span className="font-mono text-sm font-bold text-primary">{modal.ref}</span>
                 </div>
                 <div>
-                  <span className="block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Date Settled</span>
+                  <span className="block text-xs text-zinc-500 dark:text-zinc-400">Date Settled</span>
                   <span className="font-mono text-sm font-semibold text-zinc-900 dark:text-white">{modal.date}</span>
                 </div>
                 <div>
-                  <span className="block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Payment Channel</span>
+                  <span className="block text-xs text-zinc-500 dark:text-zinc-400">Payment Channel</span>
                   <span className="text-sm font-semibold text-zinc-900 dark:text-white">Direct Payout NIBSS</span>
                 </div>
                 <div>
-                  <span className="block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Audit State</span>
+                  <span className="block text-xs text-zinc-500 dark:text-zinc-400">Audit State</span>
                   <span className="inline-flex rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary dark:text-[#4edea3]">Verified</span>
                 </div>
               </div>
@@ -530,7 +530,7 @@ export default function LandlordReceiptsClient() {
               </div>
               <div className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary/10 p-4">
                 <div className="flex flex-col">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">Total Amount Received (Naira)</span>
+                  <span className="text-xs font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">Total Amount Received (Naira)</span>
                   <span className="text-xs text-zinc-600 dark:text-zinc-400">Settled into Payment Custody</span>
                 </div>
                 <span className="font-mono text-2xl font-bold text-primary">{formatNairaFull(modal.amount)}</span>

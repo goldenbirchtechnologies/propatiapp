@@ -3,18 +3,15 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
 
 // ─── Surfaces ─────────────────────────────────────────────────────────────────
 
-export function AgentCard({
-  className,
-  children,
-  ...rest
-}: React.HTMLAttributes<HTMLDivElement>) {
+export function AgentCard({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        'rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-white/[0.08] dark:bg-zinc-900',
+        'rounded-xl border border-zinc-200/80 bg-white dark:border-white/[0.08] dark:bg-zinc-900',
         className
       )}
       {...rest}
@@ -40,7 +37,9 @@ export function AgentCardHeader({
       <div className="flex min-w-0 items-center gap-2">
         {icon ? <span className="text-primary dark:text-[#4edea3]">{icon}</span> : null}
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold text-zinc-900 dark:text-white">{title}</h2>
+          <h2 className="truncate text-base font-semibold text-zinc-900 dark:text-white">
+            {title}
+          </h2>
           {subtitle ? (
             <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">{subtitle}</p>
           ) : null}
@@ -76,11 +75,9 @@ export function AgentStatCard({
   }[accent];
 
   return (
-    <AgentCard className="flex flex-col justify-between p-5">
+    <AgentCard className="flex min-h-[128px] flex-col justify-between p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
-          {label}
-        </span>
+        <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</span>
         {icon ? (
           <span
             className={cn(
@@ -234,7 +231,7 @@ export function AgentTh({
   return (
     <th
       className={cn(
-        'px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400',
+        'px-4 py-3 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400',
         className
       )}
       {...rest}
@@ -251,10 +248,7 @@ export function AgentTd({
 }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return (
     <td
-      className={cn(
-        'px-4 py-3.5 align-middle text-sm text-zinc-900 dark:text-white',
-        className
-      )}
+      className={cn('px-4 py-3.5 align-middle text-sm text-zinc-900 dark:text-white', className)}
       {...rest}
     >
       {children}
@@ -276,7 +270,26 @@ export function AgentEmptyState({
   description?: string;
   action?: ReactNode;
 }) {
-  return <EmptyState size="md" icon={icon} title={title} description={description} action={action} />;
+  return (
+    <EmptyState size="sm" icon={icon} title={title} description={description} action={action} />
+  );
+}
+
+/** Shared compact header for the Clients & Deals workspaces. */
+export function AgentPageHeader({
+  title,
+  description,
+  breadcrumb,
+  actions,
+}: {
+  title: string;
+  description?: string;
+  breadcrumb?: { label: string; href?: string; current?: boolean }[];
+  actions?: ReactNode;
+}) {
+  return (
+    <PageHeader title={title} description={description} breadcrumb={breadcrumb} actions={actions} />
+  );
 }
 
 // ─── Toolbar controls ────────────────────────────────────────────────────────
@@ -310,7 +323,7 @@ export function ToolbarSearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-500 focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary dark:border-white/[0.08] dark:bg-zinc-800/50 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-primary dark:focus:bg-zinc-900"
+        className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-500 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20 dark:border-white/[0.08] dark:bg-zinc-800/50 dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-primary dark:focus:bg-zinc-900"
       />
     </div>
   );
@@ -335,7 +348,7 @@ export function ToolbarSelect({
         aria-label={ariaLabel}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-zinc-50 px-3 pr-8 text-[13px] font-medium text-zinc-900 outline-none transition-colors focus:border-primary focus:bg-white dark:border-white/[0.08] dark:bg-zinc-800/50 dark:text-white dark:focus:border-primary dark:focus:bg-zinc-900"
+        className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-zinc-50 px-3 pr-8 text-[13px] font-medium text-zinc-900 outline-none transition-colors focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20 dark:border-white/[0.08] dark:bg-zinc-800/50 dark:text-white dark:focus:border-primary dark:focus:bg-zinc-900"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -365,7 +378,10 @@ export function PrimaryAction({
   children,
   icon,
   ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode; icon?: ReactNode }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  children: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -382,7 +398,10 @@ export function SecondaryAction({
   children,
   icon,
   ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode; icon?: ReactNode }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  children: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -405,7 +424,7 @@ export function AgentBreadcrumb({
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
+      className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400"
     >
       {items.map((item, i) => (
         <span key={`${item.label}-${i}`} className="flex items-center gap-1.5">

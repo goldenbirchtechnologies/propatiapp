@@ -56,10 +56,10 @@ export default function AgentOfficeInspectionClient() {
 
   return (
     <DashboardShell navigation={AGENT_NAVIGATION} userRole="agent" userName="Agent" userAvatar={undefined}>
-      <div className="space-y-8">
+      <div className="space-y-6">
         <div>
-          <h1 className="text-zinc-900 dark:text-white font-bold">Office Site Inspection</h1>
-          <p className="mt-2 text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+          <h1 className="text-2xl text-zinc-900 dark:text-white font-semibold tracking-tight">Office Site Inspection</h1>
+          <p className="mt-2 text-xs font-label-sm text-zinc-600 dark:text-zinc-400">
             Schedule your physical premises verification to achieve{' '}
             <span className="text-zinc-600 dark:text-zinc-400 font-bold">Tier 2 Verified</span> status.
           </p>
@@ -69,12 +69,12 @@ export default function AgentOfficeInspectionClient() {
         <div className="glass-card">
           <div className="p-6 p-4">
             <div className="flex justify-between mb-4 px-2">
-              <span className="text-xs font-label-sm uppercase tracking-wider flex items-center gap-1 text-[#006c49]">
+              <span className="text-xs font-label-sm flex items-center gap-1 text-[#006c49]">
                 <CheckCircle className="h-3 w-3" /> Submitted
               </span>
-              <span className="text-xs font-label-sm uppercase tracking-wider text-zinc-900 dark:text-white">Scheduled</span>
-              <span className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Visit</span>
-              <span className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Report</span>
+              <span className="text-xs font-label-sm text-zinc-900 dark:text-white">Scheduled</span>
+              <span className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">Visit</span>
+              <span className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">Report</span>
             </div>
             <div className="relative h-2 bg-[#171717] rounded-full overflow-hidden">
               <div className="absolute h-full w-[45%] bg-gradient-to-r from-[#006c49] to-[#262626]" />
@@ -107,7 +107,7 @@ export default function AgentOfficeInspectionClient() {
                         </Button>
                       </div>
                     </div>
-                    <div className="grid grid-cols-7 text-center text-xs font-label-sm uppercase tracking-wider mb-2 text-zinc-600 dark:text-zinc-400">
+                    <div className="grid grid-cols-7 text-center text-xs font-label-sm mb-2 text-zinc-600 dark:text-zinc-400">
                       <AppIcon name="M" className="lucide" /><AppIcon name="T" className="lucide" /><AppIcon name="W" className="lucide" /><AppIcon name="T" className="lucide" /><AppIcon name="F" className="lucide" /><AppIcon name="S" className="lucide" /><AppIcon name="S" className="lucide" />
                     </div>
                     <div className="grid grid-cols-7 gap-1 text-center text-sm">
@@ -130,7 +130,7 @@ export default function AgentOfficeInspectionClient() {
 
                   {/* Time Slots */}
                   <div className="space-y-4">
-                    <label className="text-xs font-label-sm uppercase tracking-wider font-bold block text-zinc-600 dark:text-zinc-400">
+                    <label className="text-xs font-label-sm font-bold block text-zinc-600 dark:text-zinc-400">
                       Select Time Slot
                     </label>
                     <div className="space-y-3">
@@ -171,7 +171,7 @@ export default function AgentOfficeInspectionClient() {
                     </div>
                     <div className="bg-[#171717] p-4 rounded-xl border border-zinc-200 dark:border-white/[0.08] flex items-start gap-3">
                       <Info className="h-5 w-5 text-zinc-600 dark:text-zinc-400 shrink-0 mt-0.5" />
-                      <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+                      <p className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">
                         Verification officers usually arrive within the first hour of the selected slot.
                       </p>
                     </div>
@@ -192,7 +192,7 @@ export default function AgentOfficeInspectionClient() {
                 <div className="p-6">
                   <ul className="space-y-3">
                     {requirements.map((req, idx) => (
-                      <li key={idx} className="flex items-start gap-3 text-xs font-label-sm uppercase tracking-wider">
+                      <li key={idx} className="flex items-start gap-3 text-xs font-label-sm ">
                         <AppIcon name="check" className="lucide" />
                         {req}
                       </li>
@@ -206,7 +206,7 @@ export default function AgentOfficeInspectionClient() {
                   <h3 className="text-lg font-semibold text-zinc-900 dark:text-white text-zinc-900 dark:text-white text-zinc-900 dark:text-white">What to Expect</h3>
                 </div>
                 <div className="p-6">
-                  <p className="text-xs font-label-sm uppercase tracking-wider mb-4 text-zinc-600 dark:text-zinc-400">
+                  <p className="text-xs font-label-sm mb-4 text-zinc-600 dark:text-zinc-400">
                     The 30-minute walkthrough includes:
                   </p>
                   <div className="space-y-4">
@@ -214,13 +214,13 @@ export default function AgentOfficeInspectionClient() {
                       <div className="w-8 h-8 rounded-full bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white flex items-center justify-center font-bold shrink-0 text-sm">
                         1
                       </div>
-                      <p className="text-xs font-label-sm uppercase tracking-wider">Physical sighting of all original documentation.</p>
+                      <p className="text-xs font-label-sm ">Physical sighting of all original documentation.</p>
                     </div>
                     <div className="flex gap-4">
                       <div className="w-8 h-8 rounded-full bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white flex items-center justify-center font-bold shrink-0 text-sm">
                         2
                       </div>
-                      <p className="text-xs font-label-sm uppercase tracking-wider">Verification of office operational capacity and staff.</p>
+                      <p className="text-xs font-label-sm ">Verification of office operational capacity and staff.</p>
                     </div>
                   </div>
                 </div>
@@ -233,7 +233,7 @@ export default function AgentOfficeInspectionClient() {
             <div className="glass-card overflow-hidden bg-[rgba(23,23,23,0.4)] backdrop-blur border border-zinc-200 dark:border-white/[0.08] rounded-xl">
               <div className="bg-[#006c49] px-6 py-4 flex justify-between items-center">
                 <h3 className="text-zinc-900 dark:text-white font-headline-sm font-bold">Inspection Summary</h3>
-                <span className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white px-3 py-1 rounded-full text-xs font-label-sm uppercase tracking-wider font-bold">
+                <span className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white px-3 py-1 rounded-full text-xs font-label-sm font-bold">
                   Tier 2
                 </span>
               </div>
@@ -244,7 +244,7 @@ export default function AgentOfficeInspectionClient() {
                       <AppIcon name="calendar_month" className="lucide" />
                     </div>
                     <div>
-                      <p className="text-xs font-label-sm uppercase tracking-wider font-bold text-zinc-600 dark:text-zinc-400">Date</p>
+                      <p className="text-xs font-label-sm font-bold text-zinc-600 dark:text-zinc-400">Date</p>
                       <p className="font-headline-sm font-bold">Wednesday, Oct 9th, 2024</p>
                     </div>
                   </div>
@@ -253,7 +253,7 @@ export default function AgentOfficeInspectionClient() {
                       <AppIcon name="schedule" className="lucide" />
                     </div>
                     <div>
-                      <p className="text-xs font-label-sm uppercase tracking-wider font-bold text-zinc-600 dark:text-zinc-400">Time Window</p>
+                      <p className="text-xs font-label-sm font-bold text-zinc-600 dark:text-zinc-400">Time Window</p>
                       <p className="font-headline-sm font-bold">09:00 AM - 12:00 PM</p>
                     </div>
                   </div>
@@ -262,9 +262,9 @@ export default function AgentOfficeInspectionClient() {
                       <AppIcon name="location_on" className="lucide" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-xs font-label-sm uppercase tracking-wider font-bold text-zinc-600 dark:text-zinc-400">Inspection Address</p>
+                      <p className="text-xs font-label-sm font-bold text-zinc-600 dark:text-zinc-400">Inspection Address</p>
                       <p className="font-headline-sm font-bold leading-tight">Plot 102, Adeola Odeku St, Victoria Island, Lagos, Nigeria.</p>
-                      <button className="text-zinc-900 dark:text-white text-xs font-label-sm uppercase tracking-wider font-bold underline mt-2 hover:text-zinc-900 dark:text-white/80">
+                      <button className="text-zinc-900 dark:text-white text-xs font-label-sm font-bold underline mt-2 hover:text-zinc-900 dark:text-white/80">
                         Change Address
                       </button>
                     </div>
@@ -275,7 +275,7 @@ export default function AgentOfficeInspectionClient() {
                   <Button className="w-full py-4 text-zinc-900 dark:text-white font-bold hover:shadow-none active:scale-95 transition-all">
                     Confirm Schedule
                   </Button>
-                  <p className="text-center text-xs font-label-sm uppercase tracking-wider mt-4 text-zinc-600 dark:text-zinc-400">
+                  <p className="text-center text-xs font-label-sm mt-4 text-zinc-600 dark:text-zinc-400">
                     By confirming, you agree to our Verification Terms.
                   </p>
                 </div>
@@ -287,7 +287,7 @@ export default function AgentOfficeInspectionClient() {
                 <Verified className="h-5 w-5 text-[#006c49] mt-0.5" />
                 <div>
                   <h4 className="font-headline-sm font-bold text-[#006c49] mb-1">Why verify?</h4>
-                  <p className="text-xs font-label-sm uppercase tracking-wider text-[#006c49]/80 leading-relaxed">
+                  <p className="text-xs font-label-sm text-[#006c49]/80 leading-relaxed">
                     Verified agents receive 3x more property inquiries and gain access to the &quot;Verified Prime&quot; filter on the PropatiBox consumer portal.
                   </p>
                 </div>
@@ -299,7 +299,7 @@ export default function AgentOfficeInspectionClient() {
                 <div className="absolute inset-0 bg-[#171717]" />
                 <div className="absolute bottom-4 left-4 bg-white dark:bg-zinc-950/50 px-3 py-1 rounded-full shadow-none flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                  <span className="text-xs font-label-sm uppercase tracking-wider font-bold text-zinc-900 dark:text-white">Agent HQ Location</span>
+                  <span className="text-xs font-label-sm font-bold text-zinc-900 dark:text-white">Agent HQ Location</span>
                 </div>
               </div>
             </div>

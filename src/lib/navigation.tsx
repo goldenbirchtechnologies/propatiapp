@@ -244,7 +244,6 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
         href: '/dashboard/agent/clients',
         icon: <Users className="h-5 w-5" />,
         children: [
-          { label: 'Overview', href: '/dashboard/agent/clients' },
           { label: 'Clients', href: '/dashboard/agent/clients' },
           { label: 'Leads & enquiries', href: '/dashboard/agent/leads' },
           { label: 'Applications', href: '/dashboard/agent/applications' },

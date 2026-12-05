@@ -371,12 +371,12 @@ export default function LandlordFinancialsPage() {
               {/* Header */}
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <div className="flex items-center gap-2 text-[11px] font-semibold tracking-widest text-zinc-500">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold text-zinc-500">
                     <span>Finances &amp; Analytics</span>
                     <span className="text-zinc-300 dark:text-zinc-700">/</span>
                     <span className="text-primary dark:text-[#4edea3]">Financials &amp; Payouts</span>
                   </div>
-                  <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Financials Overview</h1>
+                  <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Financials</h1>
                   <p className="mt-1 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">Review your balance, payouts, vacancies, and overdue payments.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -463,7 +463,7 @@ export default function LandlordFinancialsPage() {
                     <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-5">
                       <div className="absolute inset-x-0 top-0 h-1 bg-primary" />
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Total Income</span>
+                        <span className="text-[11px] font-semibold text-zinc-500">Total Income</span>
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary dark:text-[#4edea3]">
                           <Banknote className="h-3.5 w-3.5" />
                         </span>
@@ -478,7 +478,7 @@ export default function LandlordFinancialsPage() {
                     <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-5">
                       <div className="absolute inset-x-0 top-0 h-1 bg-amber-500" />
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">In Escrow · Pending</span>
+                        <span className="text-[11px] font-semibold text-zinc-500">In Escrow · Pending</span>
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
                           <ShieldCheck className="h-3.5 w-3.5" />
                         </span>
@@ -496,7 +496,7 @@ export default function LandlordFinancialsPage() {
                     <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-5">
                       <div className="absolute inset-x-0 top-0 h-1 bg-blue-600" />
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Vacancy Exposure</span>
+                        <span className="text-[11px] font-semibold text-zinc-500">Vacancy Exposure</span>
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400">
                           <Building2 className="h-3.5 w-3.5" />
                         </span>
@@ -517,7 +517,7 @@ export default function LandlordFinancialsPage() {
                     <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-5">
                       <div className="absolute inset-x-0 top-0 h-1 bg-red-500" />
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Overdue Ledger</span>
+                        <span className="text-[11px] font-semibold text-zinc-500">Overdue Ledger</span>
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400">
                           <AlertTriangle className="h-3.5 w-3.5" />
                         </span>
@@ -534,7 +534,7 @@ export default function LandlordFinancialsPage() {
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-5">
                       <div className="flex items-center justify-between border-b border-zinc-200 dark:border-white/[0.08] pb-3">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Available Balance</h3>
+                        <h3 className="text-xs font-semibold text-zinc-500">Available Balance</h3>
                         <Wallet className="h-4 w-4 text-zinc-400" />
                       </div>
                       <div className="mt-4 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{formatNairaFull(wallet.availableBalance)}</div>
@@ -566,7 +566,7 @@ export default function LandlordFinancialsPage() {
 
                     <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-5">
                       <div className="flex items-center justify-between border-b border-zinc-200 dark:border-white/[0.08] pb-3">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Vacancy Snapshot</h3>
+                        <h3 className="text-xs font-semibold text-zinc-500">Vacancy Snapshot</h3>
                         <span className="rounded-full bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400 border border-blue-500/20">{vacancy.vacantCount} vacant</span>
                       </div>
                       {vacancy.vacantList.length === 0 ? (
@@ -625,7 +625,7 @@ export default function LandlordFinancialsPage() {
                       ) : (
                         <div className="overflow-x-auto">
                           <table className="w-full text-left text-sm">
-                            <thead className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                            <thead className="text-[11px] font-semibold text-zinc-500">
                               <tr className="border-b border-zinc-200 dark:border-white/[0.08]">
                                 <th className="py-2 font-semibold">Tenant</th>
                                 <th className="py-2 font-semibold">Property</th>
@@ -689,7 +689,7 @@ export default function LandlordFinancialsPage() {
                       ) : (
                         <div className="overflow-x-auto">
                           <table className="w-full text-left text-sm">
-                            <thead className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                            <thead className="text-[11px] font-semibold text-zinc-500">
                               <tr className="border-b border-zinc-200 dark:border-white/[0.08]">
                                 <th className="py-3 font-semibold">Date</th>
                                 <th className="py-3 font-semibold">Reference</th>

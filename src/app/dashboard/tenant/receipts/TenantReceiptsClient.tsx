@@ -39,17 +39,17 @@ export default function TenantReceiptsClient({ initialReceipts }: { initialRecei
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-widest text-zinc-500">
+      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-zinc-500">
         <span>Dashboard</span>
         <span className="text-zinc-300 dark:text-zinc-700">/</span>
-        <span>Rent &amp; Payments</span>
+        <span>Payments</span>
         <span className="text-zinc-300 dark:text-zinc-700">/</span>
         <span className="text-zinc-900 dark:text-white">Receipts</span>
       </div>
 
       <PageHeader
         title="Receipts"
-        description="Download rental and transaction receipts — each receipt is a FIRS-stamped voucher for a settled transaction."
+        description="Download receipts for settled transactions."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -83,7 +83,7 @@ export default function TenantReceiptsClient({ initialReceipts }: { initialRecei
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 uppercase tracking-wider text-xs">
+              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-xs">
                 <th className="py-3 px-4 font-semibold">Receipt</th>
                 <th className="py-3 px-4 font-semibold">Property / Description</th>
                 <th className="py-3 px-4 font-semibold">Date</th>

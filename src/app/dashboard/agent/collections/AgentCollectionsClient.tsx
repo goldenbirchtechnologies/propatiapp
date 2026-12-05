@@ -229,9 +229,9 @@ export default function AgentCollectionsClient({
       <FinanceHeader
         breadcrumb={['Finance', 'Rent & Payments', 'Wallet & Financial Clearing']}
         title="Rent & Payments Clearing Hub"
-        description="Wallet engine, multi-channel NGN payout and secure payment clearing across every mandate under your agency."
+        description="Manage payouts and payment clearing."
         badges={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--sovereign-hover)] dark:text-[#4edea3]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
             Tier-4
           </span>
         }

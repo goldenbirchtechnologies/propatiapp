@@ -176,10 +176,10 @@ export default function EstateManagerStatementsClient() {
 
       <header className="flex flex-col justify-between gap-6 border-b border-zinc-200 pb-6 dark:border-white/[0.08] lg:flex-row lg:items-end">
         <div className="flex max-w-2xl flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-500">
             <span className="transition-colors hover:text-primary">Home</span>
             <span>/</span>
-            <span className="transition-colors hover:text-primary">Rent &amp; Payments</span>
+            <span className="transition-colors hover:text-primary">Payments</span>
             <span>/</span>
             <span className="text-zinc-900 dark:text-white">Monthly Statements</span>
             <span className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 normal-case tracking-normal dark:bg-zinc-800">
@@ -188,7 +188,7 @@ export default function EstateManagerStatementsClient() {
             </span>
           </div>
           <div className="flex items-center gap-3 pt-1">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Monthly Statements</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Monthly Statements</h1>
             <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
               v3.8-rel
             </span>
@@ -278,7 +278,7 @@ export default function EstateManagerStatementsClient() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs font-semibold uppercase text-zinc-500">Presets:</span>
+            <span className="mr-1 text-xs font-semibold text-zinc-500">Presets:</span>
             {PRESETS.map((p) => (
               <button
                 key={p}
@@ -309,7 +309,7 @@ export default function EstateManagerStatementsClient() {
         <div className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Total Rent Collected</span>
+              <span className="text-xs font-semibold text-zinc-500">Total Rent Collected</span>
               <span className="mt-1 font-mono text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                 {naira(totals.rent)}
               </span>
@@ -329,7 +329,7 @@ export default function EstateManagerStatementsClient() {
         <div className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Service Charges Collected</span>
+              <span className="text-xs font-semibold text-zinc-500">Service Charges Collected</span>
               <span className="mt-1 font-mono text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                 {naira(totals.service)}
               </span>
@@ -346,7 +346,7 @@ export default function EstateManagerStatementsClient() {
         <div className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Outstanding Arrears</span>
+              <span className="text-xs font-semibold text-zinc-500">Outstanding Arrears</span>
               <span className="mt-1 font-mono text-2xl font-semibold tracking-tight text-red-600 dark:text-red-400">
                 {naira(totals.arrears)}
               </span>
@@ -367,7 +367,7 @@ export default function EstateManagerStatementsClient() {
         <div className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Net Payout</span>
+              <span className="text-xs font-semibold text-zinc-500">Net Payout</span>
               <span className="mt-1 font-mono text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                 {naira(totals.net)}
               </span>
@@ -453,7 +453,7 @@ export default function EstateManagerStatementsClient() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:bg-zinc-800/50">
+                <tr className="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-500 dark:border-white/[0.08] dark:bg-zinc-800/50">
                   <th className="px-5 py-3">Tenant &amp; Contact</th>
                   <th className="px-4 py-3">Property &amp; Unit</th>
                   <th className="px-4 py-3 text-right">Base Rent</th>
@@ -589,7 +589,7 @@ export default function EstateManagerStatementsClient() {
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <h4 className="text-base font-semibold text-zinc-900 dark:text-white">Digital Compliance &amp; Statutory Seal</h4>
-              <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+              <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
                 Section 84 Evidence Act 2011
               </span>
             </div>

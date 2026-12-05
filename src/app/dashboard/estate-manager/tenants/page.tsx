@@ -47,11 +47,11 @@ const STATUS_META: Record<string, { label: string; cls: string }> = {
 
 // ─── Style primitives ───
 const CARD = 'rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900';
-const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
 const SELECT =
   'w-full appearance-none rounded-lg border border-zinc-200 bg-white py-2 pl-3.5 pr-8 text-sm text-zinc-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-zinc-800 dark:bg-zinc-900 dark:text-white';
-const TH = 'px-6 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const TH = 'px-6 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 
 function formatLeaseEnd(value: string): string {
   if (!value || value === '-') return '—';
@@ -205,15 +205,15 @@ export default function EstateManagerTenantsPage() {
         <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
-              <span className="rounded bg-primary/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-widest text-primary dark:text-[#4edea3]">
+              <span className="rounded bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary dark:text-[#4edea3]">
                 Tenancy Management
               </span>
               <span className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-zinc-600" />
-              <span className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
                 {organization.name}
               </span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Tenants</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Tenants</h1>
             <p className={`text-sm ${MUTED}`}>
               Manage tenant operations, lease lifecycle milestones, and unit occupancy.
             </p>

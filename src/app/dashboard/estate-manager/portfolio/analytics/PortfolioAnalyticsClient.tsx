@@ -1,6 +1,6 @@
 'use client';
 
-import { Building2, Receipt, Wrench, TrendingUp, AlertTriangle, LayoutList } from 'lucide-react';
+import { Building2, Receipt, Wrench, TrendingUp, AlertTriangle, LayoutList, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
   Table,
@@ -77,8 +77,8 @@ export default function PortfolioAnalyticsClient({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-headline-sm font-bold text-zinc-900 dark:text-white">Portfolio Analytics</h1>
-          <p className="text-xs font-label-sm uppercase tracking-wider" style={{ color: 'text-zinc-600 dark:text-zinc-400', marginTop: 'mt-1' }}>
+          <h1 className="text-2xl font-headline-sm font-semibold text-zinc-900 dark:text-white tracking-tight">Portfolio Analytics</h1>
+          <p className="text-xs font-label-sm " style={{ color: 'text-zinc-600 dark:text-zinc-400', marginTop: 'mt-1' }}>
             {hasRealData ? `Portfolio overview for ${orgName || 'your organization'}` : 'Portfolio overview (no organization data available)'}
           </p>
         </div>
@@ -94,7 +94,7 @@ export default function PortfolioAnalyticsClient({
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
           <div className="flex items-center gap-2 mb-2">
             <Building2 className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
-            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Total Units</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Total Units</p>
           </div>
           <p className="text-2xl font-bold text-zinc-900 dark:text-white font-mono">{totalUnits}</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">{occupancyRate.toFixed(1)}% occupancy</p>
@@ -102,7 +102,7 @@ export default function PortfolioAnalyticsClient({
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp className="w-4 h-4 text-[#006c49]" />
-            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Occupancy Rate</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Occupancy Rate</p>
           </div>
           <p className="text-2xl font-bold text-[#006c49] font-mono">{occupancyRate.toFixed(1)}%</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">{Object.values(unitsByStatus).reduce((a, b) => a + b, 0) || totalUnits} total units</p>
@@ -110,7 +110,7 @@ export default function PortfolioAnalyticsClient({
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
           <div className="flex items-center gap-2 mb-2">
             <Receipt className="w-4 h-4 text-[#006c49]" />
-            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Billed Service Charges</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Billed Service Charges</p>
           </div>
           <p className="text-2xl font-bold text-[#006c49] font-mono">₦{(billedServiceCharges / 1e6).toFixed(2)}M</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">{collectionRate}% collected</p>
@@ -118,7 +118,7 @@ export default function PortfolioAnalyticsClient({
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
           <div className="flex items-center gap-2 mb-2">
             <Receipt className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
-            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Collected Service Charges</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Collected Service Charges</p>
           </div>
           <p className="text-2xl font-bold text-zinc-600 dark:text-zinc-400 font-mono">₦{(collectedServiceCharges / 1e6).toFixed(2)}M</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">of ₦{(billedServiceCharges / 1e6).toFixed(2)}M billed</p>
@@ -126,7 +126,7 @@ export default function PortfolioAnalyticsClient({
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp className="w-4 h-4 text-[#006c49]" />
-            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Avg Rent</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Avg Rent</p>
           </div>
           <p className="text-2xl font-bold text-[#006c49] font-mono">₦{Math.round(avgRent / 1000)}K</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Occupied units</p>
@@ -134,7 +134,7 @@ export default function PortfolioAnalyticsClient({
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
           <div className="flex items-center gap-2 mb-2">
             <Receipt className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
-            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Avg Service Charge</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Avg Service Charge</p>
           </div>
           <p className="text-2xl font-bold text-zinc-600 dark:text-zinc-400 font-mono">₦{Math.round(avgServiceCharge / 1000)}K</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Per unit avg</p>
@@ -142,7 +142,7 @@ export default function PortfolioAnalyticsClient({
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
           <div className="flex items-center gap-2 mb-2">
             <Wallet className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
-            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Avg Caution Deposit</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Avg Caution Deposit</p>
           </div>
           <p className="text-2xl font-bold text-zinc-600 dark:text-zinc-400 font-mono">₦{Math.round(avgCautionDeposit / 1000)}K</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Per unit avg</p>
@@ -150,7 +150,7 @@ export default function PortfolioAnalyticsClient({
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
           <div className="flex items-center gap-2 mb-2">
             <AlertTriangle className="w-4 h-4 text-red-500" />
-            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Expired Leases</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Expired Leases</p>
           </div>
           <p className="text-2xl font-bold text-red-500 font-mono">{expiredLeases}</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Past end date</p>
@@ -158,7 +158,7 @@ export default function PortfolioAnalyticsClient({
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
           <div className="flex items-center gap-2 mb-2">
             <LayoutList className="w-4 h-4 text-zinc-900 dark:text-white" />
-            <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Listings Linked</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">Listings Linked</p>
           </div>
           <p className="text-2xl font-bold text-zinc-900 dark:text-white font-mono">{listingCount}</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Active org listings</p>

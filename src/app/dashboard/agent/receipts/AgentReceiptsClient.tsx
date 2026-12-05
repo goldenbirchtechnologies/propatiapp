@@ -259,7 +259,7 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
       <FinanceHeader
         breadcrumb={['Agent Dashboard', 'Finance', 'Payment Records Ledger']}
         title="Payment Records & Audit Trail"
-        description="Granular transaction records for every managed mandate — direct remittances, escrow releases and automated disbursements, reconciled against live payment records."
+        description="Review receipts and reconciled payments."
         badges={
           <span className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-400">
             LEDGER-ARC
@@ -628,13 +628,13 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[11px]">
                   <div className="rounded bg-white p-2 dark:bg-zinc-900">
-                    <div className="text-[10px] uppercase text-zinc-500 dark:text-zinc-400">Value Date</div>
+                    <div className="text-[10px] text-zinc-500 dark:text-zinc-400">Value Date</div>
                     <div className="font-semibold text-zinc-900 dark:text-white">
                       {formatDate(selected.createdAt)}
                     </div>
                   </div>
                   <div className="rounded bg-white p-2 dark:bg-zinc-900">
-                    <div className="text-[10px] uppercase text-zinc-500 dark:text-zinc-400">Status</div>
+                    <div className="text-[10px] text-zinc-500 dark:text-zinc-400">Status</div>
                     <div className="font-semibold text-zinc-900 dark:text-white">
                       {STATUS_LABEL[selected.status] ?? selected.status}
                     </div>

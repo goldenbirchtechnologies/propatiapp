@@ -111,7 +111,7 @@ export default function RevenueForecastClient({ userId }: { userId: string }) {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+      <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
         <span>Financials &amp; Payouts</span>
         <ChevronRight className="h-3.5 w-3.5 opacity-40" />
         <span className="text-zinc-900 dark:text-white font-semibold">Revenue Forecasting</span>
@@ -120,7 +120,7 @@ export default function RevenueForecastClient({ userId }: { userId: string }) {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Revenue Forecasting</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Revenue Forecasting</h1>
           <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             Predictive multi-asset cashflow yield analysis and risk weighting.{' '}
             <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">Live from /api/payments/transactions</span>
@@ -146,7 +146,7 @@ export default function RevenueForecastClient({ userId }: { userId: string }) {
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Revenue (YTD)</span>
+              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Total Revenue (YTD)</span>
               <span className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{formatNairaFull(totalRevenue)}</span>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary dark:text-[#4edea3]">
@@ -160,7 +160,7 @@ export default function RevenueForecastClient({ userId }: { userId: string }) {
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Asset Mobilization</span>
+              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Asset Mobilization</span>
               <div className="mt-1.5 flex items-baseline gap-2">
                 <span className="font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
                   {listingCount !== null ? listingCount : '—'}
@@ -177,7 +177,7 @@ export default function RevenueForecastClient({ userId }: { userId: string }) {
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Settled Inflows</span>
+              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Settled Inflows</span>
               <div className="mt-1.5 flex items-baseline gap-2">
                 <span className="font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{transactionCount}</span>
                 <span className="text-sm text-zinc-500 dark:text-zinc-400">Transactions</span>
@@ -194,7 +194,7 @@ export default function RevenueForecastClient({ userId }: { userId: string }) {
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Avg Monthly Inflow</span>
+              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Avg Monthly Inflow</span>
               <div className="mt-1.5 flex items-baseline gap-2">
                 <span className="font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{formatNairaFull(avgRevenue)}</span>
               </div>
@@ -213,7 +213,7 @@ export default function RevenueForecastClient({ userId }: { userId: string }) {
       <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold tracking-tight text-zinc-900 dark:text-white">12-Month Rolling Revenue Trajectory</h2>
-          <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
+          <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-semibold text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
             Institutional Run-Rate
           </span>
         </div>
@@ -251,7 +251,7 @@ export default function RevenueForecastClient({ userId }: { userId: string }) {
                         title={`${m} projected`}
                       />
                     </div>
-                    <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{m}</span>
+                    <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">{m}</span>
                   </div>
                 );
               })}

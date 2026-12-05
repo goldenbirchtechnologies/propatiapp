@@ -287,7 +287,7 @@ export default function ShortLetClient({ initialBookings, listings }: ShortLetCl
       {/* Breadcrumb + header */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="space-y-1">
-          <nav className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
             <Link href="/dashboard" className="hover:text-primary dark:hover:text-[#4edea3]">
               Home
             </Link>
@@ -298,7 +298,7 @@ export default function ShortLetClient({ initialBookings, listings }: ShortLetCl
             <span className="text-zinc-300 dark:text-zinc-600">›</span>
             <span className="text-zinc-900 dark:text-white">Short-let Bookings</span>
           </nav>
-          <h1 className="text-[28px] font-bold tracking-tight text-zinc-900 dark:text-white leading-none">Short-let Bookings</h1>
+          <h1 className="text-2xl text-[28px] font-semibold tracking-tight text-zinc-900 dark:text-white leading-none">Short-let Bookings</h1>
           <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400 max-w-3xl">
             Manage high-yield luxury serviced apartments, guest reservations, check-ins, and escrow payouts across prime Lagos properties.
           </p>
@@ -344,7 +344,7 @@ export default function ShortLetClient({ initialBookings, listings }: ShortLetCl
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5 relative overflow-hidden">
           <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-primary/10 blur-xl pointer-events-none" />
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Revenue</span>
+            <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Total Revenue</span>
             <div className="w-9 h-9 rounded-lg bg-[var(--sovereign-container-bg)] dark:bg-primary/10 border border-primary dark:border-primary/20 flex items-center justify-center text-primary">
               <Wallet className="w-5 h-5" />
             </div>
@@ -361,7 +361,7 @@ export default function ShortLetClient({ initialBookings, listings }: ShortLetCl
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5 relative overflow-hidden">
           <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-primary/10 blur-xl pointer-events-none" />
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Active Nights</span>
+            <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Active Nights</span>
             <div className="w-9 h-9 rounded-lg bg-[var(--sovereign-container-bg)] dark:bg-primary/10 border border-primary dark:border-primary/20 flex items-center justify-center text-primary">
               <Calendar className="w-5 h-5" />
             </div>
@@ -376,7 +376,7 @@ export default function ShortLetClient({ initialBookings, listings }: ShortLetCl
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5 relative overflow-hidden">
           <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-zinc-500/10 blur-xl pointer-events-none" />
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Upcoming Arrivals</span>
+            <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Upcoming Arrivals</span>
             <div className="w-9 h-9 rounded-lg bg-zinc-50 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center text-primary">
               <Clock className="w-5 h-5" />
             </div>
@@ -392,7 +392,7 @@ export default function ShortLetClient({ initialBookings, listings }: ShortLetCl
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5 relative overflow-hidden">
           <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-zinc-500/10 blur-xl pointer-events-none" />
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Volume</span>
+            <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Total Volume</span>
             <div className="w-9 h-9 rounded-lg bg-zinc-50 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center text-zinc-700 dark:text-zinc-300">
               <Receipt className="w-5 h-5" />
             </div>
@@ -498,7 +498,7 @@ export default function ShortLetClient({ initialBookings, listings }: ShortLetCl
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-[11px] font-semibold uppercase tracking-wider">
+                  <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-[11px] font-semibold ">
                     <th className="py-3 px-4">Guest</th>
                     <th className="py-3 px-4">Property</th>
                     <th className="py-3 px-4">Check-in / Check-out</th>
@@ -590,12 +590,12 @@ export default function ShortLetClient({ initialBookings, listings }: ShortLetCl
               </div>
               <div>
                 <h2 className="text-sm font-bold text-zinc-900 dark:text-white">{monthLabel}</h2>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Lagos WAT</span>
+                <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Lagos WAT</span>
               </div>
             </div>
             <span className="text-xs text-zinc-500 dark:text-zinc-400">{filtered.length} bookings in view</span>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 py-2 bg-zinc-50 dark:bg-white/[0.04] rounded-lg mb-2">
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 py-2 bg-zinc-50 dark:bg-white/[0.04] rounded-lg mb-2">
             <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
           </div>
           <div className="grid grid-cols-7 gap-1.5">
@@ -622,7 +622,7 @@ export default function ShortLetClient({ initialBookings, listings }: ShortLetCl
             })}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 border-t border-zinc-200 dark:border-white/[0.08] pt-3">
-            <span className="uppercase tracking-wider text-zinc-900 dark:text-white">Legend:</span>
+            <span className="text-zinc-900 dark:text-white">Legend:</span>
             <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-primary" /> Checked In</span>
             <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-zinc-900 dark:bg-white" /> Completed</span>
             <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-amber-500" /> Pending</span>

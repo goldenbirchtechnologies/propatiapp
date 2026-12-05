@@ -72,8 +72,7 @@ export default function TenantReservationsClient({ initialReservations }: { init
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Stay management</p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">Shortlet reservations</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Shortlet reservations</h1>
           <p className="mt-1 max-w-xl text-sm text-zinc-500 dark:text-zinc-400">Keep track of upcoming stays, host responses, and reservation details in one place.</p>
         </div>
         <Link href="/listings?category=short-let" className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90">

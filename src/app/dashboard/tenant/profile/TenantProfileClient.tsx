@@ -138,7 +138,7 @@ export default function TenantProfileClient({ data: initial }: { data: TenantPro
   return (
     <div className="min-w-0">
       <header className="mb-5">
-        <h1 className="text-xl font-semibold text-zinc-900 dark:text-white sm:text-2xl">Your profile</h1>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white sm:text-2xl tracking-tight">Your profile</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
           This is what a landlord sees when you apply. The more complete it is, the faster you hear back.
         </p>

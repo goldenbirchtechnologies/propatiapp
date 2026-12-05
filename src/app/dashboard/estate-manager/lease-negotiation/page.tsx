@@ -92,8 +92,8 @@ export default async function EstateManagerLeaseNegotiationPage() {
       <ErrorBoundary>
         <div className="space-y-6">
           <div>
-            <h1 className="font-bold text-zinc-900 dark:text-white">Lease Negotiation</h1>
-            <p className="mt-1 text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Lease Negotiation</h1>
+            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
               {agreement?.listing?.title ?? 'No agreement currently in negotiation'}
             </p>
           </div>
@@ -101,7 +101,7 @@ export default async function EstateManagerLeaseNegotiationPage() {
           <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-none dark:border-white/[0.08] dark:bg-zinc-900">
             <div className="border-b border-zinc-200 bg-surface p-5 dark:border-white/[0.08]">
               <h3 className="font-bold text-zinc-900 dark:text-white">Term Sheet Comparison</h3>
-              <p className="mt-1 text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
                 Original listing vs proposed counter-offer
               </p>
             </div>
@@ -114,16 +114,16 @@ export default async function EstateManagerLeaseNegotiationPage() {
                 <table className="w-full border-collapse text-left">
                   <thead className="border-b border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900">
                     <tr>
-                      <th className="px-5 py-4 text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Term</th>
-                      <th className="px-5 py-4 text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Original Listing</th>
-                      <th className="px-5 py-4 text-xs uppercase tracking-wider text-zinc-900 dark:text-white">Proposed Counter</th>
+                      <th className="px-5 py-4 text-xs text-zinc-600 dark:text-zinc-400">Term</th>
+                      <th className="px-5 py-4 text-xs text-zinc-600 dark:text-zinc-400">Original Listing</th>
+                      <th className="px-5 py-4 text-xs text-zinc-900 dark:text-white">Proposed Counter</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.06]">
                     {terms.map((item) => (
                       <tr key={item.term} className="transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
                         <td className="px-5 py-4 text-sm font-medium text-zinc-900 dark:text-white">{item.term}</td>
-                        <td className="px-5 py-4 text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">{item.original}</td>
+                        <td className="px-5 py-4 text-xs text-zinc-600 dark:text-zinc-400">{item.original}</td>
                         <td className="px-5 py-4 text-sm font-medium text-zinc-900 dark:text-white">{item.proposed}</td>
                       </tr>
                     ))}

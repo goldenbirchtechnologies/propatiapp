@@ -10,7 +10,7 @@ import {
   Building2, Eye, Wind, Download, Camera, User, CalendarDays, MapPin,
   CheckCircle2, Shield, Timer, Siren, Radar, Cog, Bolt, Stethoscope,
   Flame, Ambulance, Gavel, CheckCircle,
-  FileText, MessageCircle, PhoneCall,
+  FileText, MessageCircle, PhoneCall, PlusCircle,
 } from 'lucide-react';
 
 export default async function TenantMaintenanceEmergencyPage() {
@@ -28,7 +28,7 @@ export default async function TenantMaintenanceEmergencyPage() {
         <div className="space-y-6">
           {/* Breadcrumb & Status Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <nav className="flex items-center gap-1 text-[11px] font-mono tracking-widest text-zinc-500">
+            <nav className="flex items-center gap-1 text-[11px] font-mono text-zinc-500">
               <Link href="/dashboard/tenant/maintenance" className="hover:text-zinc-900 dark:hover:text-white">DASHBOARD</Link>
               <span className="text-zinc-300 dark:text-zinc-700">›</span>
               <Link href="/dashboard/tenant/maintenance" className="hover:text-zinc-900 dark:hover:text-white">FACILITY &amp; SERVICES</Link>
@@ -39,7 +39,7 @@ export default async function TenantMaintenanceEmergencyPage() {
             </nav>
             <div className="flex items-center gap-2 rounded-full bg-zinc-100 dark:bg-white/[0.06] px-3 py-1 shadow-sm">
               <span className="h-2 w-2 animate-ping rounded-full bg-red-500" />
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-700 dark:text-zinc-300">LASRERA Rapid Unit: Sector 4 (Victoria Island / Ikoyi)</span>
+              <span className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">LASRERA Rapid Unit: Sector 4 (Victoria Island / Ikoyi)</span>
             </div>
           </div>
 
@@ -52,7 +52,7 @@ export default async function TenantMaintenanceEmergencyPage() {
                   <span className="absolute -right-1 -top-1 h-3 w-3 animate-ping rounded-full bg-red-300" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-widest text-white">Critical Incident Hotline • 24/7 Priority Dispatch Active</p>
+                  <p className="text-xs font-semibold text-white">Critical Incident Hotline • 24/7 Priority Dispatch Active</p>
                   <p className="text-xs text-red-100 opacity-90">Emergency response squad is on live standby. All calls are routed with priority line allocation.</p>
                 </div>
               </div>
@@ -70,17 +70,17 @@ export default async function TenantMaintenanceEmergencyPage() {
             <div className="relative z-10 grid gap-6 lg:grid-cols-12 lg:items-center">
               {/* Left: phone + actions */}
               <div className="flex flex-col gap-4 lg:col-span-7">
-                <span className="inline-flex w-max items-center gap-2 rounded-full bg-red-50 dark:bg-red-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">
+                <span className="inline-flex w-max items-center gap-2 rounded-full bg-red-50 dark:bg-red-500/10 px-3 py-1 text-[11px] font-semibold text-red-700 dark:text-red-300">
                   <Siren className="h-4 w-4" /> 24/7/365 Zero-Wait Immediate Dispatch • LASRERA Certified
                 </span>
                 <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white md:text-3xl">24/7 Sovereign &amp; PropatiBox Emergency Desk</h1>
+                  <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">24/7 Sovereign &amp; PropatiBox Emergency Desk</h1>
                   <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Dedicated life safety, major facility failure, and MEP (Mechanical, Electrical, Droplets) rapid containment response unit.</p>
                 </div>
                 <div className="rounded-xl border border-red-500/20 bg-zinc-50 dark:bg-white/[0.04] p-4">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Toll-Free National Emergency Line</span>
+                  <span className="text-[11px] font-semibold text-zinc-500">Toll-Free National Emergency Line</span>
                   <div className="mt-1 flex flex-wrap items-baseline gap-2">
-                    <span className="font-mono text-3xl font-bold tracking-wider text-red-600 dark:text-red-400 leading-none">0800-PROPATI</span>
+                    <span className="font-mono text-3xl font-bold text-red-600 dark:text-red-400 leading-none">0800-PROPATI</span>
                     <span className="font-mono text-sm font-medium text-zinc-600 dark:text-zinc-400">(0800 776 7284)</span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-mono text-zinc-700 dark:text-zinc-300">
@@ -121,7 +121,7 @@ export default async function TenantMaintenanceEmergencyPage() {
                         <p className="text-sm font-semibold">Sovereign On-Site Command Hub</p>
                         <p className="text-xs text-zinc-300">Zone 4: Ikoyi / VI Corridor</p>
                       </div>
-                      <span className="rounded bg-red-600 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white">UNIT 04 READY</span>
+                      <span className="rounded bg-red-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white">UNIT 04 READY</span>
                     </div>
                   </div>
                 </div>
@@ -222,7 +222,7 @@ export default async function TenantMaintenanceEmergencyPage() {
                 <div key={s.n} className="flex flex-col justify-between gap-4 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-4 shadow-sm">
                   <div className="flex items-center justify-between">
                     <span className={`flex h-8 w-8 items-center justify-center rounded-full ${s.color} text-sm font-semibold text-white`}>{s.n}</span>
-                    <span className={`text-[10px] font-bold uppercase tracking-wider ${s.tc}`}>{
+                    <span className={`text-[10px] font-bold ${s.tc}`}>{
                       s.n === '01' ? 'Life Safety' : s.n === '02' ? 'Facility Alert' : s.n === '03' ? 'Incident Audit' : 'Evidence Log'
                     }</span>
                   </div>
@@ -252,17 +252,17 @@ export default async function TenantMaintenanceEmergencyPage() {
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="flex flex-col gap-1 rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Designated Property</span>
+                  <span className="text-[10px] font-semibold text-zinc-500">Designated Property</span>
                   <span className="text-sm font-semibold text-zinc-900 dark:text-white">Ikoyi Crest Luxury Towers</span>
                   <span className="text-xs text-zinc-600 dark:text-zinc-400">Apt 4B, 4th Floor, Tower East</span>
                 </div>
                 <div className="flex flex-col gap-1 rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Primary Isolation Valves</span>
+                  <span className="text-[10px] font-semibold text-zinc-500">Primary Isolation Valves</span>
                   <span className="text-sm font-semibold text-zinc-900 dark:text-white">Corridor Service Shaft #04</span>
                   <span className="text-xs font-medium text-red-600 dark:text-red-400">Auto Gas Cut-Off Active</span>
                 </div>
                 <div className="flex flex-col gap-1 rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Assembly Point</span>
+                  <span className="text-[10px] font-semibold text-zinc-500">Assembly Point</span>
                   <span className="text-sm font-semibold text-zinc-900 dark:text-white">Car Park Court Yard (North)</span>
                   <span className="text-xs font-medium text-primary dark:text-[#4edea3]">Clear Evacuation Route</span>
                 </div>

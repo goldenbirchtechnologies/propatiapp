@@ -33,7 +33,7 @@ export default async function AdminUsersPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Users</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Users</h1>
             <p className="text-zinc-600 dark:text-zinc-400 mt-1">Manage user accounts and platform access.</p>
           </div>
           <button className="px-4 py-2 bg-green-600 text-on-success rounded-lg hover:bg-green-700">

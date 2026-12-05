@@ -83,7 +83,7 @@ export default async function EstateWorkspaceLayout({
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">{estate.name}</h1>
+                <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{estate.name}</h1>
                 <StatusPill tone={statusTone(estate.verificationStatus)}>{estate.verificationStatus.replaceAll('_', ' ')}</StatusPill>
                 <StatusPill tone={statusTone(estate.mandate.status)}>{MANDATE_LABELS[estate.mandate.type] ?? estate.mandate.type}</StatusPill>
               </div>

@@ -209,7 +209,7 @@ export default function LandlordMaintenanceClient() {
     <div className="space-y-6">
       {/* Breadcrumb + badges */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-2 text-[11px] font-semibold tracking-widest text-zinc-500">
+        <div className="flex items-center gap-2 text-[11px] font-semibold text-zinc-500">
           <span>Dashboard</span>
           <span className="text-zinc-300 dark:text-zinc-700">/</span>
           <span>Operations</span>
@@ -236,7 +236,7 @@ export default function LandlordMaintenanceClient() {
       {/* Title */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Maintenance Requests</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Maintenance Requests</h1>
           <p className="mt-1 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">View, track, and manage all facility repairs and MEP engineering requests across your registered properties.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -257,7 +257,7 @@ export default function LandlordMaintenanceClient() {
           <div className="absolute inset-x-0 top-0 h-1 bg-amber-500" />
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] font-semibold tracking-widest text-zinc-500">OPEN REQUESTS</p>
+              <p className="text-[11px] font-semibold text-zinc-500">OPEN REQUESTS</p>
               <p className="mt-1 flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.open}</span>
                 <span className="text-sm font-medium text-amber-600 dark:text-amber-400">Active</span>
@@ -275,7 +275,7 @@ export default function LandlordMaintenanceClient() {
           <div className="absolute inset-x-0 top-0 h-1 bg-blue-600" />
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] font-semibold tracking-widest text-zinc-500">IN PROGRESS</p>
+              <p className="text-[11px] font-semibold text-zinc-500">IN PROGRESS</p>
               <p className="mt-1 flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.inProgress}</span>
                 <span className="text-sm font-medium text-blue-600 dark:text-blue-400">Dispatched</span>
@@ -293,7 +293,7 @@ export default function LandlordMaintenanceClient() {
           <div className="absolute inset-x-0 top-0 h-1 bg-primary" />
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] font-semibold tracking-widest text-zinc-500">RESOLVED &amp; CLOSED</p>
+              <p className="text-[11px] font-semibold text-zinc-500">RESOLVED &amp; CLOSED</p>
               <p className="mt-1 flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.resolved + counts.closed}</span>
                 <span className="text-sm font-medium text-primary dark:text-[#4edea3]">Completed</span>
@@ -374,7 +374,7 @@ export default function LandlordMaintenanceClient() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-left text-sm">
             <thead>
-              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] font-semibold tracking-widest text-zinc-500">
+              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] font-semibold text-zinc-500">
                 <th className="px-4 py-3">Request &amp; Property</th>
                 <th className="px-4 py-3">Category</th>
                 <th className="px-4 py-3">Priority</th>

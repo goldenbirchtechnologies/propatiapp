@@ -106,7 +106,7 @@ export default function AddPaymentMethodClient({ methodType }: { methodType: str
   return (
     <div className="max-w-4xl space-y-6">
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-xs font-mono tracking-widest text-zinc-500">
+      <nav className="flex items-center gap-2 text-xs font-mono text-zinc-500">
         <Link href="/dashboard/tenant/payments" className="hover:text-zinc-900 dark:hover:text-white">PAYMENTS</Link>
         <span className="text-zinc-300 dark:text-zinc-700">›</span>
         <Link href="/dashboard/tenant/payments" className="hover:text-zinc-900 dark:hover:text-white">SAVED METHODS</Link>
@@ -121,7 +121,7 @@ export default function AddPaymentMethodClient({ methodType }: { methodType: str
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white"><CreditCard className="h-5 w-5" /></span>
                 <div>
-                  <h1 className="font-semibold text-zinc-900 dark:text-white">Add Payment Method</h1>
+                  <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Add Payment Method</h1>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">Securely link your card or bank details for rent &amp; escrow payments.</p>
                 </div>
               </div>
@@ -233,7 +233,7 @@ export default function AddPaymentMethodClient({ methodType }: { methodType: str
           </div>
           <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5 text-sm">
             <h4 className="font-semibold text-zinc-900 dark:text-white">Saved Methods</h4>
-            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Your saved payout account appears on the Rent &amp; Payments page. No card is stored — Paystack tokenizes on demand.</p>
+            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Your saved payout account appears on the Payments page. No card is stored — Paystack tokenizes on demand.</p>
           </div>
         </div>
       </div>

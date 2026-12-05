@@ -243,7 +243,7 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
             <span className="text-zinc-900 dark:text-white font-semibold">Tenants</span>
           </nav>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Tenants</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Tenants</h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary">
               {tenants.length} Lease{tenants.length === 1 ? '' : 's'}
             </span>
@@ -274,7 +274,7 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-shadow">
           <div className="flex items-start justify-between">
-            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium uppercase tracking-wider">Total Active Tenants</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium ">Total Active Tenants</span>
             <div className="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-primary group-hover:bg-primary/10 transition-colors">
               <Users className="w-5 h-5" />
             </div>
@@ -294,7 +294,7 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
 
         <div className="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-shadow">
           <div className="flex items-start justify-between">
-            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium uppercase tracking-wider">Lease Expiring Soon</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium ">Lease Expiring Soon</span>
             <div className="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-600 group-hover:bg-amber-500/20 transition-colors">
               <Clock className="w-5 h-5" />
             </div>
@@ -314,7 +314,7 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
 
         <div className="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-shadow">
           <div className="flex items-start justify-between">
-            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium uppercase tracking-wider">Rent Collection Rate</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium ">Rent Collection Rate</span>
             <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary/20 transition-colors">
               <CheckCircle2 className="w-5 h-5" />
             </div>
@@ -331,7 +331,7 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
 
         <div className="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-shadow">
           <div className="flex items-start justify-between">
-            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium uppercase tracking-wider">Delinquent / Overdue</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium ">Delinquent / Overdue</span>
             <div className="w-9 h-9 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500 group-hover:bg-red-500/20 transition-colors">
               <AlertCircle className="w-5 h-5" />
             </div>

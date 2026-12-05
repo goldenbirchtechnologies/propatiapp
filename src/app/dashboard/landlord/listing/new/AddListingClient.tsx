@@ -567,7 +567,7 @@ export default function AddListingClient({
       <div className="mx-auto max-w-3xl py-10">
         <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center dark:border-white/[0.08] dark:bg-zinc-900">
           <Building2 className="mx-auto h-10 w-10 text-emerald-600" />
-          <h1 className="mt-4 text-xl font-semibold text-zinc-900 dark:text-white">
+          <h1 className="text-2xl mt-4 font-semibold text-zinc-900 dark:text-white tracking-tight">
             Register property inventory before listing
           </h1>
           <p className="mx-auto mt-2 max-w-md text-sm text-zinc-600 dark:text-zinc-400">
@@ -656,7 +656,7 @@ export default function AddListingClient({
       <main className="mx-auto grid max-w-[1320px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-5">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-5 py-4 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">Step {currentStep + 1} of 4</p>
+            <p className="text-xs font-semibold tracking-[0.14em] text-emerald-700 dark:text-emerald-300">Step {currentStep + 1} of 4</p>
             <h2 className="mt-1 text-xl font-semibold tracking-tight">{["Property details", "Pricing & terms", "Features & marketing", "Review & publish"][currentStep]}</h2>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{["Choose a verified unit and set the basic facts buyers need.", "Set a transparent price and the terms that apply to this category.", "Add the visual story, location and details that help a listing convert.", "Check the complete listing before it is sent to the marketplace."][currentStep]}</p>
           </div>
@@ -1172,7 +1172,7 @@ export default function AddListingClient({
               <div><h3 className="text-xl font-semibold">{values.title || "Untitled listing"}</h3><p className="mt-1 text-sm text-zinc-500">{values.area || "Area not added"}{values.state ? `, ${values.state}` : ""}</p></div>
               <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50"><p className="text-xs text-zinc-500">Price</p><p className="mt-1 font-semibold">{naira(Number(values.price || 0))}{type === "rent" ? ` / ${values.pricePeriod || "month"}` : type === "short_let" ? " / night" : ""}</p></div><div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50"><p className="text-xs text-zinc-500">Property</p><p className="mt-1 font-semibold">{values.propertyType || "Not added"}</p></div><div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50"><p className="text-xs text-zinc-500">Photos</p><p className="mt-1 font-semibold">{images.length} uploaded</p></div></div>
               <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"><p className="text-sm leading-6 text-zinc-700 dark:text-zinc-300">{values.description || "Add a description to help buyers understand this property."}</p></div>
-              {values.amenities?.length ? <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">Amenities</p><div className="mt-2 flex flex-wrap gap-2">{values.amenities.map((amenity) => <span key={amenity} className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{amenity}</span>)}</div></div> : null}
+              {values.amenities?.length ? <div><p className="text-xs font-semibold tracking-[0.14em] text-zinc-500">Amenities</p><div className="mt-2 flex flex-wrap gap-2">{values.amenities.map((amenity) => <span key={amenity} className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{amenity}</span>)}</div></div> : null}
             </section>
           )}
         </div>

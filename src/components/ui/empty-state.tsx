@@ -22,19 +22,19 @@ interface EmptyStateProps {
 
 const SIZES: Record<EmptyStateSize, { root: string; glyph: string; title: string; description: string }> = {
   sm: {
-    root: "gap-1 px-4 py-8",
+    root: "gap-1 px-4 py-6",
     glyph: "mb-3 h-9 w-9 rounded-lg",
     title: "text-sm",
     description: "text-xs",
   },
   md: {
-    root: "gap-1.5 px-6 py-12",
+    root: "gap-1.5 px-6 py-9",
     glyph: "mb-4 h-12 w-12 rounded-xl",
     title: "text-base",
     description: "text-sm",
   },
   lg: {
-    root: "gap-2 px-6 py-16",
+    root: "gap-2 px-6 py-12",
     glyph: "mb-4 h-14 w-14 rounded-2xl",
     title: "text-lg",
     description: "text-sm",

@@ -180,7 +180,7 @@ export default function TurnoverClient({ initialTasks }: TurnoverClientProps) {
       {/* Breadcrumb + header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <nav className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
             <Link href="/dashboard" className="hover:text-primary dark:hover:text-[#4edea3]">Home</Link>
             <span className="text-zinc-300 dark:text-zinc-600">›</span>
             <span>Operations</span>
@@ -188,7 +188,7 @@ export default function TurnoverClient({ initialTasks }: TurnoverClientProps) {
             <span className="text-primary">Turnover Tasks</span>
           </nav>
           <div className="flex items-center gap-3">
-            <h1 className="text-[28px] font-bold tracking-tight text-zinc-900 dark:text-white leading-none">Turnover Tasks</h1>
+            <h1 className="text-2xl text-[28px] font-semibold tracking-tight text-zinc-900 dark:text-white leading-none">Turnover Tasks</h1>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--sovereign-container-bg)] dark:bg-primary/10 border border-primary dark:border-primary/20 text-[var(--sovereign-hover)] dark:text-[#4edea3] text-[11px] font-bold">
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" /> Live Sync • WAT
             </span>
@@ -216,7 +216,7 @@ export default function TurnoverClient({ initialTasks }: TurnoverClientProps) {
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Awaiting Dispatch</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Awaiting Dispatch</span>
               <div className="flex items-baseline gap-2 mt-2">
                 <span className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">{pendingCount}</span>
                 <span className="text-sm font-medium text-amber-600">Pending</span>
@@ -233,7 +233,7 @@ export default function TurnoverClient({ initialTasks }: TurnoverClientProps) {
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Active Turnovers</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Active Turnovers</span>
               <div className="flex items-baseline gap-2 mt-2">
                 <span className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">{inProgressCount}</span>
                 <span className="text-sm font-medium text-blue-600">In Progress</span>
@@ -250,7 +250,7 @@ export default function TurnoverClient({ initialTasks }: TurnoverClientProps) {
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Cleared Readiness</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Cleared Readiness</span>
               <div className="flex items-baseline gap-2 mt-2">
                 <span className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">{doneCount}</span>
                 <span className="text-sm font-medium text-primary">Completed</span>
@@ -377,7 +377,7 @@ export default function TurnoverClient({ initialTasks }: TurnoverClientProps) {
                       {task.status === 'cancelled' && (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-xs font-semibold">Cancelled</span>
                       )}
-                      <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${task.priority === 'urgent' ? 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 border-red-200 dark:border-red-500/20' : task.priority === 'high' ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20' : 'bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-white/[0.08]'}`}>{task.priority}</span>
+                      <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold border ${task.priority === 'urgent' ? 'bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 border-red-200 dark:border-red-500/20' : task.priority === 'high' ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20' : 'bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-white/[0.08]'}`}>{task.priority}</span>
                     </div>
                     <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{description}</p>
                     {checklistItems.length > 0 && (

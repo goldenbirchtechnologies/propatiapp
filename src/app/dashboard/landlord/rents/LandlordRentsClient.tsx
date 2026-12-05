@@ -122,7 +122,7 @@ export default function LandlordRentsClient({ userId }: LandlordRentsClientProps
           <thead>
             <tr className="border-b border-zinc-200 dark:border-white/[0.08]">
               {['Tenant Name', 'Property Unit', 'Amount', 'Date', 'Status', 'Action'].map((h) => (
-                <th key={h} className="px-4 py-3 text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400 text-zinc-600 dark:text-zinc-400">
+                <th key={h} className="px-4 py-3 text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400 text-zinc-600 dark:text-zinc-400">
                   {h}
                 </th>
               ))}
@@ -173,7 +173,7 @@ export default function LandlordRentsClient({ userId }: LandlordRentsClientProps
         {/* Revenue Card - Large dark card */}
         <div className="glass-card md:col-span-2 relative overflow-hidden" style={{ background: 'hsl(var(--primary-dark))' }}>
           <div className="p-6 p-6 relative z-10">
-            <p className="text-xs font-medium uppercase tracking-widest text-on-primary/60 mb-2">
+            <p className="text-xs font-medium text-on-primary/60 mb-2">
               Total Expected Revenue
             </p>
             <p className="text-4xl font-headline-sm text-zinc-900 dark:text-white font-bold text-zinc-900 dark:text-white text-on-primary mb-4">
@@ -197,7 +197,7 @@ export default function LandlordRentsClient({ userId }: LandlordRentsClientProps
         {/* Collected Funds */}
         <div className="glass-card border-t-4" style={{ borderTopColor: 'hsl(var(--tertiary))' }}>
           <div className="p-6 p-6">
-            <p className="text-xs font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-2">Awaiting Settlement</p>
+            <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-2">Awaiting Settlement</p>
             <p className="text-2xl font-headline-sm text-zinc-900 dark:text-white font-bold text-zinc-900 dark:text-white" style={{ color: 'hsl(var(--tertiary))' }}>
               {formatNairaFull(inEscrow)}
             </p>
@@ -215,7 +215,7 @@ export default function LandlordRentsClient({ userId }: LandlordRentsClientProps
         {/* Pending Arrears */}
         <div className="glass-card border-t-4 border-red-500">
           <div className="p-6 p-6">
-            <p className="text-xs font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-2">Pending Payments</p>
+            <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-2">Pending Payments</p>
             <p className="text-2xl font-headline-sm text-zinc-900 dark:text-white font-bold text-zinc-900 dark:text-white text-red-500">{formatNairaFull(pendingTotal)}</p>
             <div className="mt-4 flex items-center justify-between">
               <span className="text-xs text-zinc-600 dark:text-zinc-400">
@@ -244,7 +244,7 @@ export default function LandlordRentsClient({ userId }: LandlordRentsClientProps
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="bg-muted/50 text-zinc-600 dark:text-zinc-400 text-xs uppercase tracking-wider">
+                  <tr className="bg-muted/50 text-zinc-600 dark:text-zinc-400 text-xs ">
                     <th className="px-6 py-4 text-left font-medium">Tenant Name</th>
                     <th className="px-6 py-4 text-left font-medium">Property Unit</th>
                     <th className="px-6 py-4 text-left font-medium">Amount</th>

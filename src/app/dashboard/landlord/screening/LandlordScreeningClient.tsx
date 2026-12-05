@@ -78,7 +78,7 @@ export default function LandlordScreeningClient({
     <div className="space-y-6">
       <PageHeader
         title="Screening Calls"
-        description="Manage prospective tenant vetting interviews, compliance calls, and legal dossier checks."
+        description="Manage tenant screening and compliance checks."
         breadcrumb={['Home', 'Portfolio', 'Screening', 'Calls']}
         actions={
           <div className="flex items-center gap-2">
@@ -175,7 +175,7 @@ export default function LandlordScreeningClient({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="bg-zinc-50 dark:bg-[#18181b] text-zinc-500 dark:text-zinc-400 text-xs uppercase tracking-wider">
+                <tr className="bg-zinc-50 dark:bg-[#18181b] text-zinc-500 dark:text-zinc-400 text-xs ">
                   <th className="py-3 px-5 font-semibold">Candidate Dossier</th>
                   <th className="py-3 px-4 font-semibold">Target Asset / Listing</th>
                   <th className="py-3 px-4 font-semibold">Scheduled Window (WAT)</th>

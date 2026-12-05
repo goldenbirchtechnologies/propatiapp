@@ -38,7 +38,7 @@ export default function Step10Highlights({ highlights = [], onChange }: Step10Pr
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold tracking-wider uppercase text-primary dark:text-[#4edea3]">Step 10 / Highlights</span>
+        <span className="text-xs font-bold text-primary dark:text-[#4edea3]">Step 10 / Highlights</span>
         <div className="flex items-center gap-2">
           <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">Highlights</h2>
           <Sparkles className="size-5 text-amber-500" />

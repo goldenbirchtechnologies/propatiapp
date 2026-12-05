@@ -30,7 +30,7 @@ export const INSET =
   'rounded-lg bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-white/[0.08]';
 
 export const LABEL_SM =
-  'text-[11px] uppercase tracking-[0.04em] font-semibold';
+  'text-xs font-medium';
 
 export const TITLE_MD =
   'text-[16px] leading-6 font-semibold tracking-[-0.005em]';

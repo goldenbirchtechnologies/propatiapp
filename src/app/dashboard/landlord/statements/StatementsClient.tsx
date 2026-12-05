@@ -161,7 +161,7 @@ export default function StatementsClient() {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+      <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
         <span className="hover:text-primary cursor-pointer transition-colors">Home</span>
         <ChevronRight className="h-3.5 w-3.5 opacity-40" />
         <span className="hover:text-primary cursor-pointer transition-colors">Financials &amp; Payouts</span>
@@ -173,8 +173,8 @@ export default function StatementsClient() {
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
         <div className="flex flex-col max-w-3xl">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Statements</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Statements</h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary dark:text-[#4edea3]">
               <CheckCircle2 className="h-3.5 w-3.5" /> IFRS-16 &amp; Statutory Yield Audit Ready
             </span>
           </div>
@@ -232,7 +232,7 @@ export default function StatementsClient() {
             <div key={k.label} className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900 flex flex-col justify-between">
               <div className="flex items-start justify-between">
                 <div className="flex flex-col">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{k.label}</span>
+                  <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{k.label}</span>
                   <span className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{k.value}</span>
                 </div>
                 <div
@@ -272,7 +272,7 @@ export default function StatementsClient() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
+              <tr className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
                 <th className="px-4 py-3 font-semibold">Statement</th>
                 <th className="px-4 py-3 font-semibold">Type</th>
                 <th className="px-4 py-3 font-semibold">Date</th>

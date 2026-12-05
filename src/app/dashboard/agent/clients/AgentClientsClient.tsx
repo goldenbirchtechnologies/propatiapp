@@ -18,14 +18,13 @@ import {
   BadgeCheck,
   Inbox,
   TrendingUp,
-  Activity,
   ShieldCheck,
 } from 'lucide-react';
 import {
-  AgentBreadcrumb,
   AgentCard,
   AgentCardHeader,
   AgentEmptyState,
+  AgentPageHeader,
   AgentStatCard,
   AgentTableWrap,
   AgentTd,
@@ -160,48 +159,33 @@ export default function AgentClientsClient({
   return (
     <div className="space-y-6">
       {/* ── Header ──────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="space-y-2">
-          <AgentBreadcrumb
-            items={[
-              { label: 'Sales & CRM', href: '/dashboard/agent' },
-              { label: 'Clients' },
-              { label: 'Client Directory', current: true },
-            ]}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
-              Client Directory
-            </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 font-mono-numeric text-[12px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-              {stats.total} Total Portfolios
-            </span>
-          </div>
-          <p className="max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
-            Stakeholders, vendors and counterparties connected to your mandates, with their
-            relationship history, managed portfolio and compliance posture.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportClientBook}>
-            Export Client Book
-          </SecondaryAction>
-          <Link
-            href="/dashboard/agent/clients/new"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
-          >
-            <UserPlus className="h-4 w-4" />
-            <span>+ Add New Client</span>
-          </Link>
-        </div>
-      </div>
+      <AgentPageHeader
+        title="Clients"
+        description="Search client records, review relationship activity and open active deals."
+        breadcrumb={[
+          { label: 'Clients & deals', href: '/dashboard/agent' },
+          { label: 'Clients', current: true },
+        ]}
+        actions={
+          <>
+            <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportClientBook}>
+              Export
+            </SecondaryAction>
+            <Link
+              href="/dashboard/agent/clients/new"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>Add client</span>
+            </Link>
+          </>
+        }
+      />
 
       {/* ── Metric cards ───────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <AgentStatCard
-          label="Total Clients"
+          label="Total clients"
           value={String(stats.total)}
           icon={<Users className="h-5 w-5" />}
           sublabel={
@@ -214,8 +198,8 @@ export default function AgentClientsClient({
           }
         />
         <AgentStatCard
-          label="Active Deals"
-          value={`${stats.activeDeals} Deals`}
+          label="Active deals"
+          value={String(stats.activeDeals)}
           icon={<Handshake className="h-5 w-5" />}
           sublabel={
             <span className="flex items-center justify-between gap-2">
@@ -225,7 +209,7 @@ export default function AgentClientsClient({
           }
         />
         <AgentStatCard
-          label="Managed Asset Value"
+          label="Managed asset value"
           value={formatNairaCompact(stats.managedValue)}
           icon={<ShieldCheck className="h-5 w-5" />}
           sublabel={
@@ -236,17 +220,13 @@ export default function AgentClientsClient({
           }
         />
         <AgentStatCard
-          label="Cadence & Engagement"
-          value={`${stats.total > 0 ? Math.round((stats.total > 0 ? 1 : 0) * 100) : 0}% Active`}
-          icon={<Activity className="h-5 w-5" />}
-          accent="amber"
+          label="Clients with active deals"
+          value={String(initialClients.filter((client) => client.activeDeals > 0).length)}
+          icon={<Handshake className="h-5 w-5" />}
           sublabel={
             <span className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                {filtered.length} in view
-              </span>
-              <Activity className="h-4 w-4 text-amber-500" />
+              <span>Relationships with live deals</span>
+              <TrendingUp className="h-4 w-4 text-zinc-500" />
             </span>
           }
         />
@@ -300,10 +280,14 @@ export default function AgentClientsClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
-            Active Criteria:
+          <span className="mr-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            Filters:
           </span>
-          <FilterPill active={typeFilter === 'all'} onClick={() => setTypeFilter('all')} count={initialClients.length}>
+          <FilterPill
+            active={typeFilter === 'all'}
+            onClick={() => setTypeFilter('all')}
+            count={initialClients.length}
+          >
             All Types
           </FilterPill>
           {Array.from(typeCounts).map(([type, count]) => (
@@ -342,7 +326,7 @@ export default function AgentClientsClient({
       {/* ── Stakeholder table ───────────────────────────────────────────── */}
       <AgentTableWrap>
         <AgentCardHeader
-          title="Institutional Stakeholder Table"
+          title="Client records"
           subtitle={`${filtered.length} of ${initialClients.length} client${initialClients.length === 1 ? '' : 's'} in the directory`}
           icon={<Users className="h-5 w-5" />}
         />
@@ -365,7 +349,18 @@ export default function AgentClientsClient({
           <AgentEmptyState
             icon={<Inbox className="h-12 w-12" />}
             title="No clients in this category"
-            description="Try clearing the filter to see all clients."
+            description="No client records match the current search and filters."
+            action={
+              <SecondaryAction
+                onClick={() => {
+                  setSearch('');
+                  setTypeFilter('all');
+                  setDealFilter('all');
+                }}
+              >
+                Clear filters
+              </SecondaryAction>
+            }
           />
         ) : (
           <table className="w-full border-collapse text-left">
@@ -563,7 +558,7 @@ export default function AgentClientsClient({
                                   href={`/dashboard/agent/clients/${client.id}`}
                                   className="flex items-center gap-2 px-3 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
                                 >
-                                  <Eye className="h-3.5 w-3.5" /> Dossier &amp; actions
+                                  <Eye className="h-3.5 w-3.5" /> View client
                                 </Link>
                               </div>
                             </>

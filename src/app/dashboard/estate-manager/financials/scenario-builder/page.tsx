@@ -17,7 +17,7 @@ export default async function ScenarioBuilderPage() {
   }
 
   const displayName = user.fullName || 'Estate Manager';
-  const activeOrg = user.ownedOrganisations[0] || user.orgMemberships[0]?.org;
+  const activeOrg = user.ownedOrganisations?.[0] || user.orgMemberships?.[0]?.org;
 
   let totalUnits = 0;
   let occupiedUnits = 0;

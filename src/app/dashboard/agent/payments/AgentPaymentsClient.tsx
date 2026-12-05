@@ -284,7 +284,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
       <FinanceHeader
         breadcrumb={['Agent Portal', 'Finance', 'Rent & Payments Ledger']}
         title="Payments & Financial Records Hub"
-        description="Live trust wallet balances, secure payment clearing, disbursements and a strict transaction ledger for every mandate under your agency."
+        description="Track balances, payments and disbursements."
         badges={
           <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />

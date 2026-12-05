@@ -103,7 +103,7 @@ export default function PaymentCallbackPage() {
                   size="lg"
                 >
                   <ArrowRight className="mr-2 h-5 w-5" />
-                  View Transaction Details
+                  View Transaction
                 </Button>
                 <Button
                   onClick={handleDownloadReceipt}

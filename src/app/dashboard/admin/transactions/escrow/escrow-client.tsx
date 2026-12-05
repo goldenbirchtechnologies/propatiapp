@@ -51,7 +51,7 @@ function EscrowClient({
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-headline-lg text-headline-lg text-zinc-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-headline-lg text-zinc-900 dark:text-white tracking-tight">
             Payment Transactions
           </h1>
           <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400 font-body-md mt-1">
@@ -126,7 +126,7 @@ function EscrowClient({
                   {['ID', 'Type', 'Amount', 'Payer', 'Payee', 'Status', 'Date'].map((h) => (
                     <th
                       key={h}
-                      className="px-md py-3 text-xs text-label-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400 uppercase tracking-wider"
+                      className="px-md py-3 text-xs text-label-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400 "
                     >
                       {h}
                     </th>
@@ -146,7 +146,7 @@ function EscrowClient({
                     <td className="px-md py-4 text-body-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">{tx.payer?.fullName || '—'}</td>
                     <td className="px-md py-4 text-body-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">{tx.payee?.fullName || '—'}</td>
                     <td className="px-md py-4">
-                      <span className="inline-block px-3 py-1 rounded-full text-xs font-label-sm uppercase tracking-wider bg-secondary-container text-on-secondary-container">
+                      <span className="inline-block px-3 py-1 rounded-full text-xs font-label-sm bg-secondary-container text-on-secondary-container">
                         {tx.status.replace(/_/g, ' ')}
                       </span>
                     </td>
@@ -179,7 +179,7 @@ function EscrowClient({
                   {['ID', 'Type', 'Amount', 'Payer', 'Payee', 'Date'].map((h) => (
                     <th
                       key={h}
-                      className="px-md py-3 text-xs text-label-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400 uppercase tracking-wider"
+                      className="px-md py-3 text-xs text-label-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400 "
                     >
                       {h}
                     </th>

@@ -64,7 +64,7 @@ export default async function UnitWorkspaceLayout({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold text-zinc-900 dark:text-white">{unit.ref}</h1>
+            <h1 className="text-2xl text-lg font-semibold text-zinc-900 dark:text-white tracking-tight">{unit.ref}</h1>
             <StatusPill tone={unit.occupancy === 'OCCUPIED' ? 'success' : 'info'}>{unit.occupancy.toLowerCase()}</StatusPill>
             <StatusPill tone={unit.isListed ? 'success' : unit.listingStatus ? 'warning' : 'neutral'}>
               {unit.isListed ? 'listed' : unit.listingStatus?.replaceAll('_', ' ') ?? 'not listed'}

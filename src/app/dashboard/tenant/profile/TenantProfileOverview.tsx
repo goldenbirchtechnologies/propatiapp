@@ -30,8 +30,7 @@ export default function TenantProfileOverview({ data }: { data: TenantProfileDat
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Account management</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">Your tenant profile</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Your tenant profile</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Keep your rental profile current so landlords can review the information you choose to share during an application.</p>
         </div>
         <div className="flex flex-wrap gap-2">

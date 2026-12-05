@@ -49,7 +49,7 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
   const units = listing.units || [];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <ImageGallery images={listing.images.map((img) => img.url)} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -79,28 +79,28 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
               <div className="flex items-start gap-3">
                 <MapPin size={16} className="mt-0.5 text-zinc-600 dark:text-zinc-400" />
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Address</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Address</div>
                   <div className="text-sm text-zinc-900 dark:text-white">{listing.address}, {listing.area}, {listing.state}</div>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <BadgeCheck size={16} className="mt-0.5 text-zinc-600 dark:text-zinc-400" />
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Verification</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Verification</div>
                   <div className="text-sm text-zinc-900 dark:text-white">{listing.verification?.overallStatus || 'Pending'}</div>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <Home size={16} className="mt-0.5 text-zinc-600 dark:text-zinc-400" />
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Property Type</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Property Type</div>
                   <div className="text-sm text-zinc-900 dark:text-white">{listing.propertyType?.replace(/_/g, ' ') || '—'}</div>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <Images size={16} className="mt-0.5 text-zinc-600 dark:text-zinc-400" />
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Gallery</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Gallery</div>
                   <div className="text-sm text-zinc-900 dark:text-white">{listing.images.length} photo(s)</div>
                 </div>
               </div>
@@ -123,19 +123,19 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs uppercase tracking-wider font-semibold"><Bed size={14} /> Bedrooms</div>
+                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Bed size={14} /> Bedrooms</div>
                 <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1">{listing.bedrooms ?? '—'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs uppercase tracking-wider font-semibold"><Bath size={14} /> Bathrooms</div>
+                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Bath size={14} /> Bathrooms</div>
                 <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1">{listing.bathrooms ?? '—'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs uppercase tracking-wider font-semibold"><Layers size={14} /> Floors</div>
+                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Layers size={14} /> Floors</div>
                 <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1">{listing.floors ?? '—'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs uppercase tracking-wider font-semibold"><Car size={14} /> Parking</div>
+                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Car size={14} /> Parking</div>
                 <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1">{listing.parkingSpaces}</div>
               </div>
             </div>
@@ -168,16 +168,16 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-4">
-                <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Base Price</div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Base Price</div>
                 <div className="text-lg font-bold text-zinc-900 dark:text-white mt-1">₦{listing.price.toLocaleString()}</div>
                 <div className="text-xs text-zinc-600 dark:text-zinc-400">{listing.pricePeriod || 'per year'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-4">
-                <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Caution Deposit</div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Caution Deposit</div>
                 <div className="text-lg font-bold text-zinc-900 dark:text-white mt-1">{listing.cautionDeposit ? `₦${listing.cautionDeposit.toLocaleString()}` : '—'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-4">
-                <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Service Charge</div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Service Charge</div>
                 <div className="text-lg font-bold text-zinc-900 dark:text-white mt-1">{listing.serviceCharge ? `₦${listing.serviceCharge.toLocaleString()}` : '—'}</div>
               </div>
             </div>
@@ -203,7 +203,7 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
+                    <tr className="text-left text-xs text-zinc-600 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
                       <th className="py-2 pr-4">Unit</th>
                       <th className="py-2 pr-4">Price</th>
                       <th className="py-2 pr-4">Status</th>
@@ -230,7 +230,7 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
 
         <aside className="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl shadow-sm p-6 space-y-3">
-            <div className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Quick Actions</div>
+            <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Quick Actions</div>
             <a href={`/dashboard/landlord/properties/${listing.id}/edit`} className="flex items-center justify-between w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] hover:bg-zinc-100 dark:hover:bg-white/[0.08] text-zinc-900 dark:text-white text-sm font-medium">
               <span className="flex items-center gap-2"><ChevronRight size={16} /> Edit Property</span>
             </a>

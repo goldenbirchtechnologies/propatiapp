@@ -36,6 +36,7 @@ import {
   OpsInput,
   OpsLabel,
   OpsPage,
+  OpsPageHeader,
   OpsSelect,
   OpsStatCard,
   OpsTextarea,
@@ -61,7 +62,12 @@ export type ApplicationRow = {
   rejectionReason: string | null;
   screeningStatus: Record<string, unknown> | null;
   guarantorData: Record<string, unknown> | null;
-  applicantDocuments: { name?: string; url?: string; type?: string; uploadedAt?: string }[];
+  applicantDocuments: {
+    name?: string;
+    url?: string;
+    type?: string;
+    uploadedAt?: string;
+  }[];
   createdAt: string;
   updatedAt: string;
   listing: {
@@ -73,7 +79,13 @@ export type ApplicationRow = {
     pricePeriod: string | null;
     listingType: string;
   } | null;
-  tenant: { id: string; fullName: string; email: string; phone: string | null; avatarUrl: string | null };
+  tenant: {
+    id: string;
+    fullName: string;
+    email: string;
+    phone: string | null;
+    avatarUrl: string | null;
+  };
   landlord: { id: string; fullName: string; email: string } | null;
 };
 
@@ -112,7 +124,7 @@ export type ApplicationPropertyOption = {
 
 const STATUS_META: Record<ApplicationRow['status'], { label: string; tone: OpsTone }> = {
   pending: { label: 'Pending Review', tone: 'warning' },
-  under_review: { label: 'Under Vetting / KYC', tone: 'info' },
+  under_review: { label: 'Under review', tone: 'info' },
   accepted: { label: 'Approved', tone: 'success' },
   rejected: { label: 'Rejected', tone: 'danger' },
   withdrawn: { label: 'Withdrawn', tone: 'neutral' },
@@ -172,9 +184,7 @@ export default function AgentApplicationsClient({
       vetting: by((a) => a.status === 'under_review'),
       approved: by((a) => a.status === 'accepted'),
       rejected: by((a) => a.status === 'rejected'),
-      actionRequired: by(
-        (a) => a.status === 'pending' || a.status === 'under_review'
-      ),
+      actionRequired: by((a) => a.status === 'pending' || a.status === 'under_review'),
     };
   }, [initialApplications]);
 
@@ -211,7 +221,7 @@ export default function AgentApplicationsClient({
 
   const selectedApp = initialApplications.find((a) => a.id === selectedAppId) ?? null;
   const selectedConv = conversations.find((c) => c.id === selectedConvId) ?? null;
-  const selectedMessages = selectedConv ? messagesByConversation[selectedConv.id] ?? [] : [];
+  const selectedMessages = selectedConv ? (messagesByConversation[selectedConv.id] ?? []) : [];
 
   const approve = async () => {
     if (!selectedApp) return;
@@ -246,65 +256,65 @@ export default function AgentApplicationsClient({
   const statusTabs = [
     { key: 'all', label: 'All Applications', count: counts.total },
     { key: 'pending', label: 'Pending Review', count: counts.pending },
-    { key: 'under_review', label: 'Under Vetting / KYC', count: counts.vetting },
+    {
+      key: 'under_review',
+      label: 'Under review',
+      count: counts.vetting,
+    },
     { key: 'accepted', label: 'Approved', count: counts.approved },
     { key: 'rejected', label: 'Rejected', count: counts.rejected },
   ];
 
   return (
     <OpsPage>
-      {/* Sub-header */}
-      <OpsCard className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <OpsBreadcrumb
-          items={[
-            { label: 'Agent Portal' },
-            { label: 'Operations' },
-            { label: 'Applications & Communications Desk' },
-          ]}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <OpsBadge tone="success" icon={<ShieldCheck className="h-3 w-3" />}>
-            Vetted Protocols
-          </OpsBadge>
-          <OpsBadge tone="neutral" icon={<Lock className="h-3 w-3" />}>
-            Encrypted Counterparty Messaging
-          </OpsBadge>
-        </div>
-      </OpsCard>
+      <OpsPageHeader
+        title="Applications"
+        description="Review applicant submissions, manage verification and track approval progress."
+        breadcrumb={[
+          { label: 'Clients & deals', href: '/dashboard/agent' },
+          { label: 'Applications' },
+        ]}
+        action={
+          <OpsButton variant="primary" onClick={() => setShowInvite(true)}>
+            <Plus className="h-4 w-4" />
+            Invite applicant
+          </OpsButton>
+        }
+      />
 
       {/* KPI bar */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <OpsStatCard
-          label="Active Pipeline Intake"
+          label="Total applications"
           value={counts.total}
           tone="neutral"
           icon={<Users className="h-4 w-4" />}
           sub={`${counts.actionRequired} awaiting action`}
-          badge={{ label: 'Total Files', tone: 'neutral' }}
+          badge={{ label: 'All records', tone: 'neutral' }}
         />
         <OpsStatCard
-          label="Communications Pulse"
+          label="Open conversations"
           value={conversations.length}
           tone="primary"
           icon={<MessageSquare className="h-4 w-4" />}
           sub={`${conversations.reduce((s, c) => s + c.unreadCount, 0)} unread across threads`}
-          badge={{ label: 'Open Threads', tone: 'primary' }}
+          badge={{ label: 'Messages', tone: 'primary' }}
         />
         <OpsStatCard
-          label="Approved (Awaiting Lease)"
+          label="Approved"
           value={counts.approved}
           tone="success"
           icon={<BadgeCheck className="h-4 w-4" />}
-          sub={`${counts.total ? Math.round((counts.approved / counts.total) * 100) : 0}% approval rate`}
-          badge={{ label: 'Rent Roll Pipeline', tone: 'success' }}
+          sub="Ready for the next tenancy step"
+          badge={{ label: 'Approved', tone: 'success' }}
         />
         <OpsStatCard
-          label="Escalated Legal / Audit"
+          label="Rejected"
           value={counts.rejected}
           tone="danger"
           icon={<AlertTriangle className="h-4 w-4" />}
-          sub="AML or credit-bureau screening failures"
-          badge={{ label: 'Action Needed', tone: 'danger' }}
+          sub="Closed applications"
+          badge={{ label: 'Rejected', tone: 'danger' }}
         />
       </div>
 
@@ -320,7 +330,7 @@ export default function AgentApplicationsClient({
           }
         >
           <Scale className="h-4 w-4" />
-          Vetting Desk
+          Applications
         </button>
         <button
           type="button"
@@ -332,7 +342,7 @@ export default function AgentApplicationsClient({
           }
         >
           <MessageSquare className="h-4 w-4" />
-          Candidate Communications
+          Messages
         </button>
       </div>
 
@@ -414,8 +424,7 @@ export default function AgentApplicationsClient({
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
             <OpsCard className="xl:col-span-8 overflow-hidden">
               <OpsCardHeader
-                eyebrow="Master Dossier Register"
-                title="Applicant Submissions"
+                title="Applications"
                 icon={<Users className="h-4 w-4" />}
                 action={
                   <OpsButton variant="secondary" className="px-2.5 py-1.5 text-[11px]">
@@ -434,16 +443,30 @@ export default function AgentApplicationsClient({
                       : 'Adjust the status, property or search filters to widen the review queue.'
                   }
                   action={
-                    <OpsButton variant="primary" onClick={() => setShowInvite(true)}>
-                      <Plus className="h-4 w-4" />
-                      Invite Applicant
-                    </OpsButton>
+                    initialApplications.length === 0 ? (
+                      <OpsButton variant="primary" onClick={() => setShowInvite(true)}>
+                        <Plus className="h-4 w-4" />
+                        Invite applicant
+                      </OpsButton>
+                    ) : (
+                      <OpsButton
+                        variant="secondary"
+                        onClick={() => {
+                          setQuery('');
+                          setStatusTab('all');
+                          setPropertyId('all');
+                          setListingType('all');
+                        }}
+                      >
+                        Clear filters
+                      </OpsButton>
+                    )
                   }
                 />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-[11px] uppercase tracking-wider">
+                    <thead className="bg-zinc-50 text-xs font-medium text-zinc-500 dark:bg-zinc-800/50 dark:text-zinc-400">
                       <tr>
                         <th className="py-3 px-4 font-semibold">Applicant &amp; Credentials</th>
                         <th className="py-3 px-4 font-semibold">Mandate &amp; Unit</th>
@@ -494,7 +517,7 @@ export default function AgentApplicationsClient({
                                 <span className="text-xs text-primary dark:text-[#4edea3] font-medium">
                                   {a.listing?.area ?? '—'}
                                 </span>
-                                <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
                                   {a.listing?.address ?? '—'}
                                 </span>
                               </div>
@@ -502,7 +525,9 @@ export default function AgentApplicationsClient({
                             <td className="py-3.5 px-4">
                               <div className="flex flex-col">
                                 <span className="font-mono font-semibold text-zinc-900 dark:text-white">
-                                  {formatNaira(a.listing?.price ?? null, { decimals: false })}
+                                  {formatNaira(a.listing?.price ?? null, {
+                                    decimals: false,
+                                  })}
                                   {a.listing?.pricePeriod ? ` / ${a.listing.pricePeriod}` : ''}
                                 </span>
                                 <span className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -512,9 +537,7 @@ export default function AgentApplicationsClient({
                             </td>
                             <td className="py-3.5 px-4">
                               <div className="flex flex-col gap-1">
-                                <OpsBadge tone={screeningTone(a)}>
-                                  {screeningLabel(a)}
-                                </OpsBadge>
+                                <OpsBadge tone={screeningTone(a)}>{screeningLabel(a)}</OpsBadge>
                                 <span className="text-xs text-zinc-500 dark:text-zinc-400">
                                   {a.applicantDocuments.length} documents
                                 </span>
@@ -581,8 +604,8 @@ export default function AgentApplicationsClient({
                   Statutory Housing &amp; Compliance Accord
                 </div>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-                  Operations strictly governed by the Lagos State Tenancy Law (2011), the Nigeria Data
-                  Protection Regulation (NDPR 2023) and the Anti-Money Laundering Act (2022).
+                  Operations strictly governed by the Lagos State Tenancy Law (2011), the Nigeria
+                  Data Protection Regulation (NDPR 2023) and the Anti-Money Laundering Act (2022).
                 </p>
               </div>
             </div>
@@ -593,12 +616,9 @@ export default function AgentApplicationsClient({
           {/* Conversation list */}
           <OpsCard className="xl:col-span-4 overflow-hidden">
             <OpsCardHeader
-              eyebrow="Candidate Communications"
-              title="Application Inquiries"
+              title="Messages"
               icon={<MessageSquare className="h-4 w-4" />}
-              action={
-                <OpsBadge tone="neutral">{conversations.length} threads</OpsBadge>
-              }
+              action={<OpsBadge tone="neutral">{conversations.length} threads</OpsBadge>}
             />
             <div className="p-4 space-y-3 border-b border-zinc-200 dark:border-white/[0.08]">
               <div className="relative">
@@ -681,7 +701,7 @@ export default function AgentApplicationsClient({
             {selectedConv ? (
               <>
                 <OpsCardHeader
-                  eyebrow="Secure Counterparty Thread"
+                  eyebrow="Messages"
                   title={selectedConv.participantName}
                   icon={<MessageSquare className="h-4 w-4" />}
                   action={
@@ -704,8 +724,8 @@ export default function AgentApplicationsClient({
                       <span className="font-semibold text-zinc-900 dark:text-white">
                         Conveyancing Record Notice:
                       </span>{' '}
-                      This conversation is permanently archived under Lagos State Tenancy Law 2011 compliance
-                      guidelines.
+                      This conversation is permanently archived under Lagos State Tenancy Law 2011
+                      compliance guidelines.
                     </p>
                   </div>
 
@@ -771,7 +791,7 @@ export default function AgentApplicationsClient({
                 </div>
                 <div className="p-4 border-t border-zinc-200 dark:border-white/[0.08] space-y-3">
                   <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                    <span className="text-[11px] uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
+                    <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
                       Templates:
                     </span>
                     {TEMPLATES.map((t) => (
@@ -790,7 +810,7 @@ export default function AgentApplicationsClient({
                       placeholder={`Type message or insert institutional legal template...`}
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                      <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                      <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
                         <Mail className="h-3.5 w-3.5" />
                         E2EE counterparty thread
                       </div>
@@ -813,7 +833,9 @@ export default function AgentApplicationsClient({
         </div>
       )}
 
-      {showInvite ? <InviteApplicantModal properties={properties} onClose={() => setShowInvite(false)} /> : null}
+      {showInvite ? (
+        <InviteApplicantModal properties={properties} onClose={() => setShowInvite(false)} />
+      ) : null}
 
       {showDecision && selectedApp ? (
         <DecisionModal
@@ -852,7 +874,11 @@ function ApplicationDossier({
 
   const score = pickNumber(screening, ['creditScore', 'crcScore', 'score']);
   const identityCleared = pickBoolean(screening, ['nin', 'bvn', 'identityVerified', 'ninVerified']);
-  const incomeVerified = pickBoolean(screening, ['incomeVerified', 'affordability', 'bankStatementVerified']);
+  const incomeVerified = pickBoolean(screening, [
+    'incomeVerified',
+    'affordability',
+    'bankStatementVerified',
+  ]);
 
   const checks = [
     {
@@ -883,7 +909,11 @@ function ApplicationDossier({
         eyebrow={`Application ${application.id.slice(-8).toUpperCase()}`}
         title={application.tenant.fullName}
         icon={<Building2 className="h-4 w-4" />}
-        action={<OpsBadge tone={STATUS_META[application.status].tone}>{STATUS_META[application.status].label}</OpsBadge>}
+        action={
+          <OpsBadge tone={STATUS_META[application.status].tone}>
+            {STATUS_META[application.status].label}
+          </OpsBadge>
+        }
       />
       <div className="p-4 space-y-4">
         {/* Offer summary */}
@@ -904,7 +934,7 @@ function ApplicationDossier({
                 {formatCompactNaira(application.listing?.price ?? null)}
               </div>
               {application.listing?.pricePeriod ? (
-                <div className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
                   per {application.listing.pricePeriod}
                 </div>
               ) : null}
@@ -932,14 +962,14 @@ function ApplicationDossier({
             <span className="text-sm font-semibold text-zinc-900 dark:text-white">
               Statutory Vetting Scorecard
             </span>
-            <span className="text-[11px] uppercase tracking-wider font-semibold text-primary dark:text-[#4edea3]">
+            <span className="text-[11px] font-semibold text-primary dark:text-[#4edea3]">
               {checks.filter((c) => c.done).length} of {checks.length} satisfied
             </span>
           </div>
           <div className="space-y-2.5">
             {checks.map((c) => (
               <div key={c.label} className="space-y-1">
-                <div className="flex justify-between text-[11px] uppercase tracking-wider">
+                <div className="flex justify-between text-[11px] ">
                   <span className="text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
                     {c.done ? (
                       <CheckCircle2 className="h-3.5 w-3.5 text-primary dark:text-[#4edea3]" />
@@ -960,7 +990,9 @@ function ApplicationDossier({
                 </div>
                 <div className="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
                   <div
-                    className={c.done ? 'bg-primary h-1.5 rounded-full' : 'bg-amber-500 h-1.5 rounded-full'}
+                    className={
+                      c.done ? 'bg-primary h-1.5 rounded-full' : 'bg-amber-500 h-1.5 rounded-full'
+                    }
                     style={{ width: c.done ? '100%' : '20%' }}
                   />
                 </div>
@@ -975,7 +1007,7 @@ function ApplicationDossier({
             <span className="text-sm font-semibold text-zinc-900 dark:text-white">
               Attached Dossier Documents
             </span>
-            <span className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
               {documents.length} uploaded
             </span>
           </div>
@@ -1026,7 +1058,7 @@ function ApplicationDossier({
         <div className="pt-3 border-t border-zinc-200 dark:border-white/[0.08] space-y-2">
           <div className="flex items-center justify-between">
             <OpsLabel>Agent Recommendation</OpsLabel>
-            <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400">
               <Lock className="h-3 w-3" />
               Tenant Management Scoped
             </span>
@@ -1049,13 +1081,15 @@ function ApplicationDossier({
             Request Additional Clarification
           </a>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            {application.tenant.phone ? <a
-              href={`tel:${application.tenant.phone}`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-white/[0.10] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-            >
-              <Phone className="h-3.5 w-3.5" />
-              Call Applicant
-            </a> : null}
+            {application.tenant.phone ? (
+              <a
+                href={`tel:${application.tenant.phone}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-white/[0.10] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                Call Applicant
+              </a>
+            ) : null}
             <a
               href={`/dashboard/agent/schedule?applicationId=${encodeURIComponent(application.id)}${application.listing?.id ? `&listingId=${encodeURIComponent(application.listing.id)}` : ''}`}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-white/[0.10] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
@@ -1087,11 +1121,18 @@ function InviteApplicantModal({
   const [phone, setPhone] = useState('');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-[3px]" role="dialog" aria-modal="true" aria-label="Invite prospective tenant">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-[3px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Invite prospective tenant"
+    >
       <div className="max-h-[min(90dvh,52rem)] w-full max-w-lg overflow-y-auto rounded-[1.125rem] border border-zinc-200/90 bg-white p-6 text-foreground shadow-[0_8px_30px_rgb(0,0,0,0.14)] dark:border-white/[0.10] dark:bg-zinc-900 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Invite Prospective Tenant</h3>
+            <h3 className="text-lg font-bold text-zinc-900 dark:text-white">
+              Invite Prospective Tenant
+            </h3>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
               Issue a self-service digital application link
             </p>
@@ -1145,8 +1186,8 @@ function InviteApplicantModal({
           <div className="p-3 rounded-lg bg-[var(--sovereign-container-bg)] dark:bg-primary/10 flex items-start gap-2.5">
             <Fingerprint className="h-5 w-5 text-primary dark:text-[#4edea3] shrink-0 mt-0.5" />
             <span className="text-xs text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">
-              The applicant receives an automated invitation to verify via NIN/BVN biometric screening and
-              upload 6 months of certified bank statements via Open Banking.
+              The applicant receives an automated invitation to verify via NIN/BVN biometric
+              screening and upload 6 months of certified bank statements via Open Banking.
             </span>
           </div>
         </div>
@@ -1187,7 +1228,12 @@ function DecisionModal({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-[3px]" role="dialog" aria-modal="true" aria-label="Review application decision">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-[3px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Review application decision"
+    >
       <div className="max-h-[min(90dvh,52rem)] w-full max-w-lg overflow-y-auto rounded-[1.125rem] border border-zinc-200/90 bg-white p-6 text-foreground shadow-[0_8px_30px_rgb(0,0,0,0.14)] dark:border-white/[0.10] dark:bg-zinc-900 space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -1211,7 +1257,9 @@ function DecisionModal({
         {done ? (
           <div className="p-4 rounded-lg bg-[var(--sovereign-container-bg)] dark:bg-primary/10 flex items-start gap-2.5">
             <CheckCircle2 className="h-5 w-5 text-primary dark:text-[#4edea3] shrink-0 mt-0.5" />
-            <span className="text-sm text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">{done}</span>
+            <span className="text-sm text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">
+              {done}
+            </span>
           </div>
         ) : (
           <>
@@ -1280,10 +1328,7 @@ function screeningLabel(a: ApplicationRow): string {
   return 'Awaiting Documents';
 }
 
-function pickNumber(
-  source: Record<string, unknown>,
-  keys: string[]
-): number | null {
+function pickNumber(source: Record<string, unknown>, keys: string[]): number | null {
   for (const key of keys) {
     const v = source[key];
     if (typeof v === 'number' && Number.isFinite(v)) return v;

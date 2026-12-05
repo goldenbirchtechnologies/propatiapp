@@ -1,5 +1,7 @@
-import { redirect } from 'next/navigation';
+import AgentPipelinePage from '../pipeline/page';
 
-export default function AgentDealsPage() {
-  redirect('/dashboard/agent/pipeline?view=ledger');
+export default async function AgentDealsPage() {
+  return AgentPipelinePage({
+    searchParams: Promise.resolve({ view: 'ledger', mode: 'all-deals' }),
+  });
 }

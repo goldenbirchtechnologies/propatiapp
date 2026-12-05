@@ -30,7 +30,7 @@ const PIPELINE_TYPES = new Set<PipelineType>(['rental', 'sale', 'short_let', 'sh
 export default async function AgentPipelinePage({
   searchParams,
 }: {
-  searchParams?: Promise<{ type?: string; view?: string }>;
+  searchParams?: Promise<{ type?: string; view?: string; mode?: string }>;
 }) {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
@@ -38,6 +38,7 @@ export default async function AgentPipelinePage({
   const requestedParams = await searchParams;
   const requestedType = requestedParams?.type;
   const requestedView = requestedParams?.view;
+  const allDealsMode = requestedParams?.mode === 'all-deals';
 
   const agentId = user.id;
 
@@ -363,6 +364,7 @@ export default async function AgentPipelinePage({
               : 'all'
           }
           initialView={requestedView === 'ledger' ? 'ledger' : 'kanban'}
+          allDealsMode={allDealsMode}
         />
       </ErrorBoundary>
     </DashboardShell>

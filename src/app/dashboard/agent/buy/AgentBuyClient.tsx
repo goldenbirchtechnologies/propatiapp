@@ -20,11 +20,11 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import {
-  AgentBreadcrumb,
   AgentCard,
   AgentCardHeader,
   AgentEmptyState,
   AgentStatCard,
+  AgentPageHeader,
   AgentTableWrap,
   AgentTd,
   AgentTh,
@@ -95,8 +95,10 @@ export default function AgentBuyClient({
     return [...rows].sort((a, b) => {
       if (sort === 'value_desc') return b.consideration - a.consideration;
       if (sort === 'value_asc') return a.consideration - b.consideration;
-      if (sort === 'newest') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      if (sort === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (sort === 'newest')
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (sort === 'oldest')
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       return 0;
     });
   }, [initialDeals, search, statusFilter, typeFilter, sort]);
@@ -141,48 +143,34 @@ export default function AgentBuyClient({
   return (
     <div className="space-y-6">
       {/* ── Header ──────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="space-y-2">
-          <AgentBreadcrumb
-            items={[
-              { label: 'Sales & CRM', href: '/dashboard/agent' },
-              { label: 'Pipelines' },
-              { label: 'Buy Pipeline (Sale Conveyancing)', current: true },
-            ]}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
-              Buy Pipeline — Property Acquisitions &amp; Sales
-            </h1>
-            <span className="rounded bg-zinc-100 px-2 py-0.5 font-mono-numeric text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-              agentId: {agentRef.slice(0, 12).toUpperCase()}
-            </span>
-          </div>
-          <p className="max-w-4xl text-sm text-zinc-600 dark:text-zinc-400">
-            conveyancing mandates, outright freehold transactions, and deed
-            executions where <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono-numeric text-xs dark:bg-zinc-800">type = &apos;sale&apos;</code>.
-            Real-time Lands Bureau compliance tracking.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <SecondaryAction icon={<Table2 className="h-4 w-4" />} onClick={exportLedger}>
-            Export Sales Ledger
-          </SecondaryAction>
-          <Link
-            href="/dashboard/agent/agreements/new?type=sale"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>New Sale Agreement</span>
-          </Link>
-        </div>
-      </div>
+      <AgentPageHeader
+        title="Buy pipeline"
+        description="Track acquisitions, offers and conveyancing progress for sale transactions."
+        breadcrumb={[
+          { label: 'Clients & deals', href: '/dashboard/agent' },
+          { label: 'Pipelines' },
+          { label: 'Buy pipeline', current: true },
+        ]}
+        actions={
+          <>
+            <SecondaryAction icon={<Table2 className="h-4 w-4" />} onClick={exportLedger}>
+              Export Sales Ledger
+            </SecondaryAction>
+            <Link
+              href="/dashboard/agent/agreements/new?type=sale"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New sale agreement</span>
+            </Link>
+          </>
+        }
+      />
 
       {/* ── KPI cards ───────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <AgentStatCard
-          label="Total Deals"
+          label="Total deals"
           value={String(stats.total)}
           icon={<Package className="h-5 w-5" />}
           sublabel={
@@ -193,7 +181,7 @@ export default function AgentBuyClient({
           }
         />
         <AgentStatCard
-          label="Total Pipeline Value"
+          label="Pipeline value"
           value={formatNairaCompact(stats.grossValue)}
           icon={<Wallet className="h-5 w-5" />}
           sublabel={
@@ -206,7 +194,7 @@ export default function AgentBuyClient({
           }
         />
         <AgentStatCard
-          label="Active Pending"
+          label="Awaiting action"
           value={String(stats.pending)}
           icon={<History className="h-5 w-5" />}
           accent="amber"
@@ -219,7 +207,7 @@ export default function AgentBuyClient({
           }
         />
         <AgentStatCard
-          label="Closed &amp; Executed"
+          label="Completed"
           value={String(stats.closed)}
           icon={<BadgeCheck className="h-5 w-5" />}
           sublabel={
@@ -286,7 +274,11 @@ export default function AgentBuyClient({
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1 text-[13px]">
-          <FilterPill active={statusFilter === 'all'} onClick={() => setStatusFilter('all')} count={initialDeals.length}>
+          <FilterPill
+            active={statusFilter === 'all'}
+            onClick={() => setStatusFilter('all')}
+            count={initialDeals.length}
+          >
             All Statuses
           </FilterPill>
           {STATUS_PILL_ORDER.map((s) => (
@@ -314,12 +306,32 @@ export default function AgentBuyClient({
             icon={<Inbox className="h-12 w-12" />}
             title="No buy-side acquisitions yet"
             description="Sale agreements where you are the assigned agent will appear here with their Lands Bureau clearance status."
+            action={
+              <Link
+                href="/dashboard/agent/agreements/new?type=sale"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white dark:text-zinc-900"
+              >
+                <Plus className="h-4 w-4" />
+                Create sale agreement
+              </Link>
+            }
           />
         ) : filtered.length === 0 ? (
           <AgentEmptyState
             icon={<Inbox className="h-12 w-12" />}
             title="No acquisitions match these filters"
             description="Adjust the status, tenure or search filters to widen the ledger."
+            action={
+              <SecondaryAction
+                onClick={() => {
+                  setSearch('');
+                  setStatusFilter('all');
+                  setTypeFilter('all');
+                }}
+              >
+                Clear filters
+              </SecondaryAction>
+            }
           />
         ) : (
           <table className="w-full border-collapse text-left">
@@ -384,7 +396,7 @@ export default function AgentBuyClient({
                     <AgentTd>
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="w-4 text-[11px] uppercase text-zinc-500">S:</span>
+                          <span className="w-4 text-[11px] text-zinc-500">S:</span>
                           <span className="truncate text-[13px] font-medium text-zinc-900 dark:text-white">
                             {d.landlord?.fullName ?? '—'}
                           </span>
@@ -398,7 +410,7 @@ export default function AgentBuyClient({
                           ) : null}
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <span className="w-4 text-[11px] uppercase text-zinc-500">B:</span>
+                          <span className="w-4 text-[11px] text-zinc-500">B:</span>
                           <span className="truncate text-[13px] text-zinc-600 dark:text-zinc-400">
                             {d.tenant?.fullName ?? '—'}
                           </span>
@@ -517,9 +529,9 @@ export default function AgentBuyClient({
               Governor&apos;s Consent &amp; Stamp Duty Active
             </h3>
             <p className="max-w-2xl text-xs text-zinc-600 dark:text-zinc-400">
-              Agreements marked Fully Signed initiate electronic e-stamping and Deed of
-              Assignment lodgement via the Lagos State Lands Bureau Registry (Alausa, Ikeja).
-              Payouts are held until certificate clearance.
+              Agreements marked Fully Signed initiate electronic e-stamping and Deed of Assignment
+              lodgement via the Lagos State Lands Bureau Registry (Alausa, Ikeja). Payouts are held
+              until certificate clearance.
             </p>
           </div>
         </div>

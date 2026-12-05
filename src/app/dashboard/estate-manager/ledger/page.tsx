@@ -52,9 +52,9 @@ const STATUS_META: Record<TxStatus, { label: string; cls: string; dot: string }>
   refunded: { label: 'Refunded', cls: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/10 dark:text-purple-400 dark:border-purple-500/30', dot: 'bg-purple-500' },
 };
 
-const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
-const TH = 'px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const TH = 'px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 
 function ngn(n: number): string {
   return `₦${Math.abs(Math.round(n)).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -154,10 +154,10 @@ export default function LedgerPage() {
         <div className="space-y-6">
           <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+              <span className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary dark:text-[#4edea3]">
                 Facility Operations
               </span>
-              <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Ledger</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Ledger</h1>
               <p className={`mt-1 text-sm ${MUTED}`}>Wallet transaction history for {activeOrg?.name || 'your organization'}.</p>
             </div>
             <div className="flex items-center gap-2.5">

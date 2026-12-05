@@ -42,7 +42,7 @@ export default async function LandlordAgreementPage() {
 
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">Lease Agreements</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Lease Agreements</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1">View and manage lease agreements for your properties.</p>
         </div>
 

@@ -69,7 +69,7 @@ export default async function CommercialMoveInPage() {
       <ErrorBoundary>
         <div className="max-w-7xl mx-auto py-6 space-y-6">
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+          <nav className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 ">
             <span>Home</span>
             <span>/</span>
             <span>Portfolio</span>
@@ -82,7 +82,7 @@ export default async function CommercialMoveInPage() {
           {/* Title row */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">
+              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">
                 Move-In Coordination — Commercial
               </h1>
               <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
@@ -102,7 +102,7 @@ export default async function CommercialMoveInPage() {
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="space-y-3 max-w-3xl">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-semibold uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-semibold ">
                     <span className="w-2 h-2 rounded-full bg-[var(--sovereign-container-bg)] animate-pulse" />
                     Handover Ready
                   </span>
@@ -148,7 +148,7 @@ export default async function CommercialMoveInPage() {
               {/* Timeline */}
               <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 shadow-sm border border-zinc-200 dark:border-zinc-800">
                 <div className="flex items-center justify-between mb-5">
-                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
                     Handover Milestone Stepper
                   </span>
                   <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--sovereign-container-bg)] text-[var(--sovereign-hover)] dark:bg-primary/40 dark:text-[#6ffbbe] font-semibold">
@@ -194,7 +194,7 @@ export default async function CommercialMoveInPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="font-bold text-zinc-900 dark:text-white truncate">{tenantName}</p>
-                    <p className="text-xs text-primary font-semibold uppercase tracking-wider">Corporate Tenant</p>
+                    <p className="text-xs text-primary font-semibold ">Corporate Tenant</p>
                     <p className="text-sm text-zinc-500 dark:text-zinc-400 truncate">{tenantName !== '—' ? 'Tenant' : '—'}</p>
                   </div>
                 </div>
@@ -237,7 +237,7 @@ export default async function CommercialMoveInPage() {
               <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 shadow-sm border border-zinc-200 dark:border-zinc-800 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
                       Asset Specification &amp; Handover Parameters
                     </span>
                     <h3 className="text-lg font-bold text-zinc-900 dark:text-white mt-0.5">
@@ -287,7 +287,7 @@ export default async function CommercialMoveInPage() {
               <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 shadow-sm border border-zinc-200 dark:border-zinc-800 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
                       &amp; Technical Signoffs
                     </span>
                     <h3 className="text-lg font-bold text-zinc-900 dark:text-white">
@@ -390,7 +390,7 @@ export default async function CommercialMoveInPage() {
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className={`text-xs font-bold uppercase tracking-wider ${idx === 0 ? 'text-primary' : 'text-zinc-500 dark:text-zinc-400'}`}>
+                        <span className={`text-xs font-bold ${idx === 0 ? 'text-primary' : 'text-zinc-500 dark:text-zinc-400'}`}>
                           {idx === 0 ? 'Active Workspace' : 'Scheduled Move-In'}
                         </span>
                         {idx === 0 && <span className="w-2.5 h-2.5 rounded-full bg-primary animate-ping" />}

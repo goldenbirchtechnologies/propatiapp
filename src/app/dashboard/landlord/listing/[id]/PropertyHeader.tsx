@@ -80,7 +80,7 @@ export default function PropertyHeader({
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">{title}</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{title}</h1>
           <p className="flex items-center gap-1 mt-1 text-zinc-600 dark:text-zinc-400">
             <MapPin className="h-4 w-4" />
             {location}

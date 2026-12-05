@@ -76,19 +76,19 @@ function EstateMetrics({ estate }: { estate: PortfolioEstate }) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <div className="rounded-lg border border-zinc-200 px-3 py-2 dark:border-[#27272a]">
-        <p className="text-[10px] uppercase tracking-wide text-zinc-500">Units</p>
+        <p className="text-[10px] text-zinc-500">Units</p>
         <p className="text-sm font-semibold text-zinc-900 dark:text-white">{estate.unitCount}</p>
       </div>
       <div className="rounded-lg border border-zinc-200 px-3 py-2 dark:border-[#27272a]">
-        <p className="text-[10px] uppercase tracking-wide text-zinc-500">Occupied</p>
+        <p className="text-[10px] text-zinc-500">Occupied</p>
         <p className="text-sm font-semibold text-zinc-900 dark:text-white">{estate.occupiedUnitCount}</p>
       </div>
       <div className="rounded-lg border border-zinc-200 px-3 py-2 dark:border-[#27272a]">
-        <p className="text-[10px] uppercase tracking-wide text-zinc-500">Vacant</p>
+        <p className="text-[10px] text-zinc-500">Vacant</p>
         <p className="text-sm font-semibold text-zinc-900 dark:text-white">{estate.vacantUnitCount}</p>
       </div>
       <div className="rounded-lg border border-zinc-200 px-3 py-2 dark:border-[#27272a]">
-        <p className="text-[10px] uppercase tracking-wide text-zinc-500">Listed</p>
+        <p className="text-[10px] text-zinc-500">Listed</p>
         <p className="text-sm font-semibold text-zinc-900 dark:text-white">{estate.listedUnitCount}</p>
       </div>
     </div>
@@ -271,8 +271,8 @@ export default function AgentPropertiesClient({ estates }: { estates: PortfolioE
     <div className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Agent workspace / Managed properties</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Managed Properties</h1>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400"> / Managed properties</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Managed Properties</h1>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Manage assigned properties, units, mandates and marketplace activity.</p>
         </div>
         <div className="flex items-center gap-2">

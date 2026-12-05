@@ -179,7 +179,7 @@ export default function AgentInvoicesClient({ summary, invoices }: Props) {
         title="Invoices & Billing Demands"
         description="Escrow-backed demand ledger across every mandate — each invoice issues against a registered property and settles through the platform trust account."
         badges={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--sovereign-hover)] dark:text-[#4edea3]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
             Tier-4 Institutional
           </span>
         }

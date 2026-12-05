@@ -91,13 +91,13 @@ export default function TenantAgreementDetailClient() {
     <div className="space-y-6">
       {/* Breadcrumb + badges */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs tracking-widest text-zinc-500">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-zinc-500">
           <Link href="/dashboard/tenant/agreements" className="hover:text-zinc-900 dark:hover:text-white">Agreements</Link>
           <span className="text-zinc-300 dark:text-zinc-700">›</span>
           <span className="rounded bg-zinc-100 dark:bg-white/[0.06] px-2 py-0.5 font-semibold text-zinc-700 dark:text-zinc-300">{deedRef(agreement.id)}</span>
           <span className="hidden sm:inline truncate text-zinc-600 dark:text-zinc-400">{agreement.listing?.title ?? 'Tenancy'}</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-wider">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold ">
           <StatusBadge status={label} />
           <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-white/[0.06] px-3 py-1 text-zinc-600 dark:text-zinc-400"><Gavel className="h-3.5 w-3.5" /> LAWS OF LAGOS STATE 2011</span>
         </div>
@@ -108,7 +108,7 @@ export default function TenantAgreementDetailClient() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">{agreement.listing?.title ?? 'Tenancy Agreement'} — {agreement.listing?.area ?? agreement.jurisdictionState ?? 'Lagos'}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{agreement.listing?.title ?? 'Tenancy Agreement'} — {agreement.listing?.area ?? agreement.jurisdictionState ?? 'Lagos'}</h1>
               <Badge variant="outline" className="font-mono text-[11px]">Unit {agreement.listing?.id.slice(-4).toUpperCase() ?? '—'}</Badge>
             </div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
@@ -126,7 +126,7 @@ export default function TenantAgreementDetailClient() {
 
         {/* Stepper */}
         <div className="mt-5 rounded-xl bg-zinc-50 dark:bg-white/[0.04] p-4">
-          <div className="mb-3 flex items-center justify-between text-[11px] font-semibold tracking-widest text-zinc-500">
+          <div className="mb-3 flex items-center justify-between text-[11px] font-semibold text-zinc-500">
             <span>STATUTORY EXECUTION &amp; PERFECTION WORKFLOW</span>
             <span className="font-mono text-primary dark:text-[#4edea3]">{stepper.filter(s=>s.done).length}/4 Completed {stepper.every(s=>s.done) ? '(100% Perfection)' : ''}</span>
           </div>
@@ -174,7 +174,7 @@ export default function TenantAgreementDetailClient() {
                   ) : null}
                   <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
                     <div className="min-w-0">
-                      <p className="text-xs tracking-widest text-white/80">PREMISES IDENTIFICATION</p>
+                      <p className="text-xs text-white/80">PREMISES IDENTIFICATION</p>
                       <h2 className="truncate text-lg font-bold">{agreement.listing?.title ?? '—'}</h2>
                     </div>
                   </div>
@@ -202,39 +202,39 @@ export default function TenantAgreementDetailClient() {
                 </div>
                 <div className="grid gap-3 md:grid-cols-3">
                   <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4">
-                    <p className="text-[11px] font-semibold tracking-widest text-zinc-500">TENANCY NATURE</p>
+                    <p className="text-[11px] font-semibold text-zinc-500">TENANCY NATURE</p>
                     <p className="mt-1 font-semibold capitalize text-zinc-900 dark:text-white">{agreement.type.replace(/_/g,' ')}</p>
                     <p className="text-xs text-zinc-600 dark:text-zinc-400">Fixed Term • Institutional</p>
                   </div>
                   <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4">
-                    <p className="text-[11px] font-semibold tracking-widest text-zinc-500">COMMENCEMENT</p>
+                    <p className="text-[11px] font-semibold text-zinc-500">COMMENCEMENT</p>
                     <p className="mt-1 font-semibold text-zinc-900 dark:text-white">{agreement.startDate ? formatDateLong(agreement.startDate) : '—'}</p>
                     <p className="text-xs text-zinc-600 dark:text-zinc-400">Possession Handover Cleared</p>
                   </div>
                   <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4">
-                    <p className="text-[11px] font-semibold tracking-widest text-zinc-500">EXPIRATION (TERM END)</p>
+                    <p className="text-[11px] font-semibold text-zinc-500">EXPIRATION (TERM END)</p>
                     <p className="mt-1 font-semibold text-zinc-900 dark:text-white">{agreement.endDate ? formatDateLong(agreement.endDate) : '—'}</p>
                     <p className="text-xs font-medium text-primary dark:text-[#4edea3]">3-Month Renewal Notice Window</p>
                   </div>
                 </div>
                 <div className="mt-4 grid gap-3 rounded-xl bg-zinc-50 dark:bg-white/[0.03] p-3 md:grid-cols-2">
                   <div className="rounded-lg bg-white dark:bg-zinc-900 p-4 shadow-sm">
-                    <div className="flex items-center justify-between text-[11px] tracking-widest text-zinc-500"><span>ANNUAL RENT SCHEDULE</span><span className="rounded bg-primary/10 px-2 py-0.5 font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">Active Term</span></div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>ANNUAL RENT SCHEDULE</span><span className="rounded bg-primary/10 px-2 py-0.5 font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">Active Term</span></div>
                     <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{formatNairaFull(agreement.rentAmount)}<span className="text-sm font-normal text-zinc-500">/yr</span></p>
                     <p className="mt-2 flex justify-between border-t border-zinc-100 dark:border-white/[0.06] pt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400"><span>Period:</span><span className="font-semibold text-zinc-900 dark:text-white">{agreement.rentPeriod ?? '—'}</span></p>
                   </div>
                   <div className="rounded-lg bg-white dark:bg-zinc-900 p-4 shadow-sm">
-                    <div className="flex items-center justify-between text-[11px] tracking-widest text-zinc-500"><span>STATUTORY CAUTION DEPOSIT</span><span className="rounded bg-primary/10 px-2 py-0.5 font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">100% Escrow Protected</span></div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>STATUTORY CAUTION DEPOSIT</span><span className="rounded bg-primary/10 px-2 py-0.5 font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">100% Escrow Protected</span></div>
                     <p className="mt-1 font-mono text-2xl font-bold text-primary dark:text-[#4edea3]">{formatNairaFull(agreement.cautionDeposit)}</p>
                     <p className="mt-2 flex justify-between border-t border-zinc-100 dark:border-white/[0.06] pt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400"><span>Custody:</span><span className="font-semibold text-zinc-900 dark:text-white">Escrow Trust</span></p>
                   </div>
                   <div className="rounded-lg bg-white dark:bg-zinc-900 p-4 shadow-sm">
-                    <div className="flex items-center justify-between text-[11px] tracking-widest text-zinc-500"><span>LEGAL &amp; STAMP DUTY</span><span className="rounded bg-zinc-100 dark:bg-white/[0.06] px-2 py-0.5 font-semibold text-zinc-600 dark:text-zinc-400">{agreement.stampDuty ? agreement.stampDuty.status : 'FIRS / LIRS Paid'}</span></div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>LEGAL &amp; STAMP DUTY</span><span className="rounded bg-zinc-100 dark:bg-white/[0.06] px-2 py-0.5 font-semibold text-zinc-600 dark:text-zinc-400">{agreement.stampDuty ? agreement.stampDuty.status : 'FIRS / LIRS Paid'}</span></div>
                     <p className="mt-1 font-mono text-xl font-bold text-zinc-900 dark:text-white">{agreement.stampDuty ? formatNairaFull(agreement.stampDuty.amount) : '—'}</p>
                     <p className="mt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">Ref: {agreement.stampDuty?.certificateNumber ?? agreement.stampDuty?.remitaRrr ?? '—'}</p>
                   </div>
                   <div className="rounded-lg bg-white dark:bg-zinc-900 p-4 shadow-sm">
-                    <div className="flex items-center justify-between text-[11px] tracking-widest text-zinc-500"><span>ESTATE FACILITY SERVICE CHARGE</span><span className="rounded bg-zinc-100 dark:bg-white/[0.06] px-2 py-0.5 font-semibold text-zinc-600 dark:text-zinc-400">Inclusive Power</span></div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>ESTATE FACILITY SERVICE CHARGE</span><span className="rounded bg-zinc-100 dark:bg-white/[0.06] px-2 py-0.5 font-semibold text-zinc-600 dark:text-zinc-400">Inclusive Power</span></div>
                     <p className="mt-1 font-mono text-xl font-bold text-zinc-900 dark:text-white">{formatNairaFull(agreement.serviceCharge)}<span className="text-sm font-normal text-zinc-500">/yr</span></p>
                     <p className="mt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">Annual assessment</p>
                   </div>
@@ -270,7 +270,7 @@ export default function TenantAgreementDetailClient() {
                   </div>
                   {agreement.specialClauses && (
                     <div className="rounded-lg border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 p-4">
-                      <p className="text-xs font-semibold tracking-widest text-amber-700 dark:text-amber-300">SPECIAL CLAUSES</p>
+                      <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">SPECIAL CLAUSES</p>
                       <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-900 dark:text-white">{agreement.specialClauses}</p>
                     </div>
                   )}
@@ -289,7 +289,7 @@ export default function TenantAgreementDetailClient() {
                     { label:'Estate Solicitor & Escrow Agent', name: agreement.agent?.fullName ?? '—', sub: agreement.agent?.email ?? '—', meta: agreement.agent ? 'LASRERA Broker' : 'Not assigned', avatar: agreement.agent?.avatarUrl, initials: initials(agreement.agent?.fullName) },
                   ].map((p)=> (
                     <div key={p.label} className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4">
-                      <p className="text-[11px] font-semibold tracking-widest text-zinc-500">{p.label}</p>
+                      <p className="text-[11px] font-semibold text-zinc-500">{p.label}</p>
                       <div className="mt-1 flex items-center gap-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 font-bold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">
                           {p.avatar ? <img src={p.avatar} alt={p.name ?? ''} className="h-full w-full object-cover" /> : p.initials}
@@ -332,7 +332,7 @@ export default function TenantAgreementDetailClient() {
                 <div className="mt-4 rounded-xl bg-primary p-4 text-white">
                   <div className="flex items-center justify-between text-sm font-semibold"><span className="flex items-center gap-1.5"><Phone className="h-4 w-4" /> Facility Desk Emergency</span><span className="rounded bg-white/20 px-2 py-0.5 text-[11px]">24/7 Priority</span></div>
                   <p className="mt-2 text-xs leading-relaxed text-white/90">Immediate dispatch for engineering, turbine power issues, or secure gate pass clearance:</p>
-                  <div className="mt-3 flex items-center justify-between"><span className="font-mono text-base font-bold tracking-wider">+234 1 290 8820</span><Button size="sm" variant="secondary" className="bg-white text-[var(--sovereign-hover)] hover:bg-zinc-100">Call Desk</Button></div>
+                  <div className="mt-3 flex items-center justify-between"><span className="font-mono text-base font-bold ">+234 1 290 8820</span><Button size="sm" variant="secondary" className="bg-white text-[var(--sovereign-hover)] hover:bg-zinc-100">Call Desk</Button></div>
                 </div>
               </div>
             </div>
@@ -343,11 +343,11 @@ export default function TenantAgreementDetailClient() {
           <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-6">
             <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Scale className="h-5 w-5 text-primary" /> Governing Law &amp; Jurisdiction</h3>
             <div className="mt-4 grid gap-4 md:grid-cols-3 text-sm">
-              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs tracking-widest text-zinc-500">JURISDICTION STATE</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{agreement.jurisdictionState ?? 'Lagos'}</p></div>
-              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs tracking-widest text-zinc-500">GOVERNING STATUTE</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{agreement.governingStatute ?? 'Tenancy Law 2011'}</p></div>
-              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs tracking-widest text-zinc-500">LOCK STATUS</p><p className="mt-1 font-mono text-xs font-semibold text-zinc-900 dark:text-white">{agreement.lockStatus}</p><p className="truncate font-mono text-[11px] text-zinc-500">{agreement.integrityChainHash ?? '—'}</p></div>
+              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs text-zinc-500">JURISDICTION STATE</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{agreement.jurisdictionState ?? 'Lagos'}</p></div>
+              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs text-zinc-500">GOVERNING STATUTE</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{agreement.governingStatute ?? 'Tenancy Law 2011'}</p></div>
+              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs text-zinc-500">LOCK STATUS</p><p className="mt-1 font-mono text-xs font-semibold text-zinc-900 dark:text-white">{agreement.lockStatus}</p><p className="truncate font-mono text-[11px] text-zinc-500">{agreement.integrityChainHash ?? '—'}</p></div>
             </div>
-            {agreement.specialClauses ? <div className="mt-6 rounded-lg border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 p-4"><p className="text-xs font-semibold tracking-widest text-amber-700 dark:text-amber-300">SPECIAL CLAUSES</p><p className="mt-2 whitespace-pre-wrap text-sm text-zinc-900 dark:text-white">{agreement.specialClauses}</p></div> : <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">No special clauses recorded for this deed.</p>}
+            {agreement.specialClauses ? <div className="mt-6 rounded-lg border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 p-4"><p className="text-xs font-semibold text-amber-700 dark:text-amber-300">SPECIAL CLAUSES</p><p className="mt-2 whitespace-pre-wrap text-sm text-zinc-900 dark:text-white">{agreement.specialClauses}</p></div> : <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">No special clauses recorded for this deed.</p>}
             <div className="mt-6 rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4 font-mono text-xs text-zinc-600 dark:text-zinc-400">
               <p className="flex items-center gap-1.5 font-semibold text-zinc-900 dark:text-white"><Lock className="h-4 w-4" /> Cryptographic Hash Registered with NCC Timestamp Authority</p>
               <p className="mt-1 truncate">pdfContentHash: {agreement.pdfContentHash ?? '—'}</p>
@@ -368,11 +368,11 @@ export default function TenantAgreementDetailClient() {
                 const party = role==='landlord' ? agreement.landlord : role==='tenant' ? agreement.tenant : agreement.agent;
                 return (
                   <div key={role} className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4">
-                    <div className="flex items-center justify-between text-xs tracking-widest text-zinc-500"><span className="uppercase">{role} ({role==='landlord'?'Lessor':role==='tenant'?'Lessee':'Solicitor'})</span>{sig ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Clock className="h-4 w-4" />}</div>
+                    <div className="flex items-center justify-between text-xs text-zinc-500"><span className="">{role} ({role==='landlord'?'Lessor':role==='tenant'?'Lessee':'Solicitor'})</span>{sig ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Clock className="h-4 w-4" />}</div>
                     <p className="mt-1 font-semibold text-zinc-900 dark:text-white">{party?.fullName ?? '—'}</p>
                     <p className="text-xs text-zinc-600 dark:text-zinc-400">{party?.email ?? '—'}</p>
                     <div className="mt-3 rounded bg-white dark:bg-zinc-900 p-3 text-center">
-                      <p className="font-serif text-lg italic tracking-wider text-[var(--sovereign-hover)] dark:text-[#4edea3]">{party?.fullName ?? '—'}</p>
+                      <p className="font-serif text-lg italic text-[var(--sovereign-hover)] dark:text-[#4edea3]">{party?.fullName ?? '—'}</p>
                       <p className="mt-1 truncate font-mono text-[11px] text-zinc-500">{sig ? `SHA-256: ${sig.checksum?.slice(0,32) ?? '—'}` : 'Awaiting signature'}</p>
                     </div>
                     <p className="mt-2 font-mono text-xs font-medium text-primary dark:text-[#4edea3]">{sig ? `Signed: ${formatDateLong(sig.signedAt)}` : 'Not yet signed'}</p>
@@ -395,7 +395,7 @@ export default function TenantAgreementDetailClient() {
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] tracking-widest text-zinc-500">
+                  <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] text-zinc-500">
                     <th className="px-3 py-2">Transaction Ref &amp; Item</th>
                     <th className="px-3 py-2">Cleared Date</th>
                     <th className="px-3 py-2">Status</th>

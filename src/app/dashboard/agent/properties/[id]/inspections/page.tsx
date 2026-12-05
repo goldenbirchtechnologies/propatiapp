@@ -32,7 +32,7 @@ export default async function EstateInspectionsPage({ params }: { params: Promis
           { label: 'Pending requests', value: bookings.filter((booking) => booking.status === 'pending').length },
         ].map((item) => (
           <div key={item.label} className="rounded-lg border border-zinc-200 bg-white px-4 py-3 dark:border-[#27272a] dark:bg-[#121214]">
-            <p className="text-[11px] uppercase tracking-wide text-zinc-500">{item.label}</p>
+            <p className="text-[11px] text-zinc-500">{item.label}</p>
             <p className="mt-1 text-xl font-bold text-zinc-900 dark:text-white">{item.value}</p>
           </div>
         ))}
@@ -56,7 +56,7 @@ export default async function EstateInspectionsPage({ params }: { params: Promis
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 text-left text-[11px] uppercase tracking-wide text-zinc-500 dark:border-[#27272a]">
+                <tr className="border-b border-zinc-200 text-left text-[11px] text-zinc-500 dark:border-[#27272a]">
                   <th className="px-2 py-2 font-medium">Viewing</th>
                   <th className="px-2 py-2 font-medium">When</th>
                   <th className="px-2 py-2 font-medium">Unit</th>
@@ -87,7 +87,7 @@ export default async function EstateInspectionsPage({ params }: { params: Promis
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 text-left text-[11px] uppercase tracking-wide text-zinc-500 dark:border-[#27272a]">
+                <tr className="border-b border-zinc-200 text-left text-[11px] text-zinc-500 dark:border-[#27272a]">
                   <th className="px-2 py-2 font-medium">Visitor</th>
                   <th className="px-2 py-2 font-medium">Requested slot</th>
                   <th className="px-2 py-2 font-medium">Type</th>

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { transactionFiltersSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
-import { TransactionStatus, TransactionType, UserRole } from '@prisma/client';
+import { Prisma, TransactionStatus, TransactionType, UserRole } from '@prisma/client';
 import { z } from 'zod';
 
 /**

@@ -108,7 +108,7 @@ export default function InspectionScheduler({ listing }: Props) {
 
       {/* Unit Selector */}
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Target Real Estate Asset</label>
+        <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 ">Target Real Estate Asset</label>
         <div className="relative">
           <select
             value={selectedUnit}
@@ -127,7 +127,7 @@ export default function InspectionScheduler({ listing }: Props) {
 
       {/* Inspection Date */}
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Inspection Date</label>
+        <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 ">Inspection Date</label>
         <input
           type="date"
           value={inspectionDate}
@@ -139,7 +139,7 @@ export default function InspectionScheduler({ listing }: Props) {
 
       {/* Time Slot */}
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Time Slot</label>
+        <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 ">Time Slot</label>
         <div className="grid grid-cols-5 gap-2">
           {TIME_SLOTS.map((slot) => (
             <button

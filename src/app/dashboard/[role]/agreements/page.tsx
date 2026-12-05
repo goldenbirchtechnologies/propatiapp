@@ -69,7 +69,7 @@ export default function AgreementsPage() {
     <div className="container mx-auto py-8 px-4">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold mb-2">Agreements</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Agreements</h1>
           <p className="text-zinc-600 dark:text-zinc-400">
             {role === 'landlord'
               ? 'Manage your rental agreements and track signatures'

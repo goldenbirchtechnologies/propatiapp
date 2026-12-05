@@ -325,7 +325,7 @@ export default async function NewAgentListingPage({
       userAvatar={user.avatarUrl || undefined}
       hideGlobalSearch
     >
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-5">
         <header>
           <nav aria-label="Breadcrumb">
             <ol className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
@@ -357,7 +357,7 @@ export default async function NewAgentListingPage({
             </ol>
           </nav>
           <div className="mt-3">
-            <h1 className="text-balance text-2xl font-semibold tracking-[-0.02em] text-zinc-950 dark:text-white">
+            <h1 className="text-balance text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight">
               Create a marketplace listing
             </h1>
             <p className="mt-1.5 max-w-[70ch] text-pretty text-sm leading-6 text-zinc-600 dark:text-zinc-400">

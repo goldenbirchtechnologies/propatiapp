@@ -8,9 +8,9 @@ import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
 import { NoOrgState } from '@/components/organizations/NoOrgState';
 import { Zap, Droplets, Trash2, Shield, Package, Search, Download, CheckCircle2, Hourglass, AlertCircle, RefreshCw, Filter } from 'lucide-react';
 
-const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
-const TH = 'px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const TH = 'px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 
 type UtilityType = 'electricity' | 'water' | 'gas' | 'sewer' | 'trash' | 'security' | 'maintenance' | 'internet' | 'other';
 
@@ -142,7 +142,7 @@ export default function UtilityAllocationsPage() {
         <div className="space-y-6">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
-              <h1 className="font-heading text-2xl font-bold text-zinc-900 dark:text-white">Utility Allocations</h1>
+              <h1 className="font-heading text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Utility Allocations</h1>
               <p className={`mt-1 ${MUTED}`}>Utility bills and service charges allocated across units in {activeOrg?.name}.</p>
             </div>
             <div className="flex items-center gap-2.5">

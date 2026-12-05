@@ -204,7 +204,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
               Inspections Ledger
             </Link>
             <span className="hidden sm:block w-px h-4 bg-zinc-200 dark:bg-white/[0.08]" />
-            <span className="inline-flex items-center gap-2 text-[11px] uppercase tracking-wider font-semibold text-zinc-600 dark:text-zinc-400">
+            <span className="inline-flex items-center gap-2 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
               <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               Official Audit Docket
             </span>
@@ -238,7 +238,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
       <OpsCard className="max-w-5xl mx-auto w-full overflow-hidden shadow-md">
         <div className="h-2.5 w-full bg-gradient-to-r from-[var(--sovereign-hover)] via-primary to-[#4edea3]" />
 
-        <div className="p-5 md:p-8 space-y-8">
+        <div className="p-5 md:p-8 space-y-6">
           {/* SECTION 1 — header */}
           <header className="flex flex-col gap-6 pb-6 border-b border-zinc-200 dark:border-white/[0.08]">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
@@ -247,13 +247,13 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
                   <Scale className="h-9 w-9 text-primary dark:text-[#4edea3]" />
                 </div>
                 <div className="space-y-1">
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3] uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3] ">
                     Official Gazette Copy
                   </span>
-                  <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white leading-tight">
+                  <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white leading-tight">
                     Lagos State Property Inspection Audit
                   </h1>
-                  <p className="text-[11px] uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400">
+                  <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
                     Federal Republic of Nigeria · Surveyor-General Land Directorate Joint Office
                   </p>
                 </div>
@@ -338,7 +338,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2.5 py-0.5 rounded-full bg-white text-[var(--sovereign-hover)] text-[11px] font-bold tracking-wider uppercase">
+                    <span className="px-2.5 py-0.5 rounded-full bg-white text-[var(--sovereign-hover)] text-[11px] font-bold ">
                       {meta.label}
                     </span>
                     {cleared ? (
@@ -354,7 +354,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
               {auditScore !== null ? (
                 <div className="flex items-center gap-4 bg-white/15 backdrop-blur-md rounded-xl p-4 shrink-0 relative z-10">
                   <div className="flex flex-col text-right">
-                    <span className="text-[11px] uppercase tracking-wider text-white/70">
+                    <span className="text-[11px] text-white/70">
                       Audit Score
                     </span>
                     <span className="text-3xl font-bold leading-none">
@@ -423,7 +423,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
               <h3 className="text-lg font-bold text-zinc-900 dark:text-white">
                 Compliance Assessment Matrix
               </h3>
-              <span className="text-[11px] uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400">
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
                 {COMPLIANCE_CRITERIA.reduce(
                   (sum, c) => sum + checks[c.key as keyof typeof checks].filter((x) => x.ok).length,
                   0
@@ -524,7 +524,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                       <div className="absolute bottom-2 left-2 right-2 text-white">
-                        <span className="text-[10px] uppercase tracking-wider bg-black/60 px-1.5 py-0.5 rounded backdrop-blur-sm">
+                        <span className="text-[10px] bg-black/60 px-1.5 py-0.5 rounded backdrop-blur-sm">
                           Field Capture {String(idx + 1).padStart(2, '0')}
                         </span>
                         <p className="font-mono text-[11px] text-white/80 mt-0.5 truncate">
@@ -601,14 +601,14 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
           <footer className="pt-4 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
               <div className="space-y-2">
-                <span className="block text-[11px] uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400">
+                <span className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
                   Lead Inspector Authorization
                 </span>
                 <div className="p-4 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg space-y-1 relative overflow-hidden">
                   <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-10 pointer-events-none">
                     <BadgeCheck className="h-28 w-28 text-primary" />
                   </div>
-                  <div className="font-serif italic text-lg text-[var(--sovereign-hover)] dark:text-[#4edea3] font-bold tracking-wider select-none">
+                  <div className="font-serif italic text-lg text-[var(--sovereign-hover)] dark:text-[#4edea3] font-bold select-none">
                     {report.agent?.fullName ?? 'Pending assignment'}
                   </div>
                   <div className="space-y-0.5">
@@ -634,7 +634,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
                   <QrGlyph />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-wider font-bold text-primary dark:text-[#4edea3]">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary dark:text-[#4edea3]">
                     <Fingerprint className="h-3.5 w-3.5" />
                     Instant Portal Scan
                   </span>
@@ -666,7 +666,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
       </OpsCard>
 
       <div className="max-w-5xl mx-auto text-center">
-        <p className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
           This is a system-generated document. For verification queries, reference docket {docketRef}.
         </p>
       </div>
@@ -693,7 +693,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
               cross-indexed against the Lagos State Surveyor General cadastre register.
             </p>
             <div className="bg-zinc-50 dark:bg-zinc-800/50 rounded-lg p-3 font-mono text-xs text-zinc-900 dark:text-zinc-100 break-all space-y-1">
-              <span className="text-zinc-500 dark:text-zinc-400 uppercase block">Calculated Digest</span>
+              <span className="text-zinc-500 dark:text-zinc-400 block">Calculated Digest</span>
               <span>{checksum ?? 'Awaiting finalization'}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">

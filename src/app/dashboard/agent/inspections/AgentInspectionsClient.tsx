@@ -128,7 +128,7 @@ export default function AgentInspectionsClient({ initialInspections }: { initial
               ]}
             />
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                 Property Inspections &amp; Physical Verifications
               </h1>
               <OpsBadge tone="primary" icon={<Scale className="h-3 w-3" />}>
@@ -271,7 +271,7 @@ export default function AgentInspectionsClient({ initialInspections }: { initial
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-[11px] uppercase tracking-wider">
+                <tr className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-[11px] ">
                   <th className="py-3 px-4 font-semibold">Inspection ID &amp; Property</th>
                   <th className="py-3 px-4 font-semibold">Scheduled Date</th>
                   <th className="py-3 px-4 font-semibold">Status</th>
@@ -295,7 +295,7 @@ export default function AgentInspectionsClient({ initialInspections }: { initial
                               {i.reference}
                             </span>
                             {i.listingType ? (
-                              <span className="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3]">
+                              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                                 {TYPE_LABEL[i.listingType] ?? i.listingType}
                               </span>
                             ) : null}
@@ -449,7 +449,7 @@ export default function AgentInspectionsClient({ initialInspections }: { initial
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <OpsLabel>Elevation Facade</OpsLabel>
-                        <span className="text-[11px] uppercase tracking-wider font-semibold text-primary dark:text-[#4edea3]">
+                        <span className="text-[11px] font-semibold text-primary dark:text-[#4edea3]">
                           {i.status === 'approved' ? 'Verified' : 'Pending'}
                         </span>
                       </div>

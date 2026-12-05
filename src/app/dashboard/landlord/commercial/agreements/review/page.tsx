@@ -54,7 +54,7 @@ export default async function CommercialAgreementsReviewPage() {
           {/* Header */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <nav className="flex items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
                 <span>Home</span>
                 <span>/</span>
                 <span>Commercial</span>
@@ -63,7 +63,7 @@ export default async function CommercialAgreementsReviewPage() {
                 <span>/</span>
                 <span className="text-primary font-bold">Agreement Review</span>
               </nav>
-              <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 dark:text-white mt-1">
+              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">
                 Commercial Lease Agreement Review
               </h1>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
@@ -88,7 +88,7 @@ export default async function CommercialAgreementsReviewPage() {
                   <PenLine className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
                     Action Required
                   </span>
                   <p className="text-lg font-bold text-zinc-900 dark:text-white">
@@ -107,7 +107,7 @@ export default async function CommercialAgreementsReviewPage() {
                   <Star className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
                     Under Deliberation
                   </span>
                   <p className="text-lg font-bold text-zinc-900 dark:text-white">
@@ -126,7 +126,7 @@ export default async function CommercialAgreementsReviewPage() {
                   <FileCheck2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
                     Statutory Escrow Active
                   </span>
                   <p className="text-lg font-bold text-zinc-900 dark:text-white">
@@ -171,7 +171,7 @@ export default async function CommercialAgreementsReviewPage() {
 
               <div className="w-full overflow-x-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-xs uppercase tracking-wider">
+                  <thead className="bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 text-xs ">
                     <tr>
                       <th className="py-3 px-4">Property &amp; Spec</th>
                       <th className="py-3 px-4">Tenant</th>

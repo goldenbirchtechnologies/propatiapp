@@ -236,7 +236,17 @@ export async function getCurrentUserWithProfile() {
       console.error('getCurrentUserWithProfile fallback: database unavailable, cannot resolve Prisma user id for', clerkUser.id);
       
       try {
-        return await ensurePrismaUserFromClerk();
+        const provisioned = await ensurePrismaUserFromClerk();
+        if (!provisioned) return null;
+        // ensurePrismaUserFromClerk() returns a bare User row. Callers of the
+        // *WithProfile* variant index ownedOrganisations/orgMemberships
+        // directly, so the fallback must still carry both relations — an
+        // undefined array renders as "Cannot read properties of undefined".
+        return {
+          ...provisioned,
+          ownedOrganisations: [],
+          orgMemberships: [],
+        };
       } catch (provisionError) {
         console.error('getCurrentUserWithProfile fallback provisioning failed:', provisionError);
         return null;

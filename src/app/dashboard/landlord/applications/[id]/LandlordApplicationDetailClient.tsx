@@ -227,7 +227,7 @@ export default function LandlordApplicationDetailClient({
             </div>
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">{application.tenant.fullName}</h1>
+                <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{application.tenant.fullName}</h1>
                 {application.tenant.idVerified && <BadgeCheck className="w-5 h-5 text-primary" />}
               </div>
               <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium">
@@ -274,7 +274,7 @@ export default function LandlordApplicationDetailClient({
 
         {/* KYC badges banner */}
         <div className="mt-4 pt-4 border-t border-zinc-200 dark:border-white/[0.08] flex flex-wrap items-center gap-2">
-          <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold mr-1">Compliance:</span>
+          <span className="text-xs text-zinc-500 dark:text-zinc-400 font-semibold mr-1">Compliance:</span>
           {application.tenant.idVerified && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--sovereign-container-bg)] text-[var(--sovereign-hover)] text-xs font-medium">
               <ShieldCheck className="w-3.5 h-3.5" /> Tier 3 Identity Verified
@@ -320,20 +320,20 @@ export default function LandlordApplicationDetailClient({
           <CardContent className="p-6 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Property</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 ">Property</p>
                 <p className="text-sm font-semibold text-zinc-900 dark:text-white">{application.listing.title}</p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">{application.listing.area}, {application.listing.state}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Address</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 ">Address</p>
                 <p className="text-sm font-medium text-zinc-900 dark:text-white">{application.listing.address || '—'}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Type</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 ">Type</p>
                 <p className="text-sm font-medium capitalize text-zinc-900 dark:text-white">{application.listing.propertyType || '—'}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Listing Type</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 ">Listing Type</p>
                 <p className="text-sm font-medium capitalize text-zinc-900 dark:text-white">{application.listing.listingType || '—'}</p>
               </div>
             </div>
@@ -363,7 +363,7 @@ export default function LandlordApplicationDetailClient({
 
             {application.message && (
               <div className="pt-3 border-t border-zinc-200 dark:border-white/[0.08]">
-                <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Applicant Message</p>
+                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Applicant Message</p>
                 <p className="text-sm p-3 rounded-lg bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-white">{application.message}</p>
               </div>
             )}
@@ -484,15 +484,15 @@ export default function LandlordApplicationDetailClient({
         <CardContent className="p-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-zinc-50 dark:bg-zinc-950 p-4 rounded-lg">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Annual Rent</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 ">Annual Rent</p>
               <p className="text-lg font-bold text-zinc-900 dark:text-white mt-1">{formatNaira(price)}</p>
             </div>
             <div className="bg-zinc-50 dark:bg-zinc-950 p-4 rounded-lg">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Stamp Duty (0.78%)</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 ">Stamp Duty (0.78%)</p>
               <p className="text-lg font-bold text-zinc-900 dark:text-white mt-1">{formatNaira(stampDuty)}</p>
             </div>
             <div className="bg-[var(--sovereign-container-bg)] dark:bg-primary/30 p-4 rounded-lg border border-primary dark:border-primary">
-              <p className="text-xs text-[var(--sovereign-hover)] dark:text-[#4edea3] uppercase tracking-wider">Total</p>
+              <p className="text-xs text-[var(--sovereign-hover)] dark:text-[#4edea3] ">Total</p>
               <p className="text-lg font-bold text-[var(--sovereign-hover)] dark:text-[#4edea3] mt-1">{formatNaira(total)}</p>
             </div>
           </div>

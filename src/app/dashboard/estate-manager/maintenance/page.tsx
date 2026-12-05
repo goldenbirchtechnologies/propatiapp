@@ -12,6 +12,7 @@ import {
   useTicketPriorityConfig,
 } from '@/hooks/useOrganizationTickets';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -136,7 +137,7 @@ export default function MaintenancePage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-zinc-900 dark:text-white font-bold" style={{ fontSize: 'text-zinc-900 dark:text-white', color: 'text-zinc-900 dark:text-white' }}>Maintenance Tickets</h1>
-          <p className="text-xs text-xs uppercase tracking-wider" style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>Track and manage maintenance requests</p>
+          <p className="text-xs text-xs " style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>Track and manage maintenance requests</p>
         </div>
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
@@ -217,7 +218,7 @@ export default function MaintenancePage() {
                 <SelectItem value="unassigned">Unassigned</SelectItem>
               </SelectContent>
             </Select>
-            <div className="flex-1 text-xs text-xs uppercase tracking-wider flex items-center" style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>
+            <div className="flex-1 text-xs text-xs flex items-center" style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>
               <Filter className="h-4 w-4 mr-2" />
               {filteredTickets.length} tickets
             </div>
@@ -247,23 +248,23 @@ export default function MaintenancePage() {
                         </Badge>
                       </div>
                       {ticket.listing && (
-                        <p className="text-xs text-xs uppercase tracking-wider flex items-center gap-1" style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>
+                        <p className="text-xs text-xs flex items-center gap-1" style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>
                           <Building2 className="h-3 w-3" /> {ticket.listing.title}
                         </p>
                       )}
                       {ticket.assignedToUser && (
-                        <p className="text-xs text-xs uppercase tracking-wider flex items-center gap-1" style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>
+                        <p className="text-xs text-xs flex items-center gap-1" style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>
                           <User className="h-3 w-3" /> {ticket.assignedToUser.fullName}
                         </p>
                       )}
-                      <p className="text-xs text-xs uppercase tracking-wider flex items-center gap-1" style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>
+                      <p className="text-xs text-xs flex items-center gap-1" style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>
                         <Calendar className="h-3 w-3" /> {new Date(ticket.createdAt).toLocaleDateString('en-NG')}
                       </p>
                     </div>
                   </div>
                 ))
               ) : (
-                <div className="text-center py-8 text-xs text-xs uppercase tracking-wider" style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>
+                <div className="text-center py-8 text-xs text-xs " style={{ color: 'text-zinc-600 dark:text-zinc-400' }}>
                   No tickets
                 </div>
               )}

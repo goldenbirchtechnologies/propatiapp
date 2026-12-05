@@ -51,7 +51,7 @@ export default function Step12Pricing({ value, onChange }: Step12Props) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-bold tracking-wider uppercase text-primary dark:text-[#4edea3]">Step 12 / Financial Architecture & Liquidity</span>
+          <span className="text-xs font-bold text-primary dark:text-[#4edea3]">Step 12 / Financial Architecture & Liquidity</span>
           <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">Shortlet Pricing, Escrow & VAT</h2>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">Guests pay 0% platform fee. Host commission, VAT and caution escrow are shown separately.</p>
         </div>
@@ -145,7 +145,7 @@ export default function Step12Pricing({ value, onChange }: Step12Props) {
         <div className="lg:col-span-5 flex flex-col gap-4">
           <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl shadow-md space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-white/[0.08]">
-              <span className="text-sm font-semibold uppercase tracking-wider text-zinc-900 dark:text-white">Guest Settlement Bill</span>
+              <span className="text-sm font-semibold text-zinc-900 dark:text-white">Guest Settlement Bill</span>
               <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-semibold">SHORTLET</span>
             </div>
             <div className="flex flex-col gap-2 text-sm">

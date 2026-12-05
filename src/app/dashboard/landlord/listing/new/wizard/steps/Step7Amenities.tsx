@@ -57,7 +57,7 @@ export default function Step7Amenities({ amenities = [], onChange }: Step7Props)
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold tracking-wider uppercase text-primary dark:text-[#4edea3]">Step 07 / Infrastructure & Utilities</span>
+        <span className="text-xs font-bold text-primary dark:text-[#4edea3]">Step 07 / Infrastructure & Utilities</span>
         <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">Institutional Amenities & Infrastructure Matrix</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Select facility assurances including independent power generation and security protocols.</p>
       </div>

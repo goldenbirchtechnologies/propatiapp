@@ -1,49 +1,27 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
-import L from 'leaflet';
+import { useState, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Search, Navigation, MapPin } from 'lucide-react';
 import type { Location } from '../types';
 
-import 'leaflet/dist/leaflet.css';
+// Leaflet references `window` at module-evaluation time. Importing it from this
+// module made the whole wizard page throw "window is not defined" during server
+// rendering, so the map is loaded client-side only.
+const Step3Map = dynamic(() => import('./Step3Map'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full w-full items-center justify-center bg-zinc-100 dark:bg-white/[0.04]">
+      <span className="text-xs text-zinc-500">Loading map…</span>
+    </div>
+  ),
+});
 
-const DEFAULT_CENTER: L.LatLngExpression = [6.5244, 3.3792];
+const DEFAULT_CENTER: [number, number] = [6.5244, 3.3792];
 const DEFAULT_ZOOM = 13;
-
-function FixDefaultIcon() {
-  useEffect(() => {
-    const iconDefault = L.Marker.prototype.options.icon;
-    if (iconDefault && (iconDefault as any)._retrieve) return;
-    delete (L.Icon.Default.prototype as any)._getIconUrl;
-    L.Icon.Default.mergeOptions({
-      iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-      iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-      shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-    });
-  }, []);
-  return null;
-}
-
-function MapClickHandler({ onPick }: { onPick: (lat: number, lng: number) => void }) {
-  useMapEvents({
-    click(e) {
-      onPick(e.latlng.lat, e.latlng.lng);
-    },
-  });
-  return null;
-}
-
-function FlyTo({ center, zoom }: { center: L.LatLngExpression; zoom?: number }) {
-  const map = useMap();
-  useEffect(() => {
-    map.flyTo(center, zoom ?? map.getZoom(), { duration: 1.2 });
-  }, [center, map, zoom]);
-  return null;
-}
 
 async function geocode(query: string): Promise<{ lat: number; lng: number; display_name: string } | null> {
   if (!query.trim()) return null;
@@ -69,7 +47,6 @@ export default function Step3Location({ value, onChange }: Step3Props) {
   const [precise, setPrecise] = useState(value?.show_precise_location ?? true);
   const [search, setSearch] = useState('');
   const [searching, setSearching] = useState(false);
-  const markerRef = useRef<L.Marker | null>(null);
 
   const latNum = useMemo(() => (lat ? parseFloat(lat) : NaN), [lat]);
   const lngNum = useMemo(() => (lng ? parseFloat(lng) : NaN), [lng]);
@@ -77,12 +54,6 @@ export default function Step3Location({ value, onChange }: Step3Props) {
   const sync = (patch: Partial<Location>) => {
     onChange({ ...value, ...patch });
   };
-
-  useEffect(() => {
-    const latVal = Number.isFinite(latNum) ? latNum : DEFAULT_CENTER[0];
-    const lngVal = Number.isFinite(lngNum) ? lngNum : DEFAULT_CENTER[1];
-    markerRef.current?.setLatLng([latVal, lngVal]);
-  }, [latNum, lngNum]);
 
   const handlePick = (pickedLat: number, pickedLng: number) => {
     setLat(String(pickedLat));
@@ -107,37 +78,21 @@ export default function Step3Location({ value, onChange }: Step3Props) {
     }
   };
 
-  const center = Number.isFinite(latNum) && Number.isFinite(lngNum)
-    ? ([latNum, lngNum] as L.LatLngExpression)
+  const center: [number, number] = Number.isFinite(latNum) && Number.isFinite(lngNum)
+    ? [latNum, lngNum]
     : DEFAULT_CENTER;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold tracking-wider uppercase text-primary dark:text-[#4edea3]">Step 03 / Location</span>
+        <span className="text-xs font-bold text-primary dark:text-[#4edea3]">Step 03 / Location</span>
         <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">Capacity Matrix & Lagos GIS Coordinates / Location</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Add the property address and map location.</p>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl overflow-hidden">
           <div className="relative h-80">
-            <MapContainer center={center} zoom={DEFAULT_ZOOM} className="h-full w-full" scrollWheelZoom>
-              <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-              <FixDefaultIcon />
-              <MapClickHandler onPick={handlePick} />
-              <FlyTo center={center} zoom={DEFAULT_ZOOM} />
-              <Marker
-                position={center}
-                draggable
-                eventHandlers={{
-                  dragend: (e) => {
-                    const pos = e.target.getLatLng();
-                    handlePick(pos.lat, pos.lng);
-                  },
-                }}
-                ref={markerRef as any}
-              />
-            </MapContainer>
+            <Step3Map center={center} zoom={DEFAULT_ZOOM} onPick={handlePick} />
           </div>
           <div className="p-4 space-y-4 border-t border-zinc-200 dark:border-white/[0.08]">
             <div className="flex items-center gap-2">

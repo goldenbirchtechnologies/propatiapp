@@ -168,7 +168,7 @@ export default function EstateManagerLeaseReviewPage() {
       <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION}>
         <ErrorBoundary>
           <section className="space-y-6">
-            <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Lease Agreement Review</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Lease Agreement Review</h1>
             <div className="bg-red-500/10 rounded-xl border border-red-500/20 p-6">
               <p className="text-red-500 font-medium">Error</p>
               <p className="text-red-500/80 text-sm mt-1">{error ?? 'Agreement not found'}</p>
@@ -212,7 +212,7 @@ export default function EstateManagerLeaseReviewPage() {
           {/* Header */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Lease Agreement Review</h1>
+              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Lease Agreement Review</h1>
               <p className="text-zinc-600 dark:text-zinc-400 mt-1">
                 Ref: {agreement.id} · {agreement.listing?.title ?? 'Property Details'}
               </p>
@@ -249,11 +249,11 @@ export default function EstateManagerLeaseReviewPage() {
 
           {/* Main content area */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Document Viewer / Agreement Details */}
+            {/* Document Viewer / Agreement */}
             <div className="lg:col-span-2 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-sm bg-white dark:bg-zinc-900 p-6">
               <div className="border-b border-zinc-200 dark:border-white/[0.08] pb-4 mb-6 flex justify-between items-start">
                 <div>
-                  <h2 className="font-heading text-xl font-bold text-zinc-900 dark:text-white uppercase">
+                  <h2 className="font-heading text-xl font-bold text-zinc-900 dark:text-white ">
                     {TYPE_LABELS[agreement.type] ?? 'Agreement'}
                   </h2>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
@@ -267,7 +267,7 @@ export default function EstateManagerLeaseReviewPage() {
                 </div>
                 
                 <div className="flex flex-col items-end gap-2">
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${STATUS_META[agreement.status] ?? STATUS_META['draft'].cls}`}>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${STATUS_META[agreement.status] ?? STATUS_META['draft'].cls}`}>
                     {signatureStatus}
                   </span>
                   {agreement.documentUrl && (

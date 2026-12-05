@@ -86,7 +86,7 @@ export default async function AdminOverviewPage() {
         <div className="p-6 space-y-6">
           <PageHeader
             title="Platform Overview"
-            description="Monitor platform health, user growth, and key metrics"
+            description="Monitor platform activity and service health."
           />
 
           {/* KPI Row */}

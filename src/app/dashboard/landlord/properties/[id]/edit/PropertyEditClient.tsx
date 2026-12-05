@@ -97,7 +97,7 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
             <span className="text-xs font-mono bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400 px-2 py-0.5 rounded">Asset Ref: {listing.id.slice(0, 8).toUpperCase()}</span>
             <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3] font-semibold">{listing.status}</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Edit Property — {listing.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Edit Property — {listing.title}</h1>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => router.back()} className="px-4 py-2 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white text-sm font-medium hover:bg-zinc-50 dark:hover:bg-white/[0.04] flex items-center gap-2">
@@ -121,11 +121,11 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-3 space-y-1">
-              <label className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Title of Real Estate Asset *</label>
+              <label className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Title of Real Estate Asset *</label>
               <input className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white text-sm" value={form.title} onChange={(e) => updateField('title', e.target.value)} />
             </div>
             <div className="lg:col-span-3 space-y-1">
-              <label className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Executive Institutional Summary *</label>
+              <label className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Executive Institutional Summary *</label>
               <textarea className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white text-sm resize-y" rows={4} value={form.description} onChange={(e) => updateField('description', e.target.value)} />
             </div>
             <div className="lg:col-span-3">
@@ -156,7 +156,7 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-1">
-              <label className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Asset Classification</label>
+              <label className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Asset Classification</label>
               <select className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white text-sm">
                 <option>Grade-A Institutional Commercial</option>
                 <option>Residential High-Rise Block</option>
@@ -164,7 +164,7 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Listing Instrument</label>
+              <label className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Listing Instrument</label>
               <select className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white text-sm">
                 <option>Institutional Commercial Lease</option>
                 <option>Residential Tenancy</option>
@@ -172,7 +172,7 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Year Built</label>
+              <label className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Year Built</label>
               <input className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white text-sm" defaultValue="2021" />
             </div>
           </div>
@@ -189,15 +189,15 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-1">
-              <label className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Base Lease Rate (₦)</label>
+              <label className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Base Lease Rate (₦)</label>
               <input type="number" className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white text-sm font-mono" value={form.baseRent} onChange={(e) => updateField('baseRent', Number(e.target.value))} />
             </div>
             <div className="space-y-1">
-              <label className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Caution Deposit (₦)</label>
+              <label className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Caution Deposit (₦)</label>
               <input type="number" className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white text-sm font-mono" defaultValue={listing.units[0]?.cautionDeposit ?? 0} />
             </div>
             <div className="space-y-1">
-              <label className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">Service Charge (₦)</label>
+              <label className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Service Charge (₦)</label>
               <input type="number" className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white text-sm font-mono" defaultValue={listing.units[0]?.serviceCharge ?? 0} />
             </div>
           </div>

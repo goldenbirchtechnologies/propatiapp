@@ -168,7 +168,7 @@ export function SectionPanel({
       className="rounded-xl border border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900/50"
     >
       <header className="border-b border-zinc-200 px-5 py-4 dark:border-white/[0.08] sm:px-6">
-        <p className="text-[11px] font-semibold tabular-nums tracking-wider text-primary">
+        <p className="text-[11px] font-semibold tabular-nums text-primary">
           {String(index).padStart(2, '0')}
         </p>
         <h2 id={`section-${index}-title`} className="mt-0.5 font-semibold text-zinc-900 dark:text-white">

@@ -163,7 +163,7 @@ export default function AgreementDetailClient() {
       <div className="mb-8">
         <div className="flex items-start justify-between mb-4">
           <div>
-            <h1 className="text-3xl font-bold mb-2">Agreement Details</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Agreement</h1>
             <p className="text-zinc-600 dark:text-zinc-400">
               Agreement ID: <span className="font-mono">{agreement.id}</span>
             </p>

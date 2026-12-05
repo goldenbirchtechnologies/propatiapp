@@ -19,7 +19,7 @@ export default function GlobalSettingsClient() {
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl">
           <div>
-            <h1 className="font-headline-lg text-headline-lg text-zinc-900 dark:text-white">Global Settings &amp; Configuration</h1>
+            <h1 className="text-2xl font-headline-lg text-zinc-900 dark:text-white tracking-tight">Global Settings &amp; Configuration</h1>
             <p className="text-body-md text-zinc-600 dark:text-zinc-400">Platform-wide parameters, verification rules, and security posture.</p>
           </div>
           <div className="flex gap-sm">
@@ -145,7 +145,7 @@ export default function GlobalSettingsClient() {
                 {/* Rule Card */}
                 <div className="p-4 bg-surface rounded-lg border border-zinc-200 dark:border-white/[0.08]">
                   <div className="flex justify-between items-start mb-4">
-                    <span className="px-2 py-1 bg-on-tertiary-container/10 text-[#006c49] text-[10px] font-bold rounded uppercase tracking-wider">
+                    <span className="px-2 py-1 bg-on-tertiary-container/10 text-[#006c49] text-[10px] font-bold rounded ">
                       Automated
                     </span>
                     <label className="relative inline-flex items-center cursor-pointer">
@@ -170,7 +170,7 @@ export default function GlobalSettingsClient() {
                 {/* Rule Card */}
                 <div className="p-4 bg-surface rounded-lg border border-zinc-200 dark:border-white/[0.08]">
                   <div className="flex justify-between items-start mb-4">
-                    <span className="px-2 py-1 bg-secondary-container/20 text-secondary text-[10px] font-bold rounded uppercase tracking-wider">
+                    <span className="px-2 py-1 bg-secondary-container/20 text-secondary text-[10px] font-bold rounded ">
                       Document
                     </span>
                     <label className="relative inline-flex items-center cursor-pointer">
@@ -195,7 +195,7 @@ export default function GlobalSettingsClient() {
                 {/* Rule Card - Premium */}
                 <div className="p-4 bg-primary text-zinc-900 dark:text-white rounded-lg shadow-none">
                   <div className="flex justify-between items-start mb-4">
-                    <span className="px-2 py-1 bg-white dark:bg-zinc-950/50/20 text-zinc-900 dark:text-white text-[10px] font-bold rounded uppercase tracking-wider">
+                    <span className="px-2 py-1 bg-white dark:bg-zinc-950/50/20 text-zinc-900 dark:text-white text-[10px] font-bold rounded ">
                       Premium
                     </span>
                     <span className="lucide text-secondary-container" data-icon="star" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
@@ -321,7 +321,7 @@ export default function GlobalSettingsClient() {
                       </div>
                       <p className="font-label-sm text-label-md">Webhooks (Global)</p>
                     </div>
-                    <span className="px-2 py-0.5 bg-outline-variant/20 text-zinc-600 dark:text-zinc-400 text-[10px] font-bold rounded uppercase">
+                    <span className="px-2 py-0.5 bg-outline-variant/20 text-zinc-600 dark:text-zinc-400 text-[10px] font-bold rounded ">
                       7 Active
                     </span>
                   </div>
@@ -389,7 +389,7 @@ export default function GlobalSettingsClient() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <p className="text-[10px] text-zinc-600 dark:text-zinc-400 uppercase font-bold tracking-widest mr-4">
+          <p className="text-[10px] text-zinc-600 dark:text-zinc-400 font-bold mr-4">
             Revision History: V4.1.09
           </p>
           <button className="flex items-center gap-2 px-6 py-2.5 bg-primary text-zinc-900 dark:text-white rounded-lg font-bold shadow-none shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">

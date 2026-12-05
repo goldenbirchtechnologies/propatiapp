@@ -38,7 +38,7 @@ function VerificationOfficerClient({
             <ChevronRight className="text-xs" />
             <span className="text-zinc-900 dark:text-white font-semibold text-xs">Verification Officers</span>
           </nav>
-          <h1 className="font-headline-lg text-headline-lg text-zinc-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-headline-lg text-zinc-900 dark:text-white tracking-tight">
             Verification Officer Roles
           </h1>
           <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 font-body-md mt-1">
@@ -84,10 +84,10 @@ function VerificationOfficerClient({
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
-                  <th className="px-6 py-3 text-xs text-label-sm uppercase tracking-wider">User</th>
-                  <th className="px-6 py-3 text-xs text-label-sm uppercase tracking-wider">Role</th>
-                  <th className="px-6 py-3 text-xs text-label-sm uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-3 text-xs text-label-sm uppercase tracking-wider">Last Login</th>
+                  <th className="px-6 py-3 text-xs text-label-sm ">User</th>
+                  <th className="px-6 py-3 text-xs text-label-sm ">Role</th>
+                  <th className="px-6 py-3 text-xs text-label-sm ">Status</th>
+                  <th className="px-6 py-3 text-xs text-label-sm ">Last Login</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#262626]">

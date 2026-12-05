@@ -117,12 +117,12 @@ function DisbursementsForm() {
 
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Manager">
-      <main className="mx-auto w-full max-w-[1240px] space-y-8 p-6 lg:p-10">
+      <main className="mx-auto w-full max-w-[1240px] space-y-6 p-6 lg:p-10">
         {/* Breadcrumb */}
-        <nav className={`flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider ${MUTED}`}>
+        <nav className={`flex items-center gap-2 text-[11px] font-semibold ${MUTED}`}>
           <Link href="/dashboard/estate-manager" className="transition-colors hover:text-primary">Home</Link>
           <span className="text-zinc-300 dark:text-zinc-600">/</span>
-          <Link href="/dashboard/estate-manager/collections" className="transition-colors hover:text-primary">Rent &amp; Payments</Link>
+          <Link href="/dashboard/estate-manager/collections" className="transition-colors hover:text-primary">Payments</Link>
           <span className="text-zinc-300 dark:text-zinc-600">/</span>
           <span className="text-primary dark:text-[#4edea3]">Disbursements</span>
         </nav>
@@ -130,12 +130,12 @@ function DisbursementsForm() {
         {/* Header */}
         <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl space-y-1.5">
-            <div className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+            <div className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary dark:text-[#4edea3]">
               <span>Custody Wallet</span>
               <span className="text-zinc-400">•</span>
               <span>Payment Release</span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Landlord Payment Disbursement</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Landlord Payment Disbursement</h1>
             <p className={`text-sm ${MUTED}`}>
               Move collected rent from your custody wallet to a verified landlord wallet, with the management retainer and
               withholding tax split applied.
@@ -166,7 +166,7 @@ function DisbursementsForm() {
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Disburse to Landlord</h2>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary dark:text-[#4edea3]">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Escrow Release
                   </span>
                 </div>
@@ -234,7 +234,7 @@ function DisbursementsForm() {
                       type="button"
                       onClick={() => setAmount(String(maxAmount))}
                       disabled={maxAmount <= 0}
-                      className="rounded px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary hover:bg-primary/10 disabled:opacity-40 dark:text-[#4edea3]"
+                      className="rounded px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10 disabled:opacity-40 dark:text-[#4edea3]"
                     >
                       Full Balance
                     </button>

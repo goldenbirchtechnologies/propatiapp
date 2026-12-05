@@ -31,6 +31,7 @@ import {
   AgentCardHeader,
   AgentEmptyState,
   AgentStatCard,
+  AgentPageHeader,
   AgentTableWrap,
   AgentTd,
   AgentTh,
@@ -77,10 +78,12 @@ export default function AgentPipelineClient({
   initialData,
   initialType = 'all',
   initialView = 'kanban',
+  allDealsMode = false,
 }: {
   initialData: PipelinePayload;
   initialType?: PipelineType;
   initialView?: View;
+  allDealsMode?: boolean;
 }) {
   const [view, setView] = useState<View>(initialView);
   const [search, setSearch] = useState('');
@@ -117,8 +120,10 @@ export default function AgentPipelineClient({
     rows = [...rows].sort((a, b) => {
       if (sort === 'value_desc') return considerationOf(b) - considerationOf(a);
       if (sort === 'value_asc') return considerationOf(a) - considerationOf(b);
-      if (sort === 'newest') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      if (sort === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (sort === 'newest')
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (sort === 'oldest')
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       return 0;
     });
 
@@ -140,11 +145,17 @@ export default function AgentPipelineClient({
     return {
       total: scoped.length,
       active: scoped.filter((deal) =>
-        ['draft', 'pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed'].includes(
-          deal.status
-        )
+        [
+          'draft',
+          'pending_landlord',
+          'pending_tenant',
+          'tenant_signed',
+          'landlord_signed',
+        ].includes(deal.status)
       ).length,
-      pending: scoped.filter((deal) => ['draft', 'pending_landlord', 'pending_tenant'].includes(deal.status)).length,
+      pending: scoped.filter((deal) =>
+        ['draft', 'pending_landlord', 'pending_tenant'].includes(deal.status)
+      ).length,
       closed: scoped.filter((deal) => deal.status === 'fully_signed').length,
       grossValue,
       escrowValue,
@@ -176,7 +187,19 @@ export default function AgentPipelineClient({
   }, [byStage]);
 
   const exportCsv = () => {
-    const header = ['Reference', 'Property', 'Address', 'Client', 'Landlord', 'Type', 'Status', 'Stage', 'Consideration', 'Caution Deposit', 'Created'];
+    const header = [
+      'Reference',
+      'Property',
+      'Address',
+      'Client',
+      'Landlord',
+      'Type',
+      'Status',
+      'Stage',
+      'Consideration',
+      'Caution Deposit',
+      'Created',
+    ];
     const rows = filtered.map((d) => [
       d.reference,
       d.property?.title ?? '—',
@@ -205,66 +228,64 @@ export default function AgentPipelineClient({
   return (
     <div className="space-y-6">
       {/* ── Breadcrumb + header ─────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-2">
-          <AgentBreadcrumb
-            items={[
-              { label: 'Clients & transactions', href: '/dashboard/agent' },
-              { label: 'Transaction workspace' },
-              {
-                label:
-                  typeFilter === 'all'
-                    ? 'Transactions'
-                    : `${PIPELINE_TYPE_LABELS[typeFilter]} Transactions`,
-                current: true,
-              },
-            ]}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
-              {typeFilter === 'all'
-                ? 'Transactions Workspace'
-                : `${PIPELINE_TYPE_LABELS[typeFilter]} Transactions`}
-            </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[13px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
-              {stats.total} In-Flight Transactions
-            </span>
-          </div>
-          <p className="max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
-            {typeFilter === 'all'
-                ? 'One workspace for rent, sale, share tenancy, and short-let transactions, with Kanban and Ledger views.'
-                : `Track ${PIPELINE_TYPE_LABELS[typeFilter].toLowerCase()} enquiries, viewings, offers, agreements, and closed transactions in one workflow.`}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <SegmentedControl<View>
-            value={view}
-            onChange={setView}
-            options={[
-              { value: 'kanban', label: 'Kanban', icon: <LayoutDashboard className="h-4 w-4" /> },
-              { value: 'ledger', label: 'Ledger', icon: <Table2 className="h-4 w-4" /> },
-            ]}
-          />
-          <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportCsv}>
-            Export CSV
-          </SecondaryAction>
-          <Link
-            href="/dashboard/agent/agreements/new"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-[var(--sovereign-hover)] active:scale-[0.98] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>+ New Deal Agreement</span>
-          </Link>
-        </div>
-      </div>
+      <AgentPageHeader
+        title={
+          allDealsMode
+            ? 'All deals'
+            : typeFilter === 'all'
+              ? 'Transactions'
+              : `${PIPELINE_TYPE_LABELS[typeFilter]} transactions`
+        }
+        description={
+          allDealsMode
+            ? 'Search, filter and review every deal across your assigned property workflows.'
+            : typeFilter === 'all'
+              ? 'Track deal progress across rent, sale, share and short-let workflows.'
+              : `Track ${PIPELINE_TYPE_LABELS[typeFilter].toLowerCase()} enquiries, agreements and completed transactions.`
+        }
+        breadcrumb={[
+          { label: 'Clients & deals', href: '/dashboard/agent' },
+          ...(allDealsMode
+            ? [{ label: 'All deals', current: true }]
+            : [{ label: 'Transactions', current: true }]),
+        ]}
+        actions={
+          <>
+            <SegmentedControl<View>
+              value={view}
+              onChange={setView}
+              options={[
+                {
+                  value: 'kanban',
+                  label: 'Kanban',
+                  icon: <LayoutDashboard className="h-4 w-4" />,
+                },
+                {
+                  value: 'ledger',
+                  label: 'Ledger',
+                  icon: <Table2 className="h-4 w-4" />,
+                },
+              ]}
+            />
+            <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportCsv}>
+              Export CSV
+            </SecondaryAction>
+            <Link
+              href="/dashboard/agent/agreements/new"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-[var(--sovereign-hover)] active:scale-[0.98] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New agreement</span>
+            </Link>
+          </>
+        }
+      />
 
       {/* ── KPI row ──────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <AgentStatCard
-          label="Total Mandated Deals"
-          value={`${stats.total} Deals`}
+          label="Total transactions"
+          value={String(stats.total)}
           icon={<Building2 className="h-5 w-5" />}
           sublabel={
             <div className="flex items-center justify-between gap-2">
@@ -281,7 +302,7 @@ export default function AgentPipelineClient({
           }
         />
         <AgentStatCard
-          label="Active Pipeline Gross"
+          label="Pipeline value"
           value={formatNairaCompact(stats.grossValue)}
           icon={<Wallet className="h-5 w-5" />}
           accent="neutral"
@@ -293,8 +314,8 @@ export default function AgentPipelineClient({
           }
         />
         <AgentStatCard
-          label="In-Progress Velocity"
-          value={`${stats.pending} In-Flight`}
+          label="Awaiting action"
+          value={String(stats.pending)}
           icon={<Timer className="h-5 w-5" />}
           accent="amber"
           sublabel={
@@ -307,7 +328,7 @@ export default function AgentPipelineClient({
           }
         />
         <AgentStatCard
-          label="Escrow & Closed Value"
+          label="Completed value"
           value={formatNairaCompact(stats.escrowValue)}
           icon={<BadgeCheck className="h-5 w-5" />}
           sublabel={
@@ -319,7 +340,7 @@ export default function AgentPipelineClient({
                 </span>
                 <span className="text-zinc-500">commission</span>
               </span>
-              <span className="text-[11px] uppercase text-zinc-500">10% agency</span>
+              <span className="text-[11px] text-zinc-500">10% agency</span>
             </div>
           }
         />
@@ -367,10 +388,12 @@ export default function AgentPipelineClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
-            Fast Filters:
-          </span>
-          <FilterPill active={stageFilter === 'all'} onClick={() => setStageFilter('all')} count={deals.length}>
+          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Stages:</span>
+          <FilterPill
+            active={stageFilter === 'all'}
+            onClick={() => setStageFilter('all')}
+            count={deals.length}
+          >
             All Stages
           </FilterPill>
           {PIPELINE_STAGES.map((stage) => (
@@ -406,9 +429,25 @@ export default function AgentPipelineClient({
           stageTotals={stageTotals}
           totalDeals={deals.length}
           emptyAll={deals.length === 0}
+          filteredEmpty={deals.length > 0 && filtered.length === 0}
+          onClearFilters={() => {
+            setStageFilter('all');
+            setTypeFilter('all');
+            setSearch('');
+          }}
         />
       ) : (
-        <LedgerView deals={filtered} total={deals.length} emptyAll={deals.length === 0} />
+        <LedgerView
+          deals={filtered}
+          total={deals.length}
+          emptyAll={deals.length === 0}
+          filteredEmpty={deals.length > 0 && filtered.length === 0}
+          onClearFilters={() => {
+            setStageFilter('all');
+            setTypeFilter('all');
+            setSearch('');
+          }}
+        />
       )}
     </div>
   );
@@ -421,19 +460,45 @@ function KanbanView({
   stageTotals,
   totalDeals,
   emptyAll,
+  filteredEmpty,
+  onClearFilters,
 }: {
   byStage: Map<StageId, DealRecord[]>;
   stageTotals: Map<StageId, number>;
   totalDeals: number;
   emptyAll: boolean;
+  filteredEmpty: boolean;
+  onClearFilters: () => void;
 }) {
   if (emptyAll) {
     return (
       <AgentCard>
         <AgentEmptyState
           icon={<Inbox className="h-12 w-12" />}
-          title="No deals in the pipeline yet"
-          description="Once a mandate, viewing or agreement is created against your listings, it will appear here across the five conveyancing stages."
+          title="No transactions yet"
+          description="Create or open an agreement to start tracking deal progress."
+          action={
+            <Link
+              href="/dashboard/agent/agreements/new"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white dark:text-zinc-900"
+            >
+              <Plus className="h-4 w-4" />
+              Create agreement
+            </Link>
+          }
+        />
+      </AgentCard>
+    );
+  }
+
+  if (filteredEmpty) {
+    return (
+      <AgentCard>
+        <AgentEmptyState
+          icon={<Inbox className="h-8 w-8" />}
+          title="No transactions match these filters"
+          description="Change the stage, deal type or search filters to widen the pipeline."
+          action={<SecondaryAction onClick={onClearFilters}>Clear filters</SecondaryAction>}
         />
       </AgentCard>
     );
@@ -463,7 +528,7 @@ function KanbanView({
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                <span>Stage Pipeline:</span>
+                <span>Value:</span>
                 <span className="font-mono-numeric font-bold text-zinc-900 dark:text-white">
                   {formatNairaCompact(total)}
                 </span>
@@ -499,7 +564,7 @@ function DealCard({ deal, stage }: { deal: DealRecord; stage: StageId }) {
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5 text-zinc-500">
           <GripVertical className="h-4 w-4 shrink-0 opacity-40 transition-opacity group-hover:opacity-100" />
-          <span className="truncate font-mono-numeric text-[11px] uppercase tracking-wider">
+          <span className="truncate font-mono-numeric text-[11px] ">
             {deal.reference}
           </span>
         </div>
@@ -670,28 +735,59 @@ function LedgerView({
   deals,
   total,
   emptyAll,
+  filteredEmpty,
+  onClearFilters,
 }: {
   deals: DealRecord[];
   total: number;
   emptyAll: boolean;
+  filteredEmpty: boolean;
+  onClearFilters: () => void;
 }) {
   if (emptyAll) {
     return (
       <AgentCard>
         <AgentEmptyState
           icon={<Table2 className="h-12 w-12" />}
-          title="No ledger records"
-          description="Your agent-scoped agreements will be listed here with their compliance and escrow flags."
+          title="No transactions yet"
+          description="Create an agreement to start tracking transactions in the ledger."
+          action={
+            <Link
+              href="/dashboard/agent/agreements/new"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white dark:text-zinc-900"
+            >
+              <Plus className="h-4 w-4" />
+              Create agreement
+            </Link>
+          }
         />
       </AgentCard>
+    );
+  }
+
+  if (filteredEmpty) {
+    return (
+      <AgentTableWrap>
+        <AgentCardHeader
+          title="Transaction ledger"
+          subtitle={`0 of ${total} transactions`}
+          icon={<Table2 className="h-5 w-5" />}
+        />
+        <AgentEmptyState
+          icon={<Table2 className="h-8 w-8" />}
+          title="No transactions match these filters"
+          description="Change the stage, deal type or search filters to widen the ledger."
+          action={<SecondaryAction onClick={onClearFilters}>Clear filters</SecondaryAction>}
+        />
+      </AgentTableWrap>
     );
   }
 
   return (
     <AgentTableWrap>
       <AgentCardHeader
-        title="Transaction Ledger &amp; Legal Audit View"
-        subtitle={`Displaying ${deals.length} of ${total} mandated records with compliance signatures and escrow clearance flags.`}
+        title="Transaction ledger"
+        subtitle={`${deals.length} of ${total} transactions`}
         icon={<Table2 className="h-5 w-5" />}
       />
       <table className="w-full border-collapse text-left text-sm">

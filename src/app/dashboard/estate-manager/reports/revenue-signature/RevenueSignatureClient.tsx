@@ -87,8 +87,8 @@ export default function RevenueSignatureClient({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-headline-sm font-bold text-zinc-900 dark:text-white">Revenue Signature</h1>
-          <p className="mt-1 text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+          <h1 className="text-2xl font-headline-sm font-semibold text-zinc-900 dark:text-white tracking-tight">Revenue Signature</h1>
+          <p className="mt-1 text-xs font-label-sm text-zinc-600 dark:text-zinc-400">
             {hasRealData ? `Monthly revenue summary for ${orgName || 'your organization'}` : 'No revenue data — connect a populated organization to generate a signature'}
           </p>
         </div>
@@ -169,30 +169,30 @@ export default function RevenueSignatureClient({
       {/* Summary Stats */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-950/50">
-          <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Total Revenue</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">Total Revenue</p>
           <p className="text-2xl font-bold text-[#006c49] font-mono">{ngn(totalRevenue)}</p>
         </div>
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-950/50">
-          <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Service Charges</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">Service Charges</p>
           <p className="text-2xl font-bold text-zinc-600 dark:text-zinc-400 font-mono">{ngn(totalServiceCharges)}</p>
         </div>
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-950/50">
-          <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Rent Transactions</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">Rent Transactions</p>
           <p className="text-2xl font-bold text-zinc-900 dark:text-white font-mono">{ngn(totalRent)}</p>
         </div>
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-950/50">
-          <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Net Signature</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">Net Signature</p>
           <p className={`text-2xl font-bold font-mono ${totalNet >= 0 ? 'text-[#006c49]' : 'text-red-500'}`}>
             {totalNet >= 0 ? '+' : ''} {ngn(totalNet)}
           </p>
         </div>
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-950/50">
-          <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Avg Transaction</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">Avg Transaction</p>
           <p className="text-2xl font-bold text-zinc-900 dark:text-white font-mono">{ngn(avgTransactionAmount || 0)}</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">{transactionCount || 0} transactions</p>
         </div>
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-950/50">
-          <p className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Pending Settlement</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">Pending Settlement</p>
           <p className="text-2xl font-bold text-red-500 font-mono">{ngn(pendingSettlement || 0)}</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">Awaiting clearance</p>
         </div>

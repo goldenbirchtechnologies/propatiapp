@@ -63,7 +63,6 @@ export default function TenantRailShell({
   const isTenantShell = userRole === 'tenant' || userRole === 'agent';
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
-  const shortTitle = pageTitle.split(' - ')[0];
 
   useEffect(() => {
     if (typeof document !== 'undefined') document.title = pageTitle;
@@ -211,12 +210,6 @@ export default function TenantRailShell({
           >
             <Menu className="h-5 w-5" />
           </button>
-          <div className="hidden min-w-0 flex-col leading-tight lg:flex">
-            <span className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{shortTitle}</span>
-            <span className="text-[11px] capitalize text-zinc-500 dark:text-zinc-400">
-              {userRole ? `${userRole.replace(/_/g, ' ')} workspace` : 'Workspace'}
-            </span>
-          </div>
           {!hideGlobalSearch && <GlobalSearch userRole={userRole} />}
           <CommandPalette userRole={userRole} />
 

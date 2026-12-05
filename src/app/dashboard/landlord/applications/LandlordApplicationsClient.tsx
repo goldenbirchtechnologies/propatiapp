@@ -119,11 +119,17 @@ const statusLabels: Record<string, string> = {
   submitted: 'Submitted',
 };
 
+/** Human label for an application status, used by the pill and the CSV export. */
+function statusBadgeLabel(status: string) {
+  const key = String(status || '').toLowerCase();
+  return statusLabels[key] ?? key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function statusPill(status: string) {
   const s = String(status || '').toLowerCase();
   if (s === 'accepted' || s === 'approved') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--sovereign-hover)] dark:text-[#4edea3]">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
         <span className="h-1.5 w-1.5 rounded-full bg-primary" />
         Approved
       </span>
@@ -131,7 +137,7 @@ function statusPill(status: string) {
   }
   if (s === 'rejected') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-red-700 dark:text-red-400">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2.5 py-1 text-[10px] font-semibold text-red-700 dark:text-red-400">
         <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
         Rejected
       </span>
@@ -139,7 +145,7 @@ function statusPill(status: string) {
   }
   if (s === 'withdrawn' || s === 'cancelled' || s === 'canceled') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-500/10 px-2.5 py-1 text-[10px] font-semibold text-zinc-600 dark:text-zinc-400">
         <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
         {statusBadgeLabel(s)}
       </span>
@@ -147,14 +153,14 @@ function statusPill(status: string) {
   }
   if (s === 'under_review') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
         Under Review
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
       <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
       Pending Review
     </span>
@@ -417,7 +423,7 @@ export default function LandlordApplicationsClient({ applications: initial }: { 
     <div className="space-y-6 bg-white dark:bg-zinc-950 min-h-screen p-4 sm:p-6">
       {/* Page header */}
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        <div className="flex items-center gap-1 text-[11px] font-semibold text-zinc-400">
           <span>Home</span>
           <span>/</span>
           <span>Portfolio</span>
@@ -425,7 +431,7 @@ export default function LandlordApplicationsClient({ applications: initial }: { 
           <span className="text-primary dark:text-[#4edea3]">Applications</span>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-baseline gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Applications</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Applications</h1>
           <span className="text-sm text-zinc-500 dark:text-zinc-400">
             Review, screen, and manage institutional tenancy applications across the Lagos portfolio.
           </span>
@@ -578,7 +584,7 @@ export default function LandlordApplicationsClient({ applications: initial }: { 
                     (h) => (
                       <th
                         key={h}
-                        className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-surface-variant dark:text-surface-variant"
+                        className="px-4 py-3 text-left text-[10px] font-semibold text-surface-variant dark:text-surface-variant"
                       >
                         {h}
                       </th>
@@ -815,7 +821,7 @@ export default function LandlordApplicationsClient({ applications: initial }: { 
 
                 {selectedApp.tenant?.profileBio && (
                   <div>
-                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-surface-variant dark:text-surface-variant">
+                    <p className="mb-1 text-xs font-medium text-surface-variant dark:text-surface-variant">
                       About
                     </p>
                     <p className="text-sm text-surface-variant dark:text-surface-variant">{selectedApp.tenant.profileBio}</p>

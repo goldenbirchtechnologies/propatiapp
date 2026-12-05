@@ -25,7 +25,7 @@ export default function AdminFlagsClient({
   if (error && onRetry) {
     return (
       <section className="space-y-6">
-        <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Flags</h1>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Flags</h1>
         <p className="text-zinc-600 dark:text-zinc-400">Review flagged listings and user reports.</p>
         <div className="rounded-lg border border-red-200 bg-red-50 p-6">
           <p className="text-red-800 font-medium">Unable to load page</p>
@@ -44,7 +44,7 @@ export default function AdminFlagsClient({
   if (error) {
     return (
       <section className="space-y-6">
-        <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Flags</h1>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Flags</h1>
         <p className="text-zinc-600 dark:text-zinc-400">Review flagged listings and user reports.</p>
         <div className="rounded-lg border border-red-200 bg-red-50 p-6">
           <p className="text-red-800 font-medium">Unable to load page</p>
@@ -64,7 +64,7 @@ export default function AdminFlagsClient({
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Flags</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Flags</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1">Review flagged listings and user reports.</p>
         </div>
         <button className="px-4 py-2 bg-green-600 text-on-success rounded-lg hover:bg-green-700">

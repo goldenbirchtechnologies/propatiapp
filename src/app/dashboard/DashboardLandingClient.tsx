@@ -92,7 +92,7 @@ export default function DashboardLandingClient() {
         <div className="w-12 h-12 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center mb-4">
           <AlertTriangle className="h-6 w-6" />
         </div>
-        <h1 className="text-lg font-semibold">We could not finish setting up your dashboard</h1>
+        <h1 className="text-2xl text-lg font-semibold tracking-tight">We could not finish setting up your dashboard</h1>
         <p className="text-sm text-zinc-500 mt-2 max-w-sm">
           {errorMessage ??
             'Your sign-in went through, but the account could not be provisioned. ' +

@@ -422,7 +422,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
         </nav>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-primary">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
               Landlord account
             </p>

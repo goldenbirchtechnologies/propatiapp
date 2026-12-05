@@ -71,9 +71,9 @@ const TYPE_LABELS: Record<string, string> = {
 
 // ─── Style primitives ───
 const CARD = 'rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900';
-const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
-const TH = 'px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const TH = 'px-4 py-3 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 
 function ngn(amount: number | null): string {
   if (amount === null) return '—';
@@ -203,8 +203,8 @@ export default function EstateManagerAgreementsClient({ initialAgreements }: { i
       <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
         <div className="flex flex-col">
           <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Agreements</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Agreements</h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary dark:text-[#4edea3]">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
               {organization?.name ?? 'Live Ledgers'}
             </span>
@@ -257,7 +257,7 @@ export default function EstateManagerAgreementsClient({ initialAgreements }: { i
             <button
               key={f.key}
               onClick={() => setFilter(f.key)}
-              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition-all ${
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all ${
                 filter === f.key
                   ? 'bg-primary text-white shadow-sm'
                   : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'

@@ -235,7 +235,7 @@ export default function AgentStatementsClient({
       <FinanceHeader
         breadcrumb={['Agent Portal', 'Finance', 'Statements']}
         title="Statements & Financial Accounting"
-        description="Chronological accounting ledger across every mandate, with running balance, statutory withholding and escrow status reconciled against live records."
+        description="Review account movements, balances and settlement status."
         badges={
           <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-400">
             <FileBarChart className="h-3.5 w-3.5" /> ACC-LEDGER

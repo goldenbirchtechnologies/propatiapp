@@ -210,7 +210,7 @@ export default function AgentWithdrawalsClient({ summary, withdrawals }: Props) 
       <FinanceHeader
         breadcrumb={['Agent Portal', 'Finance', 'Withdrawals & Payout History']}
         title="Withdrawals & Payout History"
-        description="Disbursement ledger for your trust wallet — every settlement request, clearing gateway and terminal status is recorded here."
+        description="Review withdrawals and settlement status."
         badges={
           <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-400">
             PAYOUT-LEDGER

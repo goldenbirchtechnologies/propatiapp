@@ -22,7 +22,7 @@ export default function refinedrevenueforecastingadvancedscenariobuilderpropatio
 
       <div className="space-y-6">
         <section className="rounded-2xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white dark:bg-zinc-900 p-6 shadow-none">
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">Refined Revenue Forecasting Advanced Scenario Builder Owner Console</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Refined Revenue Forecasting Advanced Scenario Builder Owner Console</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1">Propati Finance | Revenue Forecasting Propati Finance Revenue Analytics dashboard Dashboard analytics Analytics domain A...</p>
         </section>
         <div className="grid gap-4 md:grid-cols-2">

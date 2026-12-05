@@ -48,7 +48,7 @@ export default function AgentMessagesClient({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-white">Messages</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Messages</h1>
           <p className="text-base text-zinc-600 dark:text-zinc-400 mt-1">
             {unreadTotal > 0
               ? `You have ${unreadTotal} unread message${unreadTotal > 1 ? 's' : ''}`

@@ -100,13 +100,13 @@ export default function TenantPaymentsClient({ userId, metrics, ledger, alertInv
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">Financial Management</span>
+            <span className="text-xs font-semibold text-primary dark:text-[#4edea3]">Financial Management</span>
             <span className="w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-600" />
             <span className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
               <BadgeCheck className="w-3 h-3 text-primary" /> FIRS &amp; CAC Audited
             </span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">Payments &amp; Ledger</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Payments &amp; Ledger</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl mt-1">
             Manage lease commitments, inspect official receipts, and execute instant verified payments.
           </p>
@@ -126,7 +126,7 @@ export default function TenantPaymentsClient({ userId, metrics, ledger, alertInv
         <div className="bg-white dark:bg-zinc-900 rounded-xl p-4 shadow-sm border border-zinc-200 dark:border-white/[0.08] flex flex-col justify-between">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Paid</span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">Total Paid</span>
               <span className="text-xl font-bold text-zinc-900 dark:text-white mt-1 font-mono">₦ {metrics.totalPaid.toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
             </div>
             <div className="w-9 h-9 rounded-lg bg-zinc-50 dark:bg-white/[0.04] flex items-center justify-center text-primary">
@@ -141,7 +141,7 @@ export default function TenantPaymentsClient({ userId, metrics, ledger, alertInv
         <div className="bg-white dark:bg-zinc-900 rounded-xl p-4 shadow-sm border border-zinc-200 dark:border-white/[0.08] flex flex-col justify-between">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Pending Action</span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">Pending Action</span>
               <div className="flex items-baseline gap-2 mt-1">
                 <span className="text-xl font-bold text-zinc-900 dark:text-white font-mono">{metrics.pendingCount} Invoice{metrics.pendingCount === 1 ? '' : 's'}</span>
               </div>
@@ -158,7 +158,7 @@ export default function TenantPaymentsClient({ userId, metrics, ledger, alertInv
         <div className="bg-white dark:bg-zinc-900 rounded-xl p-4 shadow-sm border border-zinc-200 dark:border-white/[0.08] flex flex-col justify-between">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Failed Debits</span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">Failed Debits</span>
               <div className="flex items-baseline gap-2 mt-1">
                 <span className="text-xl font-bold text-zinc-900 dark:text-white font-mono">{metrics.failedCount}</span>
                 <span className="text-xs text-primary bg-[var(--sovereign-container-bg)] dark:bg-primary/20 px-2 py-0.5 rounded-full font-medium">Clean Record</span>
@@ -176,7 +176,7 @@ export default function TenantPaymentsClient({ userId, metrics, ledger, alertInv
         <div className="bg-white dark:bg-zinc-900 rounded-xl p-4 shadow-sm border border-zinc-200 dark:border-white/[0.08] flex flex-col justify-between">
           <div className="flex items-start justify-between">
             <div className="flex flex-col">
-              <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Avg. Payout</span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">Avg. Payout</span>
               <span className="text-xl font-bold text-zinc-900 dark:text-white mt-1 font-mono">₦ {metrics.avgSettlement.toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
             </div>
             <div className="w-9 h-9 rounded-lg bg-zinc-50 dark:bg-white/[0.04] flex items-center justify-center text-zinc-500 dark:text-zinc-400">
@@ -272,7 +272,7 @@ export default function TenantPaymentsClient({ userId, metrics, ledger, alertInv
         <div className="overflow-x-auto w-full">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 uppercase tracking-wider text-xs">
+              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-xs">
                 <th className="py-3 px-4 font-semibold">Property &amp; Reference</th>
                 <th className="py-3 px-4 font-semibold">Date Settled</th>
                 <th className="py-3 px-4 font-semibold">Classification</th>

@@ -121,7 +121,7 @@ export default function NotificationSettingsPage() {
     <div className="max-w-4xl mx-auto p-6">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-white mb-2">Notification Settings</h1>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Notification Settings</h1>
         <p className="text-zinc-600 dark:text-zinc-400">Manage how you receive notifications</p>
       </div>
 

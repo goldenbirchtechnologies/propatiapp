@@ -189,7 +189,7 @@ export default function AgentMaintenanceClient({
         {/* Title + action bar */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
               Maintenance &amp; Facility Operations Desk
             </h1>
             <p className="mt-1 max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
@@ -345,7 +345,7 @@ export default function AgentMaintenanceClient({
             title="Active Operational Tickets"
             icon={<Wrench className="h-4 w-4" />}
             action={
-              <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
                 <span className="w-2 h-2 rounded-full bg-primary inline-block" />
                 {pageRows.length} of {filtered.length} shown
               </span>
@@ -371,7 +371,7 @@ export default function AgentMaintenanceClient({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-[11px] uppercase tracking-wider">
+                  <tr className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-[11px] ">
                     <th className="py-3 px-4 font-semibold">Ticket Ref</th>
                     <th className="py-3 px-4 font-semibold">Property &amp; Unit</th>
                     <th className="py-3 px-4 font-semibold">Issue &amp; Trade</th>
@@ -400,7 +400,7 @@ export default function AgentMaintenanceClient({
                           <span className="font-mono text-[12px] font-semibold text-primary dark:text-[#4edea3]">
                             #{t.id.slice(-12).toUpperCase()}
                           </span>
-                          <div className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">
+                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                             {formatDate(t.createdAt)} · {formatRelative(t.createdAt)}
                           </div>
                         </td>
@@ -408,11 +408,11 @@ export default function AgentMaintenanceClient({
                           <div className="font-medium text-zinc-900 dark:text-white">
                             {t.listing?.title ?? 'Unlinked request'}
                           </div>
-                          <div className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
                             {t.listing?.area ?? 'No mandate area'}
                           </div>
                           {t.raisedBy ? (
-                            <div className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-0.5">
+                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                               {t.raisedBy.fullName}
                             </div>
                           ) : null}
@@ -421,13 +421,13 @@ export default function AgentMaintenanceClient({
                           <div className="font-medium text-zinc-900 dark:text-white line-clamp-1">
                             {t.title}
                           </div>
-                          <div className="text-[11px] uppercase tracking-wider text-primary dark:text-[#4edea3] font-medium">
+                          <div className="text-[11px] text-primary dark:text-[#4edea3] font-medium">
                             {CATEGORY_LABEL[t.category] ?? t.category}
                           </div>
                         </td>
                         <td className="py-3 px-4 align-top whitespace-nowrap">
                           <OpsBadge tone={pm.tone}>{pm.label}</OpsBadge>
-                          <div className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-1">
+                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
                             SLA {pm.slaHours}h
                           </div>
                         </td>
@@ -437,7 +437,7 @@ export default function AgentMaintenanceClient({
                               <div className="font-medium text-zinc-900 dark:text-white">
                                 {t.assignedTo.fullName}
                               </div>
-                              <div className="text-[11px] uppercase tracking-wider text-primary dark:text-[#4edea3]">
+                              <div className="text-[11px] text-primary dark:text-[#4edea3]">
                                 On assignment
                               </div>
                             </>
@@ -589,7 +589,7 @@ export default function AgentMaintenanceClient({
 
                 {/* SLA gauge */}
                 <div className="p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-xl">
-                  <div className="flex items-center justify-between text-[11px] uppercase tracking-wider mb-1.5">
+                  <div className="flex items-center justify-between text-[11px] mb-1.5">
                     <span className="font-semibold text-zinc-900 dark:text-white">
                       Target {PRIORITY_META[selected.priority].slaHours}h Resolution
                     </span>
@@ -612,7 +612,7 @@ export default function AgentMaintenanceClient({
                       }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mt-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 mt-1.5">
                     <span>Logged: {formatDate(selected.createdAt)}</span>
                     <span>
                       {selected.resolvedAt
@@ -630,7 +630,7 @@ export default function AgentMaintenanceClient({
                       <div className="mt-0.5 font-semibold text-zinc-900 dark:text-white">
                         {selected.assignedTo?.fullName ?? 'Awaiting triage'}
                       </div>
-                      <div className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
                         {selected.assignedTo
                           ? 'Verified vendor dispatch'
                           : 'No technician assigned yet'}

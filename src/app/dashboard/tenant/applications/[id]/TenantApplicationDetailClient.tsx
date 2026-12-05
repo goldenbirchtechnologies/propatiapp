@@ -94,7 +94,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
     <div className="space-y-6">
       {/* Breadcrumb & meta */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-        <nav className="flex items-center gap-2 font-mono tracking-widest text-zinc-500" aria-label="Breadcrumb">
+        <nav className="flex items-center gap-2 font-mono text-zinc-500" aria-label="Breadcrumb">
           <Link href="/dashboard/tenant" className="hover:text-zinc-900 dark:hover:text-white">Home</Link>
           <span className="text-zinc-300 dark:text-zinc-700">/</span>
           <Link href="/dashboard/tenant/applications" className="hover:text-zinc-900 dark:hover:text-white">Applications</Link>
@@ -102,7 +102,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
           <span className="font-semibold text-zinc-900 dark:text-white">{deedRef(initial.id)}</span>
           <span className="hidden sm:inline text-zinc-400">• Submitted {formatDateLong(initial.createdAt)}</span>
         </nav>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-wider">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold ">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 dark:bg-white/[0.06] px-3 py-1 text-zinc-600 dark:text-zinc-400"><Gavel className="h-3.5 w-3.5" /> Real Estate License Compliant</span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[var(--sovereign-hover)] dark:text-[#6ffbbe]"><ShieldCheck className="h-3.5 w-3.5" /> Business Registration Verified</span>
         </div>
@@ -113,7 +113,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">{initial.listing.title}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{initial.listing.title}</h1>
               <StatusBadge status={cfg.badgeStatus} />
             </div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
@@ -178,12 +178,12 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                   </div>
                   <div className="mx-4 mb-4 flex flex-col gap-4 rounded-xl bg-zinc-50 dark:bg-white/[0.04] p-4 md:flex-row md:items-center md:justify-between">
                     <div>
-                      <p className="text-[11px] font-semibold tracking-widest text-zinc-500">ANNUAL TENANCY COMMITMENT</p>
+                      <p className="text-[11px] font-semibold text-zinc-500">ANNUAL TENANCY COMMITMENT</p>
                       <p className="mt-0.5 font-mono text-xl font-bold text-primary dark:text-[#4edea3]">{formatNairaFull(initial.listing.price)} <span className="text-sm font-normal text-zinc-500">/ {initial.listing.pricePeriod ?? 'annum'}</span></p>
                     </div>
                     <div className="flex gap-6 text-sm">
-                      <div><p className="text-[11px] tracking-widest text-zinc-500">LISTING TYPE</p><p className="font-semibold capitalize text-zinc-900 dark:text-white">{initial.listing.listingType.replace(/_/g,' ')}</p></div>
-                      <div><p className="text-[11px] tracking-widest text-zinc-500">AREA</p><p className="font-semibold text-zinc-900 dark:text-white">{initial.listing.area}</p></div>
+                      <div><p className="text-[11px] text-zinc-500">LISTING TYPE</p><p className="font-semibold capitalize text-zinc-900 dark:text-white">{initial.listing.listingType.replace(/_/g,' ')}</p></div>
+                      <div><p className="text-[11px] text-zinc-500">AREA</p><p className="font-semibold text-zinc-900 dark:text-white">{initial.listing.area}</p></div>
                     </div>
                   </div>
                 </div>
@@ -194,7 +194,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                     <div className="flex gap-3">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white"><MessageSquare className="h-5 w-5" /></span>
                       <div>
-                        <p className="text-[11px] font-semibold tracking-widest text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">OFFICIAL LESSOR DIRECTIVE &amp; EVALUATION FEEDBACK</p>
+                        <p className="text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">OFFICIAL LESSOR DIRECTIVE &amp; EVALUATION FEEDBACK</p>
                         <p className="mt-1 text-sm font-medium italic leading-relaxed text-zinc-900 dark:text-white">“{initial.landlordNotes}”</p>
                         <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{initial.landlord.fullName} • {initial.reviewedAt ? formatDateLong(initial.reviewedAt) : formatDateLong(initial.updatedAt)}</p>
                       </div>
@@ -216,21 +216,21 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                   </div>
                   <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Validated financial metrics &amp; tenancy occupancy declaration</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] tracking-widest text-zinc-500">APPLICATION STAGE</p><p className="mt-1 font-semibold capitalize text-zinc-900 dark:text-white">{(initial.stage ?? 'submitted').replace(/_/g,' ')}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Real Estate License workflow</p></div>
-                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] tracking-widest text-zinc-500">SCREENING</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{screening && Object.keys(screening).length ? 'Checks recorded' : 'Pending screening'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{screening ? `${Object.keys(screening).length} checks` : 'BVN / NIN / credit'}</p></div>
-                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] tracking-widest text-zinc-500">APPLIED</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{formatDateLong(initial.createdAt)}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{deedRef(initial.id)}</p></div>
-                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] tracking-widest text-zinc-500">GUARANTOR</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{guarantor?.name ? String(guarantor.name) : 'Not yet provided'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{guarantor?.relationship ? String(guarantor.relationship) : '—'}</p></div>
+                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">APPLICATION STAGE</p><p className="mt-1 font-semibold capitalize text-zinc-900 dark:text-white">{(initial.stage ?? 'submitted').replace(/_/g,' ')}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Real Estate License workflow</p></div>
+                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">SCREENING</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{screening && Object.keys(screening).length ? 'Checks recorded' : 'Pending screening'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{screening ? `${Object.keys(screening).length} checks` : 'BVN / NIN / credit'}</p></div>
+                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">APPLIED</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{formatDateLong(initial.createdAt)}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{deedRef(initial.id)}</p></div>
+                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">GUARANTOR</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{guarantor?.name ? String(guarantor.name) : 'Not yet provided'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{guarantor?.relationship ? String(guarantor.relationship) : '—'}</p></div>
                   </div>
                   {guarantor && (guarantor.name || guarantor.phone || guarantor.email) && (
                     <div className="mt-4 grid gap-3 sm:grid-cols-3 text-sm">
-                      {guarantor.phone && <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="text-[11px] tracking-widest text-zinc-500">GUARANTOR PHONE</p><p className="mt-1 font-mono font-medium text-zinc-900 dark:text-white">{String(guarantor.phone)}</p></div>}
-                      {guarantor.email && <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="text-[11px] tracking-widest text-zinc-500">GUARANTOR EMAIL</p><p className="mt-1 truncate font-medium text-zinc-900 dark:text-white">{String(guarantor.email)}</p></div>}
-                      {guarantor.occupation && <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="text-[11px] tracking-widest text-zinc-500">OCCUPATION</p><p className="mt-1 font-medium text-zinc-900 dark:text-white">{String(guarantor.occupation)}</p></div>}
+                      {guarantor.phone && <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="text-[11px] text-zinc-500">GUARANTOR PHONE</p><p className="mt-1 font-mono font-medium text-zinc-900 dark:text-white">{String(guarantor.phone)}</p></div>}
+                      {guarantor.email && <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="text-[11px] text-zinc-500">GUARANTOR EMAIL</p><p className="mt-1 truncate font-medium text-zinc-900 dark:text-white">{String(guarantor.email)}</p></div>}
+                      {guarantor.occupation && <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="text-[11px] text-zinc-500">OCCUPATION</p><p className="mt-1 font-medium text-zinc-900 dark:text-white">{String(guarantor.occupation)}</p></div>}
                     </div>
                   )}
                   {initial.message && (
                     <div className="mt-4 rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4">
-                      <p className="text-[11px] tracking-widest text-zinc-500">TENANCY MOTIVATION</p>
+                      <p className="text-[11px] text-zinc-500">TENANCY MOTIVATION</p>
                       <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-900 dark:text-white">“{initial.message}”</p>
                     </div>
                   )}
@@ -274,7 +274,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                   </div>
                   {screening && Object.keys(screening).length > 0 && (
                     <div className="mt-4 rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3 text-xs">
-                      <p className="font-semibold tracking-widest text-zinc-500">SCREENING CHECKS</p>
+                      <p className="font-semibold text-zinc-500">SCREENING CHECKS</p>
                       <div className="mt-2 space-y-1 font-mono">
                         {Object.entries(screening).map(([k,v])=> (
                           <div key={k} className="flex justify-between"><span className="capitalize text-zinc-600 dark:text-zinc-400">{k.replace(/_/g,' ')}</span><span className="font-semibold text-zinc-900 dark:text-white">{String(v)}</span></div>
@@ -312,7 +312,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] tracking-widest text-zinc-500">
+                    <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] text-zinc-500">
                       <th className="px-3 py-2">Document Title</th>
                       <th className="px-3 py-2">Type</th>
                       <th className="px-3 py-2">Audit State</th>

@@ -54,7 +54,7 @@ function AuditLogsClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-headline-lg text-headline-lg text-zinc-900 dark:text-white tracking-tight">System Audit Logs</h1>
+        <h1 className="text-2xl font-headline-lg text-zinc-900 dark:text-white tracking-tight">System Audit Logs</h1>
         <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 font-body-md mt-1">
           Comprehensive immutable records of all administrative and system-level activities.
         </p>
@@ -120,7 +120,7 @@ function AuditLogsClient({
                     (h) => (
                       <th
                         key={h}
-                        className="px-md py-3 text-xs text-label-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 uppercase tracking-wider"
+                        className="px-md py-3 text-xs text-label-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 "
                       >
                         {h}
                       </th>
@@ -146,7 +146,7 @@ function AuditLogsClient({
                       </div>
                     </td>
                     <td className="px-md py-3 whitespace-nowrap">
-                      <span className="inline-block px-2 py-1 rounded bg-zinc-800 text-zinc-900 dark:text-white text-xs uppercase font-bold">
+                      <span className="inline-block px-2 py-1 rounded bg-zinc-800 text-zinc-900 dark:text-white text-xs font-bold">
                         {log.targetType}
                       </span>
                     </td>

@@ -75,7 +75,7 @@ export default function TenantSearchClient({
     <div className="space-y-6">
       <PageHeader
         title="Find a Property"
-        description="Browse available properties and find your perfect home."
+        description="Search available properties."
       />
 
       {/* Search + Filters */}

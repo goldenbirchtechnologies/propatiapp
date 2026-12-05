@@ -138,10 +138,26 @@ export function NavItemComponent({
   const [expanded, setExpanded] = React.useState(() => {
     if (typeof window === 'undefined') return false;
     const path = window.location.pathname;
-    return item.children?.some((c) => c.href && (path === c.href || path.startsWith(c.href + '/'))) || false;
+    const query = window.location.search;
+    return item.children?.some((c) => {
+      if (!c.href) return false;
+      const [childPath, childQuery] = c.href.split('?');
+      return childQuery
+        ? path === childPath && query === `?${childQuery}`
+        : path === childPath || path.startsWith(childPath + '/');
+    }) || false;
   });
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const active = isActive;
+
+  const isChildActive = (href?: string) => {
+    if (!href) return false;
+    const [hrefPath, hrefQuery] = href.split('?');
+    if (hrefQuery) return pathname === hrefPath && searchParams.toString() === hrefQuery;
+    if (searchParams.toString()) return false;
+    return pathname === hrefPath || pathname.startsWith(hrefPath + '/');
+  };
 
   const icon = item.icon || <LayoutDashboard className="h-5 w-5" />;
 
@@ -214,13 +230,13 @@ export function NavItemComponent({
                 href={child.href}
                 className={cn(
                   'nav-item flex items-center gap-2 text-sm',
-                  child.href && pathname?.startsWith(child.href) && 'active'
+                  isChildActive(child.href) && 'active'
                 )}
                 style={{
                   padding: 'var(--space-sm) var(--space-md)',
                   borderRadius: 'var(--radius-btn-sm)',
-                  color: child.href && pathname?.startsWith(String(child.href)) ? 'var(--accent)' : 'var(--muted)',
-                  backgroundColor: child.href && pathname?.startsWith(String(child.href)) ? 'var(--accent-bg)' : 'transparent',
+                  color: isChildActive(child.href) ? 'var(--accent)' : 'var(--muted)',
+                  backgroundColor: isChildActive(child.href) ? 'var(--accent-bg)' : 'transparent',
                 } as any}
               >
                 {child.icon && <span className="flex-shrink-0">{child.icon}</span>}

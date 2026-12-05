@@ -107,7 +107,7 @@ export default function TenantApplicationsClient({ applications: initial }: { ap
     <div className="space-y-6">
       {/* Breadcrumb + badges */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-widest text-zinc-500">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-500">
           <span>Dashboard</span><span className="text-zinc-300 dark:text-zinc-700">›</span>
           <span>Applications &amp; Screening</span><span className="text-zinc-300 dark:text-zinc-700">›</span>
           <span className="text-zinc-900 dark:text-white">My Applications</span>
@@ -125,7 +125,7 @@ export default function TenantApplicationsClient({ applications: initial }: { ap
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">My Applications</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">My Applications</h1>
             <span className="rounded-full bg-primary/10 px-2.5 py-1 font-mono text-xs font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">{counts.total} Total</span>
           </div>
           <p className="mt-1 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">Track the real-time vetting and approval status of your rental applications across prime Lagos and Abuja residential and commercial estates.</p>
@@ -140,7 +140,7 @@ export default function TenantApplicationsClient({ applications: initial }: { ap
         <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
           <div className="absolute inset-x-0 top-0 h-1 bg-amber-400" />
           <div className="flex items-start justify-between">
-            <div><p className="text-[11px] font-semibold tracking-widest text-zinc-500">PENDING REVIEW</p><p className="mt-1 text-xl font-bold text-zinc-900 dark:text-white">{counts.pending} Applications</p></div>
+            <div><p className="text-[11px] font-semibold text-zinc-500">PENDING REVIEW</p><p className="mt-1 text-xl font-bold text-zinc-900 dark:text-white">{counts.pending} Applications</p></div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300"><Clock className="h-5 w-5" /></span>
           </div>
           <p className="mt-4 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400"><span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" /> Awaiting estate desk &amp; agent review</p>
@@ -148,7 +148,7 @@ export default function TenantApplicationsClient({ applications: initial }: { ap
         <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
           <div className="absolute inset-x-0 top-0 h-1 bg-blue-500" />
           <div className="flex items-start justify-between">
-            <div><p className="text-[11px] font-semibold tracking-widest text-zinc-500">UNDER REVIEW</p><p className="mt-1 text-xl font-bold text-zinc-900 dark:text-white">{counts.underReview} In Vetting</p></div>
+            <div><p className="text-[11px] font-semibold text-zinc-500">UNDER REVIEW</p><p className="mt-1 text-xl font-bold text-zinc-900 dark:text-white">{counts.underReview} In Vetting</p></div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300"><ShieldCheck className="h-5 w-5" /></span>
           </div>
           <p className="mt-4 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400"><span className="h-2 w-2 rounded-full bg-blue-500" /> BVN, CAC &amp; employment cross-check</p>
@@ -156,7 +156,7 @@ export default function TenantApplicationsClient({ applications: initial }: { ap
         <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
           <div className="absolute inset-x-0 top-0 h-1 bg-primary" />
           <div className="flex items-start justify-between">
-            <div><p className="text-[11px] font-semibold tracking-widest text-zinc-500">APPROVED</p><p className="mt-1 text-xl font-bold text-primary dark:text-[#4edea3]">{counts.accepted} Offer Ready</p></div>
+            <div><p className="text-[11px] font-semibold text-zinc-500">APPROVED</p><p className="mt-1 text-xl font-bold text-primary dark:text-[#4edea3]">{counts.accepted} Offer Ready</p></div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-[#4edea3]"><CheckCircle className="h-5 w-5" /></span>
           </div>
           <p className="mt-4 flex items-center gap-1.5 text-xs font-medium text-primary dark:text-[#4edea3]"><CheckCircle className="h-4 w-4" /> Tenancy deeds waiting for signature</p>
@@ -164,7 +164,7 @@ export default function TenantApplicationsClient({ applications: initial }: { ap
         <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
           <div className="absolute inset-x-0 top-0 h-1 bg-red-500" />
           <div className="flex items-center justify-between">
-            <div><p className="text-[11px] font-semibold tracking-widest text-zinc-500">NOT SUCCESSFUL</p><p className="mt-1 text-xl font-bold text-zinc-900 dark:text-white">{counts.rejected} Archived</p></div>
+            <div><p className="text-[11px] font-semibold text-zinc-500">NOT SUCCESSFUL</p><p className="mt-1 text-xl font-bold text-zinc-900 dark:text-white">{counts.rejected} Archived</p></div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400"><XCircle className="h-5 w-5" /></span>
           </div>
           <p className="mt-4 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400"><span className="h-2 w-2 rounded-full bg-red-500" /> Caution escrow released instantly</p>
@@ -202,7 +202,7 @@ export default function TenantApplicationsClient({ applications: initial }: { ap
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] font-semibold tracking-widest text-zinc-500">
+              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] font-semibold text-zinc-500">
                 <th className="px-4 py-3">Property &amp; Unit Details</th>
                 <th className="px-4 py-3">Landlord / Principal</th>
                 <th className="px-4 py-3">Applied Date &amp; Tracking</th>
@@ -239,7 +239,7 @@ export default function TenantApplicationsClient({ applications: initial }: { ap
                           <div className="mt-1 flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs font-semibold text-primary dark:text-[#4edea3]">{formatNairaFull(Number(app.listing.price))}</span>
                             <span className="text-[11px] text-zinc-500">/ {app.listing.pricePeriod ?? 'annum'}</span>
-                            <Badge variant="outline" className="text-[10px] uppercase">{app.listing.listingType.replace(/_/g,' ')}</Badge>
+                            <Badge variant="outline" className="text-[10px] ">{app.listing.listingType.replace(/_/g,' ')}</Badge>
                           </div>
                         </div>
                       </div>
@@ -257,7 +257,7 @@ export default function TenantApplicationsClient({ applications: initial }: { ap
                     </td>
                     <td className="px-4 py-4">
                       <p className="text-sm font-medium text-zinc-900 dark:text-white">{formatDateLong(app.createdAt)}</p>
-                      <p className="font-mono text-xs tracking-wider text-zinc-500">#{deedRef(app.id)}</p>
+                      <p className="font-mono text-xs text-zinc-500">#{deedRef(app.id)}</p>
                       <p className="flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400"><Clock className="h-3 w-3" /> {app.reviewedAt ? `Reviewed ${formatDateLong(app.reviewedAt)}` : 'Awaiting review'}</p>
                     </td>
                     <td className="px-4 py-4">
@@ -308,7 +308,7 @@ export default function TenantApplicationsClient({ applications: initial }: { ap
           </div>
         </div>
         <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-          <p className="flex items-center gap-2 text-[11px] font-bold tracking-widest text-primary dark:text-[#4edea3]"><span className="h-2 w-2 animate-pulse rounded-full bg-primary" /> Estate Screening Desk Online</p>
+          <p className="flex items-center gap-2 text-[11px] font-bold text-primary dark:text-[#4edea3]"><span className="h-2 w-2 animate-pulse rounded-full bg-primary" /> Estate Screening Desk Online</p>
           <h3 className="mt-2 font-semibold text-zinc-900 dark:text-white">Need help with your application?</h3>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Speak with our compliance liaison officers regarding document verification or CAC guarantor requirements.</p>
           <div className="mt-4 space-y-2 text-sm">

@@ -35,7 +35,7 @@ export default async function AdminAgreementsPage() {
 
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Agreements</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Agreements</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1">Manage platform agreements, terms, and contracts.</p>
         </div>
 

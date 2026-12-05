@@ -44,13 +44,13 @@ export default async function UnitOverviewPage({ params }: { params: Promise<{ i
           ]} />
           {unit.description && (
             <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800/70">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Description</p>
+              <p className="text-[11px] font-medium text-zinc-500">Description</p>
               <p className="mt-1 whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">{unit.description}</p>
             </div>
           )}
           {unit.amenities.length > 0 && (
             <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800/70">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Features</p>
+              <p className="text-[11px] font-medium text-zinc-500">Features</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {unit.amenities.map((amenity) => (
                   <span key={amenity} className="rounded-md bg-zinc-100 px-2 py-1 text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">{amenity.replaceAll('_', ' ')}</span>

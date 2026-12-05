@@ -69,14 +69,14 @@ export default function TenantSettingsClient({ initialUser }: { initialUser: { f
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-widest text-zinc-500">
+      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-zinc-500">
         <span>DASHBOARD</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
         <span>ACCOUNT &amp; SETTINGS</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
         <span className="text-primary dark:text-[#4edea3]">SETTINGS</span>
       </div>
 
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Settings &amp; Tenancy Governance</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Settings &amp; Tenancy Governance</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Manage account, notification dispatch, privacy, and security sessions.</p>
       </div>
 
@@ -120,7 +120,7 @@ export default function TenantSettingsClient({ initialUser }: { initialUser: { f
                 ))}
               </div>
               <div className="mt-4">
-                <p className="text-xs font-semibold tracking-widest text-zinc-500">TYPES</p>
+                <p className="text-xs font-semibold text-zinc-500">TYPES</p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   {Object.keys(notifPrefs.types).map((t) => (
                     <label key={t} className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-4 py-2.5 text-sm">

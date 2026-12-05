@@ -30,11 +30,11 @@ export default function TenantSupportPage() {
   const [chatOpen, setChatOpen] = useState(false);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Header */}
       <section className="relative bg-white dark:bg-zinc-950/50/40 rounded-2xl overflow-hidden py-16 px-6 md:px-16">
         <div className="max-w-4xl mx-auto text-center relative z-10">
-          <h1 className="font-heading text-4xl font-extrabold text-zinc-900 dark:text-white mb-3">How can we help you?</h1>
+          <h1 className="text-2xl font-heading font-semibold text-zinc-900 dark:text-white tracking-tight">How can we help you?</h1>
           <p className="text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto mb-8">
             Access 24/7 support, track your requests, and manage your tenancy with Nigeria&apos;s most trusted property platform.
           </p>
@@ -110,7 +110,7 @@ export default function TenantSupportPage() {
           <div className="bg-red-500/10 border-2 border-red-500 p-6 rounded-2xl flex flex-col h-full">
             <div className="flex items-center gap-2 mb-3 text-red-500">
               <Phone className="w-5 h-5" />
-              <span className="text-xs font-bold uppercase tracking-wider">Emergency 24/7</span>
+              <span className="text-xs font-bold ">Emergency 24/7</span>
             </div>
             <h3 className="font-heading text-base font-semibold text-red-500 mb-2">Urgent Maintenance Issue?</h3>
             <p className="text-sm text-red-500/80 mb-6">

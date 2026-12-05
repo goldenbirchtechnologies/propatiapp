@@ -17,11 +17,11 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import {
-  AgentBreadcrumb,
   AgentCard,
   AgentCardHeader,
   AgentEmptyState,
   AgentStatCard,
+  AgentPageHeader,
   AgentTableWrap,
   AgentTd,
   AgentTh,
@@ -106,8 +106,10 @@ export default function AgentSellClient({
     return [...rows].sort((a, b) => {
       if (sort === 'value_desc') return b.consideration - a.consideration;
       if (sort === 'value_asc') return a.consideration - b.consideration;
-      if (sort === 'newest') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      if (sort === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (sort === 'newest')
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (sort === 'oldest')
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       return 0;
     });
   }, [initialDeals, search, statusFilter, assetFilter, sort]);
@@ -162,54 +164,34 @@ export default function AgentSellClient({
   return (
     <div className="space-y-6">
       {/* ── Header ──────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="space-y-2">
-          <AgentBreadcrumb
-            items={[
-              { label: 'Sales & CRM', href: '/dashboard/agent' },
-              { label: 'Pipelines' },
-              { label: 'Sell Pipeline (Vendor Mandates & Disposals)', current: true },
-            ]}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
-              Sell Pipeline — Property Disposals &amp; Vendor Representation
-            </h1>
-            <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-              Institutional Sell-Side
-            </span>
-          </div>
-          <p className="max-w-4xl text-sm text-zinc-600 dark:text-zinc-400">
-            <span className="font-mono-numeric font-medium text-zinc-900 dark:text-white">
-              agentId: {agentRef.slice(0, 12).toUpperCase()}
-            </span>{' '}
-            • Mandated vendor sales files, outright property alienations, and deed conveyancing
-            where agent represents property owners and sellers (
-            <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono-numeric text-xs dark:bg-zinc-800">
-              type = &apos;sale&apos;
-            </code>
-            ).
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportLedger}>
-            Export Disposal Ledger
-          </SecondaryAction>
-          <Link
-            href="/dashboard/agent/listings/new"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>+ New Sale Mandate</span>
-          </Link>
-        </div>
-      </div>
+      <AgentPageHeader
+        title="Sell pipeline"
+        description="Manage vendor mandates, buyer interest and disposal milestones."
+        breadcrumb={[
+          { label: 'Clients & deals', href: '/dashboard/agent' },
+          { label: 'Pipelines' },
+          { label: 'Sell pipeline', current: true },
+        ]}
+        actions={
+          <>
+            <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportLedger}>
+              Export Disposal Ledger
+            </SecondaryAction>
+            <Link
+              href="/dashboard/agent/listings/new"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New sale mandate</span>
+            </Link>
+          </>
+        }
+      />
 
       {/* ── Bento KPI cards ─────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <AgentStatCard
-          label="Total Deals"
+          label="Total deals"
           value={String(stats.total)}
           icon={<Building2 className="h-5 w-5" />}
           sublabel={
@@ -220,7 +202,7 @@ export default function AgentSellClient({
           }
         />
         <AgentStatCard
-          label="Total Pipeline Value"
+          label="Pipeline value"
           value={formatNairaCompact(stats.grossValue)}
           icon={<Wallet className="h-5 w-5" />}
           accent="neutral"
@@ -228,16 +210,13 @@ export default function AgentSellClient({
             <div className="flex items-center justify-between gap-2">
               <span>Gross listing</span>
               <span className="font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-                {formatNairaCompact(
-                  Math.round(stats.grossValue * 0.05)
-                )}{' '}
-                Est. Fee (5%)
+                {formatNairaCompact(Math.round(stats.grossValue * 0.05))} Est. Fee (5%)
               </span>
             </div>
           }
         />
         <AgentStatCard
-          label="In Progress"
+          label="In progress"
           value={String(stats.active)}
           icon={<History className="h-5 w-5" />}
           sublabel={
@@ -248,7 +227,7 @@ export default function AgentSellClient({
           }
         />
         <AgentStatCard
-          label="Closed &amp; Executed"
+          label="Completed"
           value={String(stats.closed)}
           icon={<BadgeCheck className="h-5 w-5" />}
           accent="neutral"
@@ -269,8 +248,8 @@ export default function AgentSellClient({
       {/* ── Milestone flow ──────────────────────────────────────────────── */}
       <AgentCard className="p-4">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
-            Sell Conveyancing Milestones
+          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            Sell milestones
           </span>
           <span className="text-[11px] font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
             Alausa Lands Registry Active Link
@@ -284,16 +263,16 @@ export default function AgentSellClient({
               <div
                 key={m.key}
                 className={`flex flex-col rounded-lg p-2 ${
-                  isLast
-                    ? 'bg-primary/10 ring-1 ring-primary/20'
-                    : 'bg-zinc-50 dark:bg-zinc-800/50'
+                  isLast ? 'bg-primary/10 ring-1 ring-primary/20' : 'bg-zinc-50 dark:bg-zinc-800/50'
                 }`}
               >
                 <span className="text-[11px] text-zinc-600 dark:text-zinc-400">{m.label}</span>
                 <div className="mt-1 flex items-center justify-between gap-1">
                   <span
                     className={`font-mono-numeric text-sm font-semibold ${
-                      isLast ? 'text-[var(--sovereign-hover)] dark:text-[#4edea3]' : 'text-zinc-900 dark:text-white'
+                      isLast
+                        ? 'text-[var(--sovereign-hover)] dark:text-[#4edea3]'
+                        : 'text-zinc-900 dark:text-white'
                     }`}
                   >
                     {stat.units} {stat.units === 1 ? 'Unit' : 'Units'}
@@ -357,7 +336,11 @@ export default function AgentSellClient({
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-1 text-[13px]">
-          <FilterPill active={statusFilter === 'all'} onClick={() => setStatusFilter('all')} count={initialDeals.length}>
+          <FilterPill
+            active={statusFilter === 'all'}
+            onClick={() => setStatusFilter('all')}
+            count={initialDeals.length}
+          >
             All Statuses
           </FilterPill>
           {STATUS_PILL_ORDER.map((s) => (
@@ -385,12 +368,32 @@ export default function AgentSellClient({
             icon={<Inbox className="h-12 w-12" />}
             title="No vendor mandates yet"
             description="Listings where you act as the seller's agent will appear here with their title-search, escrow and consent milestones."
+            action={
+              <Link
+                href="/dashboard/agent/listings/new"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white dark:text-zinc-900"
+              >
+                <Plus className="h-4 w-4" />
+                Create sale mandate
+              </Link>
+            }
           />
         ) : filtered.length === 0 ? (
           <AgentEmptyState
             icon={<Inbox className="h-12 w-12" />}
             title="No mandates match these filters"
             description="Adjust the status, asset type or search filters to widen the ledger."
+            action={
+              <SecondaryAction
+                onClick={() => {
+                  setSearch('');
+                  setStatusFilter('all');
+                  setAssetFilter('all');
+                }}
+              >
+                Clear filters
+              </SecondaryAction>
+            }
           />
         ) : (
           <table className="w-full border-collapse text-left">

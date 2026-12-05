@@ -35,7 +35,7 @@ export default async function AdminPaymentsPage() {
 
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Payments</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Payments</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1">Monitor payment, rent, and agreement activity across the platform.</p>
         </div>
 

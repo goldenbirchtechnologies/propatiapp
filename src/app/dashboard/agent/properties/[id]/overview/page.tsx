@@ -32,7 +32,7 @@ export default async function EstateOverviewPage({ params }: { params: Promise<{
         ].map((item) => (
           <div key={item.label} className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-[#27272a] dark:bg-[#121214]">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] uppercase tracking-wide text-zinc-500">{item.label}</p>
+              <p className="text-[11px] text-zinc-500">{item.label}</p>
               <item.icon className="h-4 w-4 text-emerald-600/70" />
             </div>
             <p className="mt-2 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{item.value}</p>
@@ -60,7 +60,7 @@ export default async function EstateOverviewPage({ params }: { params: Promise<{
             ]} />
             {estate.description && (
               <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800/70">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Description</p>
+                <p className="text-[11px] font-medium text-zinc-500">Description</p>
                 <p className="mt-1 whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">{estate.description}</p>
               </div>
             )}

@@ -11,6 +11,7 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
@@ -141,7 +142,7 @@ export default function UnitDetailPage() {
               Back
             </Button>
             <div>
-              <h1 className="text-3xl font-bold tracking-tight" style={{ color: 'var(--text)' }}>
+              <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>
                 Unit Details
               </h1>
             </div>
@@ -212,7 +213,7 @@ export default function UnitDetailPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight" style={{ color: 'var(--text)' }}>
+              <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>
                 {unit.buildingName ? `${unit.buildingName} — ` : ''}
                 Unit {unit.unitNumber}
               </h1>

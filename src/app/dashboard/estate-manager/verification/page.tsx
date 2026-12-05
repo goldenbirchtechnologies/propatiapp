@@ -143,7 +143,7 @@ export default function VerificationCenterPage() {
           {/* Header */}
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
-              <h1 className="font-heading text-2xl font-bold text-zinc-900 dark:text-white">Verification Center</h1>
+              <h1 className="font-heading text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Verification</h1>
               <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                 Track and manage all verification workflows for {organization.name}.
               </p>
@@ -159,19 +159,19 @@ export default function VerificationCenterPage() {
           {/* Summary cards */}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Total</span>
               <div className="mt-1 text-2xl font-bold font-mono text-zinc-900 dark:text-white">{counts.total}</div>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Verified</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Verified</span>
               <div className="mt-1 text-2xl font-bold font-mono text-primary dark:text-[#4edea3]">{counts.verified}</div>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">In Progress</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">In Progress</span>
               <div className="mt-1 text-2xl font-bold font-mono text-amber-600 dark:text-amber-400">{counts.inProgress}</div>
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Pending</span>
+              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Pending</span>
               <div className="mt-1 text-2xl font-bold font-mono text-zinc-900 dark:text-white">{counts.pending}</div>
             </div>
           </div>
@@ -229,12 +229,12 @@ export default function VerificationCenterPage() {
                 <table className="w-full text-left">
                   <thead>
                     <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/40">
-                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">TYPE</th>
-                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">LISTING</th>
-                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">STATUS</th>
-                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">LAYER PROGRESS</th>
-                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">UPDATED</th>
-                      <th className="px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">ACTION</th>
+                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">TYPE</th>
+                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">LISTING</th>
+                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">STATUS</th>
+                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">LAYER PROGRESS</th>
+                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">UPDATED</th>
+                      <th className="px-4 py-3.5 text-right text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">ACTION</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">

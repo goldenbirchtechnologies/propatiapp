@@ -95,7 +95,7 @@ export default function TenantMaintenanceRequestClient({ listings }: { listings:
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-widest text-zinc-500">
+      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-zinc-500">
         <Link href="/dashboard/tenant/maintenance" className="hover:text-zinc-900 dark:hover:text-white">Dashboard</Link>
         <span className="text-zinc-300 dark:text-zinc-700">›</span>
         <span>Facility &amp; Services</span>
@@ -107,7 +107,7 @@ export default function TenantMaintenanceRequestClient({ listings }: { listings:
 
       <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Submit Maintenance Request</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Submit Maintenance Request</h1>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Lagos Institutional Facility Dispatch &amp; MEP Incident Logging — SLA guaranteed</p>
         </div>
         <div className="flex items-center gap-2 text-xs">
@@ -139,8 +139,8 @@ export default function TenantMaintenanceRequestClient({ listings }: { listings:
               </div>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="font-mono text-sm font-bold text-red-600">&lt; 2h</p><p className="text-[11px] font-semibold tracking-widest text-zinc-500">Emergency P1</p></div>
-              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="font-mono text-sm font-bold text-primary">&lt; 24h</p><p className="text-[11px] font-semibold tracking-widest text-zinc-500">Routine Standard</p></div>
+              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="font-mono text-sm font-bold text-red-600">&lt; 2h</p><p className="text-[11px] font-semibold text-zinc-500">Emergency P1</p></div>
+              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="font-mono text-sm font-bold text-primary">&lt; 24h</p><p className="text-[11px] font-semibold text-zinc-500">Routine Standard</p></div>
             </div>
           </div>
 
@@ -154,7 +154,7 @@ export default function TenantMaintenanceRequestClient({ listings }: { listings:
 
           {listings.length > 0 && (
             <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-              <p className="text-[11px] font-semibold tracking-widest text-zinc-500">ASSET UNDER COVERAGE</p>
+              <p className="text-[11px] font-semibold text-zinc-500">ASSET UNDER COVERAGE</p>
               <p className="mt-1 font-semibold text-zinc-900 dark:text-white">{listings[0].title}</p>
               <p className="text-xs text-zinc-600 dark:text-zinc-400">{listings[0].address}</p>
             </div>
@@ -166,7 +166,7 @@ export default function TenantMaintenanceRequestClient({ listings }: { listings:
           <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50">
             <div className="flex items-center justify-between bg-zinc-50 dark:bg-white/[0.04] px-6 py-4">
               <div>
-                <p className="text-[11px] font-bold tracking-widest text-primary dark:text-[#4edea3]">STEP {step} OF 2</p>
+                <p className="text-[11px] font-bold text-primary dark:text-[#4edea3]">STEP {step} OF 2</p>
                 <h2 className="font-semibold text-zinc-900 dark:text-white">{step === 1 ? 'Issue Diagnostics & Location' : 'Photos & Access Protocol'}</h2>
               </div>
               <div className="h-2 w-24 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/[0.08]"><div className="h-full bg-primary transition-all" style={{ width: step === 1 ? '50%' : '100%' }} /></div>

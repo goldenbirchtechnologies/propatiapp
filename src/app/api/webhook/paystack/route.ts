@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
-import { getSystemWalletUserId } from '@/lib/wallet-service';
+import { getSystemWalletUserId, type WalletTransactionType } from '@/lib/wallet-service';
 import { syncShortletBookingPayment } from '@/lib/shortlet-bookings';
 
 export async function POST(request: NextRequest) {

@@ -56,7 +56,7 @@ export default function TenantMaintenanceTrackingClient({ ticket }: { ticket: Ti
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs font-mono tracking-widest text-zinc-500">
+      <nav className="flex items-center gap-2 text-xs font-mono text-zinc-500">
         <Link href="/dashboard/tenant/maintenance" className="hover:text-zinc-900 dark:hover:text-white">MAINTENANCE</Link>
         <span className="text-zinc-300 dark:text-zinc-700">›</span>
         <span className="font-semibold text-zinc-900 dark:text-white">#{shortId(ticket.id)}</span>
@@ -65,7 +65,7 @@ export default function TenantMaintenanceTrackingClient({ ticket }: { ticket: Ti
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">{ticket.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{ticket.title}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
             <span className={`inline-flex items-center rounded-full border px-2.5 py-1 font-semibold ${pri.cls}`}>{pri.label}</span>
             <span className="text-zinc-600 dark:text-zinc-400">Submitted {formatDateLong(ticket.createdAt)}</span>
@@ -146,16 +146,16 @@ export default function TenantMaintenanceTrackingClient({ ticket }: { ticket: Ti
             <div className="mt-4 space-y-4 rounded-xl bg-zinc-50 dark:bg-white/[0.04] p-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white dark:bg-zinc-900"><CalendarDays className="h-5 w-5" /></span>
-                <div><p className="font-mono text-[11px] tracking-widest text-zinc-500">REPORTED</p><p className="text-sm font-bold text-zinc-900 dark:text-white">{formatDateLong(ticket.createdAt)}</p></div>
+                <div><p className="font-mono text-[11px] text-zinc-500">REPORTED</p><p className="text-sm font-bold text-zinc-900 dark:text-white">{formatDateLong(ticket.createdAt)}</p></div>
               </div>
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white dark:bg-zinc-900"><Clock className="h-5 w-5" /></span>
-                <div><p className="font-mono text-[11px] tracking-widest text-zinc-500">LAST UPDATED</p><p className="text-sm font-bold text-zinc-900 dark:text-white">{formatDateLong(ticket.updatedAt)}</p></div>
+                <div><p className="font-mono text-[11px] text-zinc-500">LAST UPDATED</p><p className="text-sm font-bold text-zinc-900 dark:text-white">{formatDateLong(ticket.updatedAt)}</p></div>
               </div>
               {ticket.resolvedAt && (
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-[#4edea3]"><CheckCircle2 className="h-5 w-5" /></span>
-                  <div><p className="font-mono text-[11px] tracking-widest text-zinc-500">RESOLVED</p><p className="text-sm font-bold text-zinc-900 dark:text-white">{formatDateLong(ticket.resolvedAt)}</p></div>
+                  <div><p className="font-mono text-[11px] text-zinc-500">RESOLVED</p><p className="text-sm font-bold text-zinc-900 dark:text-white">{formatDateLong(ticket.resolvedAt)}</p></div>
                 </div>
               )}
             </div>
@@ -180,12 +180,12 @@ export default function TenantMaintenanceTrackingClient({ ticket }: { ticket: Ti
             </div>
             <div className="mt-5 space-y-5">
               <div>
-                <p className="font-mono text-[11px] tracking-widest text-zinc-500">DESCRIPTION</p>
+                <p className="font-mono text-[11px] text-zinc-500">DESCRIPTION</p>
                 <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-zinc-900 dark:text-white">{ticket.description || '—'}</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div><p className="font-mono text-[11px] tracking-widest text-zinc-500">PROPERTY</p><p className="mt-1 text-sm font-bold text-zinc-900 dark:text-white">{ticket.listing ? `${ticket.listing.title} — ${ticket.listing.address}` : '—'}</p></div>
-                <div><p className="font-mono text-[11px] tracking-widest text-zinc-500">LOCATION</p><p className="mt-1 text-sm font-bold text-zinc-900 dark:text-white">{ticket.listing?.area ? `${ticket.listing.area}${ticket.listing?.state ? `, ${ticket.listing.state}` : ''}` : '—'}</p></div>
+                <div><p className="font-mono text-[11px] text-zinc-500">PROPERTY</p><p className="mt-1 text-sm font-bold text-zinc-900 dark:text-white">{ticket.listing ? `${ticket.listing.title} — ${ticket.listing.address}` : '—'}</p></div>
+                <div><p className="font-mono text-[11px] text-zinc-500">LOCATION</p><p className="mt-1 text-sm font-bold text-zinc-900 dark:text-white">{ticket.listing?.area ? `${ticket.listing.area}${ticket.listing?.state ? `, ${ticket.listing.state}` : ''}` : '—'}</p></div>
               </div>
               <div className="grid gap-4 sm:grid-cols-3 text-sm">
                 <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="text-xs text-zinc-600 dark:text-zinc-400">Category</p><p className="font-semibold capitalize text-zinc-900 dark:text-white">{ticket.category}</p></div>
@@ -199,7 +199,7 @@ export default function TenantMaintenanceTrackingClient({ ticket }: { ticket: Ti
                 </div>
               )}
               <div>
-                <p className="font-mono text-[11px] tracking-widest text-zinc-500">ATTACHED PHOTOS</p>
+                <p className="font-mono text-[11px] text-zinc-500">ATTACHED PHOTOS</p>
                 {ticket.photoUrls.length === 0 ? (
                   <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">No photos attached.</p>
                 ) : (

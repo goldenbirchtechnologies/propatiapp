@@ -3,6 +3,7 @@ import { withAuth, paginatedResponse, successResponse, errorResponse } from '@/l
 import { prisma } from '@/lib/prisma';
 import { engagementSchema } from '@/lib/validators';
 import { createAuditLog } from '@/lib/audit-log';
+import { Prisma } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,7 +87,7 @@ export async function POST(request: NextRequest) {
         caseId: validated.caseId,
         type: validated.type,
         scopeOfWork: validated.scopeOfWork,
-        feeModel: validated.feeModel as EngagementFeeModel,
+        feeModel: validated.feeModel as Prisma.InputJsonValue,
         disbursements: validated.disbursements as Record<string, unknown>,
         estimatedDuration: validated.estimatedDuration || null,
         advancePaymentRequired: validated.advancePaymentRequired,

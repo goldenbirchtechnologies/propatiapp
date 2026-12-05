@@ -121,7 +121,7 @@ export default function AutomatedMonthlyStatementClient() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 uppercase tracking-wider text-xs">
+                <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-xs">
                   <th className="py-2 px-3 font-semibold">Description</th>
                   <th className="py-2 px-3 font-semibold">Property</th>
                   <th className="py-2 px-3 font-semibold">Due Date</th>

@@ -27,7 +27,7 @@ export default async function TenantMaintenanceProtocolPage() {
         <div className="space-y-6">
           {/* Breadcrumb & Compliance Notification Bar */}
           <div className="flex flex-wrap items-center justify-between gap-y-2">
-            <nav className="flex items-center gap-1 text-[11px] font-mono tracking-widest text-zinc-500">
+            <nav className="flex items-center gap-1 text-[11px] font-mono text-zinc-500">
               <span>DASHBOARD</span>
               <span className="text-zinc-300 dark:text-zinc-700">›</span>
               <span>FACILITY &amp; SERVICES</span>
@@ -62,7 +62,7 @@ export default async function TenantMaintenanceProtocolPage() {
                     <Lock className="h-3.5 w-3.5 text-primary" /> Paystack Escrow Protected
                   </span>
                 </div>
-                <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white md:text-3xl">
+                <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                   Maintenance Protocol &amp; Facility Standards
                 </h1>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
@@ -84,7 +84,7 @@ export default async function TenantMaintenanceProtocolPage() {
           <div className="grid gap-4 lg:grid-cols-3">
             <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold tracking-widest text-red-700 dark:text-red-300">EMERGENCY (P1)</span>
+                <span className="text-[11px] font-bold text-red-700 dark:text-red-300">EMERGENCY (P1)</span>
                 <span className="h-2 w-2 rounded-full bg-red-600" />
               </div>
               <p className="mt-2 text-2xl font-bold text-zinc-900 dark:text-white">&lt; 2 Hours</p>
@@ -96,7 +96,7 @@ export default async function TenantMaintenanceProtocolPage() {
             </div>
             <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold tracking-widest text-amber-700 dark:text-amber-300">HIGH (P2)</span>
+                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300">HIGH (P2)</span>
                 <span className="h-2 w-2 rounded-full bg-amber-500" />
               </div>
               <p className="mt-2 text-2xl font-bold text-zinc-900 dark:text-white">&lt; 6 Hours</p>
@@ -108,7 +108,7 @@ export default async function TenantMaintenanceProtocolPage() {
             </div>
             <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold tracking-widest text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">ROUTINE (P3/P4)</span>
+                <span className="text-[11px] font-bold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">ROUTINE (P3/P4)</span>
                 <span className="h-2 w-2 rounded-full bg-primary" />
               </div>
               <p className="mt-2 text-2xl font-bold text-zinc-900 dark:text-white">&lt; 24 Hours</p>
@@ -128,7 +128,7 @@ export default async function TenantMaintenanceProtocolPage() {
               <section className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-6 shadow-sm">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-white/[0.08] pb-4">
                   <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">Standard Operating Procedure</span>
+                    <span className="text-[11px] font-semibold text-primary dark:text-[#4edea3]">Standard Operating Procedure</span>
                     <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">4-Stage Dispute-Proof Resolution Cycle</h2>
                   </div>
                   <span className="rounded-full bg-[var(--sovereign-container-bg)] dark:bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">
@@ -245,7 +245,7 @@ export default async function TenantMaintenanceProtocolPage() {
               <section className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-6 shadow-sm">
                 <div className="mb-4 flex items-start justify-between">
                   <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">Legal &amp; Tenancy Allocation</span>
+                    <span className="text-[11px] font-semibold text-primary dark:text-[#4edea3]">Legal &amp; Tenancy Allocation</span>
                     <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Service Charge vs. Tenant Liability Matrix</h2>
                     <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">Pursuant to Lagos State Tenancy Law 2011 and Sovereign Estate Master Covenants Section 14</p>
                   </div>
@@ -313,7 +313,7 @@ export default async function TenantMaintenanceProtocolPage() {
               <section className="relative overflow-hidden rounded-xl bg-zinc-100 dark:bg-white/[0.04] p-6 shadow-sm">
                 <div className="relative z-10 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
                   <div className="max-w-xl">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-primary dark:text-[#4edea3]">Fast-Track Facility Support</span>
+                    <span className="text-[11px] font-bold text-primary dark:text-[#4edea3]">Fast-Track Facility Support</span>
                     <h3 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-white">Need Repairs or MEP Assessment in Your Unit?</h3>
                     <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                       Dispatch an accredited technician in under 24 hours. Emergency plumbing, electrical faults, and HVAC breakdown tickets trigger immediate priority triage.
@@ -346,7 +346,7 @@ export default async function TenantMaintenanceProtocolPage() {
                   For structural fire, gas leaks, electrical fires, or primary flood emergencies, call the rapid command desk immediately.
                 </p>
                 <div className="mb-3 flex flex-col gap-2 rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3">
-                  <span className="text-[11px] font-semibold uppercase text-zinc-500">Estate Operations Command</span>
+                  <span className="text-[11px] font-semibold text-zinc-500">Estate Operations Command</span>
                   <a href="tel:08007767284" className="flex items-center justify-between rounded-lg bg-white dark:bg-zinc-900 p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-white/[0.06]">
                     <div className="flex items-center gap-2">
                       <PhoneCall className="h-5 w-5 text-primary" />
@@ -379,7 +379,7 @@ export default async function TenantMaintenanceProtocolPage() {
                   </a>
                 </div>
                 <div className="mb-3 flex flex-col gap-2">
-                  <span className="text-[11px] font-semibold uppercase text-zinc-500">Statutory Lagos State Emergency Services</span>
+                  <span className="text-[11px] font-semibold text-zinc-500">Statutory Lagos State Emergency Services</span>
                   <div className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3">
                     <div className="flex items-center gap-2"><Shield className="h-4 w-4 text-red-500" /><span className="text-sm font-medium text-zinc-900 dark:text-white">Lagos Emergency Response / Police</span></div>
                     <span className="font-mono text-sm font-bold text-red-600 dark:text-red-400">999 / 112</span>

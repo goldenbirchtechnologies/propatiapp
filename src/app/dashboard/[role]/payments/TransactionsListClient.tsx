@@ -59,7 +59,7 @@ export default function TransactionsListClient({ user }: TransactionsListClientP
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Transactions</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
           <p className="text-zinc-600 dark:text-zinc-400">View and manage your payment history</p>
         </div>
         <Button onClick={() => router.push('/dashboard/payments/new')}>

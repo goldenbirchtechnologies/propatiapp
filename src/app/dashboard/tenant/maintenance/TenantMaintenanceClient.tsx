@@ -91,7 +91,7 @@ export default function TenantMaintenanceClient({ tickets }: { tickets: Ticket[]
     <div className="space-y-6">
       {/* Breadcrumb + badges */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-2 text-[11px] font-semibold tracking-widest text-zinc-500">
+        <div className="flex items-center gap-2 text-[11px] font-semibold text-zinc-500">
           <span>Dashboard</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
           <span>Facility &amp; Services</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
           <span className="text-primary dark:text-[#4edea3]">Maintenance Requests</span>
@@ -106,7 +106,7 @@ export default function TenantMaintenanceClient({ tickets }: { tickets: Ticket[]
       {/* Title */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Maintenance Requests</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Maintenance Requests</h1>
           <p className="mt-1 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">View, track, and manage all facility repairs and MEP engineering requests across your registered properties.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -120,7 +120,7 @@ export default function TenantMaintenanceClient({ tickets }: { tickets: Ticket[]
         <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
           <div className="absolute inset-x-0 top-0 h-1 bg-amber-500" />
           <div className="flex items-start justify-between">
-            <div><p className="text-[11px] font-semibold tracking-widest text-zinc-500">OPEN REQUESTS</p><p className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.open}</span><span className="text-sm font-medium text-amber-600 dark:text-amber-400">Active</span></p></div>
+            <div><p className="text-[11px] font-semibold text-zinc-500">OPEN REQUESTS</p><p className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.open}</span><span className="text-sm font-medium text-amber-600 dark:text-amber-400">Active</span></p></div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300"><Clock className="h-5 w-5" /></span>
           </div>
           <p className="mt-4 flex items-center gap-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400"><Wrench className="h-4 w-4 text-amber-600" /> {counts.open + counts.inProgress} under engineering triage</p>
@@ -128,7 +128,7 @@ export default function TenantMaintenanceClient({ tickets }: { tickets: Ticket[]
         <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
           <div className="absolute inset-x-0 top-0 h-1 bg-blue-600" />
           <div className="flex items-start justify-between">
-            <div><p className="text-[11px] font-semibold tracking-widest text-zinc-500">IN PROGRESS</p><p className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.inProgress}</span><span className="text-sm font-medium text-blue-600 dark:text-blue-400">Dispatched</span></p></div>
+            <div><p className="text-[11px] font-semibold text-zinc-500">IN PROGRESS</p><p className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.inProgress}</span><span className="text-sm font-medium text-blue-600 dark:text-blue-400">Dispatched</span></p></div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300"><Wrench className="h-5 w-5" /></span>
           </div>
           <p className="mt-4 flex items-center gap-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400"><Building2 className="h-4 w-4 text-blue-600" /> Technicians on site / parts in procurement</p>
@@ -136,7 +136,7 @@ export default function TenantMaintenanceClient({ tickets }: { tickets: Ticket[]
         <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
           <div className="absolute inset-x-0 top-0 h-1 bg-primary" />
           <div className="flex items-start justify-between">
-            <div><p className="text-[11px] font-semibold tracking-widest text-zinc-500">RESOLVED &amp; CLOSED</p><p className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.resolved + counts.closed}</span><span className="text-sm font-medium text-primary dark:text-[#4edea3]">Completed</span></p></div>
+            <div><p className="text-[11px] font-semibold text-zinc-500">RESOLVED &amp; CLOSED</p><p className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.resolved + counts.closed}</span><span className="text-sm font-medium text-primary dark:text-[#4edea3]">Completed</span></p></div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-[#4edea3]"><CheckCircle2 className="h-5 w-5" /></span>
           </div>
           <p className="mt-4 flex items-center gap-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400"><ShieldCheck className="h-4 w-4 text-primary" /> Tenant satisfaction sign-off</p>
@@ -194,7 +194,7 @@ export default function TenantMaintenanceClient({ tickets }: { tickets: Ticket[]
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead>
-              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] font-semibold tracking-widest text-zinc-500">
+              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] font-semibold text-zinc-500">
                 <th className="px-4 py-3">Request &amp; Property</th>
                 <th className="px-4 py-3">Category</th>
                 <th className="px-4 py-3">Priority</th>
@@ -278,9 +278,9 @@ export default function TenantMaintenanceClient({ tickets }: { tickets: Ticket[]
           <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><ShieldCheck className="h-5 w-5 text-primary" /> Estate Service Level Agreement (SLA) &amp; Escalation Matrix</h2>
           <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Pursuant to Tenant Covenant &amp; CAC Bylaws Section 14 — guaranteed resolution turnaround tiers.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between"><span className="text-[11px] font-bold tracking-widest text-red-700 dark:text-red-300">EMERGENCY (P1)</span><span className="h-2 w-2 rounded-full bg-red-600" /></div><p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">&lt; 2 Hours</p><p className="text-xs leading-tight text-zinc-600 dark:text-zinc-400">Total power blackout, gas alert, fire sensor, elevator stall.</p></div>
-            <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between"><span className="text-[11px] font-bold tracking-widest text-amber-700 dark:text-amber-300">HIGH (P2)</span><span className="h-2 w-2 rounded-full bg-amber-500" /></div><p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">&lt; 6 Hours</p><p className="text-xs leading-tight text-zinc-600 dark:text-zinc-400">HVAC failure, primary pump trip, water pressure loss.</p></div>
-            <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between"><span className="text-[11px] font-bold tracking-widest text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">ROUTINE (P3/P4)</span><span className="h-2 w-2 rounded-full bg-primary" /></div><p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">&lt; 24 Hours</p><p className="text-xs leading-tight text-zinc-600 dark:text-zinc-400">General plumbing, carpentry, access card sync.</p></div>
+            <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between"><span className="text-[11px] font-bold text-red-700 dark:text-red-300">EMERGENCY (P1)</span><span className="h-2 w-2 rounded-full bg-red-600" /></div><p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">&lt; 2 Hours</p><p className="text-xs leading-tight text-zinc-600 dark:text-zinc-400">Total power blackout, gas alert, fire sensor, elevator stall.</p></div>
+            <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between"><span className="text-[11px] font-bold text-amber-700 dark:text-amber-300">HIGH (P2)</span><span className="h-2 w-2 rounded-full bg-amber-500" /></div><p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">&lt; 6 Hours</p><p className="text-xs leading-tight text-zinc-600 dark:text-zinc-400">HVAC failure, primary pump trip, water pressure loss.</p></div>
+            <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between"><span className="text-[11px] font-bold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">ROUTINE (P3/P4)</span><span className="h-2 w-2 rounded-full bg-primary" /></div><p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">&lt; 24 Hours</p><p className="text-xs leading-tight text-zinc-600 dark:text-zinc-400">General plumbing, carpentry, access card sync.</p></div>
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-zinc-100 dark:border-white/[0.06] pt-4 text-xs">
             <span className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400"><ShieldCheck className="h-4 w-4 text-primary" /> Verified under ISO-9001 Facility Standards</span>
@@ -293,7 +293,7 @@ export default function TenantMaintenanceClient({ tickets }: { tickets: Ticket[]
               <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Phone className="h-5 w-5 text-primary" /> 24/7 Estate Control Room</h2>
               <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Direct emergency dispatch for security, power grid, or flooding response.</p>
             </div>
-            <span className="rounded bg-red-500 px-2 py-0.5 text-[11px] font-bold tracking-widest text-white">Priority Line</span>
+            <span className="rounded bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white">Priority Line</span>
           </div>
           <div className="mt-4 space-y-2">
             <a href="tel:+23412908820" className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3 hover:bg-zinc-100 dark:hover:bg-white/[0.06]">

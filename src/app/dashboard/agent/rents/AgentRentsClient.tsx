@@ -29,7 +29,6 @@ import {
   FinanceStatus,
   FinanceFilterBar,
   FinanceSearch,
-  FinanceSelect,
   FinanceTabs,
   FinanceEmptyState,
   FinanceButton,
@@ -46,18 +45,19 @@ type Props = {
   collections: AgentFinancePropertyCollection[];
 };
 
-type ScopeFilter = 'all' | 'full' | 'collect';
-
 export default function AgentRentsClient({ summary, collections }: Props) {
   const [query, setQuery] = useState('');
   const [statusTab, setStatusTab] = useState('all');
-  const [scope, setScope] = useState<ScopeFilter>('all');
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return collections.filter((c) => {
       const rate =
-        c.expectedRent > 0 ? (c.collectedRent / c.expectedRent) * 100 : c.collectedRent > 0 ? 100 : 0;
+        c.expectedRent > 0
+          ? (c.collectedRent / c.expectedRent) * 100
+          : c.collectedRent > 0
+            ? 100
+            : 0;
       const cleared = rate >= 99;
       const arrears = c.arrearCount > 0;
 
@@ -108,7 +108,11 @@ export default function AgentRentsClient({ summary, collections }: Props) {
     ];
     const body = collections.map((c) => {
       const rate =
-        c.expectedRent > 0 ? (c.collectedRent / c.expectedRent) * 100 : c.collectedRent > 0 ? 100 : 0;
+        c.expectedRent > 0
+          ? (c.collectedRent / c.expectedRent) * 100
+          : c.collectedRent > 0
+            ? 100
+            : 0;
       return [
         c.property.title,
         c.property.address ?? '',
@@ -138,26 +142,16 @@ export default function AgentRentsClient({ summary, collections }: Props) {
   return (
     <FinancePage>
       <FinanceHeader
-        breadcrumb={['Agent Portal', 'Finance', 'Rent Collection']}
-        title="Rent Collection & Inflows Hub"
-        description="Rent collection ledger, tenant arrears monitoring, and mandate-authorised payment clearing for the properties under your management."
-        badges={
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-400">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" /> Payments Live
-            </span>
-            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-              {summary.propertyCount} managed properties
-            </span>
-          </div>
-        }
+        breadcrumb={['Clients & deals', 'Pipelines', 'Rent pipeline']}
+        title="Rent pipeline"
+        description="Monitor rent collection, arrears and remittances across your managed properties."
         actions={
           <>
             <FinanceButton onClick={exportCsv}>
-              <Download className="h-3.5 w-3.5" /> Export Ledger (CSV/PDF)
+              <Download className="h-3.5 w-3.5" /> Export
             </FinanceButton>
             <FinanceButton variant="primary" onClick={() => setStatusTab('all')}>
-              <Plus className="h-3.5 w-3.5" /> Record Direct Remittance
+              <Plus className="h-3.5 w-3.5" /> Record payment
             </FinanceButton>
           </>
         }
@@ -166,15 +160,15 @@ export default function AgentRentsClient({ summary, collections }: Props) {
       {/* KPI grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <FinanceStatCard
-          label="Mandated Properties"
-          value={`${collections.length} propert${collections.length === 1 ? 'y' : 'ies'}`}
+          label="Managed properties"
+          value={String(collections.length)}
           hint={`(${totalUnits} unit${totalUnits === 1 ? '' : 's'} · ${occupiedUnits} occupied)`}
           tone="primary"
           icon={<Building2 className="h-4 w-4" />}
           footer={
             <div className="flex items-center justify-between border-t border-zinc-200 pt-3 text-xs dark:border-white/[0.08]">
               <span className="text-zinc-600 dark:text-zinc-400">
-                {collections.filter((c) => c.agreementCount > 0).length} with live mandates
+                {collections.filter((c) => c.agreementCount > 0).length} with active agreements
               </span>
               <TrendingUp className="h-3.5 w-3.5 text-primary dark:text-[#4edea3]" />
             </div>
@@ -182,7 +176,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
         />
 
         <FinanceStatCard
-          label="Current Cycle Rent"
+          label="Collected this cycle"
           value={naira(totalCollected)}
           tone="primary"
           icon={<Wallet className="h-4 w-4" />}
@@ -198,14 +192,15 @@ export default function AgentRentsClient({ summary, collections }: Props) {
         />
 
         <FinanceStatCard
-          label="Active Arrears & Deficits"
+          label="Outstanding arrears"
           value={naira(summary.arrearsTotal)}
           tone="red"
           icon={<AlertTriangle className="h-4 w-4" />}
           footer={
             <div className="flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
-                {summary.arrearsCount} item{summary.arrearsCount === 1 ? '' : 's'} flagged
+                {summary.arrearsCount} item
+                {summary.arrearsCount === 1 ? '' : 's'} flagged
               </span>
               <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
                 {arrearsCount} propert{arrearsCount === 1 ? 'y' : 'ies'}
@@ -215,14 +210,16 @@ export default function AgentRentsClient({ summary, collections }: Props) {
         />
 
         <FinanceStatCard
-          label="Net Disbursed to Trust"
+          label="Net remitted"
           value={naira(summary.totalInflows)}
-          hint="Net of 5.0% agency + 2.5% management fee"
+          hint="After agency and management fees"
           tone="primary"
           icon={<BadgeCheck className="h-4 w-4" />}
           footer={
             <div className="flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Across all mandates</span>
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Across all mandates
+              </span>
               <Shield className="h-3.5 w-3.5 text-primary dark:text-[#4edea3]" />
             </div>
           }
@@ -241,22 +238,15 @@ export default function AgentRentsClient({ summary, collections }: Props) {
             active={statusTab}
             onChange={setStatusTab}
             tabs={[
-              { value: 'all', label: 'All Portfolios', count: collections.length },
-              { value: 'cleared', label: 'Fully Cleared', count: clearedCount },
-              { value: 'impending', label: 'Impending Due' },
-              { value: 'arrears', label: 'Arrears Alert', count: arrearsCount },
+              {
+                value: 'all',
+                label: 'All properties',
+                count: collections.length,
+              },
+              { value: 'cleared', label: 'Fully paid', count: clearedCount },
+              { value: 'impending', label: 'Due soon' },
+              { value: 'arrears', label: 'In arrears', count: arrearsCount },
             ]}
-          />
-          <FinanceSelect
-            ariaLabel="Filter by mandate scope"
-            value={scope}
-            onChange={(v) => setScope(v as ScopeFilter)}
-            options={[
-              { value: 'all', label: 'Scope: All Mandates' },
-              { value: 'full', label: 'Scope: Full Access Mandate' },
-              { value: 'collect', label: 'Scope: Collect Rent Only' },
-            ]}
-            className="min-w-[190px]"
           />
         </div>
       </FinanceFilterBar>
@@ -265,11 +255,15 @@ export default function AgentRentsClient({ summary, collections }: Props) {
       {rows.length === 0 ? (
         <FinanceEmptyState
           icon={<Building2 className="h-6 w-6" />}
-          title="No managed properties in this view"
+          title={
+            collections.length === 0
+              ? 'No managed properties yet'
+              : 'No properties match these filters'
+          }
           description={
             collections.length === 0
-              ? 'Properties appear here once you are assigned an active mandate. Accept an invitation or ask a landlord to add you as an agent.'
-              : 'No properties match the current filters. Clear the search or switch back to All Portfolios.'
+              ? 'Properties appear here after an active mandate is assigned to you.'
+              : 'Clear the search or switch back to all properties.'
           }
           action={
             collections.length === 0 ? (
@@ -280,7 +274,13 @@ export default function AgentRentsClient({ summary, collections }: Props) {
                 <Users className="h-3.5 w-3.5" /> View invitations
               </Link>
             ) : (
-              <FinanceButton variant="primary" onClick={() => { setQuery(''); setStatusTab('all'); }}>
+              <FinanceButton
+                variant="primary"
+                onClick={() => {
+                  setQuery('');
+                  setStatusTab('all');
+                }}
+              >
                 <RefreshCw className="h-3.5 w-3.5" /> Reset filters
               </FinanceButton>
             )
@@ -296,7 +296,8 @@ export default function AgentRentsClient({ summary, collections }: Props) {
                   ? 100
                   : 0;
             const cleared = rate >= 99;
-            const tone: FinanceStatusTone = c.arrearCount > 0 ? 'error' : cleared ? 'success' : 'pending';
+            const tone: FinanceStatusTone =
+              c.arrearCount > 0 ? 'error' : cleared ? 'success' : 'pending';
             return (
               <div
                 key={c.property.id}
@@ -351,7 +352,8 @@ export default function AgentRentsClient({ summary, collections }: Props) {
                           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
                           <div>
                             <span className="font-semibold text-red-600 dark:text-red-400">
-                              {c.arrearCount} rent schedule{c.arrearCount === 1 ? '' : 's'} overdue
+                              {c.arrearCount} rent schedule
+                              {c.arrearCount === 1 ? '' : 's'} overdue
                             </span>{' '}
                             <span className="text-zinc-700 dark:text-zinc-300">
                               — totalling {naira(c.arrearAmount)}. Demand notices are queued by the
@@ -364,7 +366,8 @@ export default function AgentRentsClient({ summary, collections }: Props) {
                       <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
                         <span className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2.5 py-1 font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-400">
                           <Building2 className="h-3.5 w-3.5 text-primary dark:text-[#4edea3]" />
-                          {c.unitCount} unit{c.unitCount === 1 ? '' : 's'} ({c.occupiedUnitCount}/{c.unitCount} occupied)
+                          {c.unitCount} unit{c.unitCount === 1 ? '' : 's'} ({c.occupiedUnitCount}/
+                          {c.unitCount} occupied)
                         </span>
                         {c.tenantNames.slice(0, 3).map((t) => (
                           <span
@@ -381,18 +384,22 @@ export default function AgentRentsClient({ summary, collections }: Props) {
                   {/* Settlement box */}
                   <div className="w-full shrink-0 space-y-3 rounded-xl bg-zinc-50 p-4 dark:bg-zinc-800/50 xl:w-80">
                     <div>
-                      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                        <span>Annualised Ledger Yield</span>
-                        <span className="font-mono">Current cycle</span>
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                        <span>Rent due this cycle</span>
+                        <span className="font-mono">Expected</span>
                       </div>
                       <div className="mt-1 font-mono text-xl font-bold tracking-tight text-zinc-900 dark:text-white">
                         {naira(c.expectedRent)}
                       </div>
                       <div className="mt-1 flex items-center justify-between text-xs font-semibold text-primary dark:text-[#4edea3]">
-                        <span>Settled: {naira(c.collectedRent)}</span>
+                        <span>Collected: {naira(c.collectedRent)}</span>
                         <span>{rate.toFixed(1)}%</span>
                       </div>
-                      <FinanceProgress value={rate} className="mt-1.5" tone={c.arrearCount > 0 ? 'amber' : 'primary'} />
+                      <FinanceProgress
+                        value={rate}
+                        className="mt-1.5"
+                        tone={c.arrearCount > 0 ? 'amber' : 'primary'}
+                      />
                       <p className="mt-2 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                         {c.lastCollectionAt
                           ? `Last collection: ${formatDate(c.lastCollectionAt)}`
@@ -419,7 +426,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
                         href="/dashboard/agent/receipts"
                         className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-sm font-semibold text-white hover:bg-primary"
                       >
-                        <Landmark className="h-3.5 w-3.5" /> Reconcile Payment
+                        <Landmark className="h-3.5 w-3.5" /> Reconcile payment
                       </Link>
                     </div>
                   </div>
@@ -435,12 +442,16 @@ export default function AgentRentsClient({ summary, collections }: Props) {
         <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-600 dark:text-zinc-400">
           <span>
             Portfolios:{' '}
-            <span className="font-semibold text-zinc-900 dark:text-white">{collections.length}</span>
+            <span className="font-semibold text-zinc-900 dark:text-white">
+              {collections.length}
+            </span>
           </span>
           <span className="text-zinc-300 dark:text-zinc-700">•</span>
           <span>
             Expected:{' '}
-            <span className="font-mono font-semibold text-zinc-900 dark:text-white">{naira(totalExpected)}</span>
+            <span className="font-mono font-semibold text-zinc-900 dark:text-white">
+              {naira(totalExpected)}
+            </span>
           </span>
           <span className="text-zinc-300 dark:text-zinc-700">•</span>
           <span>
@@ -454,7 +465,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
           href="/dashboard/agent/payments"
           className="inline-flex items-center gap-1 text-xs font-semibold text-primary dark:text-[#4edea3] hover:underline"
         >
-          Open full payment ledger <ChevronRight className="h-3 w-3" />
+          Open payments <ChevronRight className="h-3 w-3" />
         </Link>
       </div>
     </FinancePage>

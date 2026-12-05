@@ -117,7 +117,7 @@ export default function ScenarioBuilderClient({
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Breadcrumb */}
-      <nav className="flex flex-wrap items-center gap-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+      <nav className="flex flex-wrap items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
         <Link href="/dashboard/landlord" className="hover:text-primary transition-colors">
           Home
         </Link>
@@ -134,7 +134,7 @@ export default function ScenarioBuilderClient({
       </nav>
 
       <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:text-[#4edea3]">
           <span className="h-2 w-2 rounded-full bg-primary animate-pulse" /> Using your payment records
         </span>
         {baseAnnual > 0 && (
@@ -146,8 +146,8 @@ export default function ScenarioBuilderClient({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Scenario Builder</h1>
-            <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-zinc-400">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Scenario Builder</h1>
+            <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 text-xs font-bold text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-zinc-400">
               v2.4 Pro
             </span>
           </div>
@@ -193,7 +193,7 @@ export default function ScenarioBuilderClient({
             >
               <div className="flex items-center justify-between mb-3">
                 <span
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${
                     isPessimistic
                       ? 'border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400'
                       : 'border-primary/20 bg-primary/10 text-primary dark:text-[#4edea3]'
@@ -210,7 +210,7 @@ export default function ScenarioBuilderClient({
               <div className="space-y-3 mb-4">
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Occupancy Rate</span>
+                    <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Occupancy Rate</span>
                     <span className="font-mono text-sm font-bold text-zinc-900 dark:text-white">{s.occ}%</span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-white/[0.08]">
@@ -219,17 +219,17 @@ export default function ScenarioBuilderClient({
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-white/[0.06] dark:bg-white/[0.04]">
-                    <span className="block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Monthly Gross</span>
+                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">Monthly Gross</span>
                     <span className="font-mono text-sm font-bold text-zinc-900 dark:text-white">{formatNairaFull(monthly)}</span>
                   </div>
                   <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-white/[0.06] dark:bg-white/[0.04]">
-                    <span className="block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Monthly OpEx</span>
+                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">Monthly OpEx</span>
                     <span className="font-mono text-sm font-bold text-zinc-900 dark:text-white">{formatNairaFull(totalExpenses)}</span>
                   </div>
                 </div>
                 <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-white/[0.06] dark:bg-white/[0.04]">
                   <div className="flex justify-between items-center">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Net Operating Margin</span>
+                    <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Net Operating Margin</span>
                     <span
                       className={`rounded-full border px-2 py-0.5 text-xs font-bold ${
                         isPessimistic
@@ -259,29 +259,29 @@ export default function ScenarioBuilderClient({
         <div className="flex flex-col gap-1 max-w-xl">
           <div className="flex items-center gap-2 text-primary dark:text-[#4edea3]">
             <Calculator className="h-5 w-5" />
-            <span className="text-xs font-bold uppercase tracking-wider">Reactive Valuation Formula</span>
+            <span className="text-xs font-bold ">Reactive Valuation Formula</span>
           </div>
           <p className="font-mono text-sm text-zinc-600 dark:text-zinc-400">projectedRevenue = (activeUnits × avgMonthlyRent) × occupancyRate</p>
           {baseAnnual > 0 && <p className="text-xs text-zinc-500 dark:text-zinc-500">Base YTD {formatNairaFull(baseAnnual)} • live payee aggregate</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-white/[0.06] dark:bg-white/[0.04]">
           <div className="flex flex-col">
-            <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Active Units</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">Active Units</span>
             <span className="font-mono text-lg font-bold text-zinc-900 dark:text-white">{units}</span>
           </div>
           <span className="text-zinc-400">×</span>
           <div className="flex flex-col">
-            <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Avg Unit Rent</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">Avg Unit Rent</span>
             <span className="font-mono text-lg font-bold text-zinc-900 dark:text-white">{formatNairaFull(rent)}</span>
           </div>
           <span className="text-zinc-400">×</span>
           <div className="flex flex-col">
-            <span className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Occupancy</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">Occupancy</span>
             <span className="font-mono text-lg font-bold text-primary">{occ}%</span>
           </div>
           <span className="text-zinc-400">=</span>
           <div className="rounded-xl border border-primary/20 bg-primary/10 px-4 py-2 dark:bg-primary/10">
-            <span className="block text-xs font-bold uppercase tracking-wider text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">Annualized Run-Rate</span>
+            <span className="block text-xs font-bold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">Annualized Run-Rate</span>
             <span className="font-mono text-lg font-bold text-primary">{formatNairaFull(annualized)}</span>
             <span className="ml-2 font-mono text-xs text-zinc-500 dark:text-zinc-400">Net {formatNairaFull(netAnnual)}/yr</span>
           </div>
@@ -296,7 +296,7 @@ export default function ScenarioBuilderClient({
               <Settings2 className="h-5 w-5 text-primary" />
               <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Tenancy &amp; Portfolio Parameters</h2>
             </div>
-            <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+            <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary dark:text-[#4edea3]">
               Real-Time Core
             </span>
           </div>
@@ -309,18 +309,18 @@ export default function ScenarioBuilderClient({
               <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 dark:border-white/[0.08] dark:bg-zinc-800">
                 <Building2 className="h-4 w-4 text-zinc-400 shrink-0" />
                 <Input type="number" min={1} max={50} value={units} onChange={(e) => setUnits(Number(e.target.value) || 0)} className="h-8 border-0 bg-transparent p-0 font-mono shadow-none focus-visible:ring-0 dark:text-white" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Units</span>
+                <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Units</span>
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="flex justify-between text-sm font-medium text-zinc-900 dark:text-white">
                 <span>Defaulted / At-Risk Leases</span>
-                <span className="text-xs font-semibold uppercase tracking-wider text-red-600">Legal Notice Active</span>
+                <span className="text-xs font-semibold text-red-600">Legal Notice Active</span>
               </label>
               <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 dark:border-white/[0.08] dark:bg-zinc-800">
                 <Scale className="h-4 w-4 text-red-500 shrink-0" />
                 <Input type="number" min={0} max={10} value={atRisk} onChange={(e) => setAtRisk(Number(e.target.value) || 0)} className="h-8 border-0 bg-transparent p-0 font-mono shadow-none focus-visible:ring-0 dark:text-white" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Contracts</span>
+                <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Contracts</span>
               </div>
             </div>
             <div className="flex flex-col gap-2">
@@ -340,7 +340,7 @@ export default function ScenarioBuilderClient({
               <div className="flex items-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-800">
                 <div className="bg-zinc-100 dark:bg-white/[0.06] px-3 py-2 font-mono text-sm font-bold text-zinc-900 dark:text-white border-r border-zinc-200 dark:border-white/[0.08]">₦</div>
                 <Input type="number" step={50000} value={rent} onChange={(e) => setRent(Number(e.target.value) || 0)} className="h-9 border-0 bg-transparent px-3 font-mono shadow-none focus-visible:ring-0 dark:text-white" />
-                <div className="pr-3 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 whitespace-nowrap">/ Unit / Mo</div>
+                <div className="pr-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 whitespace-nowrap">/ Unit / Mo</div>
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
@@ -367,7 +367,7 @@ export default function ScenarioBuilderClient({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1 text-xs font-bold uppercase tracking-wider text-primary hover:bg-primary/10 hover:text-[var(--sovereign-hover)]"
+              className="h-7 gap-1 text-xs font-bold text-primary hover:bg-primary/10 hover:text-[var(--sovereign-hover)]"
               onClick={() => {
                 setExpenses((e) => [...e, { title: 'Supplementary contingency', amount: 0, icon: Wrench }]);
                 toast.success('Line item added');
@@ -414,8 +414,8 @@ export default function ScenarioBuilderClient({
           </div>
           <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-white/[0.06] dark:bg-white/[0.04]">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Monthly Operating Expenses</span>
-              <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary dark:text-[#4edea3]">
+              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Total Monthly Operating Expenses</span>
+              <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary dark:text-[#4edea3]">
                 Auto-Summed
               </span>
             </div>
@@ -432,12 +432,12 @@ export default function ScenarioBuilderClient({
       {/* Portfolio anchor */}
       <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900 flex flex-col md:flex-row items-center gap-4">
         <div className="w-full md:w-1/3 h-40 rounded-xl overflow-hidden relative border border-zinc-200 dark:border-white/[0.08] bg-gradient-to-br from-zinc-900 to-zinc-700 flex flex-col justify-end p-4 text-white">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#6ffbbe]">Prime Asset</span>
+          <span className="text-xs font-semibold text-[#6ffbbe]">Prime Asset</span>
           <span className="text-lg font-bold">Lekki Sovereign Tower 1</span>
           <span className="text-xs text-zinc-300">Vacancy hedge • 68.4% break-even</span>
         </div>
         <div className="flex-1 flex flex-col gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Portfolio Anchor</span>
+          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Portfolio Anchor</span>
           <h3 className="text-lg font-bold tracking-tight text-zinc-900 dark:text-white">Asset Rebalancing &amp; Vacancy Hedge Analysis</h3>
           <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             Sustaining occupancy above 68.4% fully covers fixed charges, protecting investor dividends. Net annual {formatNairaFull(netAnnual)} at current

@@ -100,9 +100,9 @@ export default function AgentVerificationLicenseClient() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-3xl md:text-4xl font-bold">Professional License</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Professional License</h1>
         <p className="mt-2 text-zinc-600 dark:text-zinc-400 max-w-2xl">
           To ensure the integrity of our marketplace, all agents must provide valid regulatory documentation.
           Verified agents receive a &apos;Certified&apos; badge on all listings.
@@ -113,7 +113,7 @@ export default function AgentVerificationLicenseClient() {
       <div className="glass-card bg-[#171717]/50 border border-zinc-200 dark:border-white/[0.08]">
         <div className="p-6 p-4 flex flex-wrap items-center gap-6">
           <div className="flex flex-col">
-            <span className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+            <span className="text-xs text-zinc-600 dark:text-zinc-400">
               Current Status
             </span>
               <span className="flex items-center gap-2 font-bold">
@@ -123,7 +123,7 @@ export default function AgentVerificationLicenseClient() {
           </div>
           <div className="h-10 w-[1px] bg-border" />
           <div className="flex flex-col">
-            <span className="text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+            <span className="text-xs text-zinc-600 dark:text-zinc-400">
               Last Update
             </span>
             <span className="font-bold">{latestSubmission?.submittedAt || '—'}</span>
@@ -303,11 +303,11 @@ export default function AgentVerificationLicenseClient() {
           <table className="w-full text-left">
             <thead>
               <tr className="bg-[#171717]/50 text-zinc-600 dark:text-zinc-400">
-                <th className="px-4 py-3 text-xs uppercase tracking-wider">License Type</th>
-                <th className="px-4 py-3 text-xs uppercase tracking-wider">Submitted</th>
-                <th className="px-4 py-3 text-xs uppercase tracking-wider">Reference ID</th>
-                <th className="px-4 py-3 text-xs uppercase tracking-wider">Status</th>
-                <th className="px-4 py-3 text-xs uppercase tracking-wider">Action</th>
+                <th className="px-4 py-3 text-xs ">License Type</th>
+                <th className="px-4 py-3 text-xs ">Submitted</th>
+                <th className="px-4 py-3 text-xs ">Reference ID</th>
+                <th className="px-4 py-3 text-xs ">Status</th>
+                <th className="px-4 py-3 text-xs ">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/30">

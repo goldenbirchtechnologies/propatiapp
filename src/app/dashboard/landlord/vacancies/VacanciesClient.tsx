@@ -252,10 +252,10 @@ export default function VacanciesClient({ userId: _userId }: { userId: string })
 
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-6 flex flex-col xl:flex-row xl:items-end justify-between gap-6">
         <div className="max-w-2xl space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-[11px] font-bold uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-[11px] font-bold ">
             <AlertTriangle className="w-3.5 h-3.5" /> Operational Drag Monitor
           </div>
-          <h1 className="text-[28px] font-bold tracking-tight text-zinc-900 dark:text-white leading-none">Vacant Units</h1>
+          <h1 className="text-2xl text-[28px] font-semibold tracking-tight text-zinc-900 dark:text-white leading-none">Vacant Units</h1>
           <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
             Units not currently generating revenue. Track days vacant, market delta, and unrealized potential yield across high-density Lagos submarkets.
           </p>
@@ -279,7 +279,7 @@ export default function VacanciesClient({ userId: _userId }: { userId: string })
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Vacant</span>
+            <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Total Vacant</span>
             <div className="w-9 h-9 rounded-lg bg-zinc-50 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.08] flex items-center justify-center text-primary">
               <DoorOpen className="w-5 h-5" />
             </div>
@@ -300,7 +300,7 @@ export default function VacanciesClient({ userId: _userId }: { userId: string })
 
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Avg. Days Vacant</span>
+            <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Avg. Days Vacant</span>
             <div className="w-9 h-9 rounded-lg bg-[var(--sovereign-container-bg)] dark:bg-primary/10 border border-primary dark:border-primary/20 flex items-center justify-center text-primary">
               <Clock className="w-5 h-5" />
             </div>
@@ -322,7 +322,7 @@ export default function VacanciesClient({ userId: _userId }: { userId: string })
 
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Estimated Monthly Loss</span>
+            <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Estimated Monthly Loss</span>
             <div className="w-9 h-9 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 flex items-center justify-center text-red-600">
               <TrendingDown className="w-5 h-5" />
             </div>
@@ -338,7 +338,7 @@ export default function VacanciesClient({ userId: _userId }: { userId: string })
 
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Potential Recovery</span>
+            <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Potential Recovery</span>
             <div className="w-9 h-9 rounded-lg bg-[var(--sovereign-container-bg)] dark:bg-primary/15 border border-primary dark:border-primary/20 flex items-center justify-center text-primary">
               <Wallet className="w-5 h-5" />
             </div>
@@ -403,7 +403,7 @@ export default function VacanciesClient({ userId: _userId }: { userId: string })
           </div>
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-zinc-200 dark:border-white/[0.08]">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mr-1 shrink-0">Filter Status:</span>
+          <span className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 mr-1 shrink-0">Filter Status:</span>
           {[
             { id: 'all', label: 'All', count: countAll },
             { id: 'listed', label: 'Listed on Propati', count: countListed },
@@ -453,7 +453,7 @@ export default function VacanciesClient({ userId: _userId }: { userId: string })
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-[11px] font-semibold uppercase tracking-wider">
+                <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-[11px] font-semibold ">
                   <th className="py-3 px-4">Property &amp; Location</th>
                   <th className="py-3 px-4">Unit Details</th>
                   <th className="py-3 px-4 hidden md:table-cell">Specifications</th>
@@ -488,7 +488,7 @@ export default function VacanciesClient({ userId: _userId }: { userId: string })
                           <span className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1 mt-0.5">
                             <MapPin className="w-3 h-3 text-primary" /> {v.location || '—'}
                           </span>
-                          <span className="mt-1 inline-flex w-fit px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                          <span className="mt-1 inline-flex w-fit px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.08] text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
                             {v.state || v.area || 'Lagos'} • {v.verificationTier || '—'}
                           </span>
                         </div>

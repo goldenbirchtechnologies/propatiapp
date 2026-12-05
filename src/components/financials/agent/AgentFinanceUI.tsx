@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
 
 /**
  * Shared Stitch-fidelity primitives for the agent FINANCE screens.
@@ -25,7 +26,7 @@ export const AGENT_FINANCE_INSET =
   'rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-zinc-800/50';
 
 export const AGENT_FINANCE_LABEL =
-  'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+  'text-xs font-medium text-zinc-500 dark:text-zinc-400';
 
 export const AGENT_FINANCE_MUTED = 'text-zinc-600 dark:text-zinc-400';
 
@@ -54,7 +55,7 @@ export function FinanceBreadcrumb({ items }: { items: string[] }) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
+      className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400"
     >
       {items.map((item, i) => {
         const last = i === items.length - 1;
@@ -75,7 +76,6 @@ export function FinanceHeader({
   breadcrumb,
   title,
   description,
-  badges,
   actions,
 }: {
   breadcrumb: string[];
@@ -85,21 +85,7 @@ export function FinanceHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-      <div className="min-w-0">
-        <FinanceBreadcrumb items={breadcrumb} />
-        <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
-          <h1 className={AGENT_FINANCE_HEADING}>{title}</h1>
-          {badges}
-        </div>
-        {description ? (
-          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-            {description}
-          </p>
-        ) : null}
-      </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-    </div>
+    <PageHeader title={title} description={description} breadcrumb={breadcrumb} actions={actions} />
   );
 }
 
@@ -157,39 +143,18 @@ export function FinanceStatCard({
   footer?: ReactNode;
   className?: string;
 }) {
-  const toneClasses = {
-    primary: 'bg-primary/10 border-primary/20 text-primary dark:text-[#4edea3]',
-    amber: 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400',
-    red: 'bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400',
-    blue: 'bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400',
-    neutral:
-      'bg-zinc-100 dark:bg-white/[0.06] border-zinc-200 dark:border-white/[0.08] text-zinc-500 dark:text-zinc-400',
-  } as const;
-
-  const topBar = {
-    primary: 'bg-primary',
-    amber: 'bg-amber-500',
-    red: 'bg-red-500',
-    blue: 'bg-blue-500',
-    neutral: 'bg-zinc-300 dark:bg-zinc-700',
-  } as const;
-
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-5',
+        'min-h-[124px] rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900',
         className,
       )}
     >
-      <div className={cn('absolute inset-x-0 top-0 h-1', topBar[tone])} />
       <div className="flex items-start justify-between gap-3">
         <span className={AGENT_FINANCE_LABEL}>{label}</span>
         {icon ? (
           <span
-            className={cn(
-              'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
-              toneClasses[tone],
-            )}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
           >
             {icon}
           </span>
@@ -443,7 +408,7 @@ export function FinanceTableWrap({
 
 export function FinanceTableHead({ children }: { children: ReactNode }) {
   return (
-    <thead className="bg-zinc-50 dark:bg-zinc-800/50 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+    <thead className="bg-zinc-50 text-xs font-medium text-zinc-500 dark:bg-zinc-800/50 dark:text-zinc-400">
       <tr className="border-b border-zinc-200 dark:border-white/[0.08]">{children}</tr>
     </thead>
   );

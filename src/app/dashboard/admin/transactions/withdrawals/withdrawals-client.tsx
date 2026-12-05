@@ -58,7 +58,7 @@ function WithdrawalsClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-headline-lg text-headline-lg text-zinc-900 dark:text-white tracking-tight">
+        <h1 className="text-2xl font-headline-lg text-zinc-900 dark:text-white tracking-tight">
           Withdrawals &amp; Financials
         </h1>
         <p className="text-zinc-600 dark:text-zinc-400 font-body-md mt-1">
@@ -119,7 +119,7 @@ function WithdrawalsClient({
                   {['ID', 'Type', 'Amount', 'Fee', 'Payer', 'Payee', 'Status', 'Date'].map((h) => (
                     <th
                       key={h}
-                      className="px-md py-3 text-xs text-label-sm text-zinc-600 dark:text-zinc-400 uppercase tracking-wider"
+                      className="px-md py-3 text-xs text-label-sm text-zinc-600 dark:text-zinc-400 "
                     >
                       {h}
                     </th>
@@ -157,7 +157,7 @@ function WithdrawalsClient({
                     </td>
                     <td className="px-md py-4">
                       <span
-                        className={`inline-block px-3 py-1 rounded-full text-xs font-label-sm uppercase tracking-wider ${statusClass(tx.status)}`}
+                        className={`inline-block px-3 py-1 rounded-full text-xs font-label-sm ${statusClass(tx.status)}`}
                       >
                         {tx.status.replace(/_/g, ' ')}
                       </span>

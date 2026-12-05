@@ -76,9 +76,9 @@ const TAB_STATUSES: Record<TabKey, string[]> = {
 };
 
 const CARD = 'rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900';
-const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
-const TH = 'px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const TH = 'px-5 py-3 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 
 function initialsOf(name: string | null | undefined, email?: string): string {
   const src = name?.trim() || email?.split('@')[0] || '?';
@@ -234,12 +234,12 @@ export default function ManagedCollectionsPage() {
 
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Manager">
-      <main className="mx-auto w-full max-w-[1240px] space-y-8 p-6 lg:p-10">
+      <main className="mx-auto w-full max-w-[1240px] space-y-6 p-6 lg:p-10">
         {/* Breadcrumb */}
-        <nav className={`flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider ${MUTED}`}>
+        <nav className={`flex items-center gap-2 text-[11px] font-semibold ${MUTED}`}>
           <Link href="/dashboard/estate-manager" className="transition-colors hover:text-primary">Home</Link>
           <span className="text-zinc-300 dark:text-zinc-600">/</span>
-          <span>Rent &amp; Payments</span>
+          <span>Payments</span>
           <span className="text-zinc-300 dark:text-zinc-600">/</span>
           <span className="text-primary dark:text-[#4edea3]">Managed Collections</span>
         </nav>
@@ -247,7 +247,7 @@ export default function ManagedCollectionsPage() {
         {/* Header */}
         <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-3xl space-y-1.5">
-            <h1 className="text-3xl font-bold tracking-tight text-[var(--sovereign-hover)] dark:text-[#4edea3]">Managed Collections</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--sovereign-hover)] dark:text-[#4edea3]">Managed Collections</h1>
             <p className={`text-sm ${MUTED}`}>
               Rent collection, escrow holding, and split disbursement reconciliation across your managed properties.
             </p>

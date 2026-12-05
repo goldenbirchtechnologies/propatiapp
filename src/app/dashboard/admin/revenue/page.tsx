@@ -18,13 +18,17 @@ export default async function AdminRevenuePage() {
     select: { id: true, type: true, amount: true, platformFee: true, agentCommission: true, payeeAmount: true, paidAt: true },
   });
 
-  const totalReleased = transactions.reduce((sum, t) => sum + (t.payeeAmount || t.amount), 0);
-  const totalPlatformFees = transactions.reduce((sum, t) => sum + t.platformFee, 0);
-  const totalAgentCommissions = transactions.reduce((sum, t) => sum + t.agentCommission, 0);
-  const totalVolume = transactions.reduce((sum, t) => sum + t.amount, 0);
+  // Amount columns are Prisma BigInt (kobo). Mixing BigInt into a number
+  // accumulator throws "Cannot mix BigInt and other types", so normalise once.
+  const toKoboNumber = (value: bigint | null | undefined) => Number(value ?? 0);
+
+  const totalReleased = transactions.reduce((sum, t) => sum + toKoboNumber(t.payeeAmount ?? t.amount), 0);
+  const totalPlatformFees = transactions.reduce((sum, t) => sum + toKoboNumber(t.platformFee), 0);
+  const totalAgentCommissions = transactions.reduce((sum, t) => sum + toKoboNumber(t.agentCommission), 0);
+  const totalVolume = transactions.reduce((sum, t) => sum + toKoboNumber(t.amount), 0);
 
   const revenueByType = transactions.reduce<Record<string, number>>((acc, t) => {
-    acc[t.type] = (acc[t.type] || 0) + (t.payeeAmount || t.amount);
+    acc[t.type] = (acc[t.type] || 0) + toKoboNumber(t.payeeAmount ?? t.amount);
     return acc;
   }, {});
 
@@ -41,7 +45,7 @@ export default async function AdminRevenuePage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-zinc-900 dark:text-white">Revenue</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Revenue</h1>
             <p className="text-zinc-600 dark:text-zinc-400 mt-1">Track and analyze platform revenue and fees.</p>
           </div>
           <button className="px-4 py-2 bg-green-600 text-on-success rounded-lg hover:bg-green-700">
@@ -109,7 +113,7 @@ export default async function AdminRevenuePage() {
                     {recentRevenue.map((tx) => (
                       <tr key={tx.id} className="border-b border-zinc-200 dark:border-white/[0.08] last:border-0 hover:bg-zinc-100 dark:hover:bg-white dark:bg-zinc-900/50">
                         <td className="p-3 text-zinc-900 dark:text-white capitalize">{tx.type.replace(/_/g, ' ')}</td>
-                        <td className="p-3 text-zinc-900 dark:text-white">{formatCurrency(tx.payeeAmount || tx.amount)}</td>
+                        <td className="p-3 text-zinc-900 dark:text-white">{formatCurrency(toKoboNumber(tx.payeeAmount ?? tx.amount))}</td>
                         <td className="p-3 text-zinc-900 dark:text-white">{tx.paidAt ? new Date(tx.paidAt).toLocaleDateString('en-NG') : '—'}</td>
                       </tr>
                     ))}

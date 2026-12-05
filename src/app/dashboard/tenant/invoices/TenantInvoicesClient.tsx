@@ -55,11 +55,11 @@ export default function TenantInvoicesClient() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-white dark:bg-white dark:bg-zinc-950">
-                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 uppercase">Invoice</th>
-                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 uppercase">Status</th>
-                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 uppercase">Amount</th>
-                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 uppercase">Due</th>
-                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 uppercase">Actions</th>
+                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 ">Invoice</th>
+                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 ">Status</th>
+                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 ">Amount</th>
+                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 ">Due</th>
+                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 ">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.08]">

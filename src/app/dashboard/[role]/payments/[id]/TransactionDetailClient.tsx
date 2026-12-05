@@ -77,7 +77,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">Transaction Details</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Transaction</h1>
             <p className="text-zinc-600 dark:text-zinc-400">
               Reference: {formatTransactionReference(transaction.reference)}
             </p>

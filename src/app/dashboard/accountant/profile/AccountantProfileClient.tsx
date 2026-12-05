@@ -63,7 +63,7 @@ export default function AccountantProfilePage() {
     <ProfileShell navigation={ACCOUNTANT_NAVIGATION} userRole="accountant" userName={form.fullName}>
       <div className="space-y-6">
         <div>
-          <h1 className="font-display font-bold text-2xl text-[var(--text-zinc-900 dark:text-white)]">My Profile</h1>
+          <h1 className="font-display font-semibold text-2xl text-[var(--text-zinc-900 dark:text-white)] tracking-tight">My Profile</h1>
           <p className="text-sm text-[var(--text-muted)] mt-1">Manage your accountant account settings</p>
         </div>
 
@@ -71,21 +71,21 @@ export default function AccountantProfilePage() {
           <div className="lg:col-span-2 space-y-6">
             <ProfileForm
               title="Account Information"
-              description="Update your contact and firm details."
+              description=""
               fields={profileFields}
               submitLabel="Save Changes"
               onSubmit={handleProfileSubmit}
             />
             <ProfileSecurity
               title="Verification"
-              description="Accountant verification and compliance status."
+              description=""
               tier="tier_2"
               status="pending"
               nextAction="Submit professional certification documents to complete verification."
             />
             <ProfileNotifications
               title="Notifications"
-              description="Manage alerts for payments, invoices, and reports."
+              description=""
               items={[
                 { id: 'paymentPosted', ...notifications.paymentPosted, onToggle: toggleNotification },
                 { id: 'invoiceIssued', ...notifications.invoiceIssued, onToggle: toggleNotification },

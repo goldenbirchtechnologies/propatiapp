@@ -16,7 +16,7 @@ export default function DashboardError({ error, reset }: { error: Error & { dige
         <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-6">
           <AlertTriangle size={28} className="text-red-400" />
         </div>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-white mb-2">Something went wrong</h1>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Something went wrong</h1>
         <p className="text-zinc-600 dark:text-zinc-400 text-sm mb-6">
           An error occurred while loading this page. Please try again or contact the administrator.
         </p>

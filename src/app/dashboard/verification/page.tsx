@@ -69,7 +69,7 @@ export default async function VerificationHubPage() {
   if (verificationsError) {
     return (
       <div className="p-6 space-y-6">
-        <PageHeader title="Verification Center" />
+        <PageHeader title="Verification" />
         <div className="glass-card p-6 text-center">
           <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">{verificationsError}</p>
           <Link href="/dashboard/verification" className="mt-4 inline-block text-sm text-[#4edea3] underline">
@@ -87,7 +87,7 @@ export default async function VerificationHubPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <PageHeader title="Verification Center" description="Choose a verification type to begin or continue your application." />
+      <PageHeader title="Verification" description="Choose a verification type to begin or continue your application." />
 
       <div className="grid gap-4 md:grid-cols-2">
         {visibleTypes.map((item) => {

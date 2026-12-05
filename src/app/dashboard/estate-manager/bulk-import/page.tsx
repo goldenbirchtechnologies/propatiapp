@@ -85,7 +85,7 @@ export default function EstateManagerBulkImportPage() {
       <div className="space-y-6">
         {/* Header */}
         <div>
-          <h1 className="font-headline-sm font-bold text-zinc-900 dark:text-white">Bulk Import</h1>
+          <h1 className="text-2xl font-headline-sm font-semibold text-zinc-900 dark:text-white tracking-tight">Bulk Import</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">Upload thousands of properties via CSV or Excel</p>
         </div>
 

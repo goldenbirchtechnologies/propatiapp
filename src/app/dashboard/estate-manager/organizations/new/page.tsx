@@ -177,9 +177,9 @@ export default function CreateOrganizationPage() {
             <div className="max-w-xl">
               <div className="mb-1 flex items-center gap-2 text-primary dark:text-[#4edea3]">
                 <Building2 className="h-5 w-5" />
-                <span className="text-xs font-semibold uppercase tracking-wider">Business Entity Onboarding</span>
+                <span className="text-xs font-semibold ">Business Entity Onboarding</span>
               </div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">Create Organization</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Create Organization</h1>
               <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                 Set up your estate management organization to start managing properties, units, and residents
                 across Lagos, Abuja, and nationwide.
@@ -251,7 +251,7 @@ export default function CreateOrganizationPage() {
               <div className="flex flex-col md:col-span-2">
                 <label className={labelBase} htmlFor="cacNumber">
                   <span>Business Registration / RC Number</span>
-                  <span className="text-xs font-semibold uppercase text-primary dark:text-[#4edea3]">Optional verification</span>
+                  <span className="text-xs font-semibold text-primary dark:text-[#4edea3]">Optional verification</span>
                 </label>
                 <div className="relative">
                   <input
@@ -260,7 +260,7 @@ export default function CreateOrganizationPage() {
                     value={cacNumber}
                     onChange={(e) => setCacNumber(e.target.value)}
                     placeholder="e.g., RC 1849204 or BN 948201"
-                    className={`${inputBase} uppercase`}
+                    className={`${inputBase} `}
                   />
                   <ShieldCheck className={iconBase} />
                 </div>
@@ -361,7 +361,7 @@ export default function CreateOrganizationPage() {
                             <span className="text-base font-bold text-zinc-900 dark:text-white">{plan.name}</span>
                             {plan.badge && (
                               <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                                   plan.badgeTone === 'primary'
                                     ? 'bg-primary text-white'
                                     : 'bg-[var(--sovereign-container-bg)] text-[var(--sovereign-hover)] dark:bg-primary/15 dark:text-[#4edea3]'

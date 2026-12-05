@@ -77,7 +77,7 @@ export default function EstateUnitsTable({ estateId, units }: { estateId: string
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50 text-left text-[11px] uppercase tracking-wide text-zinc-500 dark:border-[#27272a] dark:bg-zinc-900/50">
+                <tr className="border-b border-zinc-200 bg-zinc-50 text-left text-[11px] text-zinc-500 dark:border-[#27272a] dark:bg-zinc-900/50">
                   <th className="px-4 py-3 font-medium">Unit</th>
                   <th className="px-4 py-3 font-medium">Type</th>
                   <th className="px-4 py-3 font-medium">Floor</th>

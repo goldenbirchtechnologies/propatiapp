@@ -113,20 +113,20 @@ export default function LandlordAgreementsClient() {
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-      <main className="w-full px-6 py-8 lg:px-10">
+      <main className="w-full px-6 py-5 lg:px-10">
         <div className="flex flex-col w-full max-w-7xl mx-auto">
           {/* Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-semibold uppercase tracking-wider text-primary">Legal &amp; Tenancy Governance</span>
+                <span className="text-xs font-semibold text-primary">Legal &amp; Tenancy Governance</span>
                 <span className="text-zinc-400 text-xs">•</span>
                 <span className="inline-flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
                   <ShieldCheck className="w-3.5 h-3.5 text-primary" />
                   FIRS Stamp Duty &amp; E-Sign Compliant
                 </span>
               </div>
-              <h1 className="text-3xl font-bold tracking-tight">Agreements</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">Agreements</h1>
               <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
                 View, sign, and manage rental agreements for your properties.
               </p>
@@ -153,7 +153,7 @@ export default function LandlordAgreementsClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm border border-zinc-200 dark:border-zinc-800">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Total Agreements</span>
+                <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Total Agreements</span>
                 <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-500">
                   <Gavel className="w-4 h-4" />
                 </div>
@@ -170,7 +170,7 @@ export default function LandlordAgreementsClient() {
 
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm border border-zinc-200 dark:border-zinc-800">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Active &amp; Enforced</span>
+                <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Active &amp; Enforced</span>
                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
@@ -187,7 +187,7 @@ export default function LandlordAgreementsClient() {
 
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm border border-zinc-200 dark:border-zinc-800">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Pending Signature</span>
+                <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Pending Signature</span>
                 <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-900 dark:text-zinc-100">
                   <PenLine className="w-4 h-4" />
                 </div>
@@ -204,7 +204,7 @@ export default function LandlordAgreementsClient() {
 
             <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm border border-zinc-200 dark:border-zinc-800">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Lapsed &amp; Terminated</span>
+                <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Lapsed &amp; Terminated</span>
                 <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-600">
                   <XCircle className="w-4 h-4" />
                 </div>
@@ -280,7 +280,7 @@ export default function LandlordAgreementsClient() {
               <div className="overflow-x-auto w-full">
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-[11px] font-semibold uppercase tracking-wider">
+                    <tr className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-[11px] font-semibold ">
                       <th className="py-3 px-6">Title / Property Asset</th>
                       <th className="py-3 px-4">Tenant &amp; RC / NIN</th>
                       <th className="py-3 px-4">Status</th>

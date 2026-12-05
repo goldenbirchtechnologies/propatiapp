@@ -87,19 +87,19 @@ export default function TenantAgreementsClient() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2 font-mono text-[11px] tracking-widest text-zinc-500 dark:text-zinc-500">
+        <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-500 dark:text-zinc-500">
           <span>DASHBOARD</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
           <span>DOCUMENTS &amp; LEASES</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
           <span className="font-semibold text-primary dark:text-[#4edea3]">MY AGREEMENTS</span>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 dark:bg-zinc-900 px-3 py-1 text-[11px] font-semibold tracking-wider text-zinc-600 dark:text-zinc-400">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 dark:bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
           <ShieldCheck className="h-3.5 w-3.5 text-primary" /> CAC &amp; LASRERA REGISTERED • STAMP DUTY VERIFIED
         </span>
       </div>
 
       <PageHeader
         title="My Agreements"
-        description="Your active and past tenancy agreements, legal deed documentation, and Lagos State tenancy schedules."
+        description="Current and past tenancy agreements."
         actions={
           <div className="flex items-center gap-2">
             <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
@@ -117,7 +117,7 @@ export default function TenantAgreementsClient() {
         <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] font-semibold tracking-widest text-zinc-500">ACTIVE AGREEMENTS</p>
+              <p className="text-[11px] font-semibold text-zinc-500">ACTIVE AGREEMENTS</p>
               <p className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">{counts.active} Active</p>
             </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-[#4edea3]"><Gavel className="h-5 w-5" /></span>
@@ -130,7 +130,7 @@ export default function TenantAgreementsClient() {
         <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] font-semibold tracking-widest text-zinc-500">PENDING EXECUTION</p>
+              <p className="text-[11px] font-semibold text-zinc-500">PENDING EXECUTION</p>
               <p className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">{counts.pending} Pending</p>
             </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 dark:bg-white/[0.06] text-zinc-700 dark:text-zinc-300"><ScrollText className="h-5 w-5" /></span>
@@ -143,7 +143,7 @@ export default function TenantAgreementsClient() {
         <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] font-semibold tracking-widest text-zinc-500">EXPIRED / TERMINATED</p>
+              <p className="text-[11px] font-semibold text-zinc-500">EXPIRED / TERMINATED</p>
               <p className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">{counts.past} Archived</p>
             </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 dark:bg-white/[0.06] text-zinc-500"><Archive className="h-5 w-5" /></span>
@@ -197,7 +197,7 @@ export default function TenantAgreementsClient() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] font-semibold tracking-widest text-zinc-500">
+              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] font-semibold text-zinc-500">
                 <th className="px-4 py-3">Property &amp; Unit</th>
                 <th className="px-4 py-3">Type &amp; Term</th>
                 <th className="px-4 py-3">Start Date</th>
@@ -292,7 +292,7 @@ export default function TenantAgreementsClient() {
             </div>
           </div>
           <div className="shrink-0 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-4 py-3 text-xs">
-            <p className="font-semibold tracking-widest text-zinc-500">Inquiries Desk</p>
+            <p className="font-semibold text-zinc-500">Inquiries Desk</p>
             <p className="mt-1 font-semibold text-zinc-900 dark:text-white">Barrister T. Adegbenro (LL.B, BL)</p>
             <a href="mailto:legal@propatibox.ng" className="text-primary hover:underline dark:text-[#4edea3]">legal@propatibox.ng</a>
           </div>

@@ -30,6 +30,7 @@ export default function MFASettingsPage() {
   const [manualKey, setManualKey] = useState<string | null>(null);
   const [totpCode, setTotpCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
+  const [isEnrolling, setIsEnrolling] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [showRecoveryCodes, setShowRecoveryCodes] = useState(false);
@@ -65,7 +66,12 @@ export default function MFASettingsPage() {
 
   const startTOTPEnrollment = async () => {
     // MFA endpoints are not available yet — keep UI, surface toast instead of hardcoding codes
-    toast.info('Two-step verification setup is not available yet');
+    setIsEnrolling(true);
+    try {
+      toast.info('Two-step verification setup is not available yet');
+    } finally {
+      setIsEnrolling(false);
+    }
   };
 
   const verifyTOTP = async () => {
@@ -154,7 +160,7 @@ export default function MFASettingsPage() {
       <div className="max-w-4xl mx-auto p-6">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-white mb-2">MFA Settings</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">MFA Settings</h1>
           <p className="text-zinc-600 dark:text-zinc-400">
             Manage multi-factor authentication for your account
           </p>

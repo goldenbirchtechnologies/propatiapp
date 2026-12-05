@@ -101,7 +101,7 @@ export default function MfaEnrolmentClient({
       </Link>
 
       <div>
-        <h1 className="font-display text-2xl font-bold text-zinc-900 dark:text-white">Two-factor authentication</h1>
+        <h1 className="font-display text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Two-factor authentication</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
           Require a 6-digit code from an authenticator app in addition to your sign-in.
         </p>
@@ -184,7 +184,7 @@ export default function MfaEnrolmentClient({
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="123456"
                 inputMode="numeric"
-                className="w-32 font-mono tracking-widest"
+                className="w-32 font-mono "
               />
               <Button onClick={confirmCode} disabled={busy || code.length !== 6}>
                 {busy ? 'Checking…' : 'Turn on'}

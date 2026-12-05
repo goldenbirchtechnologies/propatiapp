@@ -633,7 +633,7 @@ export default function AgentDashboardClient({
                       />
                     ))}
                   </div>
-                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase text-zinc-500 dark:text-zinc-500">
+                  <div className="flex items-center justify-between text-[10px] font-semibold text-zinc-500 dark:text-zinc-500">
                     {pipelineBars.map((seg) => (
                       <span key={seg.key}>
                         {seg.label} ({pct(seg.value, pipelineTotalValue)}%)
@@ -739,7 +739,7 @@ export default function AgentDashboardClient({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${SECONDARY_CONTAINER_BG} ${SECONDARY_CONTAINER_TEXT}`}
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${SECONDARY_CONTAINER_BG} ${SECONDARY_CONTAINER_TEXT}`}
                         >
                           {when}
                         </span>

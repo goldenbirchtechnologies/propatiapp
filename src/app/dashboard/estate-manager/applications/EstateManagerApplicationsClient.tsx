@@ -228,10 +228,10 @@ export default function EstateManagerApplicationsClient({ applications: initial 
   const isLoading = isPending;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title="Tenant Applications"
-        description="Review, screen, and manage tenancy applications end to end"
+        description="Review and manage tenancy applications."
       />
 
       <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
@@ -305,7 +305,7 @@ export default function EstateManagerApplicationsClient({ applications: initial 
               <thead>
                 <tr className="border-b border-zinc-200 dark:border-white/[0.08]">
                   {['Tenant', 'Listing', 'Stage', 'Status', 'Date', 'Actions'].map((h) => (
-                    <th key={h} className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 font-medium uppercase tracking-wider">{h}</th>
+                    <th key={h} className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 font-medium ">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -449,7 +449,7 @@ export default function EstateManagerApplicationsClient({ applications: initial 
 
                   {selectedApp.tenant?.profileBio && (
                     <div>
-                      <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wider mb-1">About</p>
+                      <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">About</p>
                       <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">{selectedApp.tenant.profileBio}</p>
                     </div>
                   )}

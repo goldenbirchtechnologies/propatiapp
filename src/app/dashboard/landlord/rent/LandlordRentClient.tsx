@@ -126,7 +126,7 @@ export default function LandlordRentClient({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title="Rent Collection"
         description="Track rent payments, escrow releases, and revenue"

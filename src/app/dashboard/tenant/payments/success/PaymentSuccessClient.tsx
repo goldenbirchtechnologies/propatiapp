@@ -75,7 +75,7 @@ export default function PaymentSuccessClient() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
+    <div className="max-w-5xl mx-auto space-y-6">
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-2 text-sm">
         <span className="font-mono text-zinc-600 dark:text-zinc-400">PAYMENTS</span>
@@ -90,7 +90,7 @@ export default function PaymentSuccessClient() {
         <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-[var(--sovereign-container-bg)] dark:bg-primary/20 mb-4 shadow-[0_20px_50px_rgba(0, 108, 73,0.2)]">
           <CheckCircle2 className="w-12 h-12 text-primary dark:text-[#4edea3]" />
         </div>
-        <h1 className="text-4xl md:text-5xl font-extrabold text-zinc-900 dark:text-white mb-2">Payment Successful</h1>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Payment Successful</h1>
         <p className="text-lg text-zinc-600 dark:text-zinc-400 max-w-lg mx-auto">
           Your transaction has been processed securely. A confirmation email and receipt have been sent to your registered address.
         </p>
@@ -102,7 +102,7 @@ export default function PaymentSuccessClient() {
           <div>
             <div className="flex justify-between items-start mb-5">
               <div>
-                <p className="text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400 mb-1">Total Amount Paid</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-1">Total Amount Paid</p>
                 <h3 className="text-3xl font-bold text-zinc-900 dark:text-white font-mono">
                   {loading ? '—' : `₦ ${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`}
                 </h3>
@@ -163,7 +163,7 @@ export default function PaymentSuccessClient() {
           </div>
           <div className="mt-6 pt-4 border-t border-zinc-200 dark:border-white/[0.08]">
             <Link href="/dashboard/tenant/payments" className="text-sm font-semibold text-primary hover:text-[var(--sovereign-hover)]">
-              Back to Rent &amp; Payments →
+              Back to Payments →
             </Link>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2">Auto-redirect in {countdown}s</p>
           </div>

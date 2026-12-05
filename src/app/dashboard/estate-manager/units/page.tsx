@@ -78,9 +78,9 @@ function compactNgn(amount: number): string {
 const CARD = 'rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900';
 const SELECT =
   'rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-zinc-800 dark:bg-zinc-900 dark:text-white';
-const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
-const TH = 'p-3 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400';
+const TH = 'p-3 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 
 const STATUS_PILL: Record<string, string> = {
   AVAILABLE: 'bg-[var(--sovereign-container-bg)] text-[var(--sovereign-hover)] border-primary dark:bg-primary/10 dark:text-[#4edea3] dark:border-primary/30',
@@ -243,7 +243,7 @@ export default function EstateManagerUnitsPage() {
         <div className="flex flex-col items-start justify-between gap-4 border-b border-zinc-200 pb-6 md:flex-row md:items-center dark:border-zinc-800">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Units</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Units</h1>
               <span className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary dark:text-[#4edea3]">
                 {organization.name}
               </span>
@@ -300,7 +300,7 @@ export default function EstateManagerUnitsPage() {
               <option value="">Occupancy: All</option>
               {OCCUPANCIES.map((o) => <option key={o} value={o}>{o.replace('_', ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}</option>)}
             </select>
-            <span className="shrink-0 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-400">
+            <span className="shrink-0 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] font-semibold text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-400">
               Showing {filtered.length} of {total}
             </span>
           </div>

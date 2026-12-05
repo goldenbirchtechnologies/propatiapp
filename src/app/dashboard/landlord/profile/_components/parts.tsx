@@ -237,7 +237,7 @@ export function SectionPanel({
       className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900/60"
     >
       <header className="border-b border-zinc-200 px-5 py-5 dark:border-white/[0.08] sm:px-6">
-        <p className="text-[11px] font-semibold tabular-nums tracking-wider text-primary">
+        <p className="text-[11px] font-semibold tabular-nums text-primary">
           {String(index).padStart(2, '0')}
         </p>
         <h2

@@ -76,11 +76,13 @@ const PIPELINE_TYPE_LABELS: Record<Exclude<PipelineType, 'all'>, string> = {
 export default function AgentPipelineClient({
   initialData,
   initialType = 'all',
+  initialView = 'kanban',
 }: {
   initialData: PipelinePayload;
   initialType?: PipelineType;
+  initialView?: View;
 }) {
-  const [view, setView] = useState<View>('kanban');
+  const [view, setView] = useState<View>(initialView);
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState<StageId | 'all'>('all');
   const [typeFilter, setTypeFilter] = useState<PipelineType>(initialType);
@@ -207,13 +209,13 @@ export default function AgentPipelineClient({
         <div className="space-y-2">
           <AgentBreadcrumb
             items={[
-              { label: 'Sales & CRM', href: '/dashboard/agent' },
-              { label: 'Mandated Conveyancing & Leasing' },
+              { label: 'Clients & transactions', href: '/dashboard/agent' },
+              { label: 'Transaction workspace' },
               {
                 label:
                   typeFilter === 'all'
-                    ? 'All Deals Pipeline'
-                    : `${PIPELINE_TYPE_LABELS[typeFilter]} Pipeline`,
+                    ? 'Transactions'
+                    : `${PIPELINE_TYPE_LABELS[typeFilter]} Transactions`,
                 current: true,
               },
             ]}
@@ -221,8 +223,8 @@ export default function AgentPipelineClient({
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white sm:text-3xl">
               {typeFilter === 'all'
-                ? 'Deals & Conveyancing Pipeline'
-                : `${PIPELINE_TYPE_LABELS[typeFilter]} Pipeline`}
+                ? 'Transactions Workspace'
+                : `${PIPELINE_TYPE_LABELS[typeFilter]} Transactions`}
             </h1>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[13px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
               <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
@@ -231,8 +233,8 @@ export default function AgentPipelineClient({
           </div>
           <p className="max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
             {typeFilter === 'all'
-              ? 'Real-time deal progression across rent, sales, share tenancy, and short-let agreements.'
-              : `Track ${PIPELINE_TYPE_LABELS[typeFilter].toLowerCase()} enquiries, viewings, offers, agreements, and closed transactions in one workflow.`}
+                ? 'One workspace for rent, sale, share tenancy, and short-let transactions, with Kanban and Ledger views.'
+                : `Track ${PIPELINE_TYPE_LABELS[typeFilter].toLowerCase()} enquiries, viewings, offers, agreements, and closed transactions in one workflow.`}
           </p>
         </div>
 

@@ -23,18 +23,21 @@ const toNumber = (v: unknown): number => {
 };
 
 type PipelineType = 'rental' | 'sale' | 'short_let' | 'share';
+type PipelineView = 'kanban' | 'ledger';
 
 const PIPELINE_TYPES = new Set<PipelineType>(['rental', 'sale', 'short_let', 'share']);
 
 export default async function AgentPipelinePage({
   searchParams,
 }: {
-  searchParams?: Promise<{ type?: string }>;
+  searchParams?: Promise<{ type?: string; view?: string }>;
 }) {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
 
-  const requestedType = (await searchParams)?.type;
+  const requestedParams = await searchParams;
+  const requestedType = requestedParams?.type;
+  const requestedView = requestedParams?.view;
 
   const agentId = user.id;
 
@@ -359,6 +362,7 @@ export default async function AgentPipelinePage({
               ? (requestedType as PipelineType)
               : 'all'
           }
+          initialView={requestedView === 'ledger' ? 'ledger' : 'kanban'}
         />
       </ErrorBoundary>
     </DashboardShell>

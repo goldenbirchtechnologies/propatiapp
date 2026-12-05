@@ -1,261 +1,40 @@
-'use client'
+'use client';
 
-import AppIcon from '@/components/icons/app-icon';
-
-import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
+import { useMemo, useState } from 'react';
+import { ArrowDownToLine, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, CircleHelp, Download, FileDown, Filter, Search, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import {
-
-  Wallet,
-  CalendarDays,
-  Download,
-  Wrench,
-  TrendingUp,
-
-} from 'lucide-react';
 
 export type ShortLetStay = {
-  id: string;
-  property: string;
-  guest: string;
-  dates: string;
-  nights: number;
-  gross: number;
-  serviceFee: number;
-  net: number;
-  status: string;
+  id: string; property: string; guest: string; dates: string; checkIn: string; checkOut: string;
+  nights: number; gross: number; serviceFee: number; net: number; status: string;
 };
 
-const calendarDays: never[] = [];
+const money = (value: number) => `₦${Math.round(value).toLocaleString('en-NG')}`;
 
+function Metric({ label, value, detail, icon: Icon, tone = 'neutral', tip }: { label: string; value: string; detail: string; icon: typeof Wallet; tone?: 'green' | 'neutral' | 'blue'; tip: string }) {
+  return <article className="rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="flex items-start justify-between gap-3"><div className={cn('grid h-9 w-9 place-items-center rounded-lg', tone === 'green' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : tone === 'blue' ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300')}><Icon className="h-4 w-4" aria-hidden="true" /></div><span title={tip} className="text-zinc-400"><CircleHelp className="h-4 w-4" aria-label={tip} /></span></div>
+    <p className="mt-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</p><p className="mt-1 font-mono text-xl font-semibold tracking-tight tabular-nums text-zinc-950 dark:text-white">{value}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{detail}</p>
+  </article>;
+}
 
-export default function AgentShortLetEarningsClient({ stays }: { stays?: ShortLetStay[] }) {
-  const initialStays: ShortLetStay[] = stays ?? [];
-  const totalRevenue = initialStays.reduce((sum, s) => sum + s.net, 0);
-  const grossTotal = initialStays.reduce((sum, s) => sum + s.gross, 0);
-  const feeTotal = initialStays.reduce((sum, s) => sum + s.serviceFee, 0);
-  const settledStays = initialStays.filter((s) => s.status === 'Settled');
-  const occupancy = initialStays.length
-    ? Math.round((settledStays.length / initialStays.length) * 100)
-    : 0;
-  const nextPayoutAmount = initialStays
-    .filter((s) => s.status !== 'Settled')
-    .reduce((sum, s) => sum + s.net, 0);
-  const nextPayout = nextPayoutAmount > 0 ? 'Pending payout' : 'None scheduled';
+function EmptyChart() { return <div className="flex min-h-[240px] flex-col items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-6 text-center dark:border-zinc-700 dark:bg-zinc-950/40"><div className="grid h-10 w-10 place-items-center rounded-lg bg-white text-zinc-400 shadow-sm dark:bg-zinc-900"><BarChart3 className="h-5 w-5" /></div><p className="mt-3 text-sm font-semibold text-zinc-800 dark:text-zinc-200">Revenue will appear here</p><p className="mt-1 max-w-sm text-xs leading-5 text-zinc-500 dark:text-zinc-400">Once your first short-let booking is completed, this chart will show daily revenue trends and booking volume.</p></div>; }
 
+export default function AgentShortLetEarningsClient({ stays = [], onboarding }: { stays?: ShortLetStay[]; onboarding?: { completed: number; total: number; nextStep: string } }) {
+  const [range, setRange] = useState<'daily' | 'weekly' | 'monthly'>('weekly');
+  const [query, setQuery] = useState(''); const [status, setStatus] = useState('all'); const [page, setPage] = useState(1); const pageSize = 6;
+  const grossTotal = stays.reduce((sum, stay) => sum + stay.gross, 0); const feeTotal = stays.reduce((sum, stay) => sum + stay.serviceFee, 0); const netTotal = stays.reduce((sum, stay) => sum + stay.net, 0);
+  const settled = stays.filter((stay) => ['settled', 'completed'].includes(stay.status.toLowerCase())); const pendingNet = stays.filter((stay) => !settled.includes(stay)).reduce((sum, stay) => sum + stay.net, 0); const occupancy = stays.length ? Math.round((settled.length / stays.length) * 100) : 0;
+  const filteredStays = useMemo(() => stays.filter((stay) => `${stay.property} ${stay.guest}`.toLowerCase().includes(query.toLowerCase()) && (status === 'all' || stay.status.toLowerCase() === status)), [query, status, stays]);
+  const pageCount = Math.max(1, Math.ceil(filteredStays.length / pageSize)); const pageRows = filteredStays.slice((page - 1) * pageSize, page * pageSize);
+  const exportReport = () => { const csv = ['Property,Guest,Stay dates,Gross,Service fee,Net payout,Status', ...filteredStays.map((s) => [s.property, s.guest, s.dates, s.gross, s.serviceFee, s.net, s.status].map((v) => `"${String(v).replaceAll('"', '""')}"`).join(','))].join('\n'); const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); const link = document.createElement('a'); link.href = url; link.download = 'propatibox-short-let-revenue.csv'; link.click(); URL.revokeObjectURL(url); };
 
-  const naira = (n: number) => `₦${Math.round(n).toLocaleString('en-NG')}`;
-  const breakdown = [
-    { label: 'Gross Booking', value: naira(grossTotal), pct: 100 },
-    { label: 'PropatiBox Service Fee (8%)', value: `-${naira(feeTotal)}`, pct: grossTotal ? Math.round((feeTotal / grossTotal) * 100) : 0 },
-  ];
-
-  return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-zinc-900 dark:text-white font-bold">Short-let Revenue</h1>
-        <p className="mt-2 text-[10px] font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Track earnings, occupancy, and payouts.</p>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="glass-card md:col-span-2 bg-[#006c49] text-zinc-900 dark:text-white relative overflow-hidden">
-          <div className="p-6 p-6 relative z-10">
-            <p className="text-xs font-label-sm uppercase tracking-wider opacity-80">Available Revenue</p>
-            <h2 className="text-zinc-900 dark:text-white font-bold mt-2">{naira(totalRevenue)}</h2>
-            <div className="mt-6 flex flex-wrap items-center gap-4">
-              <Button className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white hover:brightness-110">
-                <Wallet className="h-4 w-4 mr-2" /> Withdraw Earnings
-              </Button>
-              <Button variant="outline" className="border-white/20 text-zinc-900 dark:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900est/10">
-                History
-              </Button>
-            </div>
-          </div>
-          <div className="absolute -right-12 -bottom-12 w-64 h-64 bg-zinc-50 dark:bg-white dark:bg-zinc-900 opacity-10 rounded-full blur-3xl" />
-        </div>
-
-        <div className="glass-card">
-          <div className="p-6 p-6">
-            <div className="flex justify-between items-start">
-              <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Occupancy Rate</p>
-              <span className="bg-[#006c49]/10 text-[#006c49] px-2 py-1 rounded text-xs font-bold border border-zinc-200 dark:border-white/[0.08]">Recorded</span>
-            </div>
-            <h3 className="text-zinc-900 dark:text-white font-bold mt-2">{occupancy}%</h3>
-            <Progress value={occupancy} className="mt-4 h-2" />
-            <p className="text-xs font-label-sm uppercase tracking-wider mt-2 text-zinc-600 dark:text-zinc-400">Share of bookings settled</p>
-          </div>
-        </div>
-
-        <div className="glass-card">
-          <div className="p-6 p-6">
-            <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Next Payout</p>
-            <h3 className="text-zinc-900 dark:text-white font-bold mt-2">{nextPayout}</h3>
-            <div className="flex items-center gap-3 mt-4">
-              <div className="p-2 bg-zinc-50 dark:bg-white dark:bg-zinc-900 rounded-xl">
-                <TrendingUp className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
-              </div>
-              <div>
-                <p className="text-sm font-bold">₦{nextPayoutAmount.toLocaleString()}</p>
-                <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Estimated amount</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Calendar + Breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="glass-card lg:col-span-2 bg-[rgba(23,23,23,0.4)] backdrop-blur border border-zinc-200 dark:border-white/[0.08] rounded-xl">
-          <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08] pb-4 flex flex-row items-center justify-between">
-            <div>
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Revenue calendar</h3>
-              <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Daily booking telemetry</p>
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="icon" className="h-8 w-8">
-                <AppIcon name="chevron_left" className="lucide" />
-              </Button>
-              <Button variant="outline" size="icon" className="h-8 w-8">
-                <AppIcon name="chevron_right" className="lucide" />
-              </Button>
-            </div>
-          </div>
-          <div className="p-6">
-            <div className="min-w-[600px] grid grid-cols-7 gap-2">
-              <div className="text-center text-xs font-label-sm uppercase tracking-wider py-2 text-zinc-600 dark:text-zinc-400">MON</div>
-              <div className="text-center text-xs font-label-sm uppercase tracking-wider py-2 text-zinc-600 dark:text-zinc-400">TUE</div>
-              <div className="text-center text-xs font-label-sm uppercase tracking-wider py-2 text-zinc-600 dark:text-zinc-400">WED</div>
-              <div className="text-center text-xs font-label-sm uppercase tracking-wider py-2 text-zinc-600 dark:text-zinc-400">THU</div>
-              <div className="text-center text-xs font-label-sm uppercase tracking-wider py-2 text-zinc-600 dark:text-zinc-400">FRI</div>
-              <div className="text-center text-xs font-label-sm uppercase tracking-wider py-2 text-zinc-600 dark:text-zinc-400">SAT</div>
-              <div className="text-center text-xs font-label-sm uppercase tracking-wider py-2 text-zinc-600 dark:text-zinc-400">SUN</div>
-              <p className="col-span-7 rounded-xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500 dark:border-zinc-700">Daily revenue history will appear when booking-day telemetry is recorded.</p>
-              {calendarDays.map((d) => (
-                <div
-                  key={d.date}
-                  className={cn(
-                    'h-24 p-2 rounded-xl border flex flex-col justify-between transition-colors',
-                    d.disabled ? 'bg-[#171717] border-zinc-200 dark:border-white/[0.08] opacity-40' : 'bg-white dark:bg-zinc-950/50 border-zinc-200 dark:border-white/[0.08] hover:border-white cursor-pointer',
-                    d.active ? 'bg-[#006c49] text-zinc-900 dark:text-white border-zinc-200 dark:border-white/[0.08]' : '',
-                    d.peak ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white border-zinc-200 dark:border-white/[0.08]' : ''
-                  )}
-                >
-                  <span className="text-xs">{d.date}</span>
-                  {d.revenue && (
-                    <div>
-                      <span className={cn('text-[10px] font-label-sm uppercase tracking-wider', d.active || d.peak ? 'text-zinc-900 dark:text-white' : 'text-[#006c49]')}>
-                        ₦{(d.revenue / 1000).toFixed(0)}k
-                      </span>
-                      {(d.active || d.peak) && (
-                        <div className="h-1 w-full bg-white dark:bg-zinc-900/60 rounded-full mt-1" />
-                      )}
-                    </div>
-                  )}
-                  {d.blocked && (
-                    <div className="flex items-center gap-1 text-zinc-600 dark:text-zinc-400">
-                      <Wrench className="h-3 w-3" />
-                      <span className="text-[10px] font-label-sm uppercase tracking-wider">Blocked</span>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="glass-card flex flex-col bg-[rgba(23,23,23,0.4)] backdrop-blur border border-zinc-200 dark:border-white/[0.08] rounded-xl">
-          <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white text-zinc-900 dark:text-white">Revenue Breakdown</h3>
-          </div>
-          <div className="p-6 space-y-6 flex-1">
-            {breakdown.map((item) => (
-              <div key={item.label} className="space-y-2">
-                <div className="flex justify-between text-sm font-mono">
-                  <span className={cn('text-xs font-label-sm uppercase tracking-wider', item.value.startsWith('-') ? 'text-zinc-600 dark:text-zinc-400' : '')}>
-                    {item.label}
-                  </span>
-                  <span className={cn('text-xs font-label-sm uppercase tracking-wider', item.value.startsWith('-') ? 'text-red-500' : '')}>{item.value}</span>
-                </div>
-                <div className="w-full bg-[#171717] rounded-full h-3">
-                  <div
-                    className={cn('h-full rounded-full', item.value.startsWith('-') ? 'bg-destructive/60' : 'bg-[#006c49]')}
-                    style={{ width: `${Math.min(item.pct, 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-            <div className="pt-6 mt-6 border-t border-zinc-200 dark:border-white/[0.08]">
-              <div className="flex justify-between items-center">
-                <div>
-                  <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Net Revenue</p>
-                  <p className="text-zinc-900 dark:text-white font-bold text-[#006c49]">{naira(totalRevenue)}</p>
-                </div>
-                <div className="bg-[#006c49]/10 text-[#006c49] px-3 py-1 rounded-full text-xs font-bold border border-zinc-200 dark:border-white/[0.08]">
-                  VERIFIED
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Recent Completed Stays */}
-      <div className="glass-card">
-        <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08] pb-4 flex flex-row items-center justify-between">
-          <h3 className="text-lg font-semibold text-zinc-900 dark:text-white text-zinc-900 dark:text-white">Recent Completed Stays</h3>
-          <Button variant="outline" size="sm" className="gap-2">
-            <Download className="h-4 w-4" /> Download Report
-          </Button>
-        </div>
-        <div className="p-6 overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-[#171717]/50 text-zinc-600 dark:text-zinc-400">
-              <tr>
-                <th className="px-4 py-3 text-xs font-label-sm uppercase tracking-wider">Property & Guest</th>
-                <th className="px-4 py-3 text-xs font-label-sm uppercase tracking-wider">Stay Dates</th>
-                <th className="px-4 py-3 text-xs font-label-sm uppercase tracking-wider">Gross Amount</th>
-                <th className="px-4 py-3 text-xs font-label-sm uppercase tracking-wider">Service Fee</th>
-                <th className="px-4 py-3 text-xs font-label-sm uppercase tracking-wider">Net Payout</th>
-                <th className="px-4 py-3 text-xs font-label-sm uppercase tracking-wider">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#262626]">
-              {initialStays.map((stay) => (
-                <tr key={stay.id} className="hover:bg-[#171717]/30 transition-colors">
-                  <td className="px-4 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#171717] flex items-center justify-center shrink-0">
-                        <CalendarDays className="h-5 w-5 text-zinc-600 dark:text-zinc-400" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold">{stay.property}</p>
-                        <p className="text-xs font-label-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Guest: {stay.guest}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-4 text-xs font-label-sm uppercase tracking-wider">
-                    {stay.dates}
-                    <span className="text-xs font-label-sm uppercase tracking-wider block text-zinc-600 dark:text-zinc-400">({stay.nights} nights)</span>
-                  </td>
-                  <td className="px-4 py-4 text-sm font-mono">₦{stay.gross.toLocaleString()}</td>
-                  <td className="px-4 py-4 text-sm font-label-sm uppercase tracking-wider text-red-500">-₦{stay.serviceFee.toLocaleString()}</td>
-                  <td className="px-4 py-4 text-sm font-bold">₦{stay.net.toLocaleString()}</td>
-                  <td className="px-4 py-4">
-                    <Badge
-                      variant={stay.status === 'Settled' ? 'default' : 'secondary'}
-                      className="bg-[#006c49]/10 text-[#006c49] hover:bg-[#006c49]/10"
-                    >
-                      {stay.status}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
+  return <main className="mx-auto w-full max-w-[1480px] space-y-6 px-4 py-5 sm:px-6 lg:px-8">
+    <header className="flex flex-col justify-between gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end dark:border-zinc-800"><div><p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Agent workspace / Finance</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Short-let revenue</h1><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">A clear view of booking income, fees and payouts.</p></div><div className="flex flex-wrap gap-2"><a href="/dashboard/agent/payments" className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"><Wallet className="h-4 w-4" /> Payouts</a><button type="button" onClick={exportReport} className="inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"><Download className="h-4 w-4" /> Export report</button></div></header>
+    <section aria-label="Financial overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Total earnings" value={money(netTotal)} detail={`${stays.length} booking${stays.length === 1 ? '' : 's'} in view`} icon={Wallet} tone="green" tip="Net booking revenue after the PropatiBox service fee." /><Metric label="Available balance" value={money(netTotal)} detail="Available for withdrawal" icon={ArrowDownToLine} tone="green" tip="Net settled revenue currently available to withdraw." /><Metric label="Occupancy rate" value={`${occupancy}%`} detail={`${settled.length} settled stay${settled.length === 1 ? '' : 's'}`} icon={CalendarDays} tone="blue" tip="Settled stays as a share of bookings returned for this view." /><Metric label="Next payout" value={pendingNet ? money(pendingNet) : '—'} detail={pendingNet ? 'Pending settlement' : 'No payout scheduled'} icon={ArrowUpRight} tip="Estimated net value from bookings that are not settled yet." /></section>
+    <section className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.85fr)]"><article className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"><div className="flex flex-col gap-3 border-b border-zinc-200 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800"><div><h2 className="text-base font-semibold text-zinc-950 dark:text-white">Revenue analytics</h2><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Track the performance of your short-let portfolio.</p></div><div className="flex items-center gap-2"><div className="flex rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800" role="tablist" aria-label="Revenue range">{(['daily', 'weekly', 'monthly'] as const).map((item) => <button key={item} type="button" role="tab" aria-selected={range === item} onClick={() => setRange(item)} className={cn('rounded-md px-2.5 py-1.5 text-xs font-medium capitalize transition', range === item ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-900 dark:text-white' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200')}>{item}</button>)}</div><button type="button" aria-label="Choose date range" title="Choose date range" className="grid h-8 w-8 place-items-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"><CalendarDays className="h-4 w-4" /></button></div></div><div className="p-5">{stays.length ? <div className="space-y-4"><div className="flex items-end gap-2"><p className="font-mono text-2xl font-semibold text-zinc-950 dark:text-white">{money(netTotal)}</p><span className="mb-1 text-xs text-emerald-700 dark:text-emerald-300"><ArrowUpRight className="mr-0.5 inline h-3.5 w-3.5" /> net revenue</span></div><div className="flex h-48 items-end gap-2 rounded-lg bg-zinc-50 px-3 pb-3 pt-5 dark:bg-zinc-950/50">{stays.slice(0, 12).map((stay, index) => <div key={stay.id} className="group flex min-w-0 flex-1 flex-col items-center justify-end gap-2" title={`${money(stay.net)} · ${stay.property}`}><div className="w-full max-w-10 rounded-t-md bg-emerald-500/80 transition group-hover:bg-emerald-600" style={{ height: `${Math.max(10, Math.round((stay.net / Math.max(...stays.map((item) => item.net), 1)) * 100))}%` }} /><span className="text-[10px] text-zinc-400">{index + 1}</span></div>)}</div><p className="text-xs text-zinc-500 dark:text-zinc-400">{range[0].toUpperCase() + range.slice(1)} view · {stays.length} booking records returned</p></div> : <EmptyChart />}</div></article>
+      <article className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"><div className="border-b border-zinc-200 p-5 dark:border-zinc-800"><h2 className="text-base font-semibold text-zinc-950 dark:text-white">Revenue breakdown</h2><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">How gross booking revenue becomes your payout.</p></div><div className="space-y-5 p-5"><div><div className="flex justify-between gap-4 text-sm"><span className="text-zinc-600 dark:text-zinc-400">Gross booking revenue</span><span className="font-mono font-medium text-zinc-950 dark:text-white">{money(grossTotal)}</span></div><div className="mt-2 h-2 rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-2 w-full rounded-full bg-zinc-700 dark:bg-zinc-300" /></div></div><div><div className="flex justify-between gap-4 text-sm"><span className="text-zinc-600 dark:text-zinc-400">PropatiBox service fee <span className="text-xs">(8%)</span></span><span className="font-mono font-medium text-rose-600">−{money(feeTotal)}</span></div><div className="mt-2 h-2 rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-2 rounded-full bg-rose-400" style={{ width: `${grossTotal ? feeTotal / grossTotal * 100 : 0}%` }} /></div></div><div className="border-t border-zinc-200 pt-4 dark:border-zinc-800"><p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Net revenue</p><p className="mt-1 font-mono text-2xl font-semibold text-emerald-700 dark:text-emerald-300">{money(netTotal)}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Gross revenue less the 8% service fee.</p></div></div></article></section>
+    <section className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"><div className="flex flex-col gap-4 border-b border-zinc-200 p-5 lg:flex-row lg:items-center lg:justify-between dark:border-zinc-800"><div><h2 className="text-base font-semibold text-zinc-950 dark:text-white">Recent completed stays</h2><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Booking-level detail for reconciliation and reporting.</p></div><button type="button" onClick={exportReport} className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"><FileDown className="h-4 w-4" /> Download report</button></div><div className="flex flex-col gap-3 border-b border-zinc-200 p-4 sm:flex-row dark:border-zinc-800"><label className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" /><input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search property or guest" className="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm outline-none ring-emerald-500/30 placeholder:text-zinc-400 focus:ring-2 dark:border-zinc-700 dark:bg-zinc-950/50 dark:text-white" /></label><div className="relative"><Filter className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" /><select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} aria-label="Filter by status" className="h-9 appearance-none rounded-lg border border-zinc-200 bg-white pl-9 pr-8 text-sm text-zinc-700 outline-none focus:ring-2 focus:ring-emerald-500/30 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"><option value="all">All statuses</option><option value="completed">Completed</option><option value="settled">Settled</option><option value="pending">Pending</option></select><ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" /></div></div>{pageRows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[780px] text-left"><thead className="bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-950/50 dark:text-zinc-400"><tr>{['Property & guest', 'Stay dates', 'Gross amount', 'Service fee', 'Net payout', 'Status'].map((heading) => <th key={heading} scope="col" className="px-5 py-3 font-medium">{heading}</th>)}</tr></thead><tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">{pageRows.map((stay) => <tr key={stay.id} className="transition hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"><td className="px-5 py-3.5"><div className="flex items-center gap-3"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"><CalendarDays className="h-4 w-4" /></div><div className="min-w-0"><p className="max-w-[240px] truncate text-sm font-medium text-zinc-900 dark:text-white">{stay.property}</p><p className="mt-0.5 text-xs text-zinc-500">{stay.guest}</p></div></div></td><td className="px-5 py-3.5 text-sm text-zinc-600 dark:text-zinc-400">{stay.dates}<span className="mt-0.5 block text-xs text-zinc-400">{stay.nights} nights</span></td><td className="px-5 py-3.5 font-mono text-sm tabular-nums text-zinc-700 dark:text-zinc-300">{money(stay.gross)}</td><td className="px-5 py-3.5 font-mono text-sm tabular-nums text-rose-600">−{money(stay.serviceFee)}</td><td className="px-5 py-3.5 font-mono text-sm font-semibold tabular-nums text-zinc-950 dark:text-white">{money(stay.net)}</td><td className="px-5 py-3.5"><span className={cn('inline-flex rounded-full px-2 py-1 text-xs font-medium', ['settled', 'completed'].includes(stay.status.toLowerCase()) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300')}>{stay.status}</span></td></tr>)}</tbody></table></div> : <div className="p-12 text-center"><div className="mx-auto grid h-10 w-10 place-items-center rounded-lg bg-zinc-100 text-zinc-400 dark:bg-zinc-800"><Search className="h-5 w-5" /></div><p className="mt-3 text-sm font-semibold text-zinc-800 dark:text-zinc-200">{stays.length ? 'No stays match these filters' : 'No completed stays yet'}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{stays.length ? 'Try a different search or status.' : 'Completed short-let bookings will appear here when guests check out.'}</p></div>}<div className="flex flex-col items-center justify-between gap-3 border-t border-zinc-200 px-5 py-3 text-xs text-zinc-500 sm:flex-row dark:border-zinc-800"><span>{filteredStays.length ? `Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, filteredStays.length)} of ${filteredStays.length}` : '0 records'}</span><div className="flex items-center gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)} className="rounded-md px-2.5 py-1.5 hover:bg-zinc-100 disabled:opacity-40 dark:hover:bg-zinc-800">Previous</button><span className="font-medium text-zinc-700 dark:text-zinc-300">Page {page} of {pageCount}</span><button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)} className="rounded-md px-2.5 py-1.5 hover:bg-zinc-100 disabled:opacity-40 dark:hover:bg-zinc-800">Next</button></div></div></section>
+    <section className="flex flex-col gap-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900/60 dark:bg-emerald-950/20"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold text-emerald-950 dark:text-emerald-100">Workspace setup</p><p className="mt-1 text-xs text-emerald-900/70 dark:text-emerald-200/70">{onboarding ? (onboarding.completed === onboarding.total ? 'Your onboarding is complete.' : `Next: ${onboarding.nextStep}`) : 'Review your profile and settlement details.'}</p></div>{onboarding ? <span className="font-mono text-sm font-semibold text-emerald-800 dark:text-emerald-200">{onboarding.completed}/{onboarding.total}</span> : null}</div>{onboarding ? <div className="mt-3 h-2 overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-900/60"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${onboarding.total ? onboarding.completed / onboarding.total * 100 : 0}%` }} /></div> : null}</div><a href="/dashboard/agent/onboarding" className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3 text-sm font-medium text-white hover:bg-emerald-800">{onboarding && onboarding.completed === onboarding.total ? 'View onboarding' : 'Continue setup'} <ArrowUpRight className="h-4 w-4" /></a></section>
+  </main>;
 }

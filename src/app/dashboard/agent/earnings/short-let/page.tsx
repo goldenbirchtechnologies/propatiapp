@@ -4,6 +4,7 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
+import { getOnboardingSnapshot } from '@/lib/onboarding/status';
 import AgentShortLetEarningsClient, { type ShortLetStay } from './AgentShortLetEarningsClient';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,7 @@ export default async function Page() {
       listing: { select: { title: true } },
     },
   });
+  const onboarding = await getOnboardingSnapshot(user.id);
 
   const stays: ShortLetStay[] = bookings.map((b) => {
     const gross = Number(b.totalPrice ?? 0);
@@ -41,6 +43,8 @@ export default async function Page() {
       property: b.listing?.title ?? 'Property',
       guest: b.guest?.fullName ?? 'Guest',
       dates: `${new Date(b.checkIn).toLocaleDateString('en-NG', { month: 'short', day: 'numeric' })} - ${new Date(b.checkOut).toLocaleDateString('en-NG', { month: 'short', day: 'numeric' })}`,
+      checkIn: b.checkIn.toISOString(),
+      checkOut: b.checkOut.toISOString(),
       nights,
       gross,
       serviceFee,
@@ -59,7 +63,14 @@ export default async function Page() {
 
       <ErrorBoundary>
 
-      <AgentShortLetEarningsClient stays={stays} />
+      <AgentShortLetEarningsClient
+        stays={stays}
+        onboarding={onboarding ? {
+          completed: onboarding.steps.filter((step) => step.done).length,
+          total: onboarding.steps.length,
+          nextStep: onboarding.steps.find((step) => !step.done)?.title ?? 'Workspace setup complete',
+        } : undefined}
+      />
 
       </ErrorBoundary>
 </DashboardShell>

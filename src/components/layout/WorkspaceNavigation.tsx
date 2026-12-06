@@ -1,0 +1,97 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import {
+  getWorkspaceBreadcrumbs,
+  getWorkspaceTabs,
+  getWorkspaceContext,
+} from '@/lib/workspace-navigation';
+
+interface WorkspaceNavigationProps {
+  userRole?: string;
+}
+
+function isActivePath(pathname: string, href: string) {
+  const hrefPath = href.split('?')[0];
+  return pathname === hrefPath || pathname.startsWith(`${hrefPath}/`);
+}
+
+export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationProps) {
+  const pathname = usePathname() || '';
+  const context = getWorkspaceContext(userRole, pathname);
+  const breadcrumbs = getWorkspaceBreadcrumbs(userRole, pathname);
+  const { group, tabs } = getWorkspaceTabs(userRole, pathname);
+  const activeTab = tabs
+    .filter((tab) => isActivePath(pathname, tab.href))
+    .sort((a, b) => b.href.split('?')[0].length - a.href.split('?')[0].length)[0];
+
+  if (!context || !group) return null;
+
+  return (
+    <div className="sticky top-14 z-20 -mx-4 -mt-4 mb-4 border-b border-border bg-background/95 backdrop-blur-md">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-h-8 items-center overflow-x-auto py-1.5 text-xs text-muted-foreground"
+        >
+          <ol className="flex items-center gap-1.5 whitespace-nowrap">
+            {breadcrumbs.map((crumb, index) => {
+              const current = index === breadcrumbs.length - 1;
+              return (
+                <li key={`${crumb.label}-${index}`} className="flex items-center gap-1.5">
+                  {index > 0 ? (
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-border" aria-hidden="true" />
+                  ) : null}
+                  {crumb.href && !current ? (
+                    <Link
+                      href={crumb.href}
+                      className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span
+                      className={cn(current && 'font-medium text-foreground')}
+                      aria-current={current ? 'page' : undefined}
+                    >
+                      {crumb.label}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        {tabs.length > 0 ? (
+          <nav
+            aria-label={`${group.label} sections`}
+            className="-mb-px flex gap-6 overflow-x-auto"
+          >
+            {tabs.map((tab) => {
+              const active = activeTab?.href === tab.href;
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'relative inline-flex min-h-11 shrink-0 items-center border-b-2 pt-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    active
+                      ? 'border-primary text-foreground'
+                      : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
+                  )}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </nav>
+        ) : null}
+      </div>
+    </div>
+  );
+}

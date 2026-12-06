@@ -1,42 +1,32 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 
 interface GlobalSearchProps {
   userRole?: string;
 }
 
 export default function GlobalSearch({ userRole }: GlobalSearchProps) {
-  const [value, setValue] = useState('');
-  const router = useRouter();
-
-  const handleSubmit = (formData: FormData) => {
-    const query = (formData.get('q') as string | null)?.trim();
-    if (!query) return;
-    if (userRole === 'tenant') {
-      router.push(`/dashboard/tenant/search?q=${encodeURIComponent(query)}`);
-    } else if (userRole === 'agent') {
-      router.push(`/dashboard/agent/search?q=${encodeURIComponent(query)}`);
-    } else {
-      router.push(`/search?q=${encodeURIComponent(query)}`);
-    }
+  const openSearch = () => {
+    window.dispatchEvent(
+      new CustomEvent('propati:open-command', {
+        detail: { query: '', userRole },
+      })
+    );
   };
 
   return (
-    <form action={handleSubmit} className="hidden sm:flex items-center flex-1 max-w-lg">
-      <div className="relative w-full">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
-        <Input
-          name="q"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="Search properties, invoices..."
-          className="pl-9 h-9 w-full max-w-lg text-sm bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-500"
-        />
-      </div>
-    </form>
+    <button
+      type="button"
+      onClick={openSearch}
+      className="hidden h-9 w-full max-w-lg items-center gap-2 rounded-lg border border-border bg-card px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex"
+      aria-label="Search workspace pages"
+    >
+      <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate">Search workspace…</span>
+      <kbd className="rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+        Ctrl K
+      </kbd>
+    </button>
   );
 }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import GlobalSearch from './GlobalSearch';
+import CommandPalette from './CommandPalette';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu';
@@ -214,6 +215,7 @@ export function Topbar({
 
       <div className="flex items-center gap-2">
         <GlobalSearch userRole={userRole} />
+        <CommandPalette userRole={userRole} />
         <PurposeSwitcher userRole={userRole} />
         <NotificationsBell userRole={userRole} />
         <ThemeToggle />

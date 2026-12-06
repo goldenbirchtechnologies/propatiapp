@@ -1,11 +1,11 @@
 import React from 'react';
 import {
-  Home, Building2, DollarSign, Plus, FileText, MessageSquare,
-  ShieldCheck, User, Search, Wrench, Receipt, BarChart2, ChartNoAxesCombined,
-  Eye, Users, Star, Gavel, Cog, Shield, Scale, Briefcase, AlertTriangle,
-  ClipboardList, CalendarDays, Zap, TrendingUp, Bell, Mail, Sliders,
-  Landmark, CircleDollarSign, Wallet, Store, KeyRound, FileCheck2, BookOpen, BarChart3,
-  Heart, LifeBuoy, Megaphone
+  Home, Building2, DollarSign, FileText, MessageSquare,
+  ShieldCheck, User, Search, Wrench, Receipt, ChartNoAxesCombined,
+  Users, Gavel, Cog, Briefcase, AlertTriangle,
+  CalendarDays, Zap, Bell, Mail,
+  Landmark, CircleDollarSign, Wallet, KeyRound, FileCheck2, BookOpen,
+  Heart, LifeBuoy, Megaphone, UserCheck, Layers3
 } from 'lucide-react';
 
 export interface NavItem {
@@ -24,103 +24,40 @@ export interface NavSection {
 }
 
 export const LANDLORD_NAVIGATION: Array<NavItem | NavSection> = [
-  // 1. OVERVIEW
   {
-    title: 'Overview',
+    title: 'Main',
     items: [
       { label: 'Dashboard', href: '/dashboard/landlord', icon: <Home className="h-5 w-5" /> },
-    ],
-  },
-  // 2. PROPERTIES
-  {
-    title: 'Properties',
-    items: [
-      { label: 'Asset Registry', href: '/dashboard/landlord/properties', icon: <Building2 className="h-5 w-5" /> },
-      { label: 'Add Property', href: '/dashboard/landlord/properties/new', icon: <Plus className="h-5 w-5" /> },
-      { label: 'Create listing', href: '/dashboard/landlord/listing/new', icon: <ClipboardList className="h-5 w-5" /> },
-      { label: 'Vacancies', href: '/dashboard/landlord/vacancies', icon: <Eye className="h-5 w-5" /> },
-      { label: 'Shortlet', href: '/dashboard/landlord/short-let', icon: <CalendarDays className="h-5 w-5" /> },
-      { label: 'Portfolio', href: '/dashboard/landlord/portfolio', icon: <BarChart2 className="h-5 w-5" /> },
-    ],
-  },
-  // 3. TENANCY & LEASING
-  {
-    title: 'Tenancy & Leasing',
-    items: [
-      { label: 'Applications', href: '/dashboard/landlord/applications', icon: <ClipboardList className="h-5 w-5" /> },
+      { label: 'My Properties', href: '/dashboard/landlord/properties', icon: <Building2 className="h-5 w-5" /> },
       { label: 'Tenants', href: '/dashboard/landlord/tenants', icon: <Users className="h-5 w-5" /> },
-      { label: 'Leases', href: '/dashboard/landlord/leases', icon: <FileText className="h-5 w-5" /> },
-      { label: 'Rental Agreement', href: '/dashboard/landlord/agreements', icon: <FileText className="h-5 w-5" /> },
-      { label: 'Agreement', href: '/dashboard/landlord/agreement', icon: <FileText className="h-5 w-5" /> },
+      { label: 'Agents', href: '/dashboard/landlord/agents', icon: <UserCheck className="h-5 w-5" /> },
     ],
   },
-  // 4. COMMERCIAL MANAGEMENT
   {
-    title: 'Commercial Management',
+    title: 'Property management',
     items: [
-      { label: 'Commercial Leases', href: '/dashboard/landlord/commercial/leases', icon: <Landmark className="h-5 w-5" /> },
-      { label: 'Lease Negotiation', href: '/dashboard/landlord/commercial/leases/negotiation', icon: <Scale className="h-5 w-5" /> },
-      { label: 'Agreement Review', href: '/dashboard/landlord/commercial/agreements/review', icon: <FileCheck2 className="h-5 w-5" /> },
-      { label: 'Commercial Move-In', href: '/dashboard/landlord/commercial/move-in', icon: <KeyRound className="h-5 w-5" /> },
+      { label: 'Rental Management', href: '/dashboard/landlord/rents', icon: <KeyRound className="h-5 w-5" /> },
+      { label: 'Shortlet Management', href: '/dashboard/landlord/short-let', icon: <CalendarDays className="h-5 w-5" /> },
+      { label: 'Property Operations', href: '/dashboard/landlord/maintenance', icon: <Wrench className="h-5 w-5" /> },
+      { label: 'Agreements & Documents', href: '/dashboard/landlord/agreements', icon: <FileCheck2 className="h-5 w-5" /> },
     ],
   },
-  // 5. PROPERTY TASKS
   {
-    title: 'Property tasks',
+    title: 'Financial management',
     items: [
-      { label: 'Maintenance', href: '/dashboard/landlord/maintenance', icon: <Wrench className="h-5 w-5" /> },
-      { label: 'Turnover', href: '/dashboard/landlord/turnover', icon: <Zap className="h-5 w-5" /> },
-      { label: 'Screening Calls', href: '/dashboard/landlord/screening', icon: <ShieldCheck className="h-5 w-5" /> },
+      { label: 'Finance', href: '/dashboard/landlord/financials', icon: <Wallet className="h-5 w-5" /> },
     ],
   },
-  // 6. FINANCIAL MANAGEMENT
-  {
-    title: 'Financial Management',
-    items: [
-      { label: 'Financial Overview', href: '/dashboard/landlord/financials', icon: <DollarSign className="h-5 w-5" /> },
-      { label: 'Withdrawals', href: '/dashboard/landlord/financials/withdrawals', icon: <Wallet className="h-5 w-5" /> },
-      { label: 'Invoices', href: '/dashboard/landlord/financials/invoices', icon: <Receipt className="h-5 w-5" /> },
-      { label: 'Overdue', href: '/dashboard/landlord/financials/overdue', icon: <AlertTriangle className="h-5 w-5" /> },
-      { label: 'Financial Reports', href: '/dashboard/landlord/financials/reports', icon: <BarChart3 className="h-5 w-5" /> },
-      { label: 'Statements', href: '/dashboard/landlord/statements', icon: <FileText className="h-5 w-5" /> },
-      { label: 'Receipts', href: '/dashboard/landlord/receipts', icon: <FileCheck2 className="h-5 w-5" /> },
-      { label: 'Rent', href: '/dashboard/landlord/rent', icon: <DollarSign className="h-5 w-5" /> },
-      { label: 'Financial Forecasting', href: '/dashboard/landlord/financials/forecasting', icon: <TrendingUp className="h-5 w-5" /> },
-    ],
-  },
-  // 7. ANALYTICS & FORECASTING
-  {
-    title: 'Analytics & Forecasting',
-    items: [
-      { label: 'Revenue Forecast', href: '/dashboard/landlord/revenue-forecast', icon: <TrendingUp className="h-5 w-5" /> },
-      { label: 'Forecast Report', href: '/dashboard/landlord/revenue-forecast/report', icon: <BarChart3 className="h-5 w-5" /> },
-      { label: 'Scenario Builder', href: '/dashboard/landlord/financials/scenario-builder', icon: <Sliders className="h-5 w-5" /> },
-    ],
-  },
-  // 8. COMMUNICATION
   {
     title: 'Communication',
     items: [
       { label: 'Messages', href: '/dashboard/landlord/messages', icon: <MessageSquare className="h-5 w-5" /> },
-      { label: 'Notifications', href: '/dashboard/landlord/notifications', icon: <Bell className="h-5 w-5" /> },
     ],
   },
-  // 9. PEOPLE & MANAGEMENT
   {
-    title: 'People & Management',
+    title: 'Account',
     items: [
-      { label: 'Agent Management', href: '/dashboard/landlord/agents', icon: <Users className="h-5 w-5" /> },
-    ],
-  },
-  // 10. ACCOUNT & VERIFICATION
-  {
-    title: 'Account & Verification',
-    items: [
-      { label: 'Profile', href: '/dashboard/landlord/profile', icon: <User className="h-5 w-5" /> },
-      { label: 'Verification', href: '/dashboard/landlord/verification', icon: <ShieldCheck className="h-5 w-5" /> },
-      { label: 'Identity Verification', href: '/dashboard/landlord/verify', icon: <FileCheck2 className="h-5 w-5" /> },
-      { label: 'Settings', href: '/dashboard/landlord/profile', icon: <Cog className="h-5 w-5" /> },
-      { label: 'Onboarding', href: '/dashboard/landlord/onboarding', icon: <BookOpen className="h-5 w-5" /> },
+      { label: 'Account / Profile', href: '/dashboard/landlord/profile', icon: <User className="h-5 w-5" /> },
     ],
   },
 ];
@@ -344,42 +281,47 @@ export const ACCOUNTANT_NAVIGATION: NavItem[] = [
 ];
 
 export const ESTATE_MANAGER_NAVIGATION: Array<NavItem | NavSection> = [
-  { title: 'Overview', items: [{ label: 'Dashboard', href: '/dashboard/estate-manager', icon: <Home className="h-5 w-5" /> }] },
-  { title: 'Portfolio & properties', items: [
-    { label: 'Portfolio', href: '/dashboard/estate-manager/portfolio', icon: <Building2 className="h-5 w-5" /> },
-    { label: 'Listings', href: '/dashboard/estate-manager/listings', icon: <Store className="h-5 w-5" /> },
-    { label: 'Units', href: '/dashboard/estate-manager/units', icon: <Building2 className="h-5 w-5" /> },
-    { label: 'Tenants', href: '/dashboard/estate-manager/tenants', icon: <Users className="h-5 w-5" /> },
-  ] },
-  { title: 'Leasing & agreements', items: [
-    { label: 'Applications', href: '/dashboard/estate-manager/applications', icon: <ClipboardList className="h-5 w-5" /> },
-    { label: 'Agreements', href: '/dashboard/estate-manager/agreements', icon: <FileText className="h-5 w-5" /> },
-    { label: 'Commercial leases', href: '/dashboard/estate-manager/commercial-leases', icon: <Store className="h-5 w-5" /> },
-    { label: 'Move-in', href: '/dashboard/estate-manager/move-in', icon: <KeyRound className="h-5 w-5" /> },
-  ] },
-  { title: 'Financial management', items: [
-    { label: 'Financial overview', href: '/dashboard/estate-manager/financials', icon: <DollarSign className="h-5 w-5" /> },
-    { label: 'Billing', href: '/dashboard/estate-manager/billing', icon: <Receipt className="h-5 w-5" /> },
-    { label: 'Collections', href: '/dashboard/estate-manager/collections', icon: <Wallet className="h-5 w-5" /> },
-    { label: 'Receipts', href: '/dashboard/estate-manager/receipts', icon: <FileCheck2 className="h-5 w-5" /> },
-    { label: 'Utility allocations', href: '/dashboard/estate-manager/utility-allocations', icon: <Zap className="h-5 w-5" /> },
-    { label: 'Ledger', href: '/dashboard/estate-manager/ledger', icon: <BookOpen className="h-5 w-5" /> },
-    { label: 'Reports', href: '/dashboard/estate-manager/reports', icon: <BarChart3 className="h-5 w-5" /> },
-  ] },
-  { title: 'Property operations', items: [
-    { label: 'Maintenance', href: '/dashboard/estate-manager/maintenance', icon: <Wrench className="h-5 w-5" /> },
-    { label: 'Turnover', href: '/dashboard/estate-manager/turnover', icon: <Zap className="h-5 w-5" /> },
-  ] },
-  { title: 'Communication', items: [
-    { label: 'Messages', href: '/dashboard/estate-manager/messages', icon: <MessageSquare className="h-5 w-5" /> },
-    { label: 'Invitations', href: '/dashboard/estate-manager/invite-property-manager', icon: <Mail className="h-5 w-5" /> },
-    { label: 'Team', href: '/dashboard/estate-manager/team', icon: <Users className="h-5 w-5" /> },
-  ] },
-  { title: 'Account & verification', items: [
-    { label: 'Verification', href: '/dashboard/estate-manager/verification', icon: <ShieldCheck className="h-5 w-5" /> },
-    { label: 'Onboarding', href: '/dashboard/estate-manager/onboarding', icon: <BookOpen className="h-5 w-5" /> },
-    { label: 'My profile', href: '/dashboard/estate-manager/profile', icon: <User className="h-5 w-5" /> },
-  ] },
+  {
+    title: 'Main',
+    items: [
+      { label: 'Dashboard', href: '/dashboard/estate-manager', icon: <Home className="h-5 w-5" /> },
+      { label: 'My Estates', href: '/dashboard/estate-manager/portfolio', icon: <Building2 className="h-5 w-5" /> },
+      { label: 'Buildings & Units', href: '/dashboard/estate-manager/units', icon: <Layers3 className="h-5 w-5" /> },
+      { label: 'Residents / Occupants', href: '/dashboard/estate-manager/tenants', icon: <Users className="h-5 w-5" /> },
+    ],
+  },
+  {
+    title: 'Estate operations',
+    items: [
+      { label: 'Facility Management', href: '/dashboard/estate-manager/utilities', icon: <Zap className="h-5 w-5" /> },
+      { label: 'Maintenance', href: '/dashboard/estate-manager/maintenance', icon: <Wrench className="h-5 w-5" /> },
+    ],
+  },
+  {
+    title: 'Administration',
+    items: [
+      { label: 'Staff & Vendors', href: '/dashboard/estate-manager/invite-property-manager', icon: <UserCheck className="h-5 w-5" /> },
+      { label: 'Agreements & Documents', href: '/dashboard/estate-manager/agreements', icon: <FileCheck2 className="h-5 w-5" /> },
+    ],
+  },
+  {
+    title: 'Financial management',
+    items: [
+      { label: 'Estate Finance', href: '/dashboard/estate-manager/financials', icon: <Wallet className="h-5 w-5" /> },
+    ],
+  },
+  {
+    title: 'Communication',
+    items: [
+      { label: 'Messages', href: '/dashboard/estate-manager/messages', icon: <MessageSquare className="h-5 w-5" /> },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [
+      { label: 'Account / Profile', href: '/dashboard/estate-manager/profile', icon: <User className="h-5 w-5" /> },
+    ],
+  },
 ];
 
 /**

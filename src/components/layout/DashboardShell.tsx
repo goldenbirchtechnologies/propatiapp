@@ -1,9 +1,11 @@
 'use client'
 
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import TenantRailShell from './TenantRailShell';
 import type { NavItem, NavSection } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
+
+const DashboardShellContext = createContext(false);
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -51,7 +53,14 @@ interface DashboardSectionProps {
 }
 
 export function DashboardShell(props: DashboardShellProps) {
-  return <TenantRailShell hideGlobalSearch {...props} />;
+  const alreadyInsideShell = useContext(DashboardShellContext);
+  if (alreadyInsideShell) return <>{props.children}</>;
+
+  return (
+    <DashboardShellContext.Provider value>
+      <TenantRailShell {...props} hideGlobalSearch={props.hideGlobalSearch ?? false} />
+    </DashboardShellContext.Provider>
+  );
 }
 
 export default DashboardShell;

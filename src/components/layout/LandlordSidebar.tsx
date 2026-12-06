@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  ChevronDown, ChevronRight, Menu, X, Home,
+  Menu, X, Home,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LANDLORD_NAVIGATION } from '@/lib/navigation';
@@ -16,6 +16,7 @@ import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 function isActivePath(pathname: string | null, href?: string): boolean {
   if (!href || !pathname) return false;
   if (pathname === href) return true;
+  if (/^\/dashboard\/[^/]+$/.test(href)) return false;
   return pathname.startsWith(`${href}/`);
 }
 
@@ -36,24 +37,29 @@ interface NavItemRendererProps {
 function NavItemRenderer({ item, pathname, collapsed, onMobileClose }: NavItemRendererProps) {
   const active = isItemActive(pathname, item);
   return (
-    <Tooltip label={item.label}>
+    <Tooltip label={item.label} enabled={collapsed}>
       <Link
         href={item.href || '#'}
         aria-current={active ? 'page' : undefined}
+        aria-label={collapsed ? item.label : undefined}
         onClick={onMobileClose}
         className={cn(
-          'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+          'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar',
           active
-            ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+            ? 'bg-primary/10 text-primary ring-1 ring-primary/15 dark:bg-primary/15 dark:text-[#4edea3]'
             : 'text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground',
           collapsed && 'justify-center px-2'
         )}
-        title={collapsed ? item.label : undefined}
       >
         <span className={cn('shrink-0', collapsed && 'mx-auto')}>
           {item.icon ?? <Home className="h-4 w-4" />}
         </span>
         {!collapsed && <span className="truncate">{item.label}</span>}
+        {!collapsed && item.badge != null && item.badge !== '' ? (
+          <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+            {item.badge}
+          </span>
+        ) : null}
       </Link>
     </Tooltip>
   );
@@ -65,72 +71,64 @@ interface SectionRendererProps {
   section: NavSection;
   pathname: string | null;
   collapsed: boolean;
-  open: boolean;
-  onToggle: () => void;
   onMobileClose?: () => void;
 }
 
-function SectionRenderer({ section, pathname, collapsed, open, onToggle, onMobileClose }: SectionRendererProps) {
+function SectionRenderer({ section, pathname, collapsed, onMobileClose }: SectionRendererProps) {
   const sectionHasActive = section.items.some((item) => isItemActive(pathname, item));
 
   return (
-    <div className="pt-2">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className={cn(
-          'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-colors',
-          sectionHasActive
-            ? 'text-sidebar-accent-foreground'
-            : 'text-sidebar-foreground/50 hover:text-sidebar-foreground/80',
-          collapsed && 'justify-center'
-        )}
-      >
-        <span className={cn('flex items-center gap-2', collapsed && 'mx-auto')}>
-          {open ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
-          {!collapsed && <span>{section.title}</span>}
-        </span>
-      </button>
-
-      {(open || collapsed) && (
-        <div className={cn('mt-1 space-y-0.5', collapsed ? 'ml-3' : 'ml-3 border-l border-sidebar-border pl-2')}>
-          {/* Desktop expanded list */}
-          <div className={cn('space-y-0.5', collapsed && 'hidden')}>
-            {section.items.map((item) => (
-              <NavItemRenderer
-                key={item.href || item.label}
-                item={item}
-                pathname={pathname}
-                collapsed={collapsed}
-                onMobileClose={onMobileClose}
-              />
-            ))}
-          </div>
-
-          {/* Collapsed: icon-only grid */}
-          {collapsed && section.items.map((item) => (
-            <NavItemRenderer
-              key={item.href || item.label}
-              item={item}
-              pathname={pathname}
-              collapsed={collapsed}
-              onMobileClose={onMobileClose}
-            />
-          ))}
-        </div>
-      )}
+    <div
+      className={cn('py-2', collapsed && 'border-t border-sidebar-border first:border-t-0')}
+      role="group"
+      aria-label={section.title}
+    >
+      {!collapsed ? (
+        <p
+          className={cn(
+            'mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em]',
+            sectionHasActive ? 'text-foreground' : 'text-sidebar-foreground/50'
+          )}
+        >
+          {section.title}
+        </p>
+      ) : null}
+      <div className="space-y-1">
+        {section.items.map((item) => (
+          <NavItemRenderer
+            key={item.href || item.label}
+            item={item}
+            pathname={pathname}
+            collapsed={collapsed}
+            onMobileClose={onMobileClose}
+          />
+        ))}
+      </div>
     </div>
   );
 }
 
 /* ─── Tooltip (simple CSS-based) ───────────────────────────────────────── */
 
-function Tooltip({ label, children }: { label: string; children: React.ReactNode }) {
+function Tooltip({
+  label,
+  enabled,
+  children,
+}: {
+  label: string;
+  enabled: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className="group relative">
       {children}
-      <div className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 dark:bg-zinc-800">
+      <div
+        className={cn(
+          'pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 dark:bg-zinc-800',
+          !enabled && 'hidden'
+        )}
+        role="tooltip"
+      >
         {label}
         <div className="absolute -left-1 top-1/2 h-2 w-2 -translate-y-1/2 rotate-45 bg-zinc-900 dark:bg-zinc-800" />
       </div>
@@ -144,8 +142,6 @@ interface SidebarBodyProps {
   navigation: Array<NavItem | NavSection>;
   pathname: string | null;
   collapsed: boolean;
-  onSectionToggle: (title: string) => void;
-  openSections: Record<string, boolean>;
   onMobileClose?: () => void;
   roleLabel: string;
 }
@@ -154,8 +150,6 @@ function SidebarBody({
   navigation,
   pathname,
   collapsed,
-  onSectionToggle,
-  openSections,
   onMobileClose,
   roleLabel,
 }: SidebarBodyProps) {
@@ -170,7 +164,7 @@ function SidebarBody({
     <>
       {/* Brand Header */}
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
-        <Tooltip label="PropatiBox">
+        <Tooltip label="PropatiBox" enabled={collapsed}>
           <div className={cn('flex items-center gap-2', collapsed && 'justify-center')}>
             <div className="flex h-7 w-7 items-center justify-center rounded bg-sidebar-primary text-sidebar-primary-foreground">
               <PropatiBoxLogo size="sm" variant="iconOnly" />
@@ -207,8 +201,6 @@ function SidebarBody({
                 section={section}
                 pathname={pathname}
                 collapsed={collapsed}
-                open={!!openSections[section.title]}
-                onToggle={() => onSectionToggle(section.title)}
                 onMobileClose={onMobileClose}
               />
             );
@@ -244,42 +236,32 @@ export function LandlordSidebar({
 }: LandlordSidebarProps) {
   const isMobile = useIsMobile();
   const [collapsed, setCollapsed] = useState(false);
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
 
   const nav = navigation ?? LANDLORD_NAVIGATION;
 
-  // Auto-expand sections containing the active route
   useEffect(() => {
-    if (!pathname) return;
-    const newOpen: Record<string, boolean> = {};
-    nav.forEach((entry) => {
-      if ('items' in entry) {
-        const section = entry as NavSection;
-        const hasActive = section.items.some((item) => isItemActive(pathname, item));
-        if (hasActive) newOpen[section.title] = true;
-      }
+    setCollapsed(window.localStorage.getItem('propati-sidebar-collapsed') === 'true');
+  }, []);
+
+  const toggleCollapse = () => {
+    setCollapsed((previous) => {
+      const next = !previous;
+      window.localStorage.setItem('propati-sidebar-collapsed', String(next));
+      return next;
     });
-    setOpenSections((prev) => ({ ...prev, ...newOpen }));
-  }, [pathname, nav]);
-
-  const toggleSection = useCallback((title: string) => {
-    setOpenSections((prev) => ({ ...prev, [title]: !prev[title] }));
-  }, []);
-
-  const toggleCollapse = useCallback(() => {
-    setCollapsed((prev) => !prev);
-  }, []);
+  };
 
   // ── Mobile drawer mode ──────────────────────────────────────────────
   if (isMobile) {
     return (
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-[100] flex w-64 flex-col border-r border-sidebar-border bg-sidebar transition-transform duration-300 ease-in-out lg:hidden',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+          'fixed inset-y-0 left-0 z-[100] flex w-[280px] max-w-[calc(100vw-2rem)] flex-col border-r border-sidebar-border bg-sidebar transition-[transform,visibility] duration-200 ease-out lg:hidden motion-reduce:transition-none',
+          mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         )}
-        role="navigation"
-        aria-label="Landlord navigation"
+        role="dialog"
+        aria-modal={mobileOpen ? 'true' : undefined}
+        aria-label={`${roleLabel} navigation`}
       >
         {/* Mobile header with close */}
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
@@ -292,7 +274,7 @@ export function LandlordSidebar({
           <button
             type="button"
             onClick={onMobileClose}
-            className="rounded-lg p-1.5 text-sidebar-foreground/60 hover:bg-sidebar-accent"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Close menu"
           >
             <X className="h-5 w-5" />
@@ -302,8 +284,6 @@ export function LandlordSidebar({
           navigation={nav}
           pathname={pathname}
           collapsed={false}
-          onSectionToggle={toggleSection}
-          openSections={openSections}
           onMobileClose={onMobileClose}
           roleLabel={roleLabel}
         />
@@ -315,19 +295,17 @@ export function LandlordSidebar({
   return (
     <aside
       className={cn(
-        'sticky top-0 flex h-screen min-h-0 w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-in-out',
-        collapsed && 'w-[68px]',
+        'sticky top-0 flex h-screen min-h-0 w-[260px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out motion-reduce:transition-none',
+        collapsed && 'w-[72px]',
         className
       )}
       role="navigation"
-      aria-label="Landlord navigation"
+      aria-label={`${roleLabel} navigation`}
     >
       <SidebarBody
         navigation={nav}
         pathname={pathname}
         collapsed={collapsed}
-        onSectionToggle={toggleSection}
-        openSections={openSections}
         onMobileClose={onMobileClose}
         roleLabel={roleLabel}
       />
@@ -340,7 +318,7 @@ export function LandlordSidebar({
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           className={cn(
-            'flex w-full items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground',
+            'flex min-h-11 w-full items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
             collapsed && 'justify-center'
           )}
         >

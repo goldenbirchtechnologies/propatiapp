@@ -3,12 +3,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Sun, Moon, Menu } from 'lucide-react';
+import { Sun, Moon, Menu, LifeBuoy, MessageSquare } from 'lucide-react';
 import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 import { NotificationsBell } from '@/components/notifications/notifications-bell';
 import GlobalSearch from './GlobalSearch';
 import CommandPalette from './CommandPalette';
 import AgentWorkspaceNavigation from './AgentWorkspaceNavigation';
+import WorkspaceNavigation from './WorkspaceNavigation';
 import { SidebarOverlay } from '@/components/layout/sidebar';
 import { LandlordSidebar } from '@/components/layout/LandlordSidebar';
 import { TenantSidebar } from '@/components/layout/TenantSidebar';
@@ -77,7 +78,7 @@ export default function TenantRailShell({
   }, []);
 
   const isActive = (href: string) => {
-    if (href === '/dashboard') return pathname === '/dashboard';
+    if (href === '/dashboard' || /^\/dashboard\/[^/]+$/.test(href)) return pathname === href;
     return pathname.startsWith(href);
   };
 
@@ -104,6 +105,19 @@ export default function TenantRailShell({
       (item) => /^dashboard$/i.test(item.label) && item.href?.startsWith('/dashboard/')
     );
     return dashboardItem?.href ? `${dashboardItem.href}/notifications` : undefined;
+  }, [navigation]);
+
+  const messagesHref = useMemo(() => {
+    const items: NavItem[] = [];
+    const visit = (item: NavItem) => {
+      items.push(item);
+      item.children?.forEach(visit);
+    };
+    navigation.forEach((entry) => {
+      if ('items' in entry) entry.items.forEach(visit);
+      else visit(entry);
+    });
+    return items.find((item) => /^messages$/i.test(item.label) && item.href)?.href;
   }, [navigation]);
 
   const tenantActiveHref = useMemo(
@@ -237,6 +251,24 @@ export default function TenantRailShell({
           <CommandPalette userRole={userRole} />
 
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            {messagesHref ? (
+              <Link
+                href={messagesHref}
+                className="hidden h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:flex dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                aria-label="Open messages"
+                title="Messages"
+              >
+                <MessageSquare className="h-[18px] w-[18px]" />
+              </Link>
+            ) : null}
+            <a
+              href="mailto:support@propati.ng"
+              className="hidden h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:flex dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+              aria-label="Contact help and support"
+              title="Help and support"
+            >
+              <LifeBuoy className="h-[18px] w-[18px]" />
+            </a>
             <button
               onClick={toggleTheme}
               className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
@@ -262,7 +294,11 @@ export default function TenantRailShell({
         </header>
 
         <div className="content-area bg-background pb-20 lg:pb-4">
-          <AgentWorkspaceNavigation userRole={userRole} />
+          {userRole === 'agent' ? (
+            <AgentWorkspaceNavigation userRole={userRole} />
+          ) : (
+            <WorkspaceNavigation userRole={userRole} />
+          )}
           {children}
         </div>
 

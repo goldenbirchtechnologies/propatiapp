@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, X } from 'lucide-react';
+import { Popover as PopoverPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
 import { createNotificationSound } from '@/lib/notification-utils';
 import { NotificationsPanel } from './notifications-dropdown';
@@ -13,12 +14,14 @@ import { useHeaderOverlay } from '@/components/layout/header-overlay-context';
 interface NotificationsBellProps {
   position?: 'left' | 'right';
   userRole?: string;
+  viewAllHref?: string;
   enableSound?: boolean;
 }
 
 export function NotificationsBell({
   position = 'right',
   userRole,
+  viewAllHref,
   enableSound = false,
 }: NotificationsBellProps) {
   const { isOpen, setOpen } = useHeaderOverlay('notifications');
@@ -32,8 +35,6 @@ export function NotificationsBell({
   const pollInterval = useRef<NodeJS.Timeout | null>(null);
   const notificationSound = useRef(createNotificationSound());
   const router = useRouter();
-
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const fetchUnreadCount = useCallback(async () => {
     try {
@@ -123,32 +124,19 @@ export function NotificationsBell({
     };
   }, [fetchUnreadCount]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        handleClose();
-      }
-    };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        handleClose();
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen]);
-
   const handleClose = () => {
     setIsOpen(false);
     fetchUnreadCount();
   };
+
+  const handleOpenChange = (next: boolean) => {
+    setIsOpen(next);
+    if (!next) fetchUnreadCount();
+  };
+
+  const roleSegment = userRole === 'estate_manager' ? 'estate-manager' : userRole || 'tenant';
+  const notificationsHref =
+    viewAllHref || `/dashboard/${roleSegment}/notifications`;
 
   const handleNotificationClick = async (notification: Notification) => {
     try {
@@ -188,16 +176,16 @@ export function NotificationsBell({
   };
 
   return (
-    <div className="relative">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
+    <PopoverPrimitive.Root open={isOpen} onOpenChange={handleOpenChange}>
+      <PopoverPrimitive.Trigger asChild>
+        <button
         className={cn(
-          'p-2 rounded-lg transition-all',
+          'relative rounded-lg p-2 transition-colors',
           'bg-surface-elevated text-foreground border border-border hover:bg-surface/50',
-                    isAnimating && 'animate-bounce'
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+          isAnimating && 'animate-bounce'
         )}
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
-        aria-expanded={isOpen}
       >
         <Bell className="w-5 h-5" />
 
@@ -219,17 +207,18 @@ export function NotificationsBell({
           <span className="absolute -top-1 -right-1 w-5 h-5 bg-accent rounded-full animate-ping" />
         )}
       </button>
+      </PopoverPrimitive.Trigger>
 
       {isOpen && (
-        <div
-          ref={dropdownRef}
-          className={cn(
-            'absolute top-full mt-2 w-96 max-w-[calc(100vw-2rem)] bg-popover text-popover-foreground rounded-lg shadow-xl border border-border z-50',
-            position === 'right' ? 'right-0' : 'left-0'
-          )}
-          role="dialog"
-          aria-label="Notifications"
-        >
+        <PopoverPrimitive.Portal>
+          <PopoverPrimitive.Content
+            align={position === 'right' ? 'end' : 'start'}
+            sideOffset={8}
+            collisionPadding={16}
+            className="z-[60] w-[calc(100vw-2rem)] max-w-96 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl outline-none"
+            role="dialog"
+            aria-label="Notifications"
+          >
           <div className="flex items-center justify-between p-3 border-b border-border">
             <div className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-muted-foreground" />
@@ -281,7 +270,7 @@ export function NotificationsBell({
             onMarkAllRead={handleMarkAllRead}
             onNotificationClick={handleNotificationClick}
             onViewAll={() => {
-              router.push(`/dashboard/${userRole}/notifications`);
+              router.push(notificationsHref);
               handleClose();
             }}
           />
@@ -299,7 +288,7 @@ export function NotificationsBell({
                 </button>
               ) : null}
               <Link
-                href={`/dashboard/${userRole}/notifications`}
+                href={notificationsHref}
                 onClick={handleClose}
                 className="text-sm font-medium text-accent hover:text-accent/80"
               >
@@ -307,8 +296,9 @@ export function NotificationsBell({
               </Link>
             </div>
           )}
-        </div>
+          </PopoverPrimitive.Content>
+        </PopoverPrimitive.Portal>
       )}
-    </div>
+    </PopoverPrimitive.Root>
   );
 }

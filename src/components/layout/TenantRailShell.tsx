@@ -83,6 +83,29 @@ export default function TenantRailShell({
 
   const railEntries = useMemo(() => flattenNav(navigation), [navigation]);
 
+  const notificationsHref = useMemo(() => {
+    const items: NavItem[] = [];
+    const visit = (item: NavItem) => {
+      items.push(item);
+      item.children?.forEach(visit);
+    };
+
+    navigation.forEach((entry) => {
+      if ('items' in entry) entry.items.forEach(visit);
+      else visit(entry);
+    });
+
+    const notificationItem = items.find(
+      (item) => /^notifications$/i.test(item.label) && item.href
+    );
+    if (notificationItem?.href) return notificationItem.href;
+
+    const dashboardItem = items.find(
+      (item) => /^dashboard$/i.test(item.label) && item.href?.startsWith('/dashboard/')
+    );
+    return dashboardItem?.href ? `${dashboardItem.href}/notifications` : undefined;
+  }, [navigation]);
+
   const tenantActiveHref = useMemo(
     () => (isTenantShell ? getActiveNavHref(navigation, pathname) : null),
     [isTenantShell, navigation, pathname]
@@ -200,7 +223,7 @@ export default function TenantRailShell({
       <main className="main-area bg-background flex-1 min-w-0">
         {/* Minimal topbar */}
         <header
-          className="topbar border-b border-border bg-background/80 backdrop-blur-md dark:border-white/[0.07]"
+          className="topbar sticky top-0 z-30 shrink-0 overflow-visible border-b border-border bg-background/80 backdrop-blur-md dark:border-white/[0.07]"
           style={{ height: 56 }}
         >
           <button
@@ -223,8 +246,17 @@ export default function TenantRailShell({
               {resolvedTheme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
             </button>
             <HeaderOverlayProvider>
-              <NotificationsBell position="right" userRole={userRole} />
-              <AccountMenu />
+              <NotificationsBell
+                position="right"
+                userRole={userRole}
+                viewAllHref={notificationsHref}
+              />
+              <AccountMenu
+                navigation={navigation}
+                userRole={userRole}
+                userName={userName}
+                userAvatar={userAvatar}
+              />
             </HeaderOverlayProvider>
           </div>
         </header>

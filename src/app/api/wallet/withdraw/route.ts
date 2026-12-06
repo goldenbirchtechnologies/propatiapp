@@ -5,7 +5,7 @@ import { paystack } from '@/lib/paystack';
 import { reconcilePaystackBalance } from '@/lib/wallet-service';
 
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['landlord']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
   try {

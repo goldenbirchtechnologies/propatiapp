@@ -306,6 +306,14 @@ enum WalletTransactionStatus {
   reversed
 }
 
+enum AgentWithdrawalStatus {
+  reserved
+  processing
+  success
+  failed
+  reversed
+}
+
 enum PaystackAccountStatus {
   pending
   active
@@ -661,6 +669,7 @@ model User {
   sentInvoices             Invoice[]                  @relation("InvoiceLandlord")
   receivedInvoices         Invoice[]                  @relation("InvoiceTenant")
   wallet                   Wallet?
+  agentWithdrawals         AgentWithdrawal[]
   paystackAccount          UserPaystackAccount?
   legalSubjects            LegalSubject[]             @relation("LegalSubjectCreator")
   legalSubjectMemberships  LegalSubjectMember[]       @relation("LegalSubjectMemberUser")
@@ -2802,19 +2811,21 @@ model Invoice {
 }
 
 model Wallet {
-  id           String    @id @default(cuid()) @map("id")
-  userId       String    @unique @map("user_id")
-  balance      Decimal   @default(0) @db.Decimal(14, 2)
-  currency     String    @default("NGN")
-  version      Int       @default(1) @map("lock_version")
-  isLocked     Boolean   @default(false) @map("is_locked")
-  lockedAt     DateTime? @map("locked_at")
-  lockedReason String?
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  id              String    @id @default(cuid()) @map("id")
+  userId          String    @unique @map("user_id")
+  balance         Decimal   @default(0) @db.Decimal(14, 2)
+  reservedBalance Decimal   @default(0) @map("reserved_balance") @db.Decimal(14, 2)
+  currency        String    @default("NGN")
+  version         Int       @default(1) @map("lock_version")
+  isLocked        Boolean   @default(false) @map("is_locked")
+  lockedAt        DateTime? @map("locked_at")
+  lockedReason    String?
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
 
   user         User                @relation(fields: [userId], references: [id])
   transactions WalletTransaction[]
+  withdrawals  AgentWithdrawal[]
 
   @@index([userId], map: "idx_wallets_user")
   @@map("wallets")
@@ -2862,6 +2873,8 @@ model UserPaystackAccount {
   accountName        String?               @map("account_name")
   dedicatedAccountId String?               @unique @map("dedicated_account_id")
   recipientCode      String?               @unique @map("recipient_code")
+  payoutBankCode     String?               @map("payout_bank_code")
+  payoutVerifiedAt   DateTime?             @map("payout_verified_at")
   /// Paystack subaccount this user's collections route into, when they settle
   /// through a split rather than straight into the platform balance.
   subaccountCode     String?               @unique @map("subaccount_code")
@@ -2880,6 +2893,60 @@ model UserPaystackAccount {
 
   @@index([userId], map: "idx_paystack_account_user")
   @@map("paystack_accounts")
+}
+
+model AgentWithdrawal {
+  id                   String                @id @default(cuid()) @map("id")
+  userId               String                @map("user_id")
+  walletId             String                @map("wallet_id")
+  idempotencyKey       String                @map("idempotency_key")
+  reference            String                @unique
+  amount               Decimal               @db.Decimal(14, 2)
+  fee                  Decimal               @default(0) @db.Decimal(14, 2)
+  netAmount            Decimal               @map("net_amount") @db.Decimal(14, 2)
+  currency             String                @default("NGN")
+  status               AgentWithdrawalStatus @default(reserved)
+  recipientCode        String                @map("recipient_code")
+  bankName             String                @map("bank_name")
+  bankCode             String?               @map("bank_code")
+  accountLast4         String                @map("account_last4")
+  paystackTransferCode String?               @unique @map("paystack_transfer_code")
+  paystackStatus       String?               @map("paystack_status")
+  failureReason        String?               @map("failure_reason")
+  retryable            Boolean               @default(false)
+  initiatedAt          DateTime?             @map("initiated_at")
+  settledAt            DateTime?             @map("settled_at")
+  reversedAt           DateTime?             @map("reversed_at")
+  providerResponse     Json?                 @map("provider_response")
+  createdAt            DateTime              @default(now()) @map("created_at")
+  updatedAt            DateTime              @updatedAt @map("updated_at")
+
+  user   User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  wallet Wallet                 @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  events AgentWithdrawalEvent[]
+
+  @@unique([userId, idempotencyKey], map: "agent_withdrawals_user_idempotency_key")
+  @@index([userId, status, createdAt], map: "idx_agent_withdrawals_user_status")
+  @@index([status, createdAt], map: "idx_agent_withdrawals_status_created")
+  @@index([walletId], map: "idx_agent_withdrawals_wallet")
+  @@map("agent_withdrawals")
+}
+
+model AgentWithdrawalEvent {
+  id              String   @id @default(cuid()) @map("id")
+  withdrawalId    String   @map("withdrawal_id")
+  eventKey        String   @map("event_key")
+  eventType       String   @map("event_type")
+  providerEventId String?  @map("provider_event_id")
+  status          String
+  payload         Json?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  withdrawal AgentWithdrawal @relation(fields: [withdrawalId], references: [id], onDelete: Cascade)
+
+  @@unique([withdrawalId, eventKey], map: "agent_withdrawal_events_withdrawal_event_key")
+  @@index([providerEventId], map: "idx_agent_withdrawal_events_provider")
+  @@map("agent_withdrawal_events")
 }
 
 // ===========================================================================

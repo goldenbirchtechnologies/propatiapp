@@ -90,6 +90,15 @@ export const platformConfigSchema = z.object({
       note: z.string().optional(),
     }),
   }),
+  payouts: z.object({
+    agentWithdrawal: z.object({
+      minimumAmountKobo: kobo,
+      maximumAmountKobo: kobo,
+      feeRate: rate,
+      flatFeeKobo: kobo,
+      feeCapKobo: kobo,
+    }),
+  }),
   entitlements: z.object({
     landlord: roleSchema,
     agent: roleSchema,

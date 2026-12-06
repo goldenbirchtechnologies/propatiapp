@@ -6,7 +6,7 @@ import { paystack } from '@/lib/paystack';
 export async function POST(request: NextRequest) {
   const authResult = await withAuth(request);
   if (authResult instanceof NextResponse) return authResult;
-  if (!['estate_manager', 'admin', 'agent'].includes(authResult.user.role || '')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!['estate_manager', 'admin'].includes(authResult.user.role || '')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const { user } = authResult;
 
   try {

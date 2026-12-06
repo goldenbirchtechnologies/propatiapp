@@ -118,6 +118,32 @@ export interface InitiateTransferResponse {
   };
 }
 
+export interface VerifyTransferResponse {
+  status: boolean;
+  message: string;
+  data: {
+    id: number;
+    transfer_code: string;
+    reference: string;
+    status:
+      | 'pending'
+      | 'success'
+      | 'failed'
+      | 'reversed'
+      | 'otp'
+      | 'abandoned'
+      | 'blocked'
+      | 'rejected'
+      | 'received';
+    amount: number;
+    recipient: string;
+    reason?: string;
+    currency?: string;
+    created_at?: string;
+    updated_at?: string;
+  };
+}
+
 export interface CreateCustomerParams {
   email: string;
   first_name?: string;
@@ -446,11 +472,10 @@ class PaystackClient {
       const node = (data?.data ?? data) as Record<string, unknown>;
       const available = Number(node?.available_balance ?? node?.balance ?? 0);
       return { available, raw: data };
-    } catch {
-      const account = await this.createDedicatedAccount(customerCode).catch(() => null);
-      if (account?.status && account.data?.active) {
-        return { available: 0 };
-      }
+    } catch (error) {
+      // A balance read must never create a second dedicated account. Account
+      // provisioning belongs to the explicit KYC/onboarding path.
+      console.error('[Paystack] Dedicated account balance lookup failed:', error);
       return { available: 0 };
     }
   }
@@ -494,15 +519,17 @@ class PaystackClient {
   }
 
   async createTransfer(data: { source?: 'balance'; amount: number; recipient: string; reference?: string; reason?: string }) {
-    const response = await this.client.post('/transfer', data);
-    return response.data;
+    if (!this.isConfigured()) this.unavailable('initiate a transfer');
+    try {
+      const response = await this.client.post('/transfer', data);
+      return response.data;
+    } catch (error) {
+      throw this.failure('initiate a transfer', error);
+    }
   }
 
   async createTransferRecipient(params: TransferRecipientParams): Promise<TransferRecipientResponse> {
-    if (!this.isConfigured()) {
-      if (!this.allowMock) this.unavailable('create a transfer recipient');
-      return this.mockCreateTransferRecipient(params);
-    }
+    if (!this.isConfigured()) this.unavailable('create a transfer recipient');
     try {
       const response = await this.client.post('/transferrecipient', {
         type: params.type || 'nuban',
@@ -513,16 +540,12 @@ class PaystackClient {
       });
       return response.data;
     } catch (error) {
-      console.error('[Paystack] Create transfer recipient error:', error);
-      throw new Error('Failed to create transfer recipient. Please check bank details.');
+      throw this.failure('create a transfer recipient', error);
     }
   }
 
   async initiateTransfer(params: InitiateTransferParams): Promise<InitiateTransferResponse> {
-    if (!this.isConfigured()) {
-      if (!this.allowMock) this.unavailable('initiate a transfer');
-      return this.mockInitiateTransfer(params);
-    }
+    if (!this.isConfigured()) this.unavailable('initiate a transfer');
     try {
       const response = await this.client.post('/transfer', {
         source: params.source || 'balance',
@@ -533,8 +556,25 @@ class PaystackClient {
       });
       return response.data;
     } catch (error) {
-      console.error('[Paystack] Initiate transfer error:', error);
-      throw new Error('Failed to initiate transfer. Please try again.');
+      throw this.failure('initiate a transfer', error);
+    }
+  }
+
+  /**
+   * Retrieve the provider's authoritative transfer state.
+   *
+   * Callers must not treat a successful initiation response as settlement;
+   * only webhooks or this verification result can move money in the ledger.
+   */
+  async fetchTransfer(reference: string): Promise<VerifyTransferResponse> {
+    if (!this.isConfigured()) this.unavailable('verify a transfer');
+    try {
+      const response = await this.client.get(
+        `/transfer/verify/${encodeURIComponent(reference)}`
+      );
+      return response.data;
+    } catch (error) {
+      throw this.failure('verify a transfer', error);
     }
   }
 
@@ -544,6 +584,7 @@ class PaystackClient {
   }
 
   async resolveAccountNumber(accountNumber: string, bankCode: string) {
+    if (!this.isConfigured()) this.unavailable('resolve a bank account');
     const response = await this.client.get('/bank/resolve', {
       params: { account_number: accountNumber, bank_code: bankCode },
     });

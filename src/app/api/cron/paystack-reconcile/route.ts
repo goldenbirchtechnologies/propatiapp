@@ -1,43 +1,53 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { paystack } from '@/lib/paystack';
+import {
+  reconcilePendingAgentWithdrawals,
+  reconcileRecentAgentWithdrawals,
+} from '@/lib/agent-withdrawals';
 
-const CRON_SECRET = process.env.CRON_SECRET;
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+function secureEqual(left: string, right: string) {
+  const a = Buffer.from(left);
+  const b = Buffer.from(right);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function isAuthorized(request: NextRequest) {
+  const configured = process.env.CRON_SECRET;
+  if (!configured) return false;
+  const bearer = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  const querySecret = request.nextUrl.searchParams.get('secret');
+  return [bearer, querySecret].some(
+    (candidate) => Boolean(candidate && secureEqual(candidate, configured)),
+  );
+}
 
 export async function GET(request: NextRequest) {
-  const secret = request.nextUrl.searchParams.get('secret');
-  if (!CRON_SECRET || secret !== CRON_SECRET) {
+  if (!isAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
-    const accounts = await prisma.userPaystackAccount.findMany({
-      where: { status: 'active' },
-      select: { id: true, userId: true, customerCode: true, lastSyncedAt: true },
+    const [withdrawals, recentSettlements] = await Promise.all([
+      reconcilePendingAgentWithdrawals(40),
+      reconcileRecentAgentWithdrawals(25),
+    ]);
+
+    return NextResponse.json({
+      success: true,
+      withdrawals,
+      recentSettlements,
     });
-
-    const results: { userId: string; synced: boolean; error?: string }[] = [];
-    for (const account of accounts) {
-      try {
-        const balance = await paystack.getBalanceByCustomerCode(account.customerCode);
-        await prisma.wallet.updateMany({
-          where: { userId: account.userId },
-          data: {
-            balance: balance.available,
-            metadata: {
-              ...(typeof balance.raw !== 'undefined' ? { paystackRaw: balance.raw } : {}),
-              lastSyncAt: new Date().toISOString(),
-            } as any,
-          },
-        });
-        results.push({ userId: account.userId, synced: true });
-      } catch (error) {
-        results.push({ userId: account.userId, synced: false, error: (error as Error).message });
-      }
-    }
-
-    return NextResponse.json({ success: true, results });
   } catch (error) {
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
+    console.error('[cron/paystack-reconcile] failed:', error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Paystack reconciliation failed.',
+      },
+      { status: 500 },
+    );
   }
 }

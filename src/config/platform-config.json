@@ -54,6 +54,15 @@
       "note": "VAT is charged on the subscription platform fee only."
     }
   },
+  "payouts": {
+    "agentWithdrawal": {
+      "minimumAmountKobo": 50000,
+      "maximumAmountKobo": 500000000,
+      "feeRate": 0,
+      "flatFeeKobo": 0,
+      "feeCapKobo": 0
+    }
+  },
   "entitlements": {
     "landlord": {
       "free": {

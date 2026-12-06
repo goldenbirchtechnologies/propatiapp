@@ -3,6 +3,9 @@ import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { getSystemWalletUserId, type WalletTransactionType } from '@/lib/wallet-service';
 import { syncShortletBookingPayment } from '@/lib/shortlet-bookings';
+import { applyProviderTransferStatus } from '@/lib/agent-withdrawals';
+
+export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
   const signature = request.headers.get('x-paystack-signature');
@@ -12,14 +15,27 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.text();
-  const secret = process.env.PAYSTACK_SECRET_KEY;
-  if (!secret) {
+  const secrets = [
+    process.env.PAYSTACK_SECRET_KEY,
+    process.env.PAYSTACK_WEBHOOK_SECRET,
+  ].filter((value): value is string => Boolean(value));
+  if (secrets.length === 0) {
     console.error('[Webhook] PAYSTACK_SECRET_KEY not configured');
     return NextResponse.json({ error: 'Webhook not configured' }, { status: 500 });
   }
 
-  const expectedSignature = crypto.createHmac('sha512', secret).update(body).digest('hex');
-  if (signature !== expectedSignature) {
+  const signatureBuffer = Buffer.from(signature, 'utf8');
+  const validSignature = secrets.some((secret) => {
+    const expected = Buffer.from(
+      crypto.createHmac('sha512', secret).update(body).digest('hex'),
+      'utf8',
+    );
+    return (
+      signatureBuffer.length === expected.length &&
+      crypto.timingSafeEqual(signatureBuffer, expected)
+    );
+  });
+  if (!validSignature) {
     console.error('[Webhook] Invalid Paystack signature');
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
@@ -43,10 +59,15 @@ export async function POST(request: NextRequest) {
         await handleChargeFailed(event.data);
         break;
       case 'transfer.success':
+        await handleAgentWithdrawalTransfer(event.event, event.data);
         await handleTransferSuccess(event.data);
         break;
       case 'transfer.failed':
+        await handleAgentWithdrawalTransfer(event.event, event.data);
         await handleTransferFailed(event.data);
+        break;
+      case 'transfer.reversed':
+        await handleAgentWithdrawalTransfer(event.event, event.data);
         break;
       case 'charge.dispute.create':
         await handleDisputeCreate(event.data);
@@ -236,6 +257,32 @@ async function handleTransferSuccess(data: Record<string, unknown>) {
       });
       console.log(`[Webhook] Transaction ${transaction.id} marked as RELEASED`);
     }
+  });
+}
+
+async function handleAgentWithdrawalTransfer(
+  event: string,
+  data: Record<string, unknown>,
+) {
+  const providerStatus =
+    event === 'transfer.success'
+      ? 'success'
+      : event === 'transfer.reversed'
+        ? 'reversed'
+        : event === 'transfer.failed'
+          ? 'failed'
+          : String(data.status || '');
+
+  if (!providerStatus) return;
+
+  await applyProviderTransferStatus({
+    reference:
+      typeof data.reference === 'string' ? data.reference : undefined,
+    providerStatus,
+    transferCode:
+      typeof data.transfer_code === 'string' ? data.transfer_code : null,
+    eventType: event,
+    data,
   });
 }
 

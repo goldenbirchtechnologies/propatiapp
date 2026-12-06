@@ -7,6 +7,7 @@ import {
   getAgreementWorkflow,
   getTemplateVars,
 } from '@/lib/agreements/workflow';
+import { hasAgentAccessToListing } from '@/lib/agent-access';
 
 export async function GET(
   request: NextRequest,
@@ -48,10 +49,19 @@ export async function GET(
     }
 
     // Check permissions
+    const agentCanView =
+      user.role === 'agent' &&
+      (await hasAgentAccessToListing(
+        user.id,
+        agreement.listingId,
+        'manage_tenancy',
+        'view_agreements',
+      ));
     const isParticipant =
       agreement.landlordId === user.id ||
       agreement.tenantId === user.id ||
       agreement.agentId === user.id ||
+      agentCanView ||
       user.role === 'admin';
 
     if (!isParticipant) {
@@ -86,6 +96,7 @@ export async function PATCH(
         agentId: true,
         status: true,
         templateVars: true,
+        listingId: true,
         listing: { select: { ownerId: true } },
       },
     });
@@ -95,10 +106,19 @@ export async function PATCH(
     }
 
     // Check permissions
+    const agentCanUpdate =
+      user.role === 'agent' &&
+      (await hasAgentAccessToListing(
+        user.id,
+        agreement.listingId,
+        'manage_tenancy',
+        'negotiate_terms',
+      ));
     const canUpdate =
       user.role === 'admin' ||
       (user.role === 'landlord' && agreement.landlordId === user.id) ||
-      (user.role === 'agent' && agreement.agentId === user.id);
+      (user.role === 'agent' && agreement.agentId === user.id) ||
+      agentCanUpdate;
 
     if (!canUpdate) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });

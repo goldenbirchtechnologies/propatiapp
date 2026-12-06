@@ -47,6 +47,12 @@ export default async function EstateWorkspaceLayout({
     { label: 'Listing information', href: `${base}/listings`, count: estate.stats.activeListings },
     { label: 'Photos & media', href: `${base}/documents` },
     { label: 'Pricing & availability', href: `${base}/units`, count: estate.stats.totalUnits },
+    ...(estate.permissions.can('view_financials')
+      ? [{ label: 'Financials', href: `${base}/financials` }]
+      : []),
+    ...(estate.permissions.can('manage_team')
+      ? [{ label: 'Team', href: `${base}/team` }]
+      : []),
     { label: 'Leads & inquiries', href: `${base}/leads` },
     { label: 'Inspections', href: `${base}/inspections` },
     { label: 'Verification & documents', href: `${base}/verification` },
@@ -72,7 +78,6 @@ export default async function EstateWorkspaceLayout({
           <header className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-[#27272a] dark:bg-[#121214] sm:flex-row">
             <div className="h-24 w-full shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-900 sm:w-32">
               {estate.coverImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={estate.coverImage} alt={estate.name} className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
@@ -102,7 +107,7 @@ export default async function EstateWorkspaceLayout({
 
             <div className="flex shrink-0 flex-wrap items-start gap-2">
               <Link href={`${base}/units`} className="inline-flex h-9 items-center rounded-lg bg-emerald-600 px-3.5 text-sm font-medium text-white hover:bg-emerald-500">
-                Manage units
+                {estate.permissions.can('manage_units') ? 'Manage units' : 'View units'}
               </Link>
               <Link href={`${base}/mandate`} className="inline-flex h-9 items-center rounded-lg border border-zinc-200 px-3.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-[#27272a] dark:text-zinc-200 dark:hover:bg-zinc-900">
                 Mandate

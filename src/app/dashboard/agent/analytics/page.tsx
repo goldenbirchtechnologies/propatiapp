@@ -5,23 +5,50 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import AgentAnalyticsClient from './AgentAnalyticsClient';
-import { getAgentPermissionListingIds } from '@/lib/agent-access';
+import {
+  getAgentPermissionListingIds,
+  getAgentPropertyPermissionListingIds,
+} from '@/lib/agent-access';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AgentAnalyticsPage() {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
-  const [marketingListingIds, leadListingIds, viewingListingIds] = await Promise.all([
-    getAgentPermissionListingIds(user.id, 'view_listings', 'create_marketing_listing', 'edit_marketing_content', 'publish_listing', 'publish_listings'),
-    getAgentPermissionListingIds(user.id, 'view_leads', 'manage_leads'),
-    getAgentPermissionListingIds(user.id, 'view_viewings', 'schedule_viewings'),
+  const [
+    marketingListingIds,
+    propertyMarketingListingIds,
+    leadListingIds,
+    propertyLeadListingIds,
+    viewingListingIds,
+    propertyViewingListingIds,
+  ] = await Promise.all([
+    getAgentPermissionListingIds(user.id, 'view_analytics'),
+    getAgentPropertyPermissionListingIds(user.id, 'view_analytics'),
+    getAgentPermissionListingIds(user.id, 'view_inquiries', 'view_analytics'),
+    getAgentPropertyPermissionListingIds(user.id, 'view_inquiries', 'view_analytics'),
+    getAgentPermissionListingIds(user.id, 'manage_inspections', 'view_analytics'),
+    getAgentPropertyPermissionListingIds(user.id, 'manage_inspections', 'view_analytics'),
+  ]);
+  const permittedMarketingIds = new Set([
+    ...marketingListingIds,
+    ...propertyMarketingListingIds,
+  ]);
+  const permittedLeadIds = new Set([...leadListingIds, ...propertyLeadListingIds]);
+  const permittedViewingIds = new Set([
+    ...viewingListingIds,
+    ...propertyViewingListingIds,
   ]);
   const [listings, leads, viewings, agreements] = await Promise.all([
-    prisma.marketingListing.findMany({ where: { agentId: user.id, sourceListingId: { in: marketingListingIds } }, select: { id: true, title: true, status: true, approvalStatus: true, updatedAt: true }, orderBy: { updatedAt: 'desc' }, take: 100 }),
-    prisma.agentLead.findMany({ where: { agentId: user.id, listingId: { in: leadListingIds } }, select: { id: true, stage: true, source: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 500 }),
-    prisma.agentViewing.findMany({ where: { agentId: user.id, listingId: { in: viewingListingIds } }, select: { id: true, status: true, startAt: true }, orderBy: { startAt: 'desc' }, take: 500 }),
-    prisma.agreement.count({ where: { agentId: user.id } }),
+    prisma.marketingListing.findMany({ where: { agentId: user.id, sourceListingId: { in: [...permittedMarketingIds] } }, select: { id: true, title: true, status: true, approvalStatus: true, updatedAt: true }, orderBy: { updatedAt: 'desc' }, take: 100 }),
+    prisma.agentLead.findMany({ where: { agentId: user.id, listingId: { in: [...permittedLeadIds] } }, select: { id: true, stage: true, source: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 500 }),
+    prisma.agentViewing.findMany({ where: { agentId: user.id, listingId: { in: [...permittedViewingIds] } }, select: { id: true, status: true, startAt: true }, orderBy: { startAt: 'desc' }, take: 500 }),
+    prisma.agreement.count({
+      where: {
+        agentId: user.id,
+        listingId: { in: [...permittedMarketingIds] },
+      },
+    }),
   ]);
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const leadsThisMonth = leads.filter((lead) => lead.createdAt >= monthStart).length;

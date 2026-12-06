@@ -116,7 +116,7 @@ export default async function EstateOverviewPage({ params }: { params: Promise<{
           <SectionCard title="Quick actions">
             <div className="flex flex-col gap-2">
               <Link href={`${base}/units`} className="inline-flex h-9 items-center justify-center rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-500">
-                <Building2 className="mr-2 h-4 w-4" /> Manage units
+                <Building2 className="mr-2 h-4 w-4" /> {can('manage_units') ? 'Manage units' : 'View units'}
               </Link>
               {can('manage_inspections') && (
                 <Link href={`${base}/inspections`} className="inline-flex h-9 items-center justify-center rounded-lg border border-zinc-200 px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-[#27272a] dark:text-zinc-200 dark:hover:bg-zinc-900">
@@ -131,6 +131,11 @@ export default async function EstateOverviewPage({ params }: { params: Promise<{
               {can('view_analytics') && (
                 <Link href={`${base}/activity`} className="inline-flex h-9 items-center justify-center rounded-lg border border-zinc-200 px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-[#27272a] dark:text-zinc-200 dark:hover:bg-zinc-900">
                   Activity history
+                </Link>
+              )}
+              {can('view_financials') && (
+                <Link href={`${base}/financials`} className="inline-flex h-9 items-center justify-center rounded-lg border border-zinc-200 px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-[#27272a] dark:text-zinc-200 dark:hover:bg-zinc-900">
+                  Financial information
                 </Link>
               )}
             </div>

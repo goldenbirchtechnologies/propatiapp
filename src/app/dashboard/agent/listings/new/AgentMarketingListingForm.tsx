@@ -32,6 +32,8 @@ type Unit = {
 
 export type EligibleProperty = {
   id: string;
+  sourceListingId: string | null;
+  propertyId: string | null;
   title: string;
   address: string;
   area: string;
@@ -279,6 +281,10 @@ export default function AgentMarketingListingForm({
   const [permissionExplained, setPermissionExplained] = useState(false);
   const [title, setTitle] = useState(initialProperty?.title ?? '');
   const [description, setDescription] = useState('');
+  const [price, setPrice] = useState(String(initialProperty?.price || ''));
+  const [pricePeriod, setPricePeriod] = useState(
+    initialProperty?.pricePeriod || 'year',
+  );
   const [unitIds, setUnitIds] = useState<string[]>(
     initialProperty?.creatableUnitIds ?? [],
   );
@@ -302,6 +308,8 @@ export default function AgentMarketingListingForm({
     setPropertyId(nextProperty.id);
     setTitle(nextProperty.title);
     setDescription('');
+    setPrice(String(nextProperty.price || ''));
+    setPricePeriod(nextProperty.pricePeriod || 'year');
     setUnitIds(nextProperty.creatableUnitIds);
     setSubmitError(null);
     setCreatedListing(null);
@@ -312,6 +320,8 @@ export default function AgentMarketingListingForm({
     setPropertyId('');
     setTitle('');
     setDescription('');
+    setPrice('');
+    setPricePeriod('year');
     setUnitIds([]);
     setSubmitError(null);
     setCreatedListing(null);
@@ -329,10 +339,13 @@ export default function AgentMarketingListingForm({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          sourceListingId: property.id,
+          sourceListingId: property.sourceListingId,
+          propertyId: property.propertyId,
           title,
           description,
           unitIds,
+          price: price ? Number(price) : undefined,
+          pricePeriod: pricePeriod || undefined,
         }),
       });
       const result = await response.json();
@@ -559,6 +572,35 @@ export default function AgentMarketingListingForm({
             />
           </label>
 
+          {!property.sourceListingId && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
+              <label className="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                Advertised price (NGN)
+                <input
+                  required
+                  min="1"
+                  inputMode="numeric"
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
+                />
+              </label>
+              <label className="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                Billing period
+                <select
+                  value={pricePeriod}
+                  onChange={(event) => setPricePeriod(event.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
+                >
+                  <option value="month">Per month</option>
+                  <option value="year">Per year</option>
+                  <option value="night">Per night</option>
+                  <option value="total">Total price</option>
+                </select>
+              </label>
+            </div>
+          )}
+
           {availableUnits.length > 0 && (
             <fieldset className="mt-4">
               <legend className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
@@ -609,7 +651,11 @@ export default function AgentMarketingListingForm({
             </button>
             <button
               type="submit"
-              disabled={saving || !title.trim()}
+              disabled={
+                saving ||
+                !title.trim() ||
+                (!property.sourceListingId && !price.trim())
+              }
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-zinc-900"
             >
               {saving ? (

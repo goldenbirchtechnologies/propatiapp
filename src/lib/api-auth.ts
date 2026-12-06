@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { UserRole as Role } from '@prisma/client';
 import { resolveAuthUserId } from '@/lib/auth-bypass';
+import { matchesAgentPermission } from '@/lib/agent-permissions';
 
 export interface AuthenticatedRequest extends NextRequest {
   user: {
@@ -150,6 +151,32 @@ export async function requireAgentPermission(
             },
           },
         },
+        {
+          property: {
+            agentAssignments: {
+              some: {
+                agentId: user.id,
+                status: 'active',
+                OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }],
+                AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }],
+              },
+            },
+          },
+        },
+        {
+          space: {
+            property: {
+              agentAssignments: {
+                some: {
+                  agentId: user.id,
+                  status: 'active',
+                  OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }],
+                  AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }],
+                },
+              },
+            },
+          },
+        },
       ],
     },
     select: {
@@ -163,6 +190,36 @@ export async function requireAgentPermission(
         },
         select: { permissions: true, unitIds: true, scope: true },
       },
+      property: {
+        select: {
+          agentAssignments: {
+            where: {
+              agentId: user.id,
+              status: 'active',
+              OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }],
+              AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }],
+            },
+            select: { permissions: true, unitIds: true, scope: true },
+          },
+        },
+      },
+      space: {
+        select: {
+          property: {
+            select: {
+              agentAssignments: {
+                where: {
+                  agentId: user.id,
+                  status: 'active',
+                  OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }],
+                  AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }],
+                },
+                select: { permissions: true, unitIds: true, scope: true },
+              },
+            },
+          },
+        },
+      },
     },
   });
 
@@ -174,18 +231,17 @@ export async function requireAgentPermission(
   }
 
   if (permission) {
-    const permissions = listing.assignments.flatMap((assignment) =>
+    const delegatedAssignments = [
+      ...listing.assignments,
+      ...(listing.property?.agentAssignments ?? []),
+      ...(listing.space?.property.agentAssignments ?? []),
+    ];
+    const permissions = delegatedAssignments.flatMap((assignment) =>
       Array.isArray(assignment.permissions)
         ? assignment.permissions.filter((value): value is string => typeof value === 'string')
         : []
     );
-    const aliases: Record<string, string[]> = {
-      edit_listings: ['edit_listings', 'edit_marketing_content'],
-      publish_listings: ['publish_listings', 'publish_listing'],
-      view_documents: ['view_documents', 'view_property_documents'],
-    };
-    const accepted = aliases[permission] ?? [permission];
-    if (!accepted.some((candidate) => permissions.includes(candidate))) {
+    if (!matchesAgentPermission(permissions, permission)) {
       return NextResponse.json(
         { error: `FORBIDDEN: Missing agent permission ${permission}` },
         { status: 403 }
@@ -197,10 +253,13 @@ export async function requireAgentPermission(
 }
 
 export async function getAgentAccessibleListingIds(userId: string) {
+  const now = new Date();
   const assignments = await prisma.agentAssignment.findMany({
     where: {
       agentId: userId,
       status: 'active',
+      OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }],
+      AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] }],
     },
     select: {
       listingId: true,

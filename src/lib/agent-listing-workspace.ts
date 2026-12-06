@@ -309,7 +309,7 @@ export async function loadAgentListingWorkspace(
     const verificationStatus = primarySource?.verificationTier ?? estate.verificationStatus;
     const attentionReasons: string[] = [];
 
-    if (!marketing && canCreateListing && primarySource) {
+    if (!marketing && canCreateListing) {
       attentionReasons.push('Create a marketplace advert');
     }
     if (marketing?.approvalStatus === 'pending') attentionReasons.push('Listing is awaiting review');
@@ -414,13 +414,15 @@ export async function loadAgentListingWorkspace(
         tone: 'warning',
       });
     }
-    if (!row.marketingListingId && row.canCreateListing && row.sourceListingId) {
+    if (!row.marketingListingId && row.canCreateListing) {
       attentionItems.push({
         id: `create-${row.id}`,
         title: 'Create a marketplace advert',
         description: `${row.title} is assigned but has no marketplace listing yet.`,
         actionLabel: 'Create listing',
-        href: `/dashboard/agent/listings/new?sourceListingId=${encodeURIComponent(row.sourceListingId)}`,
+        href: row.sourceListingId
+          ? `/dashboard/agent/listings/new?sourceListingId=${encodeURIComponent(row.sourceListingId)}`
+          : `/dashboard/agent/listings/new?sourceListingId=${encodeURIComponent(row.estateId)}`,
         tone: 'info',
       });
     }

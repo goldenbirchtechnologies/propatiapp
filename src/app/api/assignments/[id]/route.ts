@@ -6,7 +6,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await withAuth(request, ['agent', 'admin']);
+  const authResult = await withAuth(request, ['landlord', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
@@ -17,8 +17,8 @@ export async function PATCH(
     const assignment = await prisma.agentAssignment.findUnique({
       where: { id },
       include: {
-        agent: { select: { id: true } },
         listing: { select: { id: true, agentId: true, ownerId: true } },
+        invite: { select: { landlordId: true } },
       },
     });
 
@@ -27,10 +27,10 @@ export async function PATCH(
     }
 
     const isAdmin = user.role === 'admin';
-    const isAssignedAgent = user.role === 'agent' && assignment.agent.id === user.id;
-    const isListingAgent = user.role === 'agent' && assignment.listing.agentId === user.id;
+    const isInvitingLandlord = assignment.invite.landlordId === user.id;
+    const isListingOwner = assignment.listing.ownerId === user.id;
 
-    if (!isAdmin && !isAssignedAgent && !isListingAgent) {
+    if (!isAdmin && !isInvitingLandlord && !isListingOwner) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 

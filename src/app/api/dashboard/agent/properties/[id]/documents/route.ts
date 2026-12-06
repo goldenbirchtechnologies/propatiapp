@@ -4,6 +4,57 @@ import { estateListingIds, loadAgentEstate } from '@/lib/agent-workspace';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { prisma } from '@/lib/prisma';
 
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const auth = await withAuth(request, ['agent']);
+  if (auth instanceof NextResponse) return auth;
+  const { id } = await params;
+
+  const estate = await loadAgentEstate(auth.user.id, id);
+  if (!estate) {
+    return NextResponse.json({ error: 'This property is not assigned to you' }, { status: 403 });
+  }
+  if (!estate.permissions.can('manage_documents')) {
+    return NextResponse.json(
+      { error: 'Your mandate does not include managing documents' },
+      { status: 403 },
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const documentId = typeof body.documentId === 'string' ? body.documentId : '';
+    if (!documentId) {
+      return NextResponse.json({ error: 'A document is required' }, { status: 400 });
+    }
+
+    const document = await prisma.document.findFirst({
+      where: {
+        id: documentId,
+        listingId: { in: estateListingIds(estate) },
+      },
+      select: { id: true, legalHold: true },
+    });
+    if (!document) {
+      return NextResponse.json({ error: 'Document not found' }, { status: 404 });
+    }
+    if (document.legalHold) {
+      return NextResponse.json(
+        { error: 'This document is under legal hold and cannot be removed' },
+        { status: 409 },
+      );
+    }
+
+    await prisma.document.delete({ where: { id: document.id } });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Agent estate document delete error:', error);
+    return NextResponse.json({ error: 'Could not remove the document' }, { status: 500 });
+  }
+}
+
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await withAuth(request, ['agent']);
   if (auth instanceof NextResponse) return auth;

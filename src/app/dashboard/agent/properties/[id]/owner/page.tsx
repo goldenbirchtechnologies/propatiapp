@@ -16,7 +16,9 @@ export default async function EstateOwnerPage({ params }: { params: Promise<{ id
   if (!estate) return null;
 
   const canContact = estate.permissions.can('contact_owner');
-  const conversations = await loadEstateConversations(estateListingIds(estate));
+  const conversations = canContact
+    ? await loadEstateConversations(estateListingIds(estate))
+    : [];
   const owner = estate.owner;
 
   return (
@@ -51,29 +53,31 @@ export default async function EstateOwnerPage({ params }: { params: Promise<{ id
           </div>
         </SectionCard>
 
-        <SectionCard title="Communication history" description="Conversations linked to this estate.">
-          {conversations.length === 0 ? (
-            <p className="text-sm text-zinc-500">No conversations have been linked to this estate yet.</p>
-          ) : (
-            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-              {conversations.map((conversation) => (
-                <li key={conversation.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{conversation.subject ?? 'Conversation'}</p>
-                    <p className="truncate text-xs text-zinc-500">{conversation.lastMessage ?? 'No messages yet'}</p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <StatusPill tone={statusTone(conversation.status)}>{conversation.status}</StatusPill>
-                    <p className="mt-1 text-[11px] text-zinc-400">{conversation.lastMessageAt ? formatDate(conversation.lastMessageAt.toISOString()) : 'Not provided'}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link href="/dashboard/agent/messages" className="mt-4 inline-flex text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">
-            Open messages
-          </Link>
-        </SectionCard>
+        {canContact && (
+          <SectionCard title="Communication history" description="Conversations linked to this estate.">
+            {conversations.length === 0 ? (
+              <p className="text-sm text-zinc-500">No conversations have been linked to this estate yet.</p>
+            ) : (
+              <ul className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+                {conversations.map((conversation) => (
+                  <li key={conversation.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{conversation.subject ?? 'Conversation'}</p>
+                      <p className="truncate text-xs text-zinc-500">{conversation.lastMessage ?? 'No messages yet'}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <StatusPill tone={statusTone(conversation.status)}>{conversation.status}</StatusPill>
+                      <p className="mt-1 text-[11px] text-zinc-400">{conversation.lastMessageAt ? formatDate(conversation.lastMessageAt.toISOString()) : 'Not provided'}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link href="/dashboard/agent/messages" className="mt-4 inline-flex text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">
+              Open messages
+            </Link>
+          </SectionCard>
+        )}
       </div>
 
       <div className="space-y-4">

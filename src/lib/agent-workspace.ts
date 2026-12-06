@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
+import { matchesAgentPermission } from '@/lib/agent-permissions';
 
 /**
  * Agent property workspace resolver.
@@ -49,7 +50,7 @@ const CAPABILITY_ALIASES: Record<Capability, string[]> = {
   view_inquiries: ['view_inquiries', 'view_leads', 'manage_leads'],
   view_applications: ['view_applications', 'add_screening_notes', 'recommend_application_decision'],
   manage_tenancy: ['manage_tenancy', 'generate_agreements', 'manage_tenants', 'manage_leases'],
-  view_financials: ['view_financials', 'view_reports', 'record_payments', 'view_analytics'],
+  view_financials: ['view_financials', 'view_financial_information', 'record_payments'],
   negotiate_terms: ['negotiate_terms', 'negotiate', 'negotiate_pricing'],
   view_analytics: ['view_analytics', 'view_reports'],
   manage_team: ['manage_team'],
@@ -93,7 +94,7 @@ export function buildPermissionSet(permissions: unknown, unitIds: unknown): Perm
   const restrictedUnitIds = jsonStrings(unitIds);
   const capabilities: Capability[] = [];
   for (const [capability, aliases] of Object.entries(CAPABILITY_ALIASES) as [Capability, string[]][]) {
-    if (aliases.some((alias) => granted.includes(alias))) capabilities.push(capability);
+    if (matchesAgentPermission(granted, ...aliases)) capabilities.push(capability);
   }
   if (!capabilities.includes('view_property')) capabilities.unshift('view_property');
   return {

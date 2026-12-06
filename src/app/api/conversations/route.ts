@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
+import { loadAgentEstate } from '@/lib/agent-workspace';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 
@@ -140,7 +141,8 @@ export async function GET(request: NextRequest) {
       const other = isLandlord
         ? (conv as { tenant?: { id: string; fullName?: string | null; avatarUrl?: string | null; role?: string } }).tenant
         : (conv as { landlord?: { id: string; fullName?: string | null; avatarUrl?: string | null; role?: string } }).landlord;
-      const unread = participantUnreadCount((conv as JsonValue).participants, user.id) || 0;
+      const participantData = (conv as { participants?: JsonValue | null }).participants ?? null;
+      const unread = participantUnreadCount(participantData, user.id) || 0;
       const rawMessages = (conv as any).messages;
       const lastMessage = Array.isArray(rawMessages) && rawMessages.length > 0 ? rawMessages[0] : null;
 
@@ -206,6 +208,18 @@ export async function POST(request: NextRequest) {
     const participants = resolvedParticipants.filter((p): p is NonNullable<typeof p> => p !== null);
     if (participants.length < 2) {
       return NextResponse.json({ error: 'At least one valid participant is required' }, { status: 400 });
+    }
+
+    const contactsLandlord = participants.some((participant) => participant.role === 'landlord');
+    if (user.role === 'agent' && contactsLandlord) {
+      const estateId = validated.propertyId ?? validated.listingId;
+      const estate = estateId ? await loadAgentEstate(user.id, estateId) : null;
+      if (!estate || !estate.permissions.can('contact_owner')) {
+        return NextResponse.json(
+          { error: 'Contacting the owner is not delegated for this property' },
+          { status: 403 },
+        );
+      }
     }
 
     const listing = validated.listingId

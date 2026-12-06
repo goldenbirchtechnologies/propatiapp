@@ -4,7 +4,10 @@ import { assertOnboarded } from '@/lib/onboarding/guard';
 import { prisma } from '@/lib/prisma';
 import { managedListingWhere } from '@/lib/org-scope';
 import { z } from 'zod';
-import { hasAgentPermission } from '@/lib/agent-access';
+import {
+  getAgentPropertyPermissionListingIds,
+  hasAgentPermission,
+} from '@/lib/agent-access';
 
 const listQuery = z.object({
   page: z.coerce.number().int().positive().default(1),
@@ -39,11 +42,33 @@ export async function GET(request: NextRequest) {
     } else if (user.role === 'estate_manager') {
       where.listing = await managedListingWhere(user.id);
     } else if (user.role === 'agent') {
+      const now = new Date();
       const assignments = await prisma.agentAssignment.findMany({
-        where: { agentId: user.id, status: 'active', OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }], AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] }] },
+        where: {
+          agentId: user.id,
+          status: 'active',
+          OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }],
+          AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] }],
+        },
         select: { listingId: true, permissions: true },
       });
-      const listingIds = assignments.filter((assignment) => hasAgentPermission(assignment.permissions, 'view_applications', 'add_screening_notes', 'recommend_application_decision')).map((assignment) => assignment.listingId);
+      const listingIds = assignments
+        .filter((assignment) =>
+          hasAgentPermission(
+            assignment.permissions,
+            'view_applications',
+            'add_screening_notes',
+            'recommend_application_decision',
+          ),
+        )
+        .map((assignment) => assignment.listingId);
+      const propertyListingIds = await getAgentPropertyPermissionListingIds(
+        user.id,
+        'view_applications',
+        'add_screening_notes',
+        'recommend_application_decision',
+      );
+      listingIds.push(...propertyListingIds);
       where.listingId = listingId && listingIds.includes(listingId) ? listingId : { in: listingIds };
     } else if (user.role !== 'admin') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });

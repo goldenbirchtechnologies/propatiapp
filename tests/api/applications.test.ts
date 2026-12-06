@@ -118,7 +118,13 @@ describe('Applications API — auth protection', () => {
 
   it('POST returns 201 for authenticated tenant with valid body', async () => {
     (mockWithAuth as any).mockResolvedValue({ user: { id: 'tenant-1', role: 'tenant' } });
-    (mockListingFindUnique as any).mockResolvedValue({ id: 'listing-1', ownerId: 'landlord-1', status: 'active', title: 'Unit' });
+    (mockListingFindUnique as any).mockResolvedValue({
+      id: 'listing-1',
+      ownerId: 'landlord-1',
+      status: 'active',
+      title: 'Unit',
+      listingType: 'rent',
+    });
     (mockApplicationFindFirst as any).mockResolvedValue(null);
     (mockApplicationCreate as any).mockResolvedValue({
       id: 'app-1',

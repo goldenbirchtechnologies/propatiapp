@@ -4,7 +4,10 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
-import { getAgentPropertyPermissionListingIds } from '@/lib/agent-access';
+import {
+  getAgentPermissionListingIds,
+  getAgentPropertyPermissionListingIds,
+} from '@/lib/agent-access';
 import AgentAgreementsClient from './AgentAgreementsClient';
 
 export const dynamic = 'force-dynamic';
@@ -27,29 +30,29 @@ export default async function AgentAgreementsPage() {
 
   let agreements;
   try {
-    const propertyListingIds = await getAgentPropertyPermissionListingIds(
-      user.id,
-      'view_agreements',
-      'generate_agreements',
-      'upload_agreements',
-      'manage_tenancy'
-    );
+    const [listingIds, propertyListingIds] = await Promise.all([
+      getAgentPermissionListingIds(
+        user.id,
+        'view_agreements',
+        'generate_agreements',
+        'upload_agreements',
+        'manage_tenancy',
+      ),
+      getAgentPropertyPermissionListingIds(
+        user.id,
+        'view_agreements',
+        'generate_agreements',
+        'upload_agreements',
+        'manage_tenancy',
+      ),
+    ]);
+    const permittedListingIds = [...new Set([...listingIds, ...propertyListingIds])];
     // Fetch agreements where agent is directly assigned OR through AgentAssignment with proper scope
     agreements = await prisma.agreement.findMany({
       where: {
         OR: [
           { agentId: user.id },
-          { listingId: { in: propertyListingIds } },
-          {
-            listing: {
-              assignments: {
-                some: {
-                  agentId: user.id,
-                  status: 'active',
-                },
-              },
-            },
-          },
+          { listingId: { in: permittedListingIds } },
         ],
       },
       orderBy: { createdAt: 'desc' },

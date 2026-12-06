@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { notifyAgentInviteAccepted } from '@/lib/notifications';
+import { normalizeAgentPermissions } from '@/lib/agent-permissions';
 
 export async function POST(
   request: NextRequest,
@@ -59,9 +60,7 @@ export async function POST(
       const ownedListingIds = ownedListings.map((listing) => listing.id);
       const ownedProperties = await tx.property.findMany({ where: { id: { in: propertyIds }, ownerId: invite.landlordId }, select: { id: true } });
       const ownedPropertyIds = ownedProperties.map((property) => property.id);
-      const permissions = Array.isArray(invite.permissions)
-        ? invite.permissions.filter((value): value is string => typeof value === 'string')
-        : [];
+      const permissions = normalizeAgentPermissions(invite.permissions);
       const unitIds = Array.isArray(invite.unitIds)
         ? invite.unitIds.filter((value): value is string => typeof value === 'string')
         : [];

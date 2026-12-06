@@ -5,6 +5,7 @@ import { estateListingIds, getCachedAgentEstate, loadEstateDocuments, formatDate
 import { RestrictedNotice, SectionCard } from '@/components/agent/workspace/workspace-ui';
 import { UploadEstateDocument } from './UploadEstateDocument';
 import { UploadEstatePhoto } from './UploadEstatePhoto';
+import { DeleteEstateDocumentButton } from './DeleteEstateDocumentButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,7 +94,16 @@ export default async function EstateDocumentsPage({ params }: { params: Promise<
                     <td className="px-2 py-3 text-zinc-600 dark:text-zinc-300">{document.uploadedBy?.fullName ?? 'Unknown'}</td>
                     <td className="px-2 py-3 text-zinc-600 dark:text-zinc-300">{formatDate(document.createdAt.toISOString())}</td>
                     <td className="px-2 py-3 text-right">
-                      <a href={document.url} target="_blank" rel="noreferrer" className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">Open</a>
+                      <div className="flex items-center justify-end gap-3">
+                        <a href={document.url} target="_blank" rel="noreferrer" className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">Open</a>
+                        {canUpload && !document.legalHold && (
+                          <DeleteEstateDocumentButton
+                            propertyId={estate.id}
+                            documentId={document.id}
+                            documentName={document.name}
+                          />
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

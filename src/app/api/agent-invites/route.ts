@@ -3,8 +3,10 @@ import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
+import { Prisma } from '@prisma/client';
 import { sendAgentInviteEmail } from '@/lib/email';
 import { notifyAgentInviteSent } from '@/lib/notifications';
+import { normalizeAgentPermissions } from '@/lib/agent-permissions';
 
 const createAgentInviteSchema = z.object({
   email: z.string().email(),
@@ -91,10 +93,11 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const validated = createAgentInviteSchema.parse(body);
+    const permissions = normalizeAgentPermissions(validated.permissions ?? []);
 
     // Server-side guard: only admins and landlords can grant manage_team permission
     // (non-admin agents cannot manage team permissions)
-    if (validated.permissions && validated.permissions.includes('manage_team') && user.role !== 'admin' && user.role !== 'landlord') {
+    if (permissions.includes('manage_team') && user.role !== 'admin' && user.role !== 'landlord') {
       return NextResponse.json(
         { error: 'Only admins and landlords can grant manage_team permission' },
         { status: 403 }
@@ -129,14 +132,14 @@ export async function POST(request: NextRequest) {
         email: validated.email.toLowerCase(),
         token,
         status: 'pending',
-        permissions: validated.permissions || [],
+        permissions,
         scope: validated.scope || 'specific',
         listingIds,
         propertyIds,
         unitIds: validated.unitIds || [],
         effectiveFrom: validated.effectiveFrom || null,
         effectiveUntil: validated.effectiveUntil || null,
-        commissionTerms: validated.commissionTerms || {},
+        commissionTerms: (validated.commissionTerms ?? {}) as Prisma.InputJsonValue,
         message: validated.message || null,
       },
       include: {

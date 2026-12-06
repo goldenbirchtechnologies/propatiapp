@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { matchesAgentPermission } from '@/lib/agent-permissions';
 
 export function jsonStrings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
@@ -33,8 +34,7 @@ export async function getAgentPermissionListingIds(agentId: string, ...accepted:
 }
 
 export function hasAgentPermission(permissions: unknown, ...accepted: string[]) {
-  const current = jsonStrings(permissions);
-  return accepted.some((permission) => current.includes(permission));
+  return matchesAgentPermission(permissions, ...accepted);
 }
 
 /**

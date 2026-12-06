@@ -16,6 +16,7 @@ import {
   isActiveMarketingListingStatus,
   isEligiblePropertySourceStatus,
 } from '@/lib/agent-listing-eligibility';
+import { canCreateMarketplaceListing } from '@/lib/agent-permissions';
 import AgentMarketingListingForm, {
   type EligibleProperty,
 } from './AgentMarketingListingForm';
@@ -148,54 +149,127 @@ export default async function NewAgentListingPage({
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
 
   const now = new Date();
-  const assignments = await prisma.agentAssignment.findMany({
-    where: {
-      agentId: user.id,
-      status: 'active',
-      OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }],
-      AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] }],
-    },
-    include: {
-      listing: {
-        include: {
-          owner: { select: { fullName: true, email: true } },
-          images: {
-            where: { isCover: true },
-            take: 1,
-            select: { url: true },
-          },
-          units: {
-            select: {
-              id: true,
-              buildingName: true,
-              unitNumber: true,
-              rent: true,
-              occupancy: true,
-              status: true,
+  const activeWindow = {
+    status: 'active',
+    OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }],
+    AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] }],
+  };
+  const [assignments, propertyAssignments] = await Promise.all([
+    prisma.agentAssignment.findMany({
+      where: { agentId: user.id, ...activeWindow },
+      include: {
+        listing: {
+          include: {
+            owner: { select: { fullName: true, email: true } },
+            images: {
+              where: { isCover: true },
+              take: 1,
+              select: { url: true },
             },
-            orderBy: { unitNumber: 'asc' },
-          },
-          marketingListings: {
-            select: {
-              id: true,
-              status: true,
-              approvalStatus: true,
-              unitIds: true,
-              updatedAt: true,
+            units: {
+              select: {
+                id: true,
+                buildingName: true,
+                unitNumber: true,
+                rent: true,
+                occupancy: true,
+                status: true,
+              },
+              orderBy: { unitNumber: 'asc' },
             },
-            orderBy: { updatedAt: 'desc' },
+            marketingListings: {
+              select: {
+                id: true,
+                status: true,
+                approvalStatus: true,
+                unitIds: true,
+                updatedAt: true,
+              },
+              orderBy: { updatedAt: 'desc' },
+            },
           },
         },
       },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.agentPropertyAssignment.findMany({
+      where: { agentId: user.id, ...activeWindow },
+      include: {
+        property: {
+          include: {
+            owner: { select: { fullName: true, email: true } },
+            photos: { where: { isCover: true }, take: 1, select: { url: true } },
+            listings: {
+              include: {
+                images: { where: { isCover: true }, take: 1, select: { url: true } },
+                units: {
+                  select: {
+                    id: true,
+                    buildingName: true,
+                    unitNumber: true,
+                    rent: true,
+                    occupancy: true,
+                    status: true,
+                  },
+                  orderBy: { unitNumber: 'asc' },
+                },
+                marketingListings: {
+                  select: {
+                    id: true,
+                    status: true,
+                    approvalStatus: true,
+                    unitIds: true,
+                    updatedAt: true,
+                  },
+                  orderBy: { updatedAt: 'desc' },
+                },
+              },
+            },
+            spaces: {
+              include: {
+                listings: {
+                  include: {
+                    images: { where: { isCover: true }, take: 1, select: { url: true } },
+                    units: {
+                      select: {
+                        id: true,
+                        buildingName: true,
+                        unitNumber: true,
+                        rent: true,
+                        occupancy: true,
+                        status: true,
+                      },
+                      orderBy: { unitNumber: 'asc' },
+                    },
+                    marketingListings: {
+                      select: {
+                        id: true,
+                        status: true,
+                        approvalStatus: true,
+                        unitIds: true,
+                        updatedAt: true,
+                      },
+                      orderBy: { updatedAt: 'desc' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
 
   const permissionAssignments = assignments.filter((assignment) =>
-    jsonStrings(assignment.permissions).includes('create_marketing_listing'),
+    canCreateMarketplaceListing(assignment.permissions),
+  );
+  const permissionPropertyAssignments = propertyAssignments.filter((assignment) =>
+    canCreateMarketplaceListing(assignment.permissions),
   );
 
-  const properties: EligibleProperty[] = permissionAssignments.flatMap((assignment) => {
+  const listingProperties: EligibleProperty[] = permissionAssignments.flatMap((assignment) => {
     const sourceStatus = String(assignment.listing.status).toLowerCase();
     if (!isEligiblePropertySourceStatus(sourceStatus)) return [];
 
@@ -232,6 +306,8 @@ export default async function NewAgentListingPage({
     return [
       {
         id: assignment.listing.id,
+        sourceListingId: assignment.listing.id,
+        propertyId: assignment.listing.propertyId,
         title: assignment.listing.title,
         address: assignment.listing.address,
         area: assignment.listing.area,
@@ -272,15 +348,127 @@ export default async function NewAgentListingPage({
     ];
   });
 
-  const hasAssignment = assignments.length > 0;
-  const hasPermission = permissionAssignments.length > 0;
+  const propertyLevelProperties: EligibleProperty[] = permissionPropertyAssignments.flatMap(
+    (assignment) => {
+      const property = assignment.property;
+      const sourceStatus = String(property.onboardingStatus).toLowerCase();
+      if (!isEligiblePropertySourceStatus(sourceStatus) || sourceStatus === 'archived') {
+        return [];
+      }
+
+      const sourceListings = [
+        ...property.listings,
+        ...property.spaces.flatMap((space) => space.listings),
+      ];
+      const sourceListing = sourceListings[0] ?? null;
+      const assignedUnitIds = jsonStrings(assignment.unitIds);
+      const scopedSpaces =
+        assignment.scope === 'all'
+          ? property.spaces
+          : property.spaces.filter((space) => assignedUnitIds.includes(space.id));
+      const marketingRecords = sourceListings.flatMap((listing) => listing.marketingListings);
+      const activeListings = marketingRecords.filter((listing) =>
+        isActiveMarketingListingStatus(listing.status),
+      );
+      const propertyWideConflict = activeListings.some(
+        (listing) => jsonStrings(listing.unitIds).length === 0,
+      );
+      const blockedUnitIds = new Set(
+        activeListings.flatMap((listing) => jsonStrings(listing.unitIds)),
+      );
+      const spaceUnits = scopedSpaces.map((space) => ({
+        id: space.id,
+        label: space.name || space.identifier,
+        rent: Number(sourceListing?.price ?? 0),
+        occupancy: space.currentTenantId ? 'OCCUPIED' : 'VACANT',
+        status: space.operationalStatus === 'available' ? 'AVAILABLE' : space.operationalStatus,
+      }));
+      const sourceUnits = scopedSpaces.length
+        ? []
+        : (sourceListing?.units ?? [])
+            .filter(
+              (unit) =>
+                assignment.scope === 'all' ||
+                assignedUnitIds.length === 0 ||
+                assignedUnitIds.includes(unit.id),
+            )
+            .map((unit) => ({
+              id: unit.id,
+              label: `${unit.buildingName ? `${unit.buildingName} · ` : ''}${unit.unitNumber}`,
+              rent: Number(unit.rent),
+              occupancy: unit.occupancy,
+              status: unit.status,
+            }));
+      const units = spaceUnits.length ? spaceUnits : sourceUnits;
+      const creatableUnitIds = units
+        .filter(
+          (unit) =>
+            unit.occupancy === 'VACANT' &&
+            unit.status.toLowerCase() === 'available' &&
+            !blockedUnitIds.has(unit.id),
+        )
+        .map((unit) => unit.id);
+      const canCreateListing =
+        !propertyWideConflict &&
+        (units.length === 0 ? activeListings.length === 0 : creatableUnitIds.length > 0);
+      const latestMarketingListing = marketingRecords[0] ?? null;
+
+      return [
+        {
+          id: sourceListing?.id ?? property.id,
+          sourceListingId: sourceListing?.id ?? null,
+          propertyId: property.id,
+          title: property.name,
+          address: property.address,
+          area: property.city,
+          state: property.state,
+          propertyType: listingStatusLabel(property.category),
+          listingType: listingStatusLabel(sourceListing?.listingType ?? 'rent'),
+          price: Number(sourceListing?.price ?? 0),
+          pricePeriod: sourceListing?.pricePeriod ?? null,
+          coverImage: property.photos[0]?.url ?? sourceListing?.images[0]?.url ?? null,
+          ownerName: property.owner.fullName || property.owner.email,
+          assignmentStatus: assignment.status,
+          permissionStatus: 'Granted',
+          sourceStatus,
+          scopedUnitCount: units.length,
+          vacantUnitCount: units.filter((unit) => unit.occupancy === 'VACANT').length,
+          creatableUnitIds,
+          activeListingIds: activeListings.map((listing) => listing.id),
+          existingListing: latestMarketingListing
+            ? {
+                id: latestMarketingListing.id,
+                status: latestMarketingListing.status,
+                approvalStatus: latestMarketingListing.approvalStatus,
+                isActive: isActiveMarketingListingStatus(latestMarketingListing.status),
+              }
+            : null,
+          units,
+          canCreateListing,
+        },
+      ];
+    },
+  );
+
+  const properties = Array.from(
+    new Map(
+      [...listingProperties, ...propertyLevelProperties].map((property) => [
+        property.sourceListingId ?? property.propertyId ?? property.id,
+        property,
+      ]),
+    ).values(),
+  );
+
+  const totalAssignments = assignments.length + propertyAssignments.length;
+  const permissionCount =
+    permissionAssignments.length + permissionPropertyAssignments.length;
+  const hasAssignment = totalAssignments > 0;
+  const hasPermission = permissionCount > 0;
   const readyPropertyCount = properties.filter(
     (property) => property.canCreateListing,
   ).length;
-  const hasPublishedListing = permissionAssignments.some((assignment) =>
-    assignment.listing.marketingListings.some(
-      (listing) => listing.status === 'published',
-    ),
+  const hasPublishedListing = properties.some(
+    (property) => property.existingListing?.status === 'published',
   );
   const currentStageIndex = properties.length > 0 ? 2 : hasPermission ? 2 : hasAssignment ? 1 : 0;
   const stages: WorkflowStage[] = [
@@ -312,7 +500,7 @@ export default async function NewAgentListingPage({
   const noEligibleContext = !hasAssignment
     ? 'No active property assignment is linked to your agent account yet.'
     : !hasPermission
-      ? `You have ${assignments.length === 1 ? 'an active assignment' : `${assignments.length} active assignments`}, but listing-creation permission has not been enabled.`
+      ? `You have ${totalAssignments === 1 ? 'an active assignment' : `${totalAssignments} active assignments`}, but listing-publishing permission has not been enabled.`
       : properties.length === 0
         ? 'Your permitted properties are currently unavailable or already covered by an active marketplace listing.'
         : null;

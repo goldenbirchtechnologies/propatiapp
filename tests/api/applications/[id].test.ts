@@ -7,6 +7,8 @@ import { NextRequest, NextResponse } from 'next/server';
 var mockWithAuth: ReturnType<typeof vi.fn>;
 var mockApplicationFindUnique: ReturnType<typeof vi.fn>;
 var mockApplicationUpdate: ReturnType<typeof vi.fn>;
+var mockAgentAssignmentFindFirst: ReturnType<typeof vi.fn>;
+var mockListingFindUnique: ReturnType<typeof vi.fn>;
 
 vi.mock('@/lib/api-auth', () => {
   mockWithAuth = vi.fn();
@@ -18,12 +20,20 @@ vi.mock('@/lib/api-auth', () => {
 vi.mock('@/lib/prisma', () => {
   mockApplicationFindUnique = vi.fn();
   mockApplicationUpdate = vi.fn();
+  mockAgentAssignmentFindFirst = vi.fn();
+  mockListingFindUnique = vi.fn();
 
   return {
     prisma: {
       application: {
         findUnique: mockApplicationFindUnique,
         update: mockApplicationUpdate,
+      },
+      agentAssignment: {
+        findFirst: mockAgentAssignmentFindFirst,
+      },
+      listing: {
+        findUnique: mockListingFindUnique,
       },
     },
   };
@@ -51,6 +61,10 @@ describe('Applications [id] API — auth protection', () => {
     (mockWithAuth as any).mockReset();
     (mockApplicationFindUnique as any).mockReset();
     (mockApplicationUpdate as any).mockReset();
+    (mockAgentAssignmentFindFirst as any).mockReset();
+    (mockListingFindUnique as any).mockReset();
+    (mockAgentAssignmentFindFirst as any).mockResolvedValue(null);
+    (mockListingFindUnique as any).mockResolvedValue(null);
   });
 
   it('GET returns 401 when unauthenticated', async () => {

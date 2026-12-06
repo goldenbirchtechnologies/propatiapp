@@ -326,9 +326,13 @@ function RowActionMenu({
             </Link>
           </DropdownMenuItem>
         )}
-        {row.canCreateListing && !row.marketingListingId && row.sourceListingId && (
+        {row.canCreateListing && !row.marketingListingId && (
           <DropdownMenuItem asChild>
-            <Link href={`/dashboard/agent/listings/new?sourceListingId=${encodeURIComponent(row.sourceListingId)}`}>
+            <Link
+              href={`/dashboard/agent/listings/new?sourceListingId=${encodeURIComponent(
+                row.sourceListingId ?? row.estateId,
+              )}`}
+            >
               <Plus className="h-4 w-4" /> Create marketplace listing
             </Link>
           </DropdownMenuItem>

@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { userManagesListing } from '@/lib/org-scope';
-import { getActiveAgentAssignment, hasAgentPermission } from '@/lib/agent-access';
+import {
+  getActiveAgentAssignment,
+  hasAgentAccessToListing,
+} from '@/lib/agent-access';
+import { hasLiteralAgentPermission } from '@/lib/agent-permissions';
 
 function safeJson(value: unknown, fallback: unknown = {}) {
   if (!value) return fallback;
@@ -55,8 +59,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     });
 
     if (!application) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    const agentAssignment = user.role === 'agent' ? await getActiveAgentAssignment(user.id, (application as any).listingId) : null;
-    const agentCanReview = !!agentAssignment && hasAgentPermission(agentAssignment.permissions, 'view_applications', 'add_screening_notes', 'recommend_application_decision');
+    const agentCanReview = user.role === 'agent'
+      ? await hasAgentAccessToListing(
+          user.id,
+          (application as any).listingId,
+          'view_applications',
+          'add_screening_notes',
+          'recommend_application_decision',
+        )
+      : false;
     if ((application as any).landlordId !== user.id && (application as any).tenantId !== user.id && user.role !== 'admin' && !agentCanReview) {
       if (user.role !== 'estate_manager' || !(await userManagesListing(user.id, (application as any).listingId))) {
         return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
@@ -85,8 +96,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const agentAssignment = user.role === 'agent' ? await getActiveAgentAssignment(user.id, existing.listingId) : null;
-    const agentCanReview = !!agentAssignment && hasAgentPermission(agentAssignment.permissions, 'view_applications', 'add_screening_notes', 'recommend_application_decision');
-    if (user.role !== 'admin' && existing.landlordId !== user.id && existing.tenantId !== user.id && !agentCanReview) {
+    const agentCanWrite = !!agentAssignment && hasLiteralAgentPermission(agentAssignment.permissions, 'add_screening_notes', 'recommend_application_decision');
+    if (user.role !== 'admin' && existing.landlordId !== user.id && existing.tenantId !== user.id && !agentCanWrite) {
       if (user.role !== 'estate_manager' || !(await userManagesListing(user.id, existing.listingId))) {
         return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
       }
@@ -104,8 +115,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (body.guarantorData) patch.guarantorData = body.guarantorData;
 
     if (user.role === 'agent') {
-      if (!agentAssignment || !hasAgentPermission(agentAssignment.permissions, 'recommend_application_decision')) {
-        if (body.landlordNotes === undefined && body.screeningStatus === undefined) return NextResponse.json({ error: 'Your assignment does not include application review permission' }, { status: 403 });
+      if (!agentCanWrite) {
+        return NextResponse.json({ error: 'Your assignment allows application viewing but not application changes' }, { status: 403 });
       }
       if (body.status !== undefined || body.action === 'approve' || body.action === 'reject') {
         return NextResponse.json({ error: 'Agents can recommend an application decision; the landlord must make the final decision' }, { status: 403 });

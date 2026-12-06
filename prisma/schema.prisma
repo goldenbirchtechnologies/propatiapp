@@ -1040,6 +1040,8 @@ model Listing {
   parkingSpaces  Int           @default(0) @map("parking_spaces")
   amenities      Json?
   availableFrom  DateTime?     @map("available_from")
+  publishedAt    DateTime?     @map("published_at")
+  expiresAt      DateTime?     @map("expires_at")
   minimumStay    Int?          @map("minimum_stay")
   status         ListingStatus @default(draft)
   allowShortlet  Boolean       @default(false) @map("allow_shortlet")
@@ -1079,6 +1081,7 @@ model Listing {
   screeningCalls     ScreeningCall[]
   maintenanceTickets MaintenanceTicket[]
   orgListings        OrgListing[]
+  estateBuildings    Building[]          @relation("BuildingEstate")
   disputes           Dispute[]
   units              Unit[]
   applications       Application[]
@@ -1590,6 +1593,8 @@ model Organisation {
   maintenanceTickets MaintenanceTicket[]
   subscription       OrgSubscription?
   units              Unit[]
+  buildings          Building[]
+  propertyImports    PropertyImport[]
   serviceCharges     ServiceCharge[]
   country            Country?            @relation(fields: [countryId], references: [code])
   ownerInvites       OwnerInvite[]
@@ -1660,6 +1665,7 @@ model MaintenanceTicket {
   id             String              @id @default(cuid()) @map("id") // 'tkt_' + 12 chars
   orgId          String?             @map("org_id")
   listingId      String?             @map("listing_id")
+  buildingId     String?             @map("building_id")
   spaceId        String?             @map("space_id")
   tenantId       String?             @map("tenant_id")
   raisedBy       String              @map("raised_by")
@@ -1678,12 +1684,14 @@ model MaintenanceTicket {
 
   org            Organisation? @relation(fields: [orgId], references: [id])
   listing        Listing?      @relation(fields: [listingId], references: [id])
+  building       Building?      @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   space          Space?        @relation(fields: [spaceId], references: [id], onDelete: SetNull)
   tenant         User?         @relation("MaintenanceTenant", fields: [tenantId], references: [id])
   raisedByUser   User          @relation("MaintenanceRaisedBy", fields: [raisedBy], references: [id])
   assignedToUser User?         @relation("MaintenanceAssignedTo", fields: [assignedTo], references: [id])
 
   @@index([spaceId], map: "idx_maintenance_tickets_space")
+  @@index([buildingId], map: "idx_maintenance_tickets_building")
   @@map("maintenance_tickets")
 }
 
@@ -1796,8 +1804,11 @@ model Unit {
   listingId    String?  @map("listing_id")
   // Deleting a listing unpublishes its units; it must never delete the units.
   listing      Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  buildingId   String?  @map("building_id")
+  building     Building? @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   buildingName String?  @map("building_name")
   unitNumber   String   @map("unit_number")
+  floor        Int?     @map("floor")
 
   // Details
   type               PropertyType
@@ -1852,8 +1863,9 @@ model Unit {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@unique([organizationId, buildingName, unitNumber])
+  @@unique([buildingId, unitNumber], map: "uq_units_building_number")
   @@index([organizationId], map: "idx_units_org")
+  @@index([buildingId], map: "idx_units_building")
   @@index([status], map: "idx_units_status")
   @@index([occupancy], map: "idx_units_occupancy")
   @@index([listingId], map: "idx_units_listing")
@@ -1861,6 +1873,151 @@ model Unit {
   @@index([rentalArrangement], map: "idx_units_rental_arrangement")
   @@index([parentUnitId], map: "idx_units_parent")
   @@map("units")
+}
+
+// ===========================================================================
+// ESTATE PROPERTY REGISTRY — Estate -> Buildings -> Units
+// ===========================================================================
+
+/// The additive middle layer between an organisation's estates/listings and
+/// its units. Existing listing, tenancy and payment relationships remain intact.
+model Building {
+  id                String    @id @default(cuid())
+  organizationId    String    @map("organization_id")
+  estateListingId   String?   @map("estate_listing_id")
+  name              String
+  reference         String    @unique
+  category          String    @default("residential")
+  purpose           String    @default("residential")
+  description       String?
+  coverImageUrl     String?   @map("cover_image_url")
+  gallery           Json?
+
+  country           String    @default("Nigeria")
+  state             String?
+  lga               String?
+  city              String?
+  streetAddress     String?
+  houseNumber       String?
+  landmark          String?
+  postalCode        String?   @map("postal_code")
+  coordinates       Json?
+
+  configuration     String?
+  floors            Int       @default(0)
+  blocks            Int       @default(1)
+  expectedUnits     Int       @default(0) @map("expected_units")
+  condition         String    @default("good")
+  constructionYear  Int?      @map("construction_year")
+  parkingCapacity   Int       @default(0) @map("parking_capacity")
+  facilities        Json?
+  sharedAmenities   Json?     @map("shared_amenities")
+  utilities         Json?
+  security          Json?
+  hasElevator       Boolean   @default(false) @map("has_elevator")
+
+  ownerName           String?   @map("owner_name")
+  assignedManagerId   String?   @map("assigned_manager_id")
+  responsibleStaff    Json?     @map("responsible_staff")
+  managementStartDate DateTime? @map("management_start_date")
+  managementStatus    String    @default("active") @map("management_status")
+  operationalStatus   String    @default("operational") @map("operational_status")
+  isArchived          Boolean   @default(false) @map("is_archived")
+  archivedAt          DateTime? @map("archived_at")
+  idempotencyKey      String?   @unique @map("idempotency_key")
+  createdById         String    @map("created_by_id")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  organization       Organisation        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  estate             Listing?            @relation("BuildingEstate", fields: [estateListingId], references: [id], onDelete: SetNull)
+  units              Unit[]
+  documents          BuildingDocument[]
+  inspections        BuildingInspection[]
+  activity           BuildingActivity[]
+  maintenanceTickets MaintenanceTicket[]
+  imports            PropertyImport[]
+
+  @@unique([organizationId, name, city], map: "uq_buildings_org_name_city")
+  @@index([organizationId], map: "idx_buildings_org")
+  @@index([estateListingId], map: "idx_buildings_estate")
+  @@index([category], map: "idx_buildings_category")
+  @@index([operationalStatus], map: "idx_buildings_status")
+  @@map("buildings")
+}
+
+model BuildingDocument {
+  id           String   @id @default(cuid())
+  buildingId   String   @map("building_id")
+  name         String
+  type         String   @default("other")
+  url          String
+  publicId     String?  @map("public_id")
+  mimeType     String?  @map("mime_type")
+  sizeBytes    BigInt?  @map("size_bytes")
+  uploadedById String   @map("uploaded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+
+  @@index([buildingId], map: "idx_building_documents_building")
+  @@map("building_documents")
+}
+
+model BuildingInspection {
+  id            String    @id @default(cuid())
+  buildingId    String    @map("building_id")
+  title         String
+  scheduledFor  DateTime? @map("scheduled_for")
+  completedAt   DateTime? @map("completed_at")
+  status        String    @default("scheduled")
+  inspectorName String?   @map("inspector_name")
+  notes         String?
+  createdById   String    @map("created_by_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+
+  @@index([buildingId, scheduledFor], map: "idx_building_inspections_building_date")
+  @@map("building_inspections")
+}
+
+model BuildingActivity {
+  id         String   @id @default(cuid())
+  buildingId String   @map("building_id")
+  actorId    String?  @map("actor_id")
+  action     String
+  summary    String
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+
+  @@index([buildingId, createdAt], map: "idx_building_activity_building_date")
+  @@map("building_activity")
+}
+
+model PropertyImport {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  buildingId     String?   @map("building_id")
+  kind           String    @default("units")
+  fileName       String?   @map("file_name")
+  status         String    @default("processing")
+  totalRows      Int       @default(0) @map("total_rows")
+  createdRows    Int       @default(0) @map("created_rows")
+  failedRows     Int       @default(0) @map("failed_rows")
+  errors         Json?
+  createdById    String    @map("created_by_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  completedAt    DateTime? @map("completed_at")
+
+  organization Organisation @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  building     Building?    @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt], map: "idx_property_imports_org_date")
+  @@map("property_imports")
 }
 
 // ===========================================================================

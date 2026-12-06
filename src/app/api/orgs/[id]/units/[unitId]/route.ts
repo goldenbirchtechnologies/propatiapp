@@ -2,8 +2,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { getOrgPropertyAccess } from '@/lib/org-property-access';
 
 const updateUnitSchema = z.object({
+  action: z.enum(['archive']).optional(),
+  buildingId: z.string().min(1).nullable().optional(),
+  buildingName: z.string().optional(),
+  unitNumber: z.string().trim().min(1).max(40).optional(),
+  floor: z.number().int().min(-10).max(200).nullable().optional(),
+  bedrooms: z.number().int().min(0).max(50).optional(),
+  bathrooms: z.number().int().min(0).max(50).optional(),
+  sizeSqm: z.number().positive().max(100000).nullable().optional(),
+  cautionDeposit: z.number().nonnegative().nullable().optional(),
+  serviceCharge: z.number().nonnegative().nullable().optional(),
   isListed: z.boolean().optional(),
   status: z.enum(['AVAILABLE', 'RENTED', 'MAINTENANCE', 'UNAVAILABLE']).optional(),
   occupancy: z.enum(['VACANT', 'OCCUPIED', 'NOTICE_GIVEN']).optional(),
@@ -23,25 +34,25 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string; unitId: string }> }
 ) {
-  const authResult = await withAuth(request);
-  if (authResult instanceof NextResponse) return authResult;
-  const { user } = authResult;
-
+  const auth = await withAuth(request, ['estate_manager', 'admin']);
+  if (auth instanceof NextResponse) return auth;
   const { id, unitId } = await params;
+  const access = await getOrgPropertyAccess(auth.user, id, 'manage');
+  if (!access.allowed) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
+  }
 
   try {
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
     const unit = await prisma.unit.findFirst({
       where: { id: unitId, organizationId: id },
-      select: { id: true, currentTenantId: true, rentalArrangement: true, unitCategory: true },
+      select: {
+        id: true,
+        unitNumber: true,
+        buildingId: true,
+        currentTenantId: true,
+        rentalArrangement: true,
+        unitCategory: true,
+      },
     });
 
     if (!unit) {
@@ -65,31 +76,155 @@ export async function PATCH(
       return NextResponse.json({ error: 'Classification cannot change while an active tenant is assigned. End the tenancy first.' }, { status: 409 });
     }
 
-    const updated = await prisma.unit.update({
-      where: { id: unitId },
-      data: validated.data,
-      include: {
-        currentTenant: {
-          select: {
-            id: true,
-            fullName: true,
-            email: true,
-            phone: true,
+    let buildingName = validated.data.buildingName;
+    if (validated.data.buildingId !== undefined) {
+      if (validated.data.buildingId) {
+        const building = await prisma.building.findFirst({
+          where: { id: validated.data.buildingId, organizationId: id, isArchived: false },
+          select: { id: true, name: true },
+        });
+        if (!building) {
+          return NextResponse.json({ error: 'Building not found in this organisation' }, { status: 400 });
+        }
+        buildingName = building.name;
+      }
+    }
+
+    const { action, ...fields } = validated.data;
+    const data: Record<string, unknown> = {
+      ...fields,
+      ...(buildingName !== undefined ? { buildingName } : {}),
+    };
+
+    if (action === 'archive') {
+      data.status = 'UNAVAILABLE';
+      data.occupancyState = 'out_of_service';
+      data.isListed = false;
+    }
+
+    const nextBuildingId = fields.buildingId === undefined ? unit.buildingId : fields.buildingId;
+    const nextUnitNumber = fields.unitNumber || unit.unitNumber;
+    if (nextBuildingId && !action) {
+      const duplicate = await prisma.unit.findFirst({
+        where: {
+          organizationId: id,
+          buildingId: nextBuildingId,
+          unitNumber: nextUnitNumber,
+          NOT: { id: unitId },
+        },
+        select: { id: true },
+      });
+      if (duplicate) {
+        return NextResponse.json(
+          { error: `Unit ${nextUnitNumber} already exists in the selected building.` },
+          { status: 409 },
+        );
+      }
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.unit.update({
+        where: { id: unitId },
+        data,
+        include: {
+          currentTenant: {
+            select: { id: true, fullName: true, email: true, phone: true },
+          },
+          listing: {
+            select: { id: true, title: true, address: true },
+          },
+          building: {
+            select: { id: true, name: true, reference: true },
           },
         },
-        listing: {
-          select: {
-            id: true,
-            title: true,
-            address: true,
+      });
+      if (result.buildingId) {
+        await tx.buildingActivity.create({
+          data: {
+            buildingId: result.buildingId,
+            actorId: auth.user.id,
+            action: action ? 'unit.archived' : 'unit.updated',
+            summary: action
+              ? `Unit ${result.unitNumber} was archived from active availability.`
+              : `Unit ${result.unitNumber} details were updated.`,
+            metadata: { unitId },
           },
-        },
-      },
+        });
+      }
+      return result;
     });
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
     console.error('Units PATCH error:', error);
+    if ((error as { code?: string })?.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'That unit number already exists in this building.' },
+        { status: 409 },
+      );
+    }
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string; unitId: string }> },
+) {
+  const auth = await withAuth(request, ['estate_manager', 'admin']);
+  if (auth instanceof NextResponse) return auth;
+  const { id, unitId } = await params;
+  const access = await getOrgPropertyAccess(auth.user, id, 'manage');
+  if (!access.allowed) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
+  }
+
+  const unit = await prisma.unit.findFirst({
+    where: { id: unitId, organizationId: id },
+    select: {
+      id: true,
+      unitNumber: true,
+      buildingId: true,
+      currentTenantId: true,
+      _count: {
+        select: {
+          utilityAllocations: true,
+          agentLeads: true,
+          agentViewings: true,
+          listings: true,
+          images: true,
+        },
+      },
+    },
+  });
+  if (!unit) {
+    return NextResponse.json({ error: 'Unit not found' }, { status: 404 });
+  }
+
+  const dependencies = Object.values(unit._count).reduce((sum, value) => sum + value, 0);
+  if (unit.currentTenantId || dependencies > 0) {
+    return NextResponse.json(
+      {
+        error: 'This unit has tenancy or linked records and cannot be deleted. Archive it instead so its history remains intact.',
+      },
+      { status: 409 },
+    );
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.unit.delete({ where: { id: unitId } });
+    if (unit.buildingId) {
+      await tx.buildingActivity.create({
+        data: {
+          buildingId: unit.buildingId,
+          actorId: auth.user.id,
+          action: 'unit.deleted',
+          summary: `Unused unit ${unit.unitNumber} was permanently deleted.`,
+          metadata: { unitId },
+        },
+      });
+    }
+  });
+
+  return NextResponse.json({ success: true });
 }

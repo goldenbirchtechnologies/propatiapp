@@ -38,16 +38,58 @@ export async function GET(
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '20')));
+    const query = searchParams.get('q')?.trim();
+    const status = searchParams.get('status');
+    const scope = searchParams.get('scope');
+    const sort = searchParams.get('sort') || 'newest';
 
     const skip = (page - 1) * limit;
     const take = limit;
+    const listingWhere: Record<string, unknown> = {};
+    if (status) listingWhere.status = status;
+    if (scope === 'published') {
+      listingWhere.status = 'active';
+      listingWhere.OR = [{ expiresAt: null }, { expiresAt: { gt: new Date() } }];
+    }
+    if (scope === 'draft') listingWhere.status = 'draft';
+    if (scope === 'pending') {
+      listingWhere.verification = {
+        is: { overallStatus: { in: ['not_started', 'in_progress'] } },
+      };
+    }
+    if (scope === 'unpublished') listingWhere.status = 'suspended';
+    if (scope === 'expired') {
+      listingWhere.status = 'active';
+      listingWhere.expiresAt = { lte: new Date() };
+    }
+    if (query) {
+      listingWhere.AND = [
+        {
+          OR: [
+            { title: { contains: query, mode: 'insensitive' } },
+            { address: { contains: query, mode: 'insensitive' } },
+            { city: { contains: query, mode: 'insensitive' } },
+            { state: { contains: query, mode: 'insensitive' } },
+          ],
+        },
+      ];
+    }
+    const where: Record<string, unknown> = {
+      orgId: id,
+      ...(Object.keys(listingWhere).length > 0 ? { listing: listingWhere } : {}),
+    };
+    const orderBy = sort === 'oldest'
+      ? { createdAt: 'asc' as const }
+      : sort === 'name'
+        ? { listing: { title: 'asc' as const } }
+        : { createdAt: 'desc' as const };
 
-    const [orgListings, total] = await Promise.all([
+    const [orgListings, total, statusGroups] = await Promise.all([
       prisma.orgListing.findMany({
-        where: { orgId: id },
-        orderBy: { createdAt: 'desc' },
+        where,
+        orderBy,
         skip,
         take,
         include: {
@@ -56,17 +98,38 @@ export async function GET(
               images: { where: { isCover: true }, take: 1 },
               verification: { select: { overallStatus: true, currentLayer: true } },
               owner: { select: { id: true, fullName: true, email: true } },
+              units: {
+                select: {
+                  id: true,
+                  unitNumber: true,
+                  occupancy: true,
+                  occupancyState: true,
+                  status: true,
+                  isListed: true,
+                },
+              },
+              _count: { select: { applications: true } },
             },
           },
         },
       }),
-      prisma.orgListing.count({ where: { orgId: id } }),
+      prisma.orgListing.count({ where }),
+      prisma.listing.groupBy({
+        by: ['status'],
+        where: { orgListings: { some: { orgId: id } } },
+        _count: true,
+      }),
     ]);
 
     return NextResponse.json({
       success: true,
       data: orgListings,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      summary: statusGroups.reduce((acc, group) => {
+        acc.total += group._count;
+        acc[group.status] = group._count;
+        return acc;
+      }, { total: 0, active: 0, draft: 0, suspended: 0, deleted: 0 } as Record<string, number>),
       limits: { maxUnits: org.maxUnits, currentUnits: total },
     });
   } catch (error) {

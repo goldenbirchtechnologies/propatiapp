@@ -1,0 +1,475 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import {
+  Archive,
+  Bath,
+  BedDouble,
+  ChevronLeft,
+  ChevronRight,
+  DoorOpen,
+  FileText,
+  MoreHorizontal,
+  Plus,
+  Search,
+  UserPlus,
+  Wrench,
+  X,
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
+import type { BuildingListResponse, BuildingRecord, EstateOption, UnitRecord, UnitsResponse } from './types';
+import {
+  EmptyState,
+  ErrorPanel,
+  LoadingPanel,
+  StatusPill,
+  fieldClass,
+  formatNaira,
+  labelClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  titleCase,
+} from './primitives';
+
+const PAGE_SIZE = 24;
+const UNIT_TYPES = ['apartment', 'house', 'duplex', 'office', 'shop', 'warehouse', 'land'];
+
+export function UnitsWorkspace({
+  orgId,
+  estates,
+  initialOccupancy,
+  composerRequest,
+}: {
+  orgId: string;
+  estates: EstateOption[];
+  initialOccupancy?: string;
+  composerRequest: number;
+}) {
+  const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [estateId, setEstateId] = useState('');
+  const [buildingId, setBuildingId] = useState('');
+  const [type, setType] = useState('');
+  const [floor, setFloor] = useState('');
+  const [occupancy, setOccupancy] = useState(initialOccupancy || '');
+  const [maintenance, setMaintenance] = useState('');
+  const [sort, setSort] = useState('+unitNumber');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<UnitsResponse | null>(null);
+  const [buildings, setBuildings] = useState<BuildingRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const createDialogRef = useRef<HTMLDialogElement>(null);
+  const [draft, setDraft] = useState({
+    buildingId: '',
+    unitNumber: '',
+    floor: '0',
+    type: 'apartment',
+    unitCategory: 'apartment',
+    bedrooms: '1',
+    bathrooms: '1',
+    sizeSqm: '',
+    rent: '',
+    cautionDeposit: '',
+    serviceCharge: '',
+    availability: 'available',
+  });
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query.trim());
+      setPage(1);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    fetch(`/api/orgs/${orgId}/buildings?limit=100&sort=+name`, { cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error('Could not load buildings.')))
+      .then((payload: BuildingListResponse) => setBuildings(payload.data || []))
+      .catch(() => setBuildings([]));
+  }, [orgId]);
+
+  const openComposer = useCallback(() => {
+    setCreateError(null);
+    setDraft((current) => ({
+      ...current,
+      buildingId: buildingId || buildings[0]?.id || '',
+    }));
+    setComposerOpen(true);
+    requestAnimationFrame(() => createDialogRef.current?.showModal());
+  }, [buildingId, buildings]);
+
+  useEffect(() => {
+    if (composerRequest > 0) openComposer();
+  }, [composerRequest, openComposer]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(PAGE_SIZE),
+        sort,
+      });
+      if (debouncedQuery) params.set('q', debouncedQuery);
+      if (buildingId) params.set('buildingId', buildingId);
+      if (estateId) params.set('estateListingId', estateId);
+      if (type) params.set('type', type);
+      if (floor) params.set('floor', floor);
+      if (occupancy) {
+        if (occupancy === 'reserved') params.set('availability', 'reserved');
+        else if (occupancy === 'available') params.set('availability', 'available');
+        else if (occupancy === 'maintenance') params.set('maintenance', 'under_maintenance');
+        else params.set('occupancy', occupancy);
+      }
+      if (maintenance) params.set('maintenance', maintenance);
+
+      const response = await fetch(`/api/orgs/${orgId}/units?${params}`, { cache: 'no-store' });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Could not load units.');
+      setData(payload);
+    } catch (reason) {
+      setError((reason as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, [orgId, page, sort, debouncedQuery, buildingId, type, floor, occupancy, maintenance, estateId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function createUnit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!draft.buildingId) {
+      setCreateError('Choose a building for this unit.');
+      return;
+    }
+    setCreating(true);
+    setCreateError(null);
+    try {
+      const response = await fetch(`/api/orgs/${orgId}/buildings/${draft.buildingId}/units`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          units: [{
+            unitNumber: draft.unitNumber,
+            floor: Number(draft.floor || 0),
+            type: draft.type,
+            unitCategory: draft.unitCategory,
+            bedrooms: Number(draft.bedrooms),
+            bathrooms: Number(draft.bathrooms),
+            sizeSqm: draft.sizeSqm ? Number(draft.sizeSqm) : undefined,
+            rent: Number(draft.rent || 0),
+            cautionDeposit: draft.cautionDeposit ? Number(draft.cautionDeposit) : undefined,
+            serviceCharge: draft.serviceCharge ? Number(draft.serviceCharge) : undefined,
+            availability: draft.availability,
+          }],
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'Could not add this unit.');
+      createDialogRef.current?.close();
+      setComposerOpen(false);
+      setDraft((current) => ({ ...current, unitNumber: '', rent: '', cautionDeposit: '', serviceCharge: '', sizeSqm: '' }));
+      await load();
+    } catch (reason) {
+      setCreateError((reason as Error).message);
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function updateAvailability(unit: UnitRecord, value: string) {
+    try {
+      const response = await fetch(`/api/orgs/${orgId}/units/${unit.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: value === 'maintenance' ? 'MAINTENANCE' : value === 'unavailable' ? 'UNAVAILABLE' : 'AVAILABLE',
+          occupancyState: value === 'maintenance' ? 'under_maintenance' : value === 'unavailable' ? 'out_of_service' : value === 'reserved' ? 'reserved' : 'vacant',
+        }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.error || 'Could not update availability.');
+      }
+      await load();
+    } catch (reason) {
+      window.alert((reason as Error).message);
+    }
+  }
+
+  const units = data?.data || [];
+  const pagination = data?.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 };
+  const activeFilters = Boolean(debouncedQuery || estateId || buildingId || type || floor || occupancy || maintenance);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-semibold text-foreground">Unit inventory</h2>
+            <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">{pagination.total}</span>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">Unit records, availability, current residents and maintenance status.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/dashboard/estate-manager/bulk-import" className={secondaryButtonClass}>
+            <Archive className="h-4 w-4" /> Import
+          </Link>
+          <button type="button" onClick={openComposer} className={primaryButtonClass}>
+            <Plus className="h-4 w-4" /> Add Unit
+          </button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-3">
+        <div className="flex flex-col gap-2 xl:flex-row">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Search units</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search unit number, building, resident or address" className={cn(fieldClass, 'pl-9')} />
+          </label>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:flex">
+            <select aria-label="Filter by estate" value={estateId} onChange={(event) => { setEstateId(event.target.value); setBuildingId(''); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')}>
+              <option value="">All estates</option>
+              {estates.map((estate) => <option key={estate.id} value={estate.id}>{estate.title}</option>)}
+            </select>
+            <select aria-label="Filter by building" value={buildingId} onChange={(event) => { setBuildingId(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-44')}>
+              <option value="">All buildings</option>
+              {buildings
+                .filter((building) => !estateId || building.estateListingId === estateId)
+                .map((building) => <option key={building.id} value={building.id}>{building.name}</option>)}
+            </select>
+            <select aria-label="Filter by unit type" value={type} onChange={(event) => { setType(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-36')}>
+              <option value="">All types</option>
+              {UNIT_TYPES.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
+            </select>
+            <select aria-label="Filter by floor" value={floor} onChange={(event) => { setFloor(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-32')}>
+              <option value="">All floors</option>
+              <option value="0">Ground floor</option>
+              {Array.from({ length: 10 }).map((_, index) => <option key={index + 1} value={index + 1}>Floor {index + 1}</option>)}
+            </select>
+            <select aria-label="Filter by occupancy" value={occupancy} onChange={(event) => { setOccupancy(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-36')}>
+              <option value="">All occupancy</option>
+              <option value="OCCUPIED">Occupied</option>
+              <option value="VACANT">Vacant</option>
+              <option value="reserved">Reserved</option>
+              <option value="available">Available</option>
+            </select>
+            <select aria-label="Filter by maintenance status" value={maintenance} onChange={(event) => { setMaintenance(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')}>
+              <option value="">All maintenance</option>
+              <option value="clear">Clear</option>
+              <option value="under_maintenance">Under maintenance</option>
+            </select>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+            {activeFilters ? (
+              <>
+                <span>{pagination.total} matching records</span>
+                <button type="button" onClick={() => { setQuery(''); setEstateId(''); setBuildingId(''); setType(''); setFloor(''); setOccupancy(''); setMaintenance(''); }} className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+                  <X className="h-3 w-3" /> Clear filters
+                </button>
+              </>
+            ) : <span>Showing the complete unit register.</span>}
+          </div>
+          <select aria-label="Sort units" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} className={cn(fieldClass, 'w-40')}>
+            <option value="+unitNumber">Unit number</option>
+            <option value="+buildingName">Building A–Z</option>
+            <option value="-rent">Rent high–low</option>
+            <option value="+floor">Floor low–high</option>
+            <option value="-createdAt">Newest first</option>
+          </select>
+        </div>
+      </div>
+
+      {loading ? (
+        <LoadingPanel rows={7} />
+      ) : error ? (
+        <ErrorPanel message={error} onRetry={load} />
+      ) : units.length === 0 ? (
+        <EmptyState
+          icon={DoorOpen}
+          title="No units have been registered."
+          description="Add units individually, generate them automatically from the building wizard, or import existing units from a spreadsheet."
+          action={
+            <>
+              <button type="button" onClick={openComposer} disabled={buildings.length === 0} className={primaryButtonClass}>
+                <Plus className="h-4 w-4" /> Add Unit
+              </button>
+              <Link href="/dashboard/estate-manager/bulk-import" className={secondaryButtonClass}>Import units</Link>
+            </>
+          }
+        />
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="overflow-x-auto">
+            <table className="min-w-[1180px] w-full text-left text-sm">
+              <thead className="border-b border-border bg-muted/50 text-[11px] text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Unit</th>
+                  <th className="px-4 py-3 font-semibold">Building & estate</th>
+                  <th className="px-4 py-3 font-semibold">Type</th>
+                  <th className="px-4 py-3 font-semibold">Configuration</th>
+                  <th className="px-4 py-3 text-right font-semibold">Rent</th>
+                  <th className="px-4 py-3 font-semibold">Occupancy</th>
+                  <th className="px-4 py-3 font-semibold">Resident</th>
+                  <th className="px-4 py-3 font-semibold">Availability</th>
+                  <th className="px-4 py-3 font-semibold">Maintenance</th>
+                  <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {units.map((unit) => {
+                  const maintenanceActive = unit.status === 'MAINTENANCE' || unit.occupancyState === 'under_maintenance';
+                  return (
+                    <tr key={unit.id} className="hover:bg-muted/30">
+                      <td className="px-4 py-3">
+                        <Link href={`/dashboard/estate-manager/units/${unit.id}`} className="font-semibold text-foreground hover:text-primary">{unit.unitNumber}</Link>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">{unit.floor === null || unit.floor === undefined ? 'Floor not set' : unit.floor === 0 ? 'Ground floor' : `Floor ${unit.floor}`}</p>
+                      </td>
+                      <td className="max-w-[220px] px-4 py-3">
+                        <p className="truncate text-xs font-medium text-foreground">{unit.building?.name || unit.buildingName || 'Unassigned building'}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{unit.listing?.title || unit.building?.reference || 'No parent estate'}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="rounded-md border border-border bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">{titleCase(unit.unitCategory || unit.type)}</span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1"><BedDouble className="h-3.5 w-3.5" /> {unit.bedrooms}</span>
+                        <span className="mx-1.5 text-border">·</span>
+                        <span className="inline-flex items-center gap-1"><Bath className="h-3.5 w-3.5" /> {unit.bathrooms}</span>
+                        {unit.sizeSqm && <><span className="mx-1.5 text-border">·</span>{Number(unit.sizeSqm)} m²</>}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs text-foreground">{formatNaira(unit.rent)}</td>
+                      <td className="px-4 py-3"><StatusPill value={unit.occupancyState || unit.occupancy} /></td>
+                      <td className="max-w-[160px] px-4 py-3">
+                        {unit.currentTenant ? (
+                          <><p className="truncate text-xs font-medium text-foreground">{unit.currentTenant.fullName || unit.currentTenant.email}</p><p className="mt-0.5 truncate text-[10px] text-muted-foreground">{unit.currentTenant.email}</p></>
+                        ) : <span className="text-xs text-muted-foreground">Unassigned</span>}
+                      </td>
+                      <td className="px-4 py-3">
+                        <select
+                          aria-label={`Availability for unit ${unit.unitNumber}`}
+                          value={unit.occupancyState === 'reserved' ? 'reserved' : unit.occupancyState === 'under_maintenance' ? 'maintenance' : unit.occupancyState === 'out_of_service' ? 'unavailable' : 'available'}
+                          onChange={(event) => updateAvailability(unit, event.target.value)}
+                          className="min-h-8 rounded-lg border border-border bg-background px-2 text-[11px] text-foreground"
+                        >
+                          <option value="available">Available</option>
+                          <option value="reserved">Reserved</option>
+                          <option value="maintenance">Maintenance</option>
+                          <option value="unavailable">Unavailable</option>
+                        </select>
+                      </td>
+                      <td className="px-4 py-3">
+                        {maintenanceActive
+                          ? <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300"><Wrench className="h-3.5 w-3.5" /> Active</span>
+                          : <span className="text-xs text-muted-foreground">Clear</span>}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end">
+                          <UnitActions orgId={orgId} unit={unit} onChanged={load} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {!loading && !error && pagination.total > 0 && (
+        <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-row">
+          <p className="text-xs text-muted-foreground">Showing {(pagination.page - 1) * pagination.limit + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total}</p>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1} className={secondaryButtonClass}><ChevronLeft className="h-4 w-4" /> Previous</button>
+            <span className="px-2 font-mono text-xs text-muted-foreground">{pagination.page} / {pagination.totalPages}</span>
+            <button type="button" onClick={() => setPage((value) => Math.min(pagination.totalPages, value + 1))} disabled={page >= pagination.totalPages} className={secondaryButtonClass}>Next <ChevronRight className="h-4 w-4" /></button>
+          </div>
+        </div>
+      )}
+
+      <dialog ref={createDialogRef} onClose={() => setComposerOpen(false)} className="m-auto w-[min(94vw,620px)] rounded-xl border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-black/45">
+        {composerOpen && (
+          <form onSubmit={createUnit}>
+            <div className="flex items-start justify-between border-b border-border px-5 py-4">
+              <div>
+                <h2 className="text-base font-semibold">Add a unit</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">Registering a unit does not assign a resident or create an agreement.</p>
+              </div>
+              <button type="button" onClick={() => createDialogRef.current?.close()} className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted" aria-label="Close"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="grid max-h-[70vh] gap-4 overflow-y-auto p-5 sm:grid-cols-2">
+              <label className="sm:col-span-2"><span className={labelClass}>Building</span><select required value={draft.buildingId} onChange={(event) => setDraft({ ...draft, buildingId: event.target.value })} className={fieldClass}><option value="">Choose a building</option>{buildings.map((building) => <option key={building.id} value={building.id}>{building.name} · {building.reference}</option>)}</select></label>
+              <label><span className={labelClass}>Unit number</span><input required value={draft.unitNumber} onChange={(event) => setDraft({ ...draft, unitNumber: event.target.value })} placeholder="A-101" className={fieldClass} /></label>
+              <label><span className={labelClass}>Floor</span><input type="number" min="-10" max="200" value={draft.floor} onChange={(event) => setDraft({ ...draft, floor: event.target.value })} className={fieldClass} /></label>
+              <label><span className={labelClass}>Unit type</span><select value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value, unitCategory: event.target.value })} className={fieldClass}>{UNIT_TYPES.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}</select></label>
+              <label><span className={labelClass}>Unit category</span><input value={draft.unitCategory} onChange={(event) => setDraft({ ...draft, unitCategory: event.target.value })} className={fieldClass} /></label>
+              <label><span className={labelClass}>Bedrooms</span><input required type="number" min="0" max="50" value={draft.bedrooms} onChange={(event) => setDraft({ ...draft, bedrooms: event.target.value })} className={fieldClass} /></label>
+              <label><span className={labelClass}>Bathrooms</span><input required type="number" min="0" max="50" value={draft.bathrooms} onChange={(event) => setDraft({ ...draft, bathrooms: event.target.value })} className={fieldClass} /></label>
+              <label><span className={labelClass}>Size (m²)</span><input type="number" min="1" value={draft.sizeSqm} onChange={(event) => setDraft({ ...draft, sizeSqm: event.target.value })} className={fieldClass} /></label>
+              <label><span className={labelClass}>Availability</span><select value={draft.availability} onChange={(event) => setDraft({ ...draft, availability: event.target.value })} className={fieldClass}><option value="available">Available</option><option value="reserved">Reserved</option><option value="maintenance">Under maintenance</option><option value="unavailable">Unavailable</option></select></label>
+              <label><span className={labelClass}>Annual rent (₦)</span><input required type="number" min="0" step="1000" value={draft.rent} onChange={(event) => setDraft({ ...draft, rent: event.target.value })} className={fieldClass} /></label>
+              <label><span className={labelClass}>Caution deposit (₦)</span><input type="number" min="0" step="1000" value={draft.cautionDeposit} onChange={(event) => setDraft({ ...draft, cautionDeposit: event.target.value })} className={fieldClass} /></label>
+              <label><span className={labelClass}>Service charge (₦)</span><input type="number" min="0" step="1000" value={draft.serviceCharge} onChange={(event) => setDraft({ ...draft, serviceCharge: event.target.value })} className={fieldClass} /></label>
+              {createError && <p role="alert" className="sm:col-span-2 rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{createError}</p>}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
+              <button type="button" onClick={() => createDialogRef.current?.close()} disabled={creating} className={secondaryButtonClass}>Cancel</button>
+              <button type="submit" disabled={creating} className={primaryButtonClass}>{creating ? 'Adding unit…' : 'Add Unit'}</button>
+            </div>
+          </form>
+        )}
+      </dialog>
+    </div>
+  );
+}
+
+function UnitActions({ orgId, unit, onChanged }: { orgId: string; unit: UnitRecord; onChanged: () => Promise<void> }) {
+  const href = `/dashboard/estate-manager/units/${unit.id}`;
+  async function archive() {
+    if (!window.confirm(`Archive unit ${unit.unitNumber}? Its tenancy and payment history will remain intact.`)) return;
+    const response = await fetch(`/api/orgs/${orgId}/units/${unit.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'archive' }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) window.alert(payload.error || 'Could not archive this unit.');
+    else await onChanged();
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" aria-label={`Actions for unit ${unit.unitNumber}`} className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"><MoreHorizontal className="h-4 w-4" /></button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem asChild><Link href={href}>View unit details</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href={`${href}?edit=1`}>Edit unit</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href={`/dashboard/estate-manager/move-in?unitId=${unit.id}`}><UserPlus className="mr-2 h-3.5 w-3.5" /> Assign resident</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href={`/dashboard/estate-manager/agreements?unitId=${unit.id}`}>Tenancy records</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href={`${href}?section=documents`}><FileText className="mr-2 h-3.5 w-3.5" /> Unit documents</Link></DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={archive}><Archive className="mr-2 h-3.5 w-3.5" /> Archive unit</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

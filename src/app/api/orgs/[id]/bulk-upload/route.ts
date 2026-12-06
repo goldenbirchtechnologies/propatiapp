@@ -4,9 +4,12 @@ import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { parseUnitsCSV } from '@/lib/csv-parser';
 import { PropertyType, UnitStatus, UnitOccupancy } from '@prisma/client';
+import { getOrgPropertyAccess } from '@/lib/org-property-access';
 
 const bulkUploadSchema = z.object({
   csvData: z.string().min(1, 'CSV data is required'),
+  buildingId: z.string().min(1).optional(),
+  fileName: z.string().max(240).optional(),
 });
 
 const bulkUploadListingsSchema = z.object({
@@ -35,6 +38,40 @@ const bulkUploadListingsSchema = z.object({
     images: z.array(z.string().url()).optional(),
   })).min(1).max(50),
 });
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const auth = await withAuth(request, ['estate_manager', 'admin']);
+  if (auth instanceof NextResponse) return auth;
+  const { id } = await params;
+  const access = await getOrgPropertyAccess(auth.user, id, 'view');
+  if (!access.allowed) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
+  }
+
+  const page = Math.max(1, Number.parseInt(request.nextUrl.searchParams.get('page') || '1', 10));
+  const limit = Math.min(50, Math.max(1, Number.parseInt(request.nextUrl.searchParams.get('limit') || '15', 10)));
+  const buildingId = request.nextUrl.searchParams.get('buildingId') || undefined;
+  const where = { organizationId: id, ...(buildingId ? { buildingId } : {}) };
+  const [imports, total] = await Promise.all([
+    prisma.propertyImport.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: { building: { select: { id: true, name: true, reference: true } } },
+    }),
+    prisma.propertyImport.count({ where }),
+  ]);
+
+  return NextResponse.json({
+    success: true,
+    data: imports,
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+  });
+}
 
 export async function POST(
   request: NextRequest,
@@ -83,10 +120,32 @@ export async function POST(
       // Parse CSV
       const parseResult = parseUnitsCSV(validated.csvData);
 
+      const importRecord = await prisma.propertyImport.create({
+        data: {
+          organizationId: id,
+          buildingId: validated.buildingId,
+          kind: 'units',
+          fileName: validated.fileName,
+          status: 'processing',
+          totalRows: parseResult.success.length + parseResult.failed.length,
+          createdById: user.id,
+        },
+      });
+
       if (parseResult.success.length === 0 && parseResult.failed.length > 0) {
+        await prisma.propertyImport.update({
+          where: { id: importRecord.id },
+          data: {
+            status: 'failed',
+            failedRows: parseResult.failed.length,
+            errors: parseResult.failed,
+            completedAt: new Date(),
+          },
+        });
         return NextResponse.json({
           error: 'All units failed validation',
           details: parseResult.failed,
+          importId: importRecord.id,
         }, { status: 400 });
       }
 
@@ -95,8 +154,18 @@ export async function POST(
       const newUnitsCount = parseResult.success.length;
 
       if (org.maxUnits > 0 && currentUnits + newUnitsCount > org.maxUnits) {
+        await prisma.propertyImport.update({
+          where: { id: importRecord.id },
+          data: {
+            status: 'failed',
+            failedRows: newUnitsCount,
+            errors: [{ row: 0, errors: ['Plan unit limit would be exceeded'] }],
+            completedAt: new Date(),
+          },
+        });
         return NextResponse.json({
           error: `Unit limit would be exceeded. Current: ${currentUnits}, Adding: ${newUnitsCount}, Max: ${org.maxUnits}`,
+          importId: importRecord.id,
         }, { status: 400 });
       }
 
@@ -112,11 +181,44 @@ export async function POST(
 
         for (const unitData of batch) {
           try {
-            // Check for duplicate
+            const selectedBuilding = unitData.buildingId || validated.buildingId
+              ? await prisma.building.findFirst({
+                  where: {
+                    id: unitData.buildingId || validated.buildingId,
+                    organizationId: id,
+                    isArchived: false,
+                  },
+                  select: { id: true, name: true, estateListingId: true },
+                })
+              : unitData.buildingName
+                ? await prisma.building.findFirst({
+                    where: {
+                      organizationId: id,
+                      isArchived: false,
+                      name: { equals: unitData.buildingName, mode: 'insensitive' },
+                    },
+                    select: { id: true, name: true, estateListingId: true },
+                  })
+                : null;
+
+            if ((unitData.buildingId || validated.buildingId) && !selectedBuilding) {
+              results.failed.push({
+                row: i + results.created.length + 1,
+                errors: ['Building not found in this organization'],
+                data: unitData as unknown as Record<string, unknown>,
+              });
+              continue;
+            }
+
+            const resolvedListingId = selectedBuilding?.estateListingId || unitData.listingId;
+
+            // Check for duplicate within the stable building parent.
             const existingUnit = await prisma.unit.findFirst({
               where: {
                 organizationId: id,
-                buildingName: unitData.buildingName || null,
+                ...(selectedBuilding
+                  ? { buildingId: selectedBuilding.id }
+                  : { buildingName: unitData.buildingName || null }),
                 unitNumber: unitData.unitNumber,
               },
             });
@@ -130,37 +232,48 @@ export async function POST(
               continue;
             }
 
-            if (!unitData.listingId) {
+            if (!resolvedListingId && !selectedBuilding) {
               results.failed.push({
                 row: i + results.created.length + 1,
-                errors: ['listingId is required'],
+                errors: ['Choose a building or include a valid listingId'],
                 data: unitData as unknown as Record<string, unknown>,
               });
               continue;
             }
 
-            const orgListing = await prisma.orgListing.findFirst({
-              where: {
-                orgId: id,
-                listingId: unitData.listingId,
-              },
-            });
-
-            if (!orgListing) {
-              results.failed.push({
-                row: i + results.created.length + 1,
-                errors: ['Listing does not belong to this organization'],
-                data: unitData as unknown as Record<string, unknown>,
+            if (resolvedListingId) {
+              const orgListing = await prisma.orgListing.findFirst({
+                where: { orgId: id, listingId: resolvedListingId },
               });
-              continue;
+              if (!orgListing) {
+                results.failed.push({
+                  row: i + results.created.length + 1,
+                  errors: ['Listing does not belong to this organization'],
+                  data: unitData as unknown as Record<string, unknown>,
+                });
+                continue;
+              }
             }
 
             const unit = await prisma.unit.create({
               data: {
                 organizationId: id,
                 unitNumber: unitData.unitNumber,
-                buildingName: unitData.buildingName,
+                buildingId: selectedBuilding?.id,
+                buildingName: selectedBuilding?.name || unitData.buildingName,
+                floor: unitData.floor,
                 type: unitData.type as PropertyType,
+                unitCategory: unitData.type,
+                rentalArrangement: 'long_term',
+                listingMethod: 'single_unit',
+                occupancyModel: 'long_term',
+                occupancyState: unitData.occupancy === 'OCCUPIED'
+                  ? 'occupied'
+                  : unitData.occupancy === 'NOTICE_GIVEN'
+                    ? 'checked_out'
+                    : unitData.status === 'MAINTENANCE'
+                      ? 'under_maintenance'
+                      : 'vacant',
                 bedrooms: unitData.bedrooms,
                 bathrooms: unitData.bathrooms,
                 sizeSqm: unitData.sizeSqm,
@@ -169,7 +282,9 @@ export async function POST(
                 serviceCharge: unitData.serviceCharge,
                 status: (unitData.status as UnitStatus) || 'AVAILABLE',
                 occupancy: (unitData.occupancy as UnitOccupancy) || 'VACANT',
-                listingId: unitData.listingId,
+                listingId: resolvedListingId,
+                listingType: 'rent',
+                isListed: false,
               },
             });
 
@@ -189,6 +304,17 @@ export async function POST(
         }
       }
 
+      await prisma.propertyImport.update({
+        where: { id: importRecord.id },
+        data: {
+          status: results.created.length > 0 ? 'completed' : 'failed',
+          createdRows: results.created.length,
+          failedRows: results.failed.length,
+          errors: results.failed,
+          completedAt: new Date(),
+        },
+      });
+
       return NextResponse.json({
         success: true,
         data: results,
@@ -197,6 +323,7 @@ export async function POST(
           created: results.created.length,
           failed: results.failed.length,
         },
+        importId: importRecord.id,
       }, { status: results.created.length > 0 ? 201 : 400 });
     } else {
       // Legacy listings upload (keep for backward compatibility)

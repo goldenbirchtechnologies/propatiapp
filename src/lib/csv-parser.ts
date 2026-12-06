@@ -2,7 +2,9 @@ import { z } from 'zod';
 
 export interface ParsedUnit {
   buildingName?: string;
+  buildingId?: string;
   unitNumber: string;
+  floor?: number;
   type: string;
   bedrooms: number;
   bathrooms: number;
@@ -28,7 +30,9 @@ export interface CSVParseResult {
 
 const unitRowSchema = z.object({
   buildingName: z.string().optional(),
+  buildingId: z.string().optional(),
   unitNumber: z.string().min(1, 'Unit number is required'),
+  floor: z.number({ coerce: true }).int().min(-10).max(200).optional(),
   type: z.enum(['apartment', 'house', 'duplex', 'office', 'shop', 'warehouse', 'land'], {
     errorMap: () => ({ message: 'Invalid property type' }),
   }),
@@ -44,7 +48,10 @@ const unitRowSchema = z.object({
   occupancy: z.enum(['VACANT', 'OCCUPIED', 'NOTICE_GIVEN'], {
     errorMap: () => ({ message: 'Invalid occupancy' }),
   }).optional(),
-  listingId: z.string().min(1, 'listingId is required'),
+  listingId: z.string().optional(),
+}).refine((value) => Boolean(value.listingId || value.buildingId || value.buildingName), {
+  message: 'listingId, buildingId or buildingName is required',
+  path: ['buildingId'],
 });
 
 /**
@@ -162,8 +169,10 @@ export function validateUnitRow(row: Record<string, unknown>): UnitValidationRes
 export function generateUnitsCSVTemplate(): string {
   const headers = [
     'listingId',
+    'buildingId',
     'buildingName',
     'unitNumber',
+    'floor',
     'type',
     'bedrooms',
     'bathrooms',
@@ -176,9 +185,9 @@ export function generateUnitsCSVTemplate(): string {
   ];
 
   const exampleRows = [
-    ['lst_123', 'Building A', '101', 'apartment', '2', '2', '85', '150000', '300000', '15000', 'AVAILABLE', 'VACANT'],
-    ['lst_123', 'Building A', '102', 'apartment', '3', '2', '110', '200000', '400000', '20000', 'RENTED', 'OCCUPIED'],
-    ['lst_456', 'Building B', '201', 'apartment', '1', '1', '60', '100000', '200000', '10000', 'AVAILABLE', 'VACANT'],
+    ['lst_123', '', 'Building A', '101', '1', 'apartment', '2', '2', '85', '150000', '300000', '15000', 'AVAILABLE', 'VACANT'],
+    ['lst_123', '', 'Building A', '102', '1', 'apartment', '3', '2', '110', '200000', '400000', '20000', 'RENTED', 'OCCUPIED'],
+    ['', 'bld_456', 'Building B', '201', '2', 'apartment', '1', '1', '60', '100000', '200000', '10000', 'AVAILABLE', 'VACANT'],
   ];
 
   return [

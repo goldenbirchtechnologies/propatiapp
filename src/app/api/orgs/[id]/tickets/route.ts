@@ -13,8 +13,9 @@ const ticketFilterSchema = z.object({
   status: z.enum(['open', 'assigned', 'in_progress', 'resolved', 'closed']).optional(),
   category: z.enum(['plumbing', 'electrical', 'structural', 'security', 'cleaning', 'other']).optional(),
   priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
-  listingId: z.string().uuid().optional(),
-  assignedTo: z.string().uuid().optional(),
+  listingId: z.string().min(1).optional(),
+  buildingId: z.string().min(1).optional(),
+  assignedTo: z.string().min(1).optional(),
 });
 
 export async function GET(
@@ -74,6 +75,7 @@ export async function GET(
     if (filters.category) where.category = filters.category;
     if (filters.priority) where.priority = filters.priority;
     if (filters.listingId) where.listingId = filters.listingId;
+    if (filters.buildingId) where.buildingId = filters.buildingId;
     if (filters.assignedTo) where.assignedTo = filters.assignedTo;
 
     let orderBy: Record<string, string> = { createdAt: 'desc' };
@@ -91,6 +93,7 @@ export async function GET(
         take,
         include: {
           listing: { select: { id: true, title: true, address: true } },
+          building: { select: { id: true, name: true, reference: true } },
           tenant: { select: { id: true, fullName: true, email: true, phone: true } },
           raisedByUser: { select: { id: true, fullName: true, email: true } },
           assignedToUser: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
@@ -161,6 +164,26 @@ export async function POST(
       }
     }
 
+    if (validated.buildingId) {
+      const building = await prisma.building.findFirst({
+        where: {
+          id: validated.buildingId,
+          organizationId: id,
+          isArchived: false,
+        },
+        select: { id: true, name: true, estateListingId: true },
+      });
+      if (!building) {
+        return NextResponse.json({ error: 'Building not found in organization' }, { status: 404 });
+      }
+      if (building.estateListingId && validated.listingId && building.estateListingId !== validated.listingId) {
+        return NextResponse.json({ error: 'The building does not belong to the selected estate.' }, { status: 400 });
+      }
+      if (!validated.listingId && building.estateListingId) {
+        validated.listingId = building.estateListingId;
+      }
+    }
+
     // Verify tenant belongs to org's listings if provided (check agreements)
     if (validated.tenantId) {
       const agreement = await prisma.agreement.findFirst({
@@ -192,6 +215,7 @@ export async function POST(
       },
       include: {
         listing: { select: { id: true, title: true, address: true } },
+        building: { select: { id: true, name: true, reference: true } },
         raisedByUser: { select: { id: true, fullName: true, email: true } },
         assignedToUser: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
       },
@@ -210,9 +234,9 @@ export async function POST(
         userIds: notifyUserIds,
         type: 'maintenance',
         title: 'Maintenance Ticket Created',
-        message: `A maintenance ticket has been raised for ${ticket.listing.title || 'a property'}. Priority: ${validated.priority}.`,
+        message: `A maintenance ticket has been raised for ${ticket.building?.name || ticket.listing?.title || 'a property'}. Priority: ${validated.priority}.`,
         actionUrl: `/dashboard/orgs/${id}/tickets/${ticket.id}`,
-        metadata: { ticketId: ticket.id, listingId: ticket.listingId },
+        metadata: { ticketId: ticket.id, listingId: ticket.listingId, buildingId: ticket.buildingId },
         channels: ['inapp'],
       }).catch(() => undefined);
     }

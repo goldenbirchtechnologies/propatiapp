@@ -7,7 +7,9 @@ import { UnitStatus, UnitOccupancy, PropertyType } from '@prisma/client';
 
 const createUnitSchema = z.object({
   buildingName: z.string().optional(),
+  buildingId: z.string().min(1).optional(),
   unitNumber: z.string().min(1, 'Unit number is required'),
+  floor: z.number().int().min(-10).max(200).optional(),
   type: z.string().trim().min(2).max(80).default('apartment'),
   unitCategory: z.string().trim().min(2).max(80).optional(),
   rentalArrangement: z.enum(['long_term', 'shortlet', 'room_share', 'bed_space', 'commercial_lease', 'hospitality']).default('long_term'),
@@ -24,11 +26,14 @@ const createUnitSchema = z.object({
   serviceCharge: z.number().positive().optional(),
   status: z.enum(['AVAILABLE', 'RENTED', 'MAINTENANCE', 'UNAVAILABLE']).optional(),
   occupancy: z.enum(['VACANT', 'OCCUPIED', 'NOTICE_GIVEN']).optional(),
-  listingId: z.string().min(1, 'Parent property is required'),
+  listingId: z.string().min(1).optional(),
   listingType: z.enum(['rent', 'sale', 'short_let', 'share', 'commercial']).default('rent'),
   pricePeriod: z.enum(['night', 'month', 'year', 'total']).optional(),
   minimumStay: z.number().int().positive().optional(),
   isListed: z.boolean().optional(),
+}).refine((value) => Boolean(value.buildingId || value.listingId), {
+  message: 'Choose a building or parent property for this unit',
+  path: ['buildingId'],
 });
 
 export async function GET(
@@ -53,11 +58,18 @@ export async function GET(
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '20')));
     const status = searchParams.get('status') as UnitStatus | null;
     const occupancy = searchParams.get('occupancy') as UnitOccupancy | null;
     const buildingName = searchParams.get('buildingName');
+    const buildingId = searchParams.get('buildingId');
+    const estateListingId = searchParams.get('estateListingId');
+    const floor = searchParams.get('floor');
+    const availability = searchParams.get('availability');
+    const maintenance = searchParams.get('maintenance');
+    const query = searchParams.get('q')?.trim();
+    const sort = searchParams.get('sort') || '+unitNumber';
     const type = searchParams.get('type') as PropertyType | null;
 
     const skip = (page - 1) * limit;
@@ -66,19 +78,58 @@ export async function GET(
     const where: Record<string, unknown> = {
       organizationId: id,
     };
+    const andFilters: Record<string, unknown>[] = [];
 
     if (status) where.status = status;
     if (occupancy) where.occupancy = occupancy;
     if (buildingName) where.buildingName = buildingName;
+    if (buildingId) where.buildingId = buildingId;
+    if (estateListingId) {
+      andFilters.push({
+        OR: [
+          { building: { estateListingId } },
+          { listingId: estateListingId },
+        ],
+      });
+    }
+    if (floor) where.floor = Number(floor);
     if (type) where.type = type;
+    if (availability === 'reserved') where.occupancyState = 'reserved';
+    if (availability === 'available') where.occupancyState = { in: ['vacant', 'available'] };
+    if (availability === 'unavailable') where.occupancyState = { in: ['out_of_service', 'unavailable'] };
+    if (maintenance === 'under_maintenance') {
+      andFilters.push({ OR: [{ status: 'MAINTENANCE' }, { occupancyState: 'under_maintenance' }] });
+    }
+    if (maintenance === 'clear') {
+      where.status = { not: 'MAINTENANCE' };
+      where.occupancyState = { not: 'under_maintenance' };
+    }
+    if (query) {
+      andFilters.push({
+        OR: [
+          { unitNumber: { contains: query, mode: 'insensitive' } },
+          { buildingName: { contains: query, mode: 'insensitive' } },
+          { building: { name: { contains: query, mode: 'insensitive' } } },
+          { listing: { title: { contains: query, mode: 'insensitive' } } },
+          { listing: { address: { contains: query, mode: 'insensitive' } } },
+          { currentTenant: { fullName: { contains: query, mode: 'insensitive' } } },
+          { currentTenant: { email: { contains: query, mode: 'insensitive' } } },
+        ],
+      });
+    }
+    if (andFilters.length > 0) where.AND = andFilters;
+
+    const sortField = sort.replace(/^[-+]/, '');
+    const sortOrder = sort.startsWith('-') ? 'desc' : 'asc';
+    const allowedSort = new Set(['unitNumber', 'buildingName', 'rent', 'floor', 'createdAt', 'updatedAt']);
+    const orderBy = allowedSort.has(sortField)
+      ? { [sortField]: sortOrder }
+      : { unitNumber: 'asc' as const };
 
     const [units, total] = await Promise.all([
       prisma.unit.findMany({
         where,
-        orderBy: [
-          { buildingName: 'asc' },
-          { unitNumber: 'asc' },
-        ],
+        orderBy,
         skip,
         take,
         include: {
@@ -97,6 +148,14 @@ export async function GET(
               title: true,
               address: true,
               area: true,
+            },
+          },
+          building: {
+            select: {
+              id: true,
+              name: true,
+              reference: true,
+              estateListingId: true,
             },
           },
         },
@@ -206,27 +265,46 @@ export async function POST(
       if (!parent) return NextResponse.json({ error: 'Parent unit not found in this organisation' }, { status: 400 });
     }
 
-    // Check for duplicate unit number within building
+    let resolvedBuilding: { id: string; name: string; estateListingId: string | null } | null = null;
+    if (validated.data.buildingId) {
+      resolvedBuilding = await prisma.building.findFirst({
+        where: {
+          id: validated.data.buildingId,
+          organizationId: id,
+          isArchived: false,
+        },
+        select: { id: true, name: true, estateListingId: true },
+      });
+      if (!resolvedBuilding) {
+        return NextResponse.json({ error: 'Building not found in this organisation' }, { status: 400 });
+      }
+    }
+
+    const resolvedListingId = resolvedBuilding?.estateListingId || validated.data.listingId;
+
+    // Check for duplicate unit number within the stable building parent.
     const existingUnit = await prisma.unit.findFirst({
       where: {
         organizationId: id,
-        buildingName: validated.data.buildingName || null,
+        ...(resolvedBuilding
+          ? { buildingId: resolvedBuilding.id }
+          : { buildingName: validated.data.buildingName || null }),
         unitNumber: validated.data.unitNumber,
       },
     });
 
     if (existingUnit) {
       return NextResponse.json({
-        error: `Unit ${validated.data.unitNumber} already exists in ${validated.data.buildingName || 'this building'}`,
+        error: `Unit ${validated.data.unitNumber} already exists in ${resolvedBuilding?.name || validated.data.buildingName || 'this building'}`,
       }, { status: 400 });
     }
 
     // Validate listing belongs to org if provided
-    if (validated.data.listingId) {
+    if (resolvedListingId) {
       const orgListing = await prisma.orgListing.findFirst({
         where: {
           orgId: id,
-          listingId: validated.data.listingId,
+          listingId: resolvedListingId,
         },
       });
 
@@ -241,7 +319,9 @@ export async function POST(
       data: {
         organizationId: id,
         unitNumber: validated.data.unitNumber,
-        buildingName: validated.data.buildingName,
+        buildingId: resolvedBuilding?.id,
+        buildingName: resolvedBuilding?.name || validated.data.buildingName,
+        floor: validated.data.floor,
         type: (['apartment', 'house', 'duplex', 'office', 'shop', 'warehouse', 'land'].includes(validated.data.type) ? validated.data.type : 'apartment') as PropertyType,
         unitCategory: category,
         rentalArrangement: validated.data.rentalArrangement,
@@ -258,7 +338,7 @@ export async function POST(
         serviceCharge: validated.data.serviceCharge,
         status: (validated.data.status as UnitStatus) || 'AVAILABLE',
         occupancy: (validated.data.occupancy as UnitOccupancy) || 'VACANT',
-        listingId: validated.data.listingId,
+        listingId: resolvedListingId,
         listingType: validated.data.listingType,
         pricePeriod: validated.data.pricePeriod,
         minimumStay: validated.data.minimumStay,
@@ -279,6 +359,9 @@ export async function POST(
             title: true,
             address: true,
           },
+        },
+        building: {
+          select: { id: true, name: true, reference: true },
         },
       },
     });

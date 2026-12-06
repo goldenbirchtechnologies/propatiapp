@@ -566,15 +566,16 @@ export const acceptInviteSchema = z.object({
 });
 
 export const createMaintenanceTicketSchema = z.object({
-  orgId: uuidSchema,
-  listingId: uuidSchema.optional(),
-  tenantId: uuidSchema.optional(),
+  orgId: z.string().min(1),
+  listingId: z.string().min(1).optional(),
+  buildingId: z.string().min(1).optional(),
+  tenantId: z.string().min(1).optional(),
   title: z.string().min(5).max(200),
   description: z.string().max(2000).optional(),
   category: z.enum(['plumbing', 'electrical', 'structural', 'security', 'cleaning', 'other']),
   priority: z.enum(['low', 'medium', 'high', 'urgent']).default('medium'),
   photoUrls: z.array(urlSchema).optional(),
-  assignedTo: uuidSchema.optional(),
+  assignedTo: z.string().min(1).optional(),
 });
 
 export const updateMaintenanceTicketSchema = z.object({

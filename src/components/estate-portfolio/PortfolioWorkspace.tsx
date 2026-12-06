@@ -14,7 +14,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from './primitives';
-import type { EstateOption, ListingRecord, PortfolioTab } from './types';
+import type { EstateOption, ListingRecord, ListingsResponse, BuildingListResponse, PortfolioTab } from './types';
 
 export function PortfolioWorkspace({ initialTab = 'portfolio' }: { initialTab?: PortfolioTab }) {
   const { organization, loading } = useActiveOrganization();
@@ -41,10 +41,8 @@ export function PortfolioWorkspace({ initialTab = 'portfolio' }: { initialTab?: 
       fetch(`/api/orgs/${orgId}/listings?limit=100`, { cache: 'no-store' }),
     ])
       .then(async ([buildingResponse, listingResponse]) => {
-        const buildingPayload = await buildingResponse.json();
-        const listingPayload = await listingResponse.json();
-        if (!buildingResponse.ok) throw new Error(buildingPayload.error || 'Could not load the property directory.');
-        if (!listingResponse.ok) throw new Error(listingPayload.error || 'Could not load estate records.');
+        const buildingPayload = await readResponse<BuildingListResponse>(buildingResponse, 'Could not load the property directory.');
+        const listingPayload = await readResponse<ListingsResponse>(listingResponse, 'Could not load estate records.');
         return { buildingPayload, listingPayload };
       })
       .then(({ buildingPayload, listingPayload }) => {
@@ -192,6 +190,21 @@ export function PortfolioWorkspace({ initialTab = 'portfolio' }: { initialTab?: 
       </section>
     </main>
   );
+}
+
+async function readResponse<T extends Record<string, unknown>>(response: Response, fallback: string): Promise<T> {
+  const raw = await response.text();
+  let payload: { error?: string } & Partial<T> = {};
+  if (raw.trim()) {
+    try {
+      payload = JSON.parse(raw) as { error?: string } & Partial<T>;
+    } catch {
+      throw new Error(`${fallback} The server returned an invalid response (HTTP ${response.status}).`);
+    }
+  }
+  if (!response.ok) throw new Error(payload.error || `${fallback} (HTTP ${response.status}).`);
+  if (!raw.trim()) throw new Error(`${fallback} The server returned an empty response.`);
+  return payload as T;
 }
 
 function DirectorySkeleton() {

@@ -60,13 +60,7 @@ export function PortfolioOverview({ orgId, organizationName, onOpenTab, onAddUni
     setLoading(true);
     setError(null);
     fetch(`/api/orgs/${orgId}/buildings?limit=6&sort=-createdAt`, { cache: 'no-store' })
-      .then(async (response) => {
-        if (!response.ok) {
-          const body = await response.json().catch(() => ({}));
-          throw new Error(body.error || 'Could not load portfolio data.');
-        }
-        return response.json() as Promise<BuildingListResponse>;
-      })
+      .then((response) => readPortfolioResponse<BuildingListResponse>(response, 'Could not load portfolio data.'))
       .then((payload) => {
         if (!cancelled) setData(payload);
       })
@@ -354,4 +348,25 @@ export function PortfolioOverview({ orgId, organizationName, onOpenTab, onAddUni
       )}
     </div>
   );
+}
+
+async function readPortfolioResponse<T>(response: Response, fallback: string): Promise<T> {
+  const raw = await response.text();
+  let body: { error?: string } & Partial<T> = {};
+
+  if (raw.trim()) {
+    try {
+      body = JSON.parse(raw) as { error?: string } & Partial<T>;
+    } catch {
+      throw new Error(`${fallback} The server returned an invalid response (HTTP ${response.status}).`);
+    }
+  }
+
+  if (!response.ok) {
+    throw new Error(body.error || `${fallback} (HTTP ${response.status}).`);
+  }
+  if (!raw.trim()) {
+    throw new Error(`${fallback} The server returned an empty response.`);
+  }
+  return body as T;
 }

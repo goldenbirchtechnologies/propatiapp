@@ -20,7 +20,14 @@ export async function GET(request: NextRequest) {
           select: { orgId: true },
         });
 
-    const orgId = ownedOrg?.id || membership?.orgId;
+    const orgId = request.nextUrl.searchParams.get('orgId') || ownedOrg?.id || membership?.orgId;
+    if (orgId) {
+      const authorized = await prisma.organisation.findFirst({
+        where: { id: orgId, OR: [{ ownerId: user.id }, { members: { some: { userId: user.id, status: 'active' } } }] },
+        select: { id: true },
+      });
+      if (!authorized) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
 
     const verifications = await prisma.verification.findMany({
       where: {
@@ -36,7 +43,13 @@ export async function GET(request: NextRequest) {
       take: 200,
     });
 
-    return NextResponse.json({ data: verifications });
+    const business = orgId ? await prisma.businessVerification.findMany({
+      where: { entityType: 'organisation', entityId: orgId },
+      select: { id: true, status: true, companyName: true, cacNumber: true, documents: true, submittedAt: true, reviewedAt: true, adminNotes: true },
+      orderBy: { submittedAt: 'desc' }, take: 20,
+    }) : [];
+
+    return NextResponse.json({ data: verifications, business: business.map(({ adminNotes, ...record }) => ({ ...record, rejectionReason: record.status === 'rejected' ? adminNotes : null })) });
   } catch (e) {
     console.error('[verifications] GET failed:', e);
     return NextResponse.json({ error: 'Failed to load verifications' }, { status: 500 });

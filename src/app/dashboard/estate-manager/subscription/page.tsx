@@ -1,303 +1,243 @@
 'use client';
 
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { StatusBadge } from '@/components/ui';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Separator } from '@/components/ui/separator';
+import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Check, Crown, Building2, Users, FileText, TrendingUp, ExternalLink } from 'lucide-react';
+  dateLabel,
+  Fact,
+  LoadState,
+  request,
+  ROOT,
+  Section,
+  SettingsPage,
+  Status,
+} from '@/components/estate-settings/shared';
 
-function SubscriptionSkeleton() {
-  return (
-    <div className="space-y-6">
-      <Skeleton className="h-10 w-64" />
-      <Skeleton className="h-96" />
-      <Skeleton className="h-96" />
-    </div>
-  );
+interface Plan {
+  id: string;
+  name: string;
+  price: number;
+  maxUnits: number;
+  maxTeamMembers: number;
+  features: string[];
 }
+interface Billing {
+  id: string;
+  date: string;
+  amount: number;
+  currency: string;
+  reference: string;
+  description: string | null;
+  status: string;
+}
+interface SubscriptionData {
+  noOrg: boolean;
+  org: {
+    name: string;
+    planTier: string;
+    maxUnits: number;
+    maxSeats: number;
+    billingEmail: string | null;
+  };
+  subscription: {
+    status: string;
+    amount: number;
+    currentPeriodEnd: string;
+    nextBillingDate: string;
+  } | null;
+  planDetails: Plan | null;
+  unitCount: number;
+  teamMemberCount: number;
+  availablePlans: Plan[];
+  billingHistory: Billing[];
+}
+const money = (value: number, currency = 'NGN') =>
+  new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 2 }).format(
+    value
+  );
+const limit = (value: number) => (value === -1 ? 'Unlimited' : String(value));
 
 export default function SubscriptionPage() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['estate-manager', 'subscription'],
-    queryFn: async () => {
-      const res = await fetch('/api/dashboard/estate-manager/subscription');
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || 'Failed to load subscription data');
-      }
-      return res.json();
-    },
+  const { organization } = useActiveOrganization();
+  const query = useQuery({
+    queryKey: ['estate-settings', 'subscription', organization?.id],
+    queryFn: () =>
+      request<SubscriptionData>(
+        `/api/dashboard/estate-manager/subscription${organization ? `?orgId=${organization.id}` : ''}`
+      ),
   });
-
-  if (isLoading) {
-    return <SubscriptionSkeleton />;
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <Building2 className="h-16 w-16 text-zinc-600 dark:text-zinc-400 mb-4" />
-        <p className="text-zinc-600 dark:text-zinc-400">{error.message}</p>
-      </div>
-    );
-  }
-
-  if (data?.noOrg || !data?.org) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <Building2 className="h-16 w-16 text-zinc-600 dark:text-zinc-400 mb-4" />
-        <p className="text-zinc-600 dark:text-zinc-400">No organization found</p>
-      </div>
-    );
-  }
-
-  const org = data.org;
-  const subscription = data.subscription;
-  const planDetails = data.planDetails;
-  const availablePlans = data.availablePlans || [];
-  const billingHistory = data.billingHistory || [];
-  const unitCount = data.unitCount ?? 0;
-  const teamMemberCount = data.teamMemberCount ?? 0;
-
-  const plans = availablePlans.map((plan) => ({
-    name: plan.name,
-    price: plan.price,
-    period: 'month',
-    maxUnits: plan.maxUnits === -1 ? 999 : plan.maxUnits,
-    maxSeats: plan.maxTeamMembers === -1 ? 20 : plan.maxTeamMembers,
-    features: plan.features,
-    current: org.planTier === 'starter'
-      ? plan.id === 'starter'
-      : org.planTier === 'growth'
-        ? plan.id === 'professional'
-        : plan.id === 'enterprise',
-    popular: plan.id === 'professional',
-  }));
-
-  const maxUnits = org.maxUnits ?? 0;
-  const maxSeats = org.maxSeats ?? 0;
-
-  const usageStats = [
-    {
-      label: 'Units',
-      used: unitCount,
-      limit: maxUnits === -1 ? 999 : maxUnits,
-      percentage: maxUnits === -1 ? (unitCount > 0 ? 100 : 0) : maxUnits > 0 ? Math.min((unitCount / maxUnits) * 100, 100) : 0,
-    },
-    {
-      label: 'Team Members',
-      used: teamMemberCount,
-      limit: maxSeats === -1 ? 20 : maxSeats,
-      percentage: maxSeats === -1 ? (teamMemberCount > 0 ? 100 : 0) : maxSeats > 0 ? Math.min((teamMemberCount / maxSeats) * 100, 100) : 0,
-    },
-  ];
-
-  const currentPlan = plans.find((p) => p.current);
-
+  const data = query.data;
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Subscription & Billing</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          Manage your subscription plan and billing
-        </p>
-      </div>
-
-      {/* Current Plan */}
-      <div className="glass-card bg-gradient-to-br from-primary/10 via-primary/20 to-primary/30 hover:shadow-xl transition-shadow duration-200 animate-fadeIn">
-        <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-          <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Current Plan</h3>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            You are currently on the {org.planTier.toUpperCase()} plan
+    <SettingsPage
+      title="Subscription"
+      description="Review your organization’s plan, usage, and recorded subscription payments."
+      action={
+        <Button asChild variant="outline">
+          <Link href="/contact-us">Manage plan with support</Link>
+        </Button>
+      }
+    >
+      <LoadState loading={query.isPending} error={query.error} retry={query.refetch} />
+      {data?.noOrg && (
+        <Section title="No organization linked">
+          <p className="text-sm text-muted-foreground">
+            Create an organization to access its plan and billing information.
           </p>
-        </div>
-        <div className="p-6 space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-2xl font-bold capitalize">
-                {currentPlan ? `${currentPlan.name} Plan` : `${org.planTier} Plan`}
-              </h3>
-              <p className="text-zinc-600 dark:text-zinc-400">
-                {currentPlan
-                  ? `₦${currentPlan.price.toLocaleString()}/month`
-                  : 'Custom plan'}
-              </p>
-              {subscription && (
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                  Next billing: {new Date(subscription.nextBillingDate).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' })}
-                </p>
-              )}
-            </div>
-            <Badge variant="default" className="text-sm">
-              Active
-            </Badge>
-          </div>
-          <Separator />
-          <div className="space-y-4">
-            <h4 className="font-semibold">Usage</h4>
-            {usageStats.map((stat) => (
-              <div key={stat.label}>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-zinc-600 dark:text-zinc-400">{stat.label}</span>
-                  <span className="text-sm font-medium">
-                    {stat.used} / {stat.limit === 999 ? 'Unlimited' : stat.limit}
-                  </span>
-                </div>
-                <div className="h-2 bg-secondary rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary transition-all"
-                    style={{ width: `${Math.min(stat.percentage, 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-          <Button variant="outline" className="w-full" asChild>
-            <a
-              href="https://paystack.com/customer"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Manage Billing
-              <ExternalLink className="ml-2 h-4 w-4" />
-            </a>
+          <Button asChild className="mt-4">
+            <Link href={`${ROOT}/organizations/new`}>Create organization</Link>
           </Button>
-        </div>
-      </div>
-
-      {/* Plan Comparison */}
-      <div>
-        <h2 className="text-2xl font-bold mb-4">Available Plans</h2>
-        <div className="grid gap-6 md:grid-cols-3">
-          {plans.map((plan) => (
-            <div className="glass-card"
-              key={plan.name}
-              className={plan.popular ? 'border-zinc-200 dark:border-white/[0.08] border-2' : ''}
-            >
-              <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-                {plan.popular && (
-                  <Badge className="w-fit mb-2" variant="default">
-                    <Crown className="h-3 w-3 mr-1" />
-                    Most Popular
-                  </Badge>
-                )}
-                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{plan.name}</h3>
-                <div>
-                  <span className="text-3xl font-bold text-zinc-900 dark:text-white">
-                    ₦{plan.price.toLocaleString()}
-                  </span>
-                  <span className="text-zinc-600 dark:text-zinc-400">/{plan.period}</span>
-                </div>
-              </div>
-              <div className="p-6 space-y-4">
-                <div className="space-y-2">
-                  {plan.features.map((feature) => (
-                    <div key={feature} className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-primary shrink-0" />
-                      <span className="text-sm">{feature}</span>
-                    </div>
-                  ))}
-                </div>
-                <Separator />
-                {plan.current ? (
-                  <Button variant="outline" className="w-full" disabled>
-                    Current Plan
-                  </Button>
-                ) : (
-                  <Button
-                    className="w-full"
-                    variant={plan.popular ? 'default' : 'outline'}
-                  >
-                    {plans.findIndex((p) => p.current) <
-                    plans.findIndex((p) => p.name === plan.name)
-                      ? 'Upgrade'
-                      : 'Downgrade'}
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Billing History */}
-      <div className="glass-card">
-        <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-          <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Billing History</h3>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">View your past invoices and payments</p>
-        </div>
-        <div className="p-6">
-          {billingHistory.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Plan</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Invoice</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {billingHistory.map((entry) => (
-                  <TableRow key={entry.id}>
-                    <TableCell>
-                      {new Date(entry.date).toLocaleDateString('en-NG', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                      })}
-                    </TableCell>
-                    <TableCell className="capitalize">{entry.plan}</TableCell>
-                    <TableCell>₦{entry.amount.toLocaleString()}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={entry.status === 'paid' || entry.status === 'released' || entry.status === 'success' ? 'success' : 'secondary'}
-                      >
-                        {entry.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {entry.reference ? (
-                        <Button size="sm" variant="ghost" asChild>
-                          <a
-                            href={`https://dashboard.paystack.com/#/transactions/${entry.reference}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            View
-                          </a>
-                        </Button>
-                      ) : (
-                        <span className="text-xs text-zinc-600 dark:text-zinc-400">—</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="text-center py-12">
-              <FileText className="h-12 w-12 mx-auto mb-4 text-zinc-600 dark:text-zinc-400 opacity-50" />
-              <p className="text-zinc-600 dark:text-zinc-400">No billing history yet</p>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                Your first billing entry will appear here once your subscription is active.
+        </Section>
+      )}
+      {data?.org && (
+        <>
+          <Section title="Current plan" description={data.org.name}>
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-2xl font-semibold">
+                {data.planDetails?.name || data.org.planTier}
               </p>
+              <Status value={data.subscription?.status || 'No subscription recorded'} />
             </div>
-          )}
-        </div>
-      </div>
-    </div>
+            <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <Fact
+                label="Subscription amount"
+                value={data.subscription ? money(data.subscription.amount) : 'No billing record'}
+              />
+              <Fact
+                label="Current period ends"
+                value={dateLabel(data.subscription?.currentPeriodEnd)}
+              />
+              <Fact
+                label="Next billing date"
+                value={dateLabel(data.subscription?.nextBillingDate)}
+              />
+              <Fact label="Billing email" value={data.org.billingEmail} />
+            </dl>
+            <div className="mt-6 grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
+              {[
+                { label: 'Units', used: data.unitCount, max: data.org.maxUnits },
+                { label: 'Team members', used: data.teamMemberCount, max: data.org.maxSeats },
+              ].map((usage) => (
+                <div key={usage.label}>
+                  <div className="mb-2 flex justify-between text-sm">
+                    <span>{usage.label}</span>
+                    <span>
+                      {usage.used} / {limit(usage.max)}
+                    </span>
+                  </div>
+                  {usage.max > 0 && (
+                    <progress
+                      className="h-1.5 w-full accent-primary"
+                      aria-label={`${usage.label} usage`}
+                      value={usage.used}
+                      max={usage.max}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+            <Link
+              href={`${ROOT}/organizations`}
+              className="mt-5 inline-block text-sm font-medium text-primary underline"
+            >
+              Update billing contact
+            </Link>
+          </Section>
+          <Section
+            title="Available plans"
+            description="Compare current plan features. Contact support to request a plan change or cancellation."
+          >
+            <div className="grid gap-6 md:grid-cols-3">
+              {data.availablePlans.map((plan) => (
+                <div key={plan.id} className="border-t-2 border-border pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold">{plan.name}</h3>
+                    {(data.org.planTier === 'growth' ? 'professional' : data.org.planTier) ===
+                      plan.id && (
+                      <span className="text-xs font-medium text-primary">Current plan</span>
+                    )}
+                  </div>
+                  <p className="mt-3 text-xl font-semibold">
+                    {money(plan.price)}
+                    <span className="text-xs font-normal text-muted-foreground"> / month</span>
+                  </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {limit(plan.maxUnits)} units · {limit(plan.maxTeamMembers)} team members
+                  </p>
+                  <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+                    {plan.features.map((feature) => (
+                      <li key={feature}>{feature}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </Section>
+          <Section
+            title="Billing history and receipts"
+            description="Recorded subscription payments made by your account. These may cover more than one organization."
+          >
+            {data.billingHistory.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <caption className="sr-only">Subscription payment history</caption>
+                  <thead>
+                    <tr className="border-b border-border text-xs text-muted-foreground">
+                      <th scope="col" className="py-3 pr-4">
+                        Date / reference
+                      </th>
+                      <th scope="col" className="py-3 pr-4">
+                        Amount
+                      </th>
+                      <th scope="col" className="py-3 pr-4">
+                        Status
+                      </th>
+                      <th scope="col" className="py-3">
+                        Receipt
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.billingHistory.map((item) => (
+                      <tr key={item.id} className="border-b border-border last:border-0">
+                        <td className="py-4 pr-4">
+                          <p>{dateLabel(item.date)}</p>
+                          <p className="mt-1 max-w-52 break-all text-xs text-muted-foreground">
+                            {item.reference}
+                          </p>
+                        </td>
+                        <td className="whitespace-nowrap py-4 pr-4">
+                          {money(item.amount, item.currency || 'NGN')}
+                        </td>
+                        <td className="py-4 pr-4">
+                          <Status value={item.status} />
+                        </td>
+                        <td className="py-4">
+                          <Link
+                            className="text-primary underline"
+                            href={`${ROOT}/payments/${item.id}/receipt`}
+                          >
+                            View receipt
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No settled subscription payments were found for your account.
+              </p>
+            )}
+            <p className="mt-5 text-xs leading-5 text-muted-foreground">
+              Subscription invoice downloads are not available here. Contact support for a billing
+              invoice or changes to your payment arrangement.
+            </p>
+          </Section>
+        </>
+      )}
+    </SettingsPage>
   );
 }

@@ -250,7 +250,7 @@ export default function TenantRailShell({
           {!hideGlobalSearch && <GlobalSearch userRole={userRole} />}
           <CommandPalette userRole={userRole} />
 
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             {messagesHref ? (
               <Link
                 href={messagesHref}

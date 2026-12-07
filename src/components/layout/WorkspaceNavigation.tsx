@@ -31,7 +31,7 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
   if (!context || !group) return null;
 
   return (
-    <div className="sticky top-14 z-20 -mx-4 -mt-4 mb-4 border-b border-border bg-background/95 backdrop-blur-md">
+    <div className={cn('relative z-20 -mx-4 -mt-4 mb-4 border-b border-border bg-background/95 backdrop-blur-md', !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations)(\/|$)/.test(pathname) && 'sticky top-14')}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <nav
           aria-label="Breadcrumb"

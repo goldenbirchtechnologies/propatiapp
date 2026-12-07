@@ -36,8 +36,21 @@ export async function PATCH(request: NextRequest) {
     // POST /api/onboarding/role (which excludes admin); admin promotion is
     // admin-only via /api/admin/users/[id]/change-role.
 
-    if (fullName !== undefined) data.fullName = String(fullName).trim();
-    if (phone !== undefined) data.phone = phone ? String(phone).trim() : null;
+    if (fullName !== undefined) {
+      if (typeof fullName !== 'string' || fullName.trim().length < 2 || fullName.trim().length > 120) {
+        return NextResponse.json({ error: 'Full name must contain 2–120 characters.' }, { status: 400 });
+      }
+      data.fullName = fullName.trim();
+    }
+    if (phone !== undefined) {
+      const nextPhone = phone ? String(phone).trim() : null;
+      if (nextPhone && !/^\+?[\d\s()-]{7,25}$/.test(nextPhone)) {
+        return NextResponse.json({ error: 'Enter a valid phone number.' }, { status: 400 });
+      }
+      data.phone = nextPhone;
+      const current = await prisma.user.findUnique({ where: { id: user.id }, select: { phone: true } });
+      if (nextPhone !== current?.phone) data.phoneVerified = false;
+    }
     if (profileBio !== undefined) data.profileBio = profileBio ? String(profileBio) : null;
     // `?` guard matters: String(undefined) is the truthy "undefined", and
     // String(null) is "null" — both have been written to the column before.
@@ -78,6 +91,7 @@ export async function PATCH(request: NextRequest) {
         role: true,
         fullName: true,
         phone: true,
+        phoneVerified: true,
         profileBio: true,
         agentBio: true,
         agentAreas: true,

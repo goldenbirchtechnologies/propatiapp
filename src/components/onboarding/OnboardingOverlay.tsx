@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 
 export function OnboardingOverlay() {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const rootRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<OnboardingStatus | null>(null);
@@ -140,6 +141,7 @@ export function OnboardingOverlay() {
   const totalSteps = status.steps.length;
   const progress = totalSteps === 0 ? 100 : Math.round((completedSteps.length / totalSteps) * 100);
   const shouldShowIndicator =
+    !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations)(\/|$)/.test(pathname || '') &&
     status.status !== 'completed' && totalSteps > 0 && (remainingSteps.length > 0 || status.required);
 
   if (wizardOpen) {

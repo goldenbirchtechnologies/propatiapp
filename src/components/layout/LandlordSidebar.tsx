@@ -234,7 +234,7 @@ export function LandlordSidebar({
   onMobileClose,
   roleLabel = 'Landlord',
 }: LandlordSidebarProps) {
-  const isMobile = useIsMobile();
+  const isMobile = useIsMobile(1024);
   const [collapsed, setCollapsed] = useState(false);
 
   const nav = navigation ?? LANDLORD_NAVIGATION;
@@ -295,7 +295,7 @@ export function LandlordSidebar({
   return (
     <aside
       className={cn(
-        'sticky top-0 flex h-screen min-h-0 w-[260px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out motion-reduce:transition-none',
+        'sticky top-0 hidden h-screen min-h-0 w-[260px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out lg:flex motion-reduce:transition-none',
         collapsed && 'w-[72px]',
         className
       )}

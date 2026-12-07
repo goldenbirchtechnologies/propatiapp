@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
           select: { orgId: true, org: { select: { id: true } } },
         });
 
-    const orgId = ownedOrg?.id || membership?.orgId || membership?.org?.id;
+    const orgId = request.nextUrl.searchParams.get('orgId') || ownedOrg?.id || membership?.orgId || membership?.org?.id;
 
     if (!orgId) {
       return NextResponse.json({
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
           where: {
             payerId: user.id,
             type: 'subscription',
-            status: { in: ['released', 'success'] },
+            status: 'released',
           },
           orderBy: { createdAt: 'desc' },
           take: 12,
@@ -110,31 +110,20 @@ export async function GET(request: NextRequest) {
     const planKey = org.planTier === 'growth' ? 'professional' : org.planTier;
     const planDetails = getSubscriptionPlans().find((p) => p.id === planKey) || null;
 
-    // Build billing history: recent subscription transactions + current org subscription snapshot
-    const currentBillingEntry = subscription
-      ? {
-          id: subscription.id,
-          date: subscription.currentPeriodStart.toISOString(),
-          plan: (planDetails?.name || subscription.plan || 'Unknown').toLowerCase(),
-          amount: Number(subscription.amount) / 100,
-          status: subscription.status === 'active' ? 'paid' : subscription.status,
-          createdAt: subscription.createdAt.toISOString(),
-        }
-      : null;
-
+    // Only settled transactions are receipts. A subscription record is not proof of payment.
     const billingFromTransactions = billingTransactions.map((txn) => ({
       id: txn.id,
       date: txn.createdAt,
       plan: subscription?.plan || org.planTier,
       amount: Number(txn.amount) / 100,
-      status: txn.status === 'released' || txn.status === 'success' ? 'paid' : txn.status,
+      status: txn.status === 'released' ? 'paid' : txn.status,
       reference: txn.reference,
+      currency: txn.currency,
+      description: txn.description,
       createdAt: txn.createdAt,
     }));
 
-    const billingHistory = currentBillingEntry
-      ? [currentBillingEntry, ...billingFromTransactions]
-      : billingFromTransactions;
+    const billingHistory = billingFromTransactions;
 
     return NextResponse.json({
       noOrg: false,

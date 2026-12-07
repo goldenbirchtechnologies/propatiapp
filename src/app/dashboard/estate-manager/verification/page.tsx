@@ -1,301 +1,343 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { DashboardShell } from '@/components/layout/DashboardShell';
-import { ErrorBoundary } from '@/components/error/ErrorBoundary';
-import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
-import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
-import { NoOrgState } from '@/components/organizations/NoOrgState';
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { useKycStatus } from '@/lib/dojah-client';
+import { Button } from '@/components/ui/button';
+import DojahWidgetClient from '@/components/verification/DojahWidgetClient';
 import {
-  ShieldCheck, Building2, FileText, Landmark,
-  AlertCircle, ChevronRight, RefreshCw, Search,
-} from 'lucide-react';
-
-// ─── Types from Prisma schema ───
-type VerificationType = 'property' | 'identity' | 'company' | 'professional';
-type VerificationLayerStatus = 'pending' | 'in_progress' | 'verified' | 'rejected' | 'not_applicable';
-type VerificationOverallStatus = 'not_started' | 'in_progress' | 'verified' | 'rejected' | 'frozen';
+  dateLabel,
+  Fact,
+  LoadState,
+  request,
+  ROOT,
+  Section,
+  SettingsPage,
+  Status,
+  useSettingsOrganization,
+} from '@/components/estate-settings/shared';
 
 interface Verification {
   id: string;
-  type: VerificationType;
-  overallStatus: VerificationOverallStatus;
-  currentLayer: number;
-  l1Status: VerificationLayerStatus;
-  l2Status: VerificationLayerStatus;
-  l3Status: VerificationLayerStatus;
-  l4Status: VerificationLayerStatus;
-  l5Status: VerificationLayerStatus;
-  listingId: string | null;
-  ownerId: string;
+  type: string;
+  overallStatus: string;
   createdAt: string;
   updatedAt: string;
-  listing?: { id: string; title: string } | null;
+  listing?: { title: string } | null;
+  l1Status: string;
+  l2Status: string;
+  l3Status: string;
+  l4Status: string;
+  l5Status: string;
+  l1SubmittedAt: string | null;
+  reviewedAt: string | null;
+  frozenReason: string | null;
+}
+interface BusinessRecord {
+  id: string;
+  status: string;
+  companyName: string | null;
+  cacNumber: string;
+  submittedAt: string;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+  documents: unknown;
+}
+function documents(value: unknown): { name: string; url: string }[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (item): item is { name: string; url: string } =>
+      !!item &&
+      typeof item.name === 'string' &&
+      typeof item.url === 'string' &&
+      /^https:\/\//i.test(item.url)
+  );
 }
 
-const TYPE_META: Record<VerificationType, { label: string; icon: JSX.Element; desc: string }> = {
-  property: {
-    label: 'Property Verification',
-    icon: <Building2 className="h-5 w-5" />,
-    desc: 'Ownership, documents, and physical inspection',
-  },
-  identity: {
-    label: 'Identity Verification',
-    icon: <ShieldCheck className="h-5 w-5" />,
-    desc: 'NIN and ID checks via Dojah; liveness only when risk requires it',
-  },
-  company: {
-    label: 'Company / Business',
-    icon: <Landmark className="h-5 w-5" />,
-    desc: 'Business registration, TIN, and company documents',
-  },
-  professional: {
-    label: 'Professional',
-    icon: <FileText className="h-5 w-5" />,
-    desc: 'Credentials, licenses, and certifications',
-  },
-};
-
-const STATUS_META: Record<string, { label: string; cls: string; dot: string }> = {
-  verified: { label: 'Verified', cls: 'bg-[var(--sovereign-container-bg)] text-[var(--sovereign-hover)] border-primary dark:bg-primary/10 dark:text-[#4edea3] dark:border-primary/30', dot: 'bg-primary' },
-  in_progress: { label: 'In Progress', cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30', dot: 'bg-amber-500' },
-  pending: { label: 'Pending', cls: 'bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700', dot: 'bg-zinc-400' },
-  not_started: { label: 'Not Started', cls: 'bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:border-zinc-700', dot: 'bg-zinc-400' },
-  rejected: { label: 'Rejected', cls: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/30', dot: 'bg-red-500' },
-  frozen: { label: 'Frozen', cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-400 dark:border-sky-500/30', dot: 'bg-sky-500' },
-};
-
-const LAYER_LABELS = ['Documents', 'Identity Match', 'Live Video', 'Physical Inspection', 'Admin Certification'];
-
-function layerStatusCls(status: VerificationLayerStatus): string {
-  switch (status) {
-    case 'verified': return 'bg-primary';
-    case 'in_progress': return 'bg-amber-500';
-    case 'rejected': return 'bg-red-500';
-    default: return 'bg-zinc-300 dark:bg-zinc-700';
-  }
-}
-
-export default function VerificationCenterPage() {
-  const { organization, loading: orgLoading } = useActiveOrganization();
-  const [verifications, setVerifications] = useState<Verification[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState<string>('ALL');
-
-  useEffect(() => {
-    if (!organization) return;
-    let cancelled = false;
-    setLoading(true);
-    fetch('/api/dashboard/estate-manager/verifications', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((json) => {
-        if (!cancelled) {
-          const raw = json?.data ?? [];
-          setVerifications(raw.map((v: any) => ({
-            id: v.id,
-            type: v.type,
-            overallStatus: v.overallStatus,
-            currentLayer: v.currentLayer,
-            l1Status: v.l1Status,
-            l2Status: v.l2Status,
-            l3Status: v.l3Status,
-            l4Status: v.l4Status,
-            l5Status: v.l5Status,
-            listingId: v.listingId,
-            ownerId: v.ownerId,
-            createdAt: v.createdAt,
-            updatedAt: v.updatedAt,
-            listing: v.listing ?? null,
-          })));
-        }
-      })
-      .catch(() => { if (!cancelled) setError('Failed to load verifications'); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [organization]);
-
-  if (orgLoading) return <NoOrgState title="Loading organization…" />;
-  if (!organization) return <NoOrgState title="No Organization" description="Select or create an organization to view verifications." />;
-
-  const filtered = verifications.filter((v) => {
-    if (typeFilter !== 'ALL' && v.type !== typeFilter) return false;
-    if (query) {
-      const q = query.toLowerCase();
-      const hay = [v.type, v.overallStatus, v.listing?.title ?? '', v.id].join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
+export default function VerificationPage() {
+  const org = useSettingsOrganization();
+  const kyc = useKycStatus();
+  const query = useQuery({
+    queryKey: ['estate-settings', 'verification', org.selected?.id],
+    queryFn: () =>
+      request<{ data: Verification[]; business: BusinessRecord[] }>(
+        `/api/dashboard/estate-manager/verifications${org.selected ? `?orgId=${org.selected.id}` : ''}`
+      ),
   });
-
-  const counts = {
-    total: verifications.length,
-    verified: verifications.filter((v) => v.overallStatus === 'verified').length,
-    inProgress: verifications.filter((v) => v.overallStatus === 'in_progress').length,
-    pending: verifications.filter((v) => v.overallStatus === 'pending' || v.overallStatus === 'not_started').length,
-  };
-
+  const latest = query.data?.business?.[0];
+  const businessStatus = org.data?.verified ? 'verified' : latest?.status || 'not_started';
+  const businessKnown = !org.selected || (!!org.data && !!query.data);
+  const progressKnown = businessKnown && !!kyc.data && !kyc.error && !query.error;
+  const completed =
+    Number(kyc.data?.status === 'approved') +
+    Number(businessStatus === 'verified' || businessStatus === 'approved');
   return (
-    <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager">
-      <ErrorBoundary>
-        <div className="space-y-6">
-          {/* Header */}
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-            <div>
-              <h1 className="font-heading text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Verification</h1>
-              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                Track and manage all verification workflows for {organization.name}.
-              </p>
-            </div>
-            <button
-              onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              <RefreshCw className="h-[18px] w-[18px]" /> Refresh
-            </button>
-          </div>
-
-          {/* Summary cards */}
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Total</span>
-              <div className="mt-1 text-2xl font-bold font-mono text-zinc-900 dark:text-white">{counts.total}</div>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Verified</span>
-              <div className="mt-1 text-2xl font-bold font-mono text-primary dark:text-[#4edea3]">{counts.verified}</div>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">In Progress</span>
-              <div className="mt-1 text-2xl font-bold font-mono text-amber-600 dark:text-amber-400">{counts.inProgress}</div>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Pending</span>
-              <div className="mt-1 text-2xl font-bold font-mono text-zinc-900 dark:text-white">{counts.pending}</div>
-            </div>
-          </div>
-
-          {/* Filters */}
-          <div className="flex flex-col items-stretch justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="relative min-w-[280px] flex-1">
-              <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by type, status, or listing…"
-                className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-2.5 pl-10 pr-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-primary focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-white dark:focus:bg-zinc-900"
-              />
-            </div>
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-primary focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-white"
-            >
-              <option value="ALL">All Types</option>
-              <option value="property">Property</option>
-              <option value="identity">Identity</option>
-              <option value="company">Company</option>
-              <option value="professional">Professional</option>
-            </select>
-          </div>
-
-          {/* Verification list */}
-          <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            {loading ? (
-              <div className="p-6 text-center">
-                <RefreshCw className="mx-auto h-6 w-6 animate-spin text-zinc-400" />
-                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Loading verifications…</p>
-              </div>
-            ) : error ? (
-              <div className="p-6 text-center">
-                <AlertCircle className="mx-auto h-6 w-6 text-red-400" />
-                <p className="mt-2 text-sm text-red-500">{error}</p>
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
-                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
-                  <ShieldCheck className="h-9 w-9 opacity-50" />
-                </div>
-                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">No verifications found</h3>
-                <p className="mt-2 max-w-md text-sm text-zinc-500 dark:text-zinc-400">
-                  {query || typeFilter !== 'ALL'
-                    ? 'Try adjusting your search or filter.'
-                    : 'Verification workflows will appear here once initiated.'}
-                </p>
-              </div>
-            ) : (
-              <div className="min-w-[900px] overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/40">
-                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">TYPE</th>
-                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">LISTING</th>
-                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">STATUS</th>
-                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">LAYER PROGRESS</th>
-                      <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">UPDATED</th>
-                      <th className="px-4 py-3.5 text-right text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">ACTION</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
-                    {filtered.map((v) => {
-                      const meta = TYPE_META[v.type] ?? TYPE_META.property;
-                      const sm = STATUS_META[v.overallStatus] ?? STATUS_META.pending;
-                      const layers = [v.l1Status, v.l2Status, v.l3Status, v.l4Status, v.l5Status];
-                      return (
-                        <tr key={v.id} className="group transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2.5">
-                              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                                {meta.icon}
-                              </div>
-                              <div>
-                                <div className="font-medium text-zinc-900 dark:text-white">{meta.label}</div>
-                                <div className="text-xs text-zinc-500 dark:text-zinc-400">{meta.desc}</div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-zinc-600 dark:text-zinc-400">
-                            {v.listing?.title ?? '—'}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3">
-                            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${sm.cls}`}>
-                              <span className={`h-1.5 w-1.5 rounded-full ${sm.dot}`} />
-                              {sm.label}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-1.5">
-                              {layers.map((s, i) => (
-                                <div
-                                  key={i}
-                                  title={`Layer ${i + 1}: ${LAYER_LABELS[i]} — ${s.replace(/_/g, ' ')}`}
-                                  className={`h-2 w-8 rounded-full ${layerStatusCls(s)}`}
-                                />
-                              ))}
-                            </div>
-                            <div className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                              Layer {v.currentLayer} of 5 — {LAYER_LABELS[v.currentLayer - 1]}
-                            </div>
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-zinc-600 dark:text-zinc-400">
-                            {new Date(v.updatedAt).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-right">
-                            <button className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">
-                              View <ChevronRight className="h-3 w-3" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+    <SettingsPage
+      title="Verification"
+      description="Verify your business and personal identity. Each review has its own requirements and status."
+    >
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center">
+        <div>
+          <p className="font-medium">Account verification</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {progressKnown
+              ? `${completed} of 2 requirements verified. ${completed === 2 ? 'Your business and identity checks are complete.' : 'Complete the outstanding checks below.'}`
+              : 'Loading or unavailable verification status. Refresh the affected section to try again.'}
+          </p>
         </div>
-      </ErrorBoundary>
-    </DashboardShell>
+        {progressKnown && (
+          <progress
+            aria-label="Account verification"
+            max={2}
+            value={completed}
+            className="h-2 w-full accent-primary sm:w-48"
+          />
+        )}
+      </div>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <Section
+          title="Business Verification"
+          description="Registration and document review for your selected organization."
+        >
+          <LoadState
+            loading={org.isFetching && !org.data}
+            error={org.error || query.error}
+            retry={() => {
+              void org.refetch();
+              void query.refetch();
+            }}
+          />
+          {org.data && (
+            <>
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="font-medium">{org.data.name}</p>
+                {query.data && <Status value={businessStatus} />}
+              </div>
+              <dl className="grid gap-5 sm:grid-cols-2">
+                <Fact label="CAC registration number" value={org.data.cacNumber} />
+                <Fact label="Verified on" value={dateLabel(org.data.verifiedAt)} />
+                {latest && (
+                  <>
+                    <Fact label="Submitted" value={dateLabel(latest.submittedAt)} />
+                    <Fact label="Reviewed" value={dateLabel(latest.reviewedAt)} />
+                  </>
+                )}
+              </dl>
+              {latest?.rejectionReason && (
+                <div
+                  role="alert"
+                  className="mt-5 rounded-lg border border-destructive/20 p-3 text-sm"
+                >
+                  <p className="font-semibold text-destructive">Action required</p>
+                  <p className="mt-1">{latest.rejectionReason}</p>
+                </div>
+              )}
+              {!org.data.verified && (
+                <p className="mt-5 text-sm leading-6 text-muted-foreground">
+                  {!org.data.cacNumber
+                    ? 'Add your CAC registration number in Organization Settings. '
+                    : ''}
+                  Business documents are submitted through the support team. Contact support for the
+                  required documents, accepted formats, and resubmission instructions.
+                </p>
+              )}
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Button asChild variant="outline">
+                  <Link href={`${ROOT}/organizations`}>Review business details</Link>
+                </Button>
+                {!org.data.verified && (
+                  <Button asChild>
+                    <Link href="/contact-us">
+                      {latest?.status === 'rejected'
+                        ? 'Contact support to resubmit'
+                        : 'Contact verification support'}
+                    </Link>
+                  </Button>
+                )}
+                {latest && (
+                  <Button
+                    variant="ghost"
+                    disabled={query.isFetching}
+                    onClick={() => {
+                      void query.refetch();
+                      void org.refetch();
+                    }}
+                  >
+                    Refresh status
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+          {!org.selected && (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Link an organization before starting its business verification.
+              </p>
+              <Button asChild className="mt-4">
+                <Link href={`${ROOT}/organizations/new`}>Create organization</Link>
+              </Button>
+            </>
+          )}
+          {!!query.data?.business?.length && (
+            <div className="mt-6 border-t border-border pt-5">
+              <h3 className="text-sm font-semibold">Business review history</h3>
+              <div className="mt-3 space-y-3">
+                {query.data.business.map((record) => (
+                  <details key={record.id} className="border-b border-border pb-3">
+                    <summary className="cursor-pointer text-sm">
+                      {dateLabel(record.submittedAt)} · {record.status.replace(/_/g, ' ')}
+                    </summary>
+                    <div className="mt-3 space-y-2 text-xs leading-5">
+                      <p>CAC: {record.cacNumber}</p>
+                      <p>Reviewed: {dateLabel(record.reviewedAt)}</p>
+                      {record.rejectionReason && (
+                        <p className="text-destructive">{record.rejectionReason}</p>
+                      )}
+                      {documents(record.documents).length ? (
+                        documents(record.documents).map((file) => (
+                          <a
+                            key={file.url}
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block break-words text-primary underline"
+                          >
+                            {file.name}
+                          </a>
+                        ))
+                      ) : (
+                        <p className="text-muted-foreground">No document links recorded.</p>
+                      )}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </div>
+          )}
+        </Section>
+        <Section
+          title="Personal Identity Verification"
+          description="Complete your identity check securely with Dojah."
+        >
+          <LoadState
+            loading={kyc.loading && !kyc.data}
+            error={kyc.error ? new Error(kyc.error) : null}
+            retry={kyc.reload}
+          />
+          {kyc.data && !kyc.error && (
+            <>
+              <Status value={kyc.data.status} />
+              <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                Have your identity information ready. The secure verification flow will show the
+                identity documents and checks required for your account.
+              </p>
+              {kyc.data.rejectionReason && (
+                <p role="alert" className="mt-4 text-sm text-destructive">
+                  {kyc.data.rejectionReason}
+                </p>
+              )}
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                {!['approved', 'requires_review'].includes(kyc.data.status) && (
+                  <DojahWidgetClient
+                    triggerLabel={
+                      kyc.data.status === 'not_started'
+                        ? 'Start Verification'
+                        : kyc.data.status === 'rejected'
+                          ? 'Retry identity verification'
+                          : 'Continue Verification'
+                    }
+                    onComplete={() => {
+                      void kyc.reload();
+                    }}
+                  />
+                )}
+                {kyc.data.status !== 'not_started' && (
+                  <Button variant="outline" disabled={kyc.loading} onClick={kyc.reload}>
+                    {kyc.loading ? 'Refreshing…' : 'Refresh status'}
+                  </Button>
+                )}
+              </div>
+              {kyc.data.status === 'requires_review' && (
+                <p className="mt-4 text-sm text-muted-foreground">
+                  Your submission is awaiting review. You can check for updates here.
+                </p>
+              )}
+              <details className="mt-6 border-t border-border pt-5">
+                <summary className="cursor-pointer text-sm font-medium">
+                  View verification details
+                </summary>
+                <dl className="mt-4 grid gap-5 sm:grid-cols-2">
+                  <Fact label="Verified on" value={dateLabel(kyc.data.verifiedAt)} />
+                  <Fact label="Last rejection" value={dateLabel(kyc.data.rejectedAt)} />
+                  <Fact label="Verification reference" value={kyc.data.dojahRef} />
+                </dl>
+                <p className="mt-4 text-xs text-muted-foreground">
+                  The most recent identity verification record is shown here.
+                </p>
+              </details>
+            </>
+          )}
+        </Section>
+      </div>
+      <Section
+        title="Property and professional verification"
+        description="Review verification records associated with your account and selected organization."
+      >
+        <LoadState loading={query.isPending} error={query.error} retry={query.refetch} />
+        {query.data &&
+          (query.data.data.length ? (
+            <div className="divide-y divide-border">
+              {query.data.data.map((record) => (
+                <div
+                  key={record.id}
+                  className="flex flex-col justify-between gap-3 py-4 first:pt-0 sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <p className="text-sm font-medium">
+                      {record.listing?.title ||
+                        `${record.type.charAt(0).toUpperCase()}${record.type.slice(1)} verification`}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Updated {dateLabel(record.updatedAt)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Status value={record.overallStatus} />
+                  </div>
+                  <details className="text-sm sm:max-w-xs">
+                    <summary className="cursor-pointer font-medium text-primary">
+                      View details
+                    </summary>
+                    <dl className="mt-4 space-y-3">
+                      {[
+                        ['Documents', record.l1Status],
+                        ['Identity match', record.l2Status],
+                        ['Live video', record.l3Status],
+                        ['Physical inspection', record.l4Status],
+                        ['Certification', record.l5Status],
+                      ].map(([label, value]) => (
+                        <div key={label} className="flex items-center justify-between gap-4">
+                          <dt className="text-xs text-muted-foreground">{label}</dt>
+                          <dd>
+                            <Status value={value} />
+                          </dd>
+                        </div>
+                      ))}
+                      <Fact label="Documents submitted" value={dateLabel(record.l1SubmittedAt)} />
+                      <Fact label="Reviewed" value={dateLabel(record.reviewedAt)} />
+                    </dl>
+                    {record.frozenReason && (
+                      <p className="mt-4 text-xs text-destructive">{record.frozenReason}</p>
+                    )}
+                  </details>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No additional verification records yet.</p>
+          ))}
+      </Section>
+    </SettingsPage>
   );
 }

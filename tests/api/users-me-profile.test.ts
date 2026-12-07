@@ -163,3 +163,41 @@ describe('PATCH /api/users/me/profile — blank optional strings', () => {
     expect(call.data.agentBio).toBe('Lagos mainland');
   });
 });
+
+describe('PATCH /api/users/me/profile — personal details validation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    asCaller();
+    mockUserUpdate.mockResolvedValue({ id: 'user_1', yearlyIncome: null });
+    mockUserFindUnique.mockResolvedValue({ phone: '+2348031234567' });
+  });
+
+  it('rejects a blank name without writing to the database', async () => {
+    const response = await PATCH(makePatch({ fullName: ' ' }));
+    expect(response.status).toBe(400);
+    expect(mockUserUpdate).not.toHaveBeenCalled();
+  });
+
+  it('rejects malformed phone numbers without writing', async () => {
+    const response = await PATCH(makePatch({ phone: 'not a phone' }));
+    expect(response.status).toBe(400);
+    expect(mockUserUpdate).not.toHaveBeenCalled();
+  });
+
+  it('clears phone verification when the contact number changes', async () => {
+    await PATCH(makePatch({ phone: '+2348037654321' }));
+    expect(mockUserUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ phone: '+2348037654321', phoneVerified: false }),
+    }));
+  });
+
+  it('preserves verification when the phone number is unchanged', async () => {
+    await PATCH(makePatch({ phone: '+2348031234567' }));
+    expect(mockUserUpdate.mock.calls[0][0].data).not.toHaveProperty('phoneVerified');
+  });
+
+  it('does not accept role or verification fields from the caller', async () => {
+    await PATCH(makePatch({ fullName: 'Ada Obi', role: 'admin', phoneVerified: true }));
+    expect(mockUserUpdate.mock.calls[0][0].data).toEqual({ fullName: 'Ada Obi' });
+  });
+});

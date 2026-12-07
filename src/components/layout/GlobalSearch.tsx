@@ -19,7 +19,7 @@ export default function GlobalSearch({ userRole }: GlobalSearchProps) {
     <button
       type="button"
       onClick={openSearch}
-      className="hidden h-9 w-full max-w-lg items-center gap-2 rounded-lg border border-border bg-card px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex"
+      className="hidden h-9 min-w-0 w-full max-w-lg items-center gap-2 rounded-lg border border-border bg-card px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex"
       aria-label="Search workspace pages"
     >
       <Search className="h-4 w-4 shrink-0" aria-hidden="true" />

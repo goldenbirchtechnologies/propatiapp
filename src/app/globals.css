@@ -20,8 +20,6 @@
   .section-title { @apply text-lg font-semibold tracking-tight text-foreground; }
   .eyebrow { @apply text-xs font-medium text-muted-foreground; }
 }
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 :root {
   /* Sovereign Estate — single green source (DESIGN.md) */
   --sovereign: #006c49;

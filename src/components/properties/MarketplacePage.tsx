@@ -2,44 +2,379 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowDownUp, ArrowRight, Bath, BedDouble, Building2, ChevronDown, Filter, Heart, MapPin, RefreshCw, Search, ShieldCheck, SlidersHorizontal, Square, Users, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  ArrowDownUp,
+  ArrowRight,
+  Bath,
+  BedDouble,
+  Building2,
+  Check,
+  ChevronDown,
+  Filter,
+  Heart,
+  MapPin,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Square,
+  Users,
+  X,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type Category = 'all' | 'buy' | 'rent' | 'short-let' | 'commercial' | 'land' | 'featured';
-type Listing = { id: string; title: string; address: string; area: string; state: string; price: number; pricePeriod: string; beds: number; baths: number; sqm: number; image: string; listingType: string; propertyType: string; verificationTier: string; isFeatured: boolean; amenities: string[]; guestsCount: number; bedsCount: number; furnished?: boolean; bookingModel?: string; minimumStay?: number };
-type Filters = { query: string; location: string; propertyType: string; minPrice: string; maxPrice: string; beds: string; baths: string; minSize: string; maxSize: string; verifiedOnly: boolean; furnished: string; checkIn: string; checkOut: string; guests: string; instantBook: boolean; amenities: string[] };
 
-const categoryConfig: Record<Category, { label: string; title: string; description: string; types?: string[] }> = { all: { label: 'All properties', title: 'Find a property that feels right.', description: 'Discover properties for sale, rent and short-let across Nigeria.' }, buy: { label: 'Buy', title: 'Properties for sale in Nigeria', description: 'Compare homes, land and investment properties with the details that matter.', types: ['sale'] }, rent: { label: 'Rent', title: 'Find a place to call home', description: 'Explore homes and apartments available for residential occupancy.', types: ['rent'] }, 'short-let': { label: 'Shortlet', title: 'Find your next stay', description: 'Search furnished accommodation by destination, dates and guests.', types: ['short_let'] }, commercial: { label: 'Commercial', title: 'Find the right space for business', description: 'Discover offices, retail spaces, warehouses and other commercial property.', types: ['commercial'] }, land: { label: 'Land', title: 'Find land for your next project', description: 'Explore land for investment, development and residential use.', types: ['sale'] }, featured: { label: 'Featured', title: 'Exceptional properties worth discovering', description: 'A considered collection of standout properties on Propatibox.' } };
-const categories: { href: string; key: Category }[] = [{ href: '/properties', key: 'all' }, { href: '/properties/buy', key: 'buy' }, { href: '/properties/rent', key: 'rent' }, { href: '/properties/short-let', key: 'short-let' }, { href: '/properties/commercial', key: 'commercial' }, { href: '/properties/land', key: 'land' }, { href: '/properties/featured', key: 'featured' }];
-const residentialTypes = ['apartment', 'house', 'duplex', 'bungalow', 'studio', 'penthouse']; const buyTypes = [...residentialTypes, 'land', 'office', 'shop', 'warehouse']; const shortletTypes = ['apartment', 'house', 'duplex', 'studio']; const amenities = ['Wi-Fi', 'Air conditioning', 'Kitchen', 'Swimming pool', 'Gym', 'TV / streaming', 'Generator / inverter', 'Parking', 'Laundry', 'Elevator'];
-const emptyFilters: Filters = { query: '', location: '', propertyType: 'all', minPrice: '', maxPrice: '', beds: 'any', baths: 'any', minSize: '', maxSize: '', verifiedOnly: false, furnished: 'any', checkIn: '', checkOut: '', guests: '1', instantBook: false, amenities: [] };
+type Listing = {
+  id: string;
+  title: string;
+  address: string;
+  area: string;
+  state: string;
+  price: number;
+  pricePeriod: string;
+  beds: number;
+  baths: number;
+  sqm: number;
+  image: string;
+  listingType: string;
+  propertyType: string;
+  verificationTier: string;
+  isFeatured: boolean;
+  amenities: string[];
+  guestsCount: number;
+  bedsCount: number;
+  furnished?: boolean;
+  bookingModel?: string;
+  minimumStay?: number;
+};
+
+type Filters = {
+  query: string;
+  location: string;
+  propertyType: string;
+  minPrice: string;
+  maxPrice: string;
+  beds: string;
+  baths: string;
+  minSize: string;
+  maxSize: string;
+  verifiedOnly: boolean;
+  furnished: string;
+  checkIn: string;
+  checkOut: string;
+  guests: string;
+  instantBook: boolean;
+  amenities: string[];
+};
+
+type FilterChip = { key: keyof Filters; label: string };
+
+const categoryConfig: Record<Category, { label: string; title: string; description: string; types?: string[] }> = {
+  all: { label: 'All properties', title: 'Find a property that feels right.', description: 'Discover properties for sale, rent and short-let across Nigeria.' },
+  buy: { label: 'Buy', title: 'Properties for sale in Nigeria', description: 'Compare homes, land and investment properties with the details that matter.', types: ['sale'] },
+  rent: { label: 'Rent', title: 'Find a place to call home', description: 'Explore homes and apartments available for residential occupancy.', types: ['rent'] },
+  'short-let': { label: 'Short-let', title: 'Find your next stay', description: 'Search furnished accommodation by destination, dates and guests.', types: ['short_let'] },
+  commercial: { label: 'Commercial', title: 'Find the right space for business', description: 'Discover offices, retail spaces, warehouses and other commercial property.', types: ['commercial'] },
+  land: { label: 'Land', title: 'Find land for your next project', description: 'Explore land for investment, development and residential use.', types: ['sale'] },
+  featured: { label: 'Featured', title: 'Exceptional properties worth discovering', description: 'A considered collection of standout properties on PropatiBox.' },
+};
+
+const categories: { href: string; key: Category }[] = [
+  { href: '/properties', key: 'all' },
+  { href: '/properties/buy', key: 'buy' },
+  { href: '/properties/rent', key: 'rent' },
+  { href: '/properties/short-let', key: 'short-let' },
+  { href: '/properties/commercial', key: 'commercial' },
+  { href: '/properties/land', key: 'land' },
+  { href: '/properties/featured', key: 'featured' },
+];
+
+const residentialTypes = ['apartment', 'house', 'duplex', 'bungalow', 'studio', 'penthouse'];
+const buyTypes = [...residentialTypes, 'land', 'office', 'shop', 'warehouse'];
+const shortletTypes = ['apartment', 'house', 'duplex', 'studio'];
+const amenities = ['Wi-Fi', 'Air conditioning', 'Kitchen', 'Swimming pool', 'Gym', 'TV / streaming', 'Generator / inverter', 'Parking', 'Laundry', 'Elevator'];
+
+const emptyFilters: Filters = {
+  query: '',
+  location: '',
+  propertyType: 'all',
+  minPrice: '',
+  maxPrice: '',
+  beds: 'any',
+  baths: 'any',
+  minSize: '',
+  maxSize: '',
+  verifiedOnly: false,
+  furnished: 'any',
+  checkIn: '',
+  checkOut: '',
+  guests: '1',
+  instantBook: false,
+  amenities: [],
+};
+
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(value);
-const labelize = (value: string) => value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-const normalize = (raw: any): Listing => ({ id: String(raw.id ?? ''), title: raw.title || 'Property listing', address: raw.address || raw.area || 'Nigeria', area: raw.area || '', state: raw.state || '', price: Number(raw.price || 0), pricePeriod: raw.pricePeriod || (raw.listingType === 'short_let' ? 'night' : raw.listingType === 'sale' ? 'total' : 'year'), beds: Number(raw.bedrooms ?? 0), baths: Number(raw.bathrooms ?? 0), sqm: Number(raw.sizeSqm ?? 0), image: raw.coverImage || raw.images?.[0]?.url || raw.images?.[0] || '', listingType: raw.listingType || 'rent', propertyType: raw.propertyType || 'apartment', verificationTier: raw.verificationTier || 'basic', isFeatured: Boolean(raw.isFeatured), amenities: Array.isArray(raw.amenities) ? raw.amenities.map(String) : [], guestsCount: Number(raw.guestsCount ?? raw.guests_count ?? 0), bedsCount: Number(raw.bedsCount ?? raw.beds_count ?? 0), furnished: Boolean(raw.furnished), bookingModel: raw.bookingModel, minimumStay: Number(raw.minimumStay || 0) });
+const labelize = (value: string) => value.replace(/_/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase());
 
-function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="block text-xs font-semibold text-[#536861]"><span>{label}</span><span className="mt-2 block">{children}</span></label>; }
-function Input({ value, onChange, placeholder, type = 'text' }: { value: string; onChange: (value: string) => void; placeholder?: string; type?: string }) { return <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} inputMode={type === 'number' ? 'numeric' : undefined} className="h-10 w-full rounded-[9px] border border-[#dce7e2] bg-white px-3 text-sm text-[#10231f] outline-none transition placeholder:text-[#99a8a2] focus:border-[#08784f] focus:ring-2 focus:ring-[#08784f]/15" />; }
-function Select({ value, onChange, children }: { value: string; onChange: (value: string) => void; children: ReactNode }) { return <div className="relative"><select value={value} onChange={(e) => onChange(e.target.value)} className="h-10 w-full appearance-none rounded-[9px] border border-[#dce7e2] bg-white px-3 pr-8 text-sm text-[#10231f] outline-none focus:border-[#08784f] focus:ring-2 focus:ring-[#08784f]/15">{children}</select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#687a73]" /></div>; }
+const normalize = (raw: any): Listing => ({
+  id: String(raw.id ?? ''),
+  title: raw.title || 'Property listing',
+  address: raw.address || raw.area || 'Nigeria',
+  area: raw.area || '',
+  state: raw.state || '',
+  price: Number(raw.price || 0),
+  pricePeriod: raw.pricePeriod || (raw.listingType === 'short_let' ? 'night' : raw.listingType === 'sale' ? 'total' : 'year'),
+  beds: Number(raw.bedrooms ?? 0),
+  baths: Number(raw.bathrooms ?? 0),
+  sqm: Number(raw.sizeSqm ?? 0),
+  image: raw.coverImage || raw.images?.[0]?.url || raw.images?.[0] || '',
+  listingType: raw.listingType || 'rent',
+  propertyType: raw.propertyType || 'apartment',
+  verificationTier: raw.verificationTier || 'basic',
+  isFeatured: Boolean(raw.isFeatured),
+  amenities: Array.isArray(raw.amenities) ? raw.amenities.map(String) : [],
+  guestsCount: Number(raw.guestsCount ?? raw.guests_count ?? 0),
+  bedsCount: Number(raw.bedsCount ?? raw.beds_count ?? 0),
+  furnished: Boolean(raw.furnished),
+  bookingModel: raw.bookingModel,
+  minimumStay: Number(raw.minimumStay || 0),
+});
 
-function FilterFields({ category, filters, setFilter }: { category: Category; filters: Filters; setFilter: <K extends keyof Filters>(key: K, value: Filters[K]) => void }) {
-  const isShortlet = category === 'short-let'; const isBuy = category === 'buy' || category === 'land'; const types = isShortlet ? shortletTypes : isBuy ? buyTypes : category === 'commercial' ? ['office', 'shop', 'warehouse'] : residentialTypes;
-  return <div className="space-y-5"><Field label={isShortlet ? 'Destination' : 'Location'}><Input value={filters.location} onChange={(v) => setFilter('location', v)} placeholder={isShortlet ? 'City or neighbourhood' : 'City or area'} /></Field>{isShortlet ? <><div className="grid grid-cols-2 gap-3"><Field label="Check-in"><Input type="date" value={filters.checkIn} onChange={(v) => setFilter('checkIn', v)} /></Field><Field label="Check-out"><Input type="date" value={filters.checkOut} onChange={(v) => setFilter('checkOut', v)} /></Field></div><Field label="Guests"><Select value={filters.guests} onChange={(v) => setFilter('guests', v)}>{Array.from({ length: 10 }, (_, i) => <option key={i + 1} value={String(i + 1)}>{i + 1} {i === 0 ? 'guest' : 'guests'}</option>)}</Select></Field><Field label="Price per night"><div className="grid grid-cols-2 gap-3"><Input type="number" value={filters.minPrice} onChange={(v) => setFilter('minPrice', v)} placeholder="Minimum" /><Input type="number" value={filters.maxPrice} onChange={(v) => setFilter('maxPrice', v)} placeholder="Maximum" /></div></Field></> : <Field label={isBuy ? 'Purchase budget' : 'Rent budget'}><div className="grid grid-cols-2 gap-3"><Input type="number" value={filters.minPrice} onChange={(v) => setFilter('minPrice', v)} placeholder="Minimum" /><Input type="number" value={filters.maxPrice} onChange={(v) => setFilter('maxPrice', v)} placeholder="Maximum" /></div></Field>}<Field label="Property type"><Select value={filters.propertyType} onChange={(v) => setFilter('propertyType', v)}><option value="all">All types</option>{types.map((type) => <option key={type} value={type}>{labelize(type)}</option>)}</Select></Field>{category !== 'land' && <div className="grid grid-cols-2 gap-3"><Field label="Bedrooms"><Select value={filters.beds} onChange={(v) => setFilter('beds', v)}><option value="any">Any</option>{['1', '2', '3', '4', '5'].map((n) => <option key={n} value={n}>{n}+</option>)}</Select></Field><Field label="Bathrooms"><Select value={filters.baths} onChange={(v) => setFilter('baths', v)}><option value="any">Any</option>{['1', '2', '3', '4'].map((n) => <option key={n} value={n}>{n}+</option>)}</Select></Field></div>}{category === 'short-let' && <><Field label="Booking"><Select value={filters.instantBook ? 'instant' : 'any'} onChange={(v) => setFilter('instantBook', v === 'instant')}><option value="any">Any booking mode</option><option value="instant">Instant booking</option></Select></Field><Field label="Amenities"><div className="grid grid-cols-2 gap-2">{amenities.map((item) => <label key={item} className="flex items-center gap-2 text-xs font-normal text-[#263a33]"><input type="checkbox" checked={filters.amenities.includes(item)} onChange={(e) => setFilter('amenities', e.target.checked ? [...filters.amenities, item] : filters.amenities.filter((x) => x !== item))} className="accent-[#08784f]" />{item}</label>)}</div></Field></>}{(category === 'rent' || category === 'all') && <Field label="Furnishing"><Select value={filters.furnished} onChange={(v) => setFilter('furnished', v)}><option value="any">Any furnishing</option><option value="furnished">Furnished</option><option value="unfurnished">Unfurnished</option></Select></Field>}{category === 'buy' && <><Field label="Minimum floor / land area"><Input type="number" value={filters.minSize} onChange={(v) => setFilter('minSize', v)} placeholder="Square metres" /></Field><Field label="Documentation"><Select value={filters.query === 'documented' ? 'documented' : 'any'} onChange={(v) => setFilter('query', v === 'documented' ? 'documented' : '')}><option value="any">Any documentation</option><option value="documented">Documented listings</option></Select></Field></>}<label className="flex cursor-pointer items-center gap-2 border-t border-[#edf2ef] pt-4 text-sm text-[#263a33]"><input type="checkbox" checked={filters.verifiedOnly} onChange={(e) => setFilter('verifiedOnly', e.target.checked)} className="h-4 w-4 accent-[#08784f]" /><span>Verified listings only</span></label></div>;
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="block text-sm font-semibold text-[#314b41]"><span>{label}</span><span className="mt-2 block">{children}</span></label>;
 }
 
-function PropertyCard({ listing, category, saved, onSave }: { listing: Listing; category: Category; saved: boolean; onSave: () => void }) { const shortlet = listing.listingType === 'short_let'; const land = category === 'land' || listing.propertyType === 'land'; const priceLabel = shortlet ? ' / night' : listing.listingType === 'sale' ? '' : listing.pricePeriod === 'month' ? ' / month' : ' / year'; return <article className="group overflow-hidden rounded-[16px] border border-[#dce7e2] bg-white transition duration-200 hover:-translate-y-1 hover:border-[#08784f]/40 hover:shadow-[0_16px_38px_rgba(6,61,50,0.10)]"><div className="relative aspect-[3/2] overflow-hidden bg-[#e3eee9]">{listing.image ? <img src={listing.image} alt={listing.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" /> : <div className="flex h-full items-center justify-center text-[#08784f]"><Building2 className="h-9 w-9 opacity-35" /></div>}<div className="absolute inset-x-0 top-0 flex items-start justify-between p-3"><span className="border border-white/40 bg-[#063d32]/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white">{shortlet ? 'Shortlet' : listing.listingType === 'sale' ? 'For sale' : 'For rent'}</span><button type="button" onClick={onSave} aria-label={saved ? 'Remove from saved properties' : 'Save property'} className={cn('grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[#063d32] transition hover:bg-white', saved && 'text-[#08784f]')}><Heart className={cn('h-4 w-4', saved && 'fill-current')} /></button></div></div><div className="p-4"><div className="flex items-start justify-between gap-3"><h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-[#10231f]">{listing.title}</h3>{listing.verificationTier !== 'basic' && <ShieldCheck className="h-4 w-4 shrink-0 text-[#08784f]" aria-label="Verified listing" />}</div><p className="mt-2 flex items-center gap-1.5 text-xs text-[#667772]"><MapPin className="h-3.5 w-3.5 shrink-0" />{[listing.area, listing.state].filter(Boolean).join(', ') || listing.address}</p><p className="mt-3 text-lg font-semibold text-[#063d32]">{money(listing.price)}<span className="text-xs font-medium text-[#667772]">{priceLabel}</span></p><div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#667772]">{shortlet ? <><span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{listing.guestsCount || '—'} guests</span><span>{listing.bedsCount || listing.beds || '—'} beds</span></> : land ? <><span className="inline-flex items-center gap-1"><Square className="h-3.5 w-3.5" />{listing.sqm ? `${listing.sqm} sqm` : 'Land size on request'}</span><span>{labelize(listing.propertyType)}</span></> : <>{listing.beds > 0 && <span className="inline-flex items-center gap-1"><BedDouble className="h-3.5 w-3.5" />{listing.beds} beds</span>}{listing.baths > 0 && <span className="inline-flex items-center gap-1"><Bath className="h-3.5 w-3.5" />{listing.baths} baths</span>}{listing.sqm > 0 && <span>{listing.sqm} sqm</span>}{category === 'rent' && listing.furnished && <span>Furnished</span>}</>}</div><Link href={`/listings/${listing.id}`} className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#08784f] hover:text-[#063d32]">View details <ArrowRight className="h-3.5 w-3.5" /></Link></div></article>; }
+function Input({ value, onChange, placeholder, type = 'text', id, ariaLabel }: { value: string; onChange: (value: string) => void; placeholder?: string; type?: string; id?: string; ariaLabel?: string }) {
+  return <input id={id} aria-label={ariaLabel} type={type} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} inputMode={type === 'number' ? 'numeric' : undefined} className="h-11 w-full rounded-lg border border-[#c9d9d2] bg-white px-3 text-sm text-[#10231f] outline-none transition placeholder:text-[#65756f] focus:border-[#08784f] focus:ring-2 focus:ring-[#08784f]/15" />;
+}
+
+function Select({ value, onChange, children }: { value: string; onChange: (value: string) => void; children: ReactNode }) {
+  return <div className="relative"><select value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full appearance-none rounded-lg border border-[#c9d9d2] bg-white px-3 pr-9 text-sm text-[#10231f] outline-none focus:border-[#08784f] focus:ring-2 focus:ring-[#08784f]/15">{children}</select><ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#536861]" /></div>;
+}
+
+function FilterFields({ category, filters, setFilter }: { category: Category; filters: Filters; setFilter: <K extends keyof Filters>(key: K, value: Filters[K]) => void }) {
+  const isShortlet = category === 'short-let';
+  const isBuy = category === 'buy' || category === 'land';
+  const types = isShortlet ? shortletTypes : isBuy ? buyTypes : category === 'commercial' ? ['office', 'shop', 'warehouse'] : residentialTypes;
+
+  return <div className="space-y-5">
+    <Field label={isShortlet ? 'Destination' : 'Location'}><Input value={filters.location} onChange={(value) => setFilter('location', value)} placeholder={isShortlet ? 'City or neighbourhood' : 'City or area'} /></Field>
+    <Field label={isBuy ? 'Budget in naira' : isShortlet ? 'Price per night' : 'Rent budget'}><div className="grid grid-cols-2 gap-3"><Input type="number" value={filters.minPrice} onChange={(value) => setFilter('minPrice', value)} placeholder="Min ₦" /><Input type="number" value={filters.maxPrice} onChange={(value) => setFilter('maxPrice', value)} placeholder="Max ₦" /></div></Field>
+    <Field label="Property type"><Select value={filters.propertyType} onChange={(value) => setFilter('propertyType', value)}><option value="all">All property types</option>{types.map((type) => <option key={type} value={type}>{labelize(type)}</option>)}</Select></Field>
+    <details className="group rounded-lg border border-[#e1ebe6] bg-[#fbfdfc] px-3 py-2">
+      <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-sm font-semibold text-[#314b41] [&::-webkit-details-marker]:hidden">More filters<ChevronDown aria-hidden="true" className="h-4 w-4 text-[#536861] transition-transform group-open:rotate-180" /></summary>
+      <div className="space-y-5 pb-2 pt-4">
+        {isShortlet && <>
+          <div className="grid grid-cols-2 gap-3"><Field label="Check-in"><Input type="date" value={filters.checkIn} onChange={(value) => setFilter('checkIn', value)} /></Field><Field label="Check-out"><Input type="date" value={filters.checkOut} onChange={(value) => setFilter('checkOut', value)} /></Field></div>
+          <Field label="Guests"><Select value={filters.guests} onChange={(value) => setFilter('guests', value)}>{Array.from({ length: 10 }, (_, index) => <option key={index + 1} value={String(index + 1)}>{index + 1} {index === 0 ? 'guest' : 'guests'}</option>)}</Select></Field>
+          <Field label="Booking"><Select value={filters.instantBook ? 'instant' : 'any'} onChange={(value) => setFilter('instantBook', value === 'instant')}><option value="any">Any booking mode</option><option value="instant">Instant booking</option></Select></Field>
+          <Field label="Amenities"><div className="grid grid-cols-2 gap-2">{amenities.map((amenity) => <label key={amenity} className="flex items-center gap-2 text-xs font-normal text-[#314b41]"><input type="checkbox" checked={filters.amenities.includes(amenity)} onChange={(event) => setFilter('amenities', event.target.checked ? [...filters.amenities, amenity] : filters.amenities.filter((item) => item !== amenity))} className="h-4 w-4 accent-[#08784f]" />{amenity}</label>)}</div></Field>
+        </>}
+        {category !== 'land' && !isShortlet && <div className="grid grid-cols-2 gap-3"><Field label="Bedrooms"><Select value={filters.beds} onChange={(value) => setFilter('beds', value)}><option value="any">Any</option>{['1', '2', '3', '4', '5'].map((number) => <option key={number} value={number}>{number}+</option>)}</Select></Field><Field label="Bathrooms"><Select value={filters.baths} onChange={(value) => setFilter('baths', value)}><option value="any">Any</option>{['1', '2', '3', '4'].map((number) => <option key={number} value={number}>{number}+</option>)}</Select></Field></div>}
+        {(isBuy || category === 'rent' || category === 'all') && <Field label={isBuy ? 'Minimum floor or land area' : 'Minimum floor area'}><Input type="number" value={filters.minSize} onChange={(value) => setFilter('minSize', value)} placeholder="Square metres" /></Field>}
+        {category === 'buy' && <Field label="Documentation"><Select value={filters.query === 'documented' ? 'documented' : 'any'} onChange={(value) => setFilter('query', value === 'documented' ? 'documented' : '')}><option value="any">Any documentation</option><option value="documented">Documented listings</option></Select></Field>}
+        {(category === 'rent' || category === 'all') && <Field label="Furnishing"><Select value={filters.furnished} onChange={(value) => setFilter('furnished', value)}><option value="any">Any furnishing</option><option value="furnished">Furnished</option><option value="unfurnished">Unfurnished</option></Select></Field>}
+      </div>
+    </details>
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-[#e1ebe6] pt-4 text-sm font-semibold text-[#263a33]"><input type="checkbox" checked={filters.verifiedOnly} onChange={(event) => setFilter('verifiedOnly', event.target.checked)} className="h-5 w-5 accent-[#08784f]" /><span>Verified listings only</span></label>
+  </div>;
+}
+
+function PropertyCard({ listing, category, saved, onSave }: { listing: Listing; category: Category; saved: boolean; onSave: () => void }) {
+  const shortlet = listing.listingType === 'short_let';
+  const land = category === 'land' || listing.propertyType === 'land';
+  const priceLabel = shortlet ? ' / night' : listing.listingType === 'sale' ? ' total' : listing.pricePeriod === 'month' ? ' / month' : ' / year';
+  const listingHref = `/listings/${listing.id}`;
+
+  return <article className="group overflow-hidden rounded-xl border border-[#d6e3dd] bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#08784f]/45 hover:shadow-[0_8px_22px_rgba(6,61,50,0.08)]">
+    <div className="relative aspect-[3/2] overflow-hidden bg-[#e3eee9]">
+      <Link href={listingHref} aria-label={`View ${listing.title}`} className="block h-full w-full">{listing.image ? <img src={listing.image} alt={listing.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : <div className="flex h-full items-center justify-center text-[#08784f]"><Building2 aria-hidden="true" className="h-9 w-9 opacity-35" /></div>}</Link>
+      {(shortlet || listing.listingType === 'commercial') && <span className="absolute left-3 top-3 border border-white/40 bg-[#063d32]/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#f8fffb]">{shortlet ? 'Short-let' : 'Commercial'}</span>}
+      <button type="button" onClick={onSave} aria-label={saved ? 'Remove from saved properties' : 'Save property'} aria-pressed={saved} className={cn('absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white/95 text-[#063d32] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2', saved && 'text-[#08784f]')}><Heart aria-hidden="true" className={cn('h-5 w-5', saved && 'fill-current')} /></button>
+    </div>
+    <div className="p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><Link href={listingHref} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2"><h3 className="line-clamp-2 text-base font-semibold leading-snug text-[#10231f]">{listing.title}</h3></Link><p className="mt-2 flex items-center gap-1.5 text-sm text-[#536861]"><MapPin aria-hidden="true" className="h-4 w-4 shrink-0" /><span className="line-clamp-1">{[listing.area, listing.state].filter(Boolean).join(', ') || listing.address}</span></p></div>
+        {listing.verificationTier !== 'basic' && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e8f7ef] px-2.5 py-1 text-xs font-semibold text-[#08784f]" title="PropatiBox has recorded verification for this listing"><ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />Verified</span>}
+      </div>
+      <p className="mt-4 text-xl font-bold tabular-nums text-[#063d32]">{money(listing.price)}<span className="ml-1 text-sm font-medium text-[#536861]">{priceLabel}</span></p>
+      <div className="mt-4 flex min-h-6 flex-wrap gap-x-4 gap-y-2 text-sm text-[#536861]">{shortlet ? <><span className="inline-flex items-center gap-1.5"><Users aria-hidden="true" className="h-4 w-4" />{listing.guestsCount || '—'} guests</span><span>{listing.bedsCount || listing.beds || '—'} beds</span></> : land ? <><span className="inline-flex items-center gap-1.5"><Square aria-hidden="true" className="h-4 w-4" />{listing.sqm ? `${listing.sqm} sqm` : 'Land size on request'}</span><span>{labelize(listing.propertyType)}</span></> : <>{listing.beds > 0 && <span className="inline-flex items-center gap-1.5"><BedDouble aria-hidden="true" className="h-4 w-4" />{listing.beds} beds</span>}{listing.baths > 0 && <span className="inline-flex items-center gap-1.5"><Bath aria-hidden="true" className="h-4 w-4" />{listing.baths} baths</span>}{listing.sqm > 0 && <span>{listing.sqm} sqm</span>}{category === 'rent' && listing.furnished && <span>Furnished</span>}</>}</div>
+      <Link href={listingHref} className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#08784f] hover:text-[#063d32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2">View property<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
+    </div>
+  </article>;
+}
 
 export default function MarketplacePage({ initialCategory = 'all' }: { initialCategory?: Category }) {
-  const pathname = usePathname(); const router = useRouter(); const params = useSearchParams(); const pathCategory = pathname.includes('/properties/') ? pathname.split('/').pop() : initialCategory; const category = (pathCategory && pathCategory in categoryConfig ? pathCategory : 'all') as Category; const config = categoryConfig[category];
-  const [listings, setListings] = useState<Listing[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(false); const [filters, setFilters] = useState<Filters>({ ...emptyFilters }); const [sort, setSort] = useState('recommended'); const [saved, setSaved] = useState<string[]>([]); const [filtersOpen, setFiltersOpen] = useState(false);
-  useEffect(() => { const next = { ...emptyFilters }; const valid = category === 'short-let' ? ['query', 'location', 'propertyType', 'minPrice', 'maxPrice', 'beds', 'baths', 'verifiedOnly', 'checkIn', 'checkOut', 'guests', 'instantBook', 'amenities'] : category === 'buy' || category === 'land' ? ['query', 'location', 'propertyType', 'minPrice', 'maxPrice', 'beds', 'baths', 'minSize', 'maxSize', 'verifiedOnly'] : ['query', 'location', 'propertyType', 'minPrice', 'maxPrice', 'beds', 'baths', 'minSize', 'maxSize', 'verifiedOnly', 'furnished']; params.forEach((value, key) => { if (valid.includes(key)) { if (key === 'amenities') next.amenities = value.split(',').filter(Boolean); else if (key === 'verifiedOnly' || key === 'instantBook') (next as any)[key] = value === 'true'; else (next as any)[key] = value; } }); setFilters(next); setSort(params.get('sort') || 'recommended'); }, [category, params]);
-  useEffect(() => { const api = new URLSearchParams({ limit: '100', page: '1' }); const q = params.get('query'); if (q && q !== 'documented') api.set('q', q); if (categoryConfig[category].types?.[0]) api.set('listingType', categoryConfig[category].types[0]); if (params.get('propertyType') && params.get('propertyType') !== 'all') api.set('propertyType', params.get('propertyType')!); if (params.get('minPrice')) api.set('minPrice', params.get('minPrice')!); if (params.get('maxPrice')) api.set('maxPrice', params.get('maxPrice')!); if (params.get('beds') && params.get('beds') !== 'any') api.set('minBedrooms', params.get('beds')!); if (params.get('sort') === 'price_asc' || params.get('sort') === 'price_desc') api.set('sortBy', params.get('sort')!); setLoading(true); setError(false); fetch(`/api/listings?${api}`).then((r) => r.ok ? r.json() : Promise.reject()).then((data) => setListings((data.listings || []).filter((l: any) => l.status === 'active').map(normalize))).catch(() => setError(true)).finally(() => setLoading(false)); const stored = window.localStorage.getItem('propatibox:saved'); if (stored) setSaved(JSON.parse(stored)); }, [category, params]);
+  const pathname = usePathname();
+  const router = useRouter();
+  const params = useSearchParams();
+  const pathCategory = pathname.includes('/properties/') ? pathname.split('/').pop() : initialCategory;
+  const category = (pathCategory && pathCategory in categoryConfig ? pathCategory : 'all') as Category;
+  const config = categoryConfig[category];
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [filters, setFilters] = useState<Filters>({ ...emptyFilters });
+  const [sort, setSort] = useState('recommended');
+  const [saved, setSaved] = useState<string[]>([]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [saveNotice, setSaveNotice] = useState('');
+  const filtersTriggerRef = useRef<HTMLButtonElement>(null);
+  const filtersCloseRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const next = { ...emptyFilters };
+    const valid = category === 'short-let' ? ['query', 'location', 'propertyType', 'minPrice', 'maxPrice', 'beds', 'baths', 'verifiedOnly', 'checkIn', 'checkOut', 'guests', 'instantBook', 'amenities'] : category === 'buy' || category === 'land' ? ['query', 'location', 'propertyType', 'minPrice', 'maxPrice', 'beds', 'baths', 'minSize', 'maxSize', 'verifiedOnly'] : ['query', 'location', 'propertyType', 'minPrice', 'maxPrice', 'beds', 'baths', 'minSize', 'maxSize', 'verifiedOnly', 'furnished'];
+    params.forEach((value, key) => {
+      if (!valid.includes(key)) return;
+      if (key === 'amenities') next.amenities = value.split(',').filter(Boolean);
+      else if (key === 'verifiedOnly' || key === 'instantBook') (next as any)[key] = value === 'true';
+      else (next as any)[key] = value;
+    });
+    setFilters(next);
+    setSort(params.get('sort') || 'recommended');
+  }, [category, params]);
+
+  useEffect(() => {
+    const api = new URLSearchParams({ limit: '100', page: '1' });
+    const query = params.get('query');
+    if (query && query !== 'documented') api.set('q', query);
+    if (categoryConfig[category].types?.[0]) api.set('listingType', categoryConfig[category].types[0]);
+    if (params.get('propertyType') && params.get('propertyType') !== 'all') api.set('propertyType', params.get('propertyType')!);
+    if (params.get('minPrice')) api.set('minPrice', params.get('minPrice')!);
+    if (params.get('maxPrice')) api.set('maxPrice', params.get('maxPrice')!);
+    if (params.get('beds') && params.get('beds') !== 'any') api.set('minBedrooms', params.get('beds')!);
+    if (params.get('sort') === 'price_asc' || params.get('sort') === 'price_desc') api.set('sortBy', params.get('sort')!);
+    setLoading(true);
+    setError(false);
+    fetch(`/api/listings?${api}`).then((response) => response.ok ? response.json() : Promise.reject()).then((data) => setListings((data.listings || []).filter((listing: any) => listing.status === 'active').map(normalize))).catch(() => setError(true)).finally(() => setLoading(false));
+    const stored = window.localStorage.getItem('propatibox:saved');
+    if (stored) {
+      try { setSaved(JSON.parse(stored)); } catch { setSaved([]); }
+    }
+  }, [category, params]);
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setFiltersOpen(false); };
+    document.addEventListener('keydown', onKeyDown);
+    window.requestAnimationFrame(() => filtersCloseRef.current?.focus());
+    return () => { document.removeEventListener('keydown', onKeyDown); previousFocus?.focus(); };
+  }, [filtersOpen]);
+
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => setFilters((previous) => ({ ...previous, [key]: value }));
-  const reset = () => setFilters({ ...emptyFilters });
-  const applyUrl = () => { const next = new URLSearchParams(); Object.entries(filters).forEach(([key, value]) => { if (Array.isArray(value) ? value.length : value !== '' && value !== 'any' && value !== 'all' && value !== false && value !== '1') next.set(key, Array.isArray(value) ? value.join(',') : String(value)); }); if (sort !== 'recommended') next.set('sort', sort); router.replace(`${pathname}${next.toString() ? `?${next}` : ''}`, { scroll: false }); setFiltersOpen(false); };
-  const filtered = useMemo(() => { const out = listings.filter((listing) => { const text = `${listing.title} ${listing.address} ${listing.area} ${listing.state}`.toLowerCase(); const location = filters.location.toLowerCase(); if (filters.query === 'documented' && listing.verificationTier === 'basic') return false; if (filters.query && filters.query !== 'documented' && !text.includes(filters.query.toLowerCase())) return false; if (location && !text.includes(location)) return false; if (category === 'featured' && !listing.isFeatured) return false; if (category === 'land' && listing.propertyType !== 'land') return false; if (category === 'commercial' && listing.listingType !== 'commercial' && !['office', 'shop', 'warehouse'].includes(listing.propertyType)) return false; if (config.types && !config.types.includes(listing.listingType)) return false; if (filters.propertyType !== 'all' && listing.propertyType !== filters.propertyType) return false; if (filters.minPrice && listing.price < Number(filters.minPrice)) return false; if (filters.maxPrice && listing.price > Number(filters.maxPrice)) return false; if (filters.beds !== 'any' && listing.beds < Number(filters.beds)) return false; if (filters.baths !== 'any' && listing.baths < Number(filters.baths)) return false; if (filters.minSize && listing.sqm < Number(filters.minSize)) return false; if (filters.maxSize && listing.sqm > Number(filters.maxSize)) return false; if (filters.verifiedOnly && listing.verificationTier === 'basic') return false; if (filters.furnished === 'furnished' && !listing.furnished) return false; if (filters.furnished === 'unfurnished' && listing.furnished) return false; if (filters.guests && listing.guestsCount && listing.guestsCount < Number(filters.guests)) return false; if (filters.instantBook && listing.bookingModel !== 'instant_book') return false; if (filters.amenities.length && !filters.amenities.every((a) => listing.amenities.some((x) => x.toLowerCase().includes(a.toLowerCase().split(' ')[0])))) return false; return true; }); if (sort === 'price_asc') out.sort((a, b) => a.price - b.price); if (sort === 'price_desc') out.sort((a, b) => b.price - a.price); if (sort === 'beds') out.sort((a, b) => b.beds - a.beds); if (sort === 'size') out.sort((a, b) => b.sqm - a.sqm); if (sort === 'newest') out.sort((a, b) => b.id.localeCompare(a.id)); return out; }, [listings, category, config.types, filters, sort]);
-  const activeCount = Object.entries(filters).reduce((count, [key, value]) => count + (key === 'query' || key === 'location' ? (value ? 1 : 0) : Array.isArray(value) ? value.length : value !== '' && value !== 'any' && value !== 'all' && value !== false && value !== '1' ? 1 : 0), 0);
-  const toggleSave = (id: string) => { const next = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id]; setSaved(next); window.localStorage.setItem('propatibox:saved', JSON.stringify(next)); fetch(`/api/listings/${id}/save`, { method: 'POST' }).catch(() => undefined); };
+  const buildSearchParams = (nextFilters: Filters, nextSort = sort) => {
+    const next = new URLSearchParams();
+    Object.entries(nextFilters).forEach(([key, value]) => {
+      const shouldInclude = Array.isArray(value) ? value.length > 0 : value !== '' && value !== 'any' && value !== 'all' && value !== false && value !== '1';
+      if (shouldInclude) next.set(key, Array.isArray(value) ? value.join(',') : String(value));
+    });
+    if (nextSort !== 'recommended') next.set('sort', nextSort);
+    return next;
+  };
+  const applyUrl = (nextFilters = filters, nextSort = sort) => { const next = buildSearchParams(nextFilters, nextSort); router.replace(`${pathname}${next.toString() ? `?${next}` : ''}`, { scroll: false }); setFiltersOpen(false); };
+  const reset = () => { setFilters({ ...emptyFilters }); setSort('recommended'); router.replace(pathname, { scroll: false }); setFiltersOpen(false); };
+
+  const toggleSave = async (id: string) => {
+    const previous = saved;
+    const next = saved.includes(id) ? saved.filter((item) => item !== id) : [...saved, id];
+    setSaved(next);
+    window.localStorage.setItem('propatibox:saved', JSON.stringify(next));
+    setSaveNotice(next.includes(id) ? 'Property saved' : 'Property removed from saved properties');
+    try {
+      const response = await fetch(`/api/listings/${id}/save`, { method: 'POST' });
+      if (!response.ok) throw new Error('Save failed');
+    } catch {
+      setSaved(previous);
+      window.localStorage.setItem('propatibox:saved', JSON.stringify(previous));
+      setSaveNotice('We could not update saved properties. Try again.');
+    }
+    window.setTimeout(() => setSaveNotice(''), 2500);
+  };
+
+  const filtered = useMemo(() => {
+    const out = listings.filter((listing) => {
+      const text = `${listing.title} ${listing.address} ${listing.area} ${listing.state}`.toLowerCase();
+      const location = filters.location.toLowerCase();
+      if (filters.query === 'documented' && listing.verificationTier === 'basic') return false;
+      if (filters.query && filters.query !== 'documented' && !text.includes(filters.query.toLowerCase())) return false;
+      if (location && !text.includes(location)) return false;
+      if (category === 'featured' && !listing.isFeatured) return false;
+      if (category === 'land' && listing.propertyType !== 'land') return false;
+      if (category === 'commercial' && listing.listingType !== 'commercial' && !['office', 'shop', 'warehouse'].includes(listing.propertyType)) return false;
+      if (config.types && !config.types.includes(listing.listingType)) return false;
+      if (filters.propertyType !== 'all' && listing.propertyType !== filters.propertyType) return false;
+      if (filters.minPrice && listing.price < Number(filters.minPrice)) return false;
+      if (filters.maxPrice && listing.price > Number(filters.maxPrice)) return false;
+      if (filters.beds !== 'any' && listing.beds < Number(filters.beds)) return false;
+      if (filters.baths !== 'any' && listing.baths < Number(filters.baths)) return false;
+      if (filters.minSize && listing.sqm < Number(filters.minSize)) return false;
+      if (filters.maxSize && listing.sqm > Number(filters.maxSize)) return false;
+      if (filters.verifiedOnly && listing.verificationTier === 'basic') return false;
+      if (filters.furnished === 'furnished' && !listing.furnished) return false;
+      if (filters.furnished === 'unfurnished' && listing.furnished) return false;
+      if (filters.guests && listing.guestsCount && listing.guestsCount < Number(filters.guests)) return false;
+      if (filters.instantBook && listing.bookingModel !== 'instant_book') return false;
+      if (filters.amenities.length && !filters.amenities.every((amenity) => listing.amenities.some((item) => item.toLowerCase().includes(amenity.toLowerCase().split(' ')[0])))) return false;
+      return true;
+    });
+    if (sort === 'price_asc') out.sort((a, b) => a.price - b.price);
+    if (sort === 'price_desc') out.sort((a, b) => b.price - a.price);
+    if (sort === 'beds') out.sort((a, b) => b.beds - a.beds);
+    if (sort === 'size') out.sort((a, b) => b.sqm - a.sqm);
+    if (sort === 'newest') out.sort((a, b) => b.id.localeCompare(a.id));
+    return out;
+  }, [listings, category, config.types, filters, sort]);
+
+  const activeFilters = useMemo<FilterChip[]>(() => {
+    const chips: FilterChip[] = [];
+    if (filters.location) chips.push({ key: 'location', label: filters.location });
+    if (filters.query && filters.query !== 'documented') chips.push({ key: 'query', label: `Search: ${filters.query}` });
+    if (filters.query === 'documented') chips.push({ key: 'query', label: 'Documented' });
+    if (filters.propertyType !== 'all') chips.push({ key: 'propertyType', label: labelize(filters.propertyType) });
+    if (filters.minPrice || filters.maxPrice) chips.push({ key: 'minPrice', label: `${filters.minPrice ? money(Number(filters.minPrice)) : 'Any'} – ${filters.maxPrice ? money(Number(filters.maxPrice)) : 'Any'}` });
+    if (filters.beds !== 'any') chips.push({ key: 'beds', label: `${filters.beds}+ beds` });
+    if (filters.baths !== 'any') chips.push({ key: 'baths', label: `${filters.baths}+ baths` });
+    if (filters.verifiedOnly) chips.push({ key: 'verifiedOnly', label: 'Verified only' });
+    if (filters.furnished !== 'any') chips.push({ key: 'furnished', label: labelize(filters.furnished) });
+    return chips;
+  }, [filters]);
+
+  const clearFilter = (key: keyof Filters) => {
+    if (key === 'verifiedOnly' || key === 'instantBook') setFilter(key, false);
+    else if (key === 'propertyType') setFilter(key, 'all');
+    else if (key === 'minPrice') {
+      setFilter('minPrice', '');
+      setFilter('maxPrice', '');
+    } else if (key === 'beds' || key === 'baths' || key === 'furnished') setFilter(key, 'any');
+    else if (key === 'amenities') setFilter(key, []);
+    else setFilter(key, '');
+  };
+
   const sortOptions = category === 'short-let' ? [['recommended', 'Recommended'], ['price_asc', 'Price per night: low to high'], ['price_desc', 'Price per night: high to low']] : category === 'buy' || category === 'land' ? [['recommended', 'Recommended'], ['price_asc', 'Price: low to high'], ['price_desc', 'Price: high to low'], ['beds', 'Bedrooms'], ...(category === 'land' ? [['size', 'Land size']] : [])] : [['recommended', 'Recommended'], ['price_asc', category === 'rent' ? 'Rent: low to high' : 'Price: low to high'], ['price_desc', category === 'rent' ? 'Rent: high to low' : 'Price: high to low'], ['newest', 'Newest listings']];
-  return <div className="min-h-screen bg-[#f6f8f7] text-[#10231f]"><section className="border-b border-[#dce7e2] bg-[#063d32] text-white"><div className="mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-6 lg:px-8"><p className="mb-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8ce0bd]">Property marketplace · Nigeria</p><h1 className="max-w-2xl text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">{config.title}</h1><p className="mt-4 max-w-xl text-sm leading-6 text-[#c4ddd4] sm:text-base">{config.description}</p><div className="mt-7 rounded-[14px] bg-white p-2"><div className="flex flex-col gap-2 sm:flex-row"><div className="flex min-w-0 flex-1 items-center gap-2 px-3"><Search className="h-4 w-4 shrink-0 text-[#08784f]" /><input value={filters.query === 'documented' ? '' : filters.query} onChange={(e) => setFilter('query', e.target.value)} placeholder={category === 'short-let' ? 'Where do you want to stay?' : 'Search by city, area or property name'} className="h-11 w-full bg-transparent text-sm text-[#10231f] outline-none placeholder:text-[#7b8c86]" /></div>{category === 'short-let' && <div className="grid grid-cols-2 gap-2 sm:w-[320px]"><Input type="date" value={filters.checkIn} onChange={(v) => setFilter('checkIn', v)} /><Input type="date" value={filters.checkOut} onChange={(v) => setFilter('checkOut', v)} /></div>}<button type="button" onClick={applyUrl} className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-[#08784f] px-5 text-sm font-semibold text-white transition hover:bg-[#065b43]">Search <ArrowRight className="h-4 w-4" /></button></div></div></div></section><div className="border-b border-[#dce7e2] bg-white"><nav aria-label="Property categories" className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">{categories.map((item) => <Link key={item.key} href={item.href} className={cn('whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition', category === item.key ? 'border-[#08784f] text-[#063d32]' : 'border-transparent text-[#667772] hover:text-[#08784f]')}>{categoryConfig[item.key].label}</Link>)}</nav></div><main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10"><div className="flex flex-col gap-5 lg:flex-row lg:items-start"><aside className="hidden w-64 shrink-0 lg:sticky lg:top-24 lg:block"><div className="rounded-[16px] border border-[#dce7e2] bg-white p-5"><div className="flex items-center justify-between border-b border-[#edf2ef] pb-4"><div><p className="text-sm font-semibold">{config.label} filters</p><p className="mt-1 text-xs text-[#71817a]">Only relevant options are shown.</p></div><button type="button" onClick={reset} className="text-xs font-semibold text-[#08784f]">Clear</button></div><div className="pt-5"><FilterFields category={category} filters={filters} setFilter={setFilter} /></div></div></aside><section className="min-w-0 flex-1"><div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-[#667772]"><span className="font-semibold text-[#10231f]">{loading ? '—' : filtered.length}</span> {config.label.toLowerCase()} {category === 'short-let' ? 'stays' : 'properties'}</p><div className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => setFiltersOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-[9px] border border-[#dce7e2] bg-white px-3 text-sm font-medium lg:hidden"><SlidersHorizontal className="h-4 w-4 text-[#08784f]" /> Filters{activeCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#08784f] px-1 text-[11px] font-bold text-white">{activeCount}</span>}</button><label className="flex h-10 items-center gap-2 rounded-[9px] border border-[#dce7e2] bg-white px-3 text-sm"><ArrowDownUp className="h-4 w-4 text-[#08784f]" /><span className="hidden text-[#667772] sm:inline">Sort</span><select value={sort} onChange={(e) => { const nextSort = e.target.value; setSort(nextSort); const next = new URLSearchParams(window.location.search); if (nextSort === 'recommended') next.delete('sort'); else next.set('sort', nextSort); router.replace(`${pathname}${next.toString() ? `?${next}` : ''}`, { scroll: false }); }} className="bg-transparent font-medium outline-none">{sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><ChevronDown className="h-4 w-4 text-[#667772]" /></label></div></div>{activeCount > 0 && <div className="mb-5 flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-[#71817a]">Active filters</span><button type="button" onClick={reset} className="text-xs font-semibold text-[#08784f] underline underline-offset-2">Clear all</button></div>}{loading ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-[330px] animate-pulse rounded-[16px] bg-[#e5efea]" />)}</div> : error ? <div className="rounded-[16px] border border-[#dce7e2] bg-white p-12 text-center"><RefreshCw className="mx-auto h-8 w-8 text-[#08784f]" /><h2 className="mt-4 text-lg font-semibold">We couldn&apos;t load properties right now.</h2><button type="button" onClick={() => window.location.reload()} className="mt-5 rounded-[9px] bg-[#08784f] px-4 py-2 text-sm font-semibold text-white">Try again</button></div> : filtered.length === 0 ? <div className="rounded-[16px] border border-[#dce7e2] bg-white p-12 text-center"><Search className="mx-auto h-8 w-8 text-[#08784f]" /><h2 className="mt-4 text-lg font-semibold">No {config.label.toLowerCase()} found.</h2><p className="mx-auto mt-2 max-w-sm text-sm text-[#667772]">Try changing the location or clearing a filter.</p><button type="button" onClick={reset} className="mt-5 rounded-[9px] border border-[#dce7e2] px-4 py-2 text-sm font-semibold">Clear filters</button></div> : <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((listing) => <PropertyCard key={listing.id} listing={listing} category={category} saved={saved.includes(listing.id)} onSave={() => toggleSave(listing.id)} />)}</div>}</section></div></main>{filtersOpen && <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label={`${config.label} filters`}><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} className="absolute inset-0 bg-[#063d32]/45" /><div className="absolute inset-x-0 bottom-0 flex h-[min(92dvh,760px)] flex-col overflow-hidden rounded-t-[20px] bg-white"><div className="flex items-center justify-between border-b border-[#dce7e2] px-5 py-4"><div className="flex items-center gap-2"><Filter className="h-4 w-4 text-[#08784f]" /><h2 className="text-base font-semibold">{config.label} filters</h2></div><button type="button" onClick={() => setFiltersOpen(false)} aria-label="Close filters" className="grid h-9 w-9 place-items-center rounded-full border border-[#dce7e2]"><X className="h-4 w-4" /></button></div><div className="flex-1 overflow-y-auto p-5"><FilterFields category={category} filters={filters} setFilter={setFilter} /></div><div className="border-t border-[#dce7e2] bg-white p-4"><div className="flex gap-3"><button type="button" onClick={reset} className="flex-1 rounded-[9px] border border-[#dce7e2] py-3 text-sm font-semibold">Clear</button><button type="button" onClick={applyUrl} className="flex-1 rounded-[9px] bg-[#08784f] py-3 text-sm font-semibold text-white">Show results</button></div></div></div></div>}</div>;
+  const resultLabel = category === 'short-let' ? 'stays' : category === 'buy' ? 'properties for sale' : `${config.label.toLowerCase()} ${filtered.length === 1 ? 'property' : 'properties'}`;
+
+  return <div className="marketplace-page min-h-screen bg-[#f6f8f7] text-[#10231f]">
+    <section className="border-b border-[#0d5a48] bg-[#063d32] text-[#f8fffb]">
+      <div className="mx-auto max-w-7xl px-4 pb-8 pt-8 sm:px-6 lg:px-8 lg:pb-10 lg:pt-10">
+        <div className="max-w-3xl"><h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-[-0.035em] text-[#f8fffb] sm:text-5xl">{config.title}</h1><p className="mt-4 max-w-xl text-base leading-7 text-[#c4ddd4]">{config.description}</p></div>
+        <form className="mt-7 rounded-xl bg-white p-2 shadow-[0_6px_18px_rgba(0,0,0,0.08)]" onSubmit={(event) => { event.preventDefault(); applyUrl(); }}>
+          <div className="flex flex-col gap-2 sm:flex-row"><div className="flex min-w-0 flex-1 items-center gap-3 px-3"><Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[#08784f]" /><label htmlFor="property-search" className="sr-only">Search by city, area, or property name</label><input id="property-search" value={filters.query === 'documented' ? '' : filters.query} onChange={(event) => setFilter('query', event.target.value)} placeholder="Search by city, area, or property name" className="h-12 w-full bg-transparent text-base text-[#10231f] outline-none placeholder:text-[#65756f]" /></div>{category === 'short-let' && <div className="grid grid-cols-2 gap-2 sm:w-[320px]"><Input type="date" value={filters.checkIn} onChange={(value) => setFilter('checkIn', value)} id="hero-check-in" ariaLabel="Check-in date" /><Input type="date" value={filters.checkOut} onChange={(value) => setFilter('checkOut', value)} id="hero-check-out" ariaLabel="Check-out date" /></div>}<button type="submit" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#08784f] px-6 text-sm font-semibold text-[#f8fffb] transition hover:bg-[#065b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#82f5c1] focus-visible:ring-offset-2 focus-visible:ring-offset-white">Search<ArrowRight aria-hidden="true" className="h-4 w-4" /></button></div>
+        </form>
+      </div>
+    </section>
+    <div className="border-b border-[#dce7e2] bg-white"><nav aria-label="Property categories" className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">{categories.map((item) => <Link key={item.key} href={item.href} aria-current={category === item.key ? 'page' : undefined} className={cn('whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2', category === item.key ? 'border-[#08784f] text-[#063d32]' : 'border-transparent text-[#536861] hover:text-[#08784f]')}>{categoryConfig[item.key].label}</Link>)}</nav></div>
+    <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10"><div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <aside className="hidden w-64 shrink-0 lg:sticky lg:top-[5.5rem] lg:block"><div className="rounded-xl border border-[#d6e3dd] bg-white p-5"><div className="flex items-start justify-between gap-3 border-b border-[#e1ebe6] pb-4"><div><p className="text-base font-semibold text-[#10231f]">Refine results</p><p className="mt-1 text-sm leading-5 text-[#536861]">Start with the essentials. Add more filters when you need them.</p></div><button type="button" onClick={reset} className="min-h-11 shrink-0 px-1 text-sm font-semibold text-[#08784f] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f]">Clear</button></div><div className="pt-5"><FilterFields category={category} filters={filters} setFilter={setFilter} /><button type="button" onClick={() => applyUrl()} className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#08784f] px-4 text-sm font-semibold text-[#f8fffb] hover:bg-[#065b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2"><Check aria-hidden="true" className="h-4 w-4" />Apply filters</button></div></div></aside>
+      <section aria-labelledby="results-heading" className="min-w-0 flex-1"><div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><h2 id="results-heading" className="text-lg font-semibold text-[#10231f]">{loading ? 'Finding properties' : `${filtered.length} ${resultLabel}`}</h2><p className="mt-1 text-sm text-[#536861]">Compare price, location, space, and verification status.</p></div><div className="flex flex-wrap items-center gap-2"><button type="button" ref={filtersTriggerRef} onClick={() => setFiltersOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#c9d9d2] bg-white px-3 text-sm font-semibold text-[#10231f] lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f]"><SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-[#08784f]" />Filters{activeFilters.length > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#08784f] px-1 text-xs font-bold text-[#f8fffb]">{activeFilters.length}</span>}</button><label className="flex min-h-11 items-center gap-2 rounded-lg border border-[#c9d9d2] bg-white px-3 text-sm"><ArrowDownUp aria-hidden="true" className="h-4 w-4 text-[#08784f]" /><span className="hidden text-[#536861] sm:inline">Sort</span><select aria-label="Sort properties" value={sort} onChange={(event) => { const nextSort = event.target.value; setSort(nextSort); const next = buildSearchParams(filters, nextSort); router.replace(`${pathname}${next.toString() ? `?${next}` : ''}`, { scroll: false }); }} className="bg-transparent font-medium text-[#10231f] outline-none">{sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div></div>
+        {activeFilters.length > 0 && <div className="mb-6 flex flex-wrap items-center gap-2" aria-label="Active filters"><span className="mr-1 text-sm font-semibold text-[#314b41]">Filters</span>{activeFilters.map((chip) => <button key={`${chip.key}-${chip.label}`} type="button" onClick={() => clearFilter(chip.key)} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#b8d9c8] bg-[#e8f7ef] px-3 text-xs font-semibold text-[#08784f] hover:bg-[#d8f0e3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f]">{chip.label}<X aria-hidden="true" className="h-3.5 w-3.5" /></button>)}<button type="button" onClick={reset} className="min-h-9 px-1 text-xs font-semibold text-[#08784f] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f]">Clear all</button></div>}
+        {loading ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Loading properties">{Array.from({ length: 6 }).map((_, index) => <div key={index} className="h-[390px] animate-pulse rounded-xl bg-[#e5efea]" />)}</div> : error ? <div className="rounded-xl border border-[#d6e3dd] bg-white p-12 text-center"><RefreshCw aria-hidden="true" className="mx-auto h-8 w-8 text-[#08784f]" /><h3 className="mt-4 text-lg font-semibold text-[#10231f]">We couldn&apos;t load properties right now.</h3><p className="mx-auto mt-2 max-w-sm text-sm text-[#536861]">Check your connection and try again.</p><button type="button" onClick={() => window.location.reload()} className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-[#08784f] px-4 text-sm font-semibold text-[#f8fffb] hover:bg-[#065b43]">Try again</button></div> : filtered.length === 0 ? <div className="rounded-xl border border-[#d6e3dd] bg-white p-12 text-center"><Search aria-hidden="true" className="mx-auto h-8 w-8 text-[#08784f]" /><h3 className="mt-4 text-lg font-semibold text-[#10231f]">No matching properties found.</h3><p className="mx-auto mt-2 max-w-sm text-sm text-[#536861]">Try a wider location or remove one filter.</p><button type="button" onClick={reset} className="mt-5 inline-flex min-h-11 items-center rounded-lg border border-[#c9d9d2] px-4 text-sm font-semibold text-[#10231f] hover:bg-[#f6f8f7]">Clear filters</button></div> : <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((listing) => <PropertyCard key={listing.id} listing={listing} category={category} saved={saved.includes(listing.id)} onSave={() => toggleSave(listing.id)} />)}</div>}
+      </section>
+    </div></div>
+    <p className="sr-only" role="status" aria-live="polite">{saveNotice}</p>
+    {filtersOpen && <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-labelledby="mobile-filters-heading"><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)} className="absolute inset-0 bg-[#063d32]/45" /><div className="absolute inset-x-0 bottom-0 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-2xl bg-white"><div className="flex items-center justify-between border-b border-[#dce7e2] px-5 py-4"><div className="flex items-center gap-2"><Filter aria-hidden="true" className="h-4 w-4 text-[#08784f]" /><h2 id="mobile-filters-heading" className="text-base font-semibold text-[#10231f]">Filter properties</h2></div><button ref={filtersCloseRef} type="button" onClick={() => setFiltersOpen(false)} aria-label="Close filters" className="grid h-11 w-11 place-items-center rounded-full border border-[#c9d9d2] text-[#10231f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f]"><X aria-hidden="true" className="h-5 w-5" /></button></div><div className="flex-1 overflow-y-auto p-5"><FilterFields category={category} filters={filters} setFilter={setFilter} /></div><div className="border-t border-[#dce7e2] bg-white p-4"><div className="flex gap-3"><button type="button" onClick={reset} className="min-h-12 flex-1 rounded-lg border border-[#c9d9d2] text-sm font-semibold text-[#10231f]">Clear</button><button type="button" onClick={() => applyUrl()} className="min-h-12 flex-1 rounded-lg bg-[#08784f] text-sm font-semibold text-[#f8fffb]">Show results</button></div></div></div></div>}
+  </div>;
 }

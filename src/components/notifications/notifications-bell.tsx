@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bell, X } from 'lucide-react';
+import { Bell, RefreshCw, X, ArrowRight } from 'lucide-react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
 import { createNotificationSound } from '@/lib/notification-utils';
@@ -168,6 +168,8 @@ export function NotificationsBell({
       });
       if (!response.ok) throw new Error('Failed to mark all as read');
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      setUnreadCount(0);
+      previousUnreadCount.current = 0;
     } catch (error) {
       console.error('Failed to mark all as read:', error);
     } finally {
@@ -215,16 +217,23 @@ export function NotificationsBell({
             align={position === 'right' ? 'end' : 'start'}
             sideOffset={8}
             collisionPadding={16}
-            className="z-[60] w-[calc(100vw-2rem)] max-w-96 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl outline-none"
+            className="z-[60] w-[calc(100vw-2rem)] max-w-[30rem] overflow-hidden rounded-xl border border-border/80 bg-popover text-popover-foreground shadow-2xl outline-none"
             role="dialog"
             aria-label="Notifications"
           >
-          <div className="flex items-center justify-between p-3 border-b border-border">
-            <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-muted-foreground" />
-              <h2 className="text-sm font-semibold text-popover-foreground">Notifications</h2>
+          <div className="flex items-center justify-between border-b border-border/70 bg-muted/20 px-4 py-3.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Bell className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold leading-5 text-popover-foreground">Notifications</h2>
+                <p className="max-w-[12rem] truncate text-xs text-muted-foreground">
+                  {unreadCount > 0 ? 'Keep up with your workspace' : "You're all caught up"}
+                </p>
+              </div>
               {unreadCount > 0 ? (
-                <span className="px-2 py-0.5 text-xs font-semibold bg-accent/10 text-accent rounded-full">
+                <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
                   {unreadCount} new
                 </span>
               ) : null}
@@ -233,29 +242,17 @@ export function NotificationsBell({
               <button
                 onClick={fetchNotifications}
                 disabled={loading || markingAll}
-                className="p-1 hover:bg-accent/10 rounded transition-colors text-muted-foreground"
+                className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:pointer-events-none disabled:opacity-50"
                 aria-label="Refresh notifications"
               >
-                <svg
-                  className={cn('w-4 h-4 text-muted-foreground', loading && 'animate-spin')}
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 4v5h.005A7.5 7.5 0 0119 10.5v.006a7.005 7.005 0 01.527 2.93M4 4v5h.005A7.5 7.5 0 0119 15v.005a7.005 7.005 0 01.527 2.93M19 4v5h-.005A7.5 7.5 0 014 15V14.995"
-                  />
-                </svg>
+                <RefreshCw className={cn('size-4', loading && 'animate-spin')} aria-hidden="true" />
               </button>
               <button
                 onClick={handleClose}
-                className="p-1 hover:bg-accent/10 rounded transition-colors text-muted-foreground hover:text-popover-foreground"
+                className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 aria-label="Close notifications"
               >
-                <X className="h-4 w-4" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -264,25 +261,17 @@ export function NotificationsBell({
             <NotificationsPanel
             notifications={notifications}
             loading={loading}
-            markingAll={markingAll}
-            unreadCount={unreadCount}
-            onRefresh={fetchNotifications}
-            onMarkAllRead={handleMarkAllRead}
             onNotificationClick={handleNotificationClick}
-            onViewAll={() => {
-              router.push(notificationsHref);
-              handleClose();
-            }}
           />
           </div>
 
           {notifications.length > 0 && (
-            <div className="flex items-center justify-between p-3 border-t border-border bg-accent/5">
+            <div className="flex items-center justify-between gap-3 border-t border-border/70 bg-muted/20 px-4 py-3">
               {unreadCount > 0 ? (
                 <button
                   onClick={handleMarkAllRead}
                   disabled={markingAll}
-                  className="text-sm font-medium text-accent hover:text-accent/80 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="min-h-9 rounded-lg px-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10 hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {markingAll ? 'Marking...' : 'Mark all read'}
                 </button>
@@ -290,9 +279,13 @@ export function NotificationsBell({
               <Link
                 href={notificationsHref}
                 onClick={handleClose}
-                className="text-sm font-medium text-accent hover:text-accent/80"
+                className={cn(
+                  'inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10 hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                  unreadCount === 0 && 'ml-auto'
+                )}
               >
-                View all &rarr;
+                View all
+                <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
           )}

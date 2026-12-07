@@ -4,8 +4,6 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
-import { formatNotificationTime, truncateNotification } from '@/lib/notification-utils';
-import { getNotificationIcon, getNotificationColor } from '@/lib/notification-icons';
 import { cn } from '@/lib/utils';
 import type { Notification } from './notification-card';
 import { Button, Card, CardHeader, CardFooter } from '@/components/ui';
@@ -14,28 +12,27 @@ import { NotificationCard } from './notification-card';
 interface NotificationsPanelProps {
   notifications: Notification[];
   loading: boolean;
-  markingAll: boolean;
-  unreadCount: number;
-  onRefresh: () => void;
-  onMarkAllRead: () => void;
   onNotificationClick: (notification: Notification) => void;
-  onViewAll: () => void;
 }
 
 export function NotificationsPanel({
   notifications,
   loading,
-  markingAll,
-  unreadCount,
-  onRefresh,
-  onMarkAllRead,
   onNotificationClick,
-  onViewAll,
 }: NotificationsPanelProps) {
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="space-y-px bg-popover p-1" aria-label="Loading notifications" aria-busy="true">
+        {[0, 1, 2].map((item) => (
+          <div key={item} className="flex gap-3 px-3 py-3.5">
+            <div className="size-10 shrink-0 animate-pulse rounded-xl bg-muted" />
+            <div className="min-w-0 flex-1 space-y-2 py-0.5">
+              <div className="h-3.5 w-2/5 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-4/5 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-1/5 animate-pulse rounded bg-muted" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }
@@ -65,10 +62,8 @@ export function NotificationsPanel({
   }
 
   return (
-    <div className="divide-y divide-border">
+    <div className="bg-popover">
       {notifications.map((notification) => {
-        const Icon = getNotificationIcon(notification.type);
-
         return (
           <NotificationCard
             key={notification.id}
@@ -240,15 +235,7 @@ export function NotificationsDropdown({
       <NotificationsPanel
         notifications={notifications}
         loading={loading}
-        markingAll={markingAll}
-        unreadCount={unreadCount}
-        onRefresh={fetchNotifications}
-        onMarkAllRead={handleMarkAllRead}
         onNotificationClick={handleNotificationClick}
-        onViewAll={() => {
-          router.push(`/dashboard/${userRole}/notifications`);
-          onClose();
-        }}
       />
 
       {notifications.length > 0 && (

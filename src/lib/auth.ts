@@ -1,8 +1,8 @@
 
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { currentUser } from '@clerk/nextjs/server';
 import { prisma } from './prisma';
 import { UserRole } from '@prisma/client';
-import { isAuthBypassEnabled, getBypassUser } from './auth-bypass';
+import { isAuthBypassEnabled, getBypassUser, resolveAuthUserId } from './auth-bypass';
 
 // Roles a user may end up with via signup/onboarding. 'admin' is excluded on
 // purpose: it can only be granted through the admin-guarded change-role route.
@@ -68,7 +68,7 @@ export async function getCurrentUser() {
   }
 
   try {
-    const { userId } = await auth();
+    const userId = await resolveAuthUserId();
     if (!userId) return null;
 
     let user = await prisma.user.findUnique({ where: { clerkId: userId } });
@@ -119,8 +119,7 @@ export async function getCurrentUserId() {
     const bypassUser = await getBypassUser();
     if (bypassUser) return bypassUser.clerkId;
   }
-  const { userId } = await auth();
-  return userId;
+  return resolveAuthUserId();
 }
 
 export async function syncClerkUser(clerkUser: Awaited<ReturnType<typeof currentUser>>) {
@@ -199,24 +198,24 @@ export async function getCurrentUserWithProfile() {
   }
 
   try {
-    const { userId } = await auth();
+    const userId = await resolveAuthUserId();
     if (!userId) return null;
 
-    let user = await prisma.user.findUnique({
-      where: { clerkId: userId },
-      include: {
-        ownedOrganisations: true,
-        orgMemberships: {
-          where: { status: 'active' },
-          include: { org: true },
-        },
-      },
-    });
+    // Resolve the base user first. This is intentionally the same simple
+    // lookup used by /api/auth/me. A relation/include failure must not turn a
+    // valid Clerk session into a redirect to /sign-in.
+    let baseUser = await prisma.user.findUnique({ where: { clerkId: userId } });
 
-    if (!user) {
+    if (!baseUser) {
       await ensurePrismaUserFromClerk();
-      user = await prisma.user.findUnique({
-        where: { clerkId: userId },
+      baseUser = await prisma.user.findUnique({ where: { clerkId: userId } });
+    }
+
+    if (!baseUser) return null;
+
+    try {
+      const profiledUser = await prisma.user.findUnique({
+        where: { id: baseUser.id },
         include: {
           ownedOrganisations: true,
           orgMemberships: {
@@ -225,9 +224,20 @@ export async function getCurrentUserWithProfile() {
           },
         },
       });
-    }
 
-    return user;
+      return profiledUser ?? {
+        ...baseUser,
+        ownedOrganisations: [],
+        orgMemberships: [],
+      };
+    } catch (profileError) {
+      console.error('Profile relation lookup failed; continuing with base user:', profileError);
+      return {
+        ...baseUser,
+        ownedOrganisations: [],
+        orgMemberships: [],
+      };
+    }
   } catch (error) {
     console.error('Error in getCurrentUserWithProfile:', error);
     try {

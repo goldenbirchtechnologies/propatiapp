@@ -30,8 +30,10 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
 
   if (!context || !group) return null;
 
+  const isEstateFinance = group.label === 'Estate Finance';
+
   return (
-    <div className={cn('relative z-20 -mx-4 -mt-4 mb-4 border-b border-border bg-background/95 backdrop-blur-md', !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations)(\/|$)/.test(pathname) && 'sticky top-14')}>
+    <div className={cn('relative -mx-4 mb-4 overflow-hidden border-b border-border bg-background/95 backdrop-blur-md', isEstateFinance ? 'z-20 shadow-[0_1px_0_rgba(24,24,27,0.04)]' : 'z-10', !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations)(\/|$)/.test(pathname) && 'sticky top-[var(--topbar-height)]')}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <nav
           aria-label="Breadcrumb"
@@ -69,7 +71,7 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
         {tabs.length > 0 ? (
           <nav
             aria-label={`${group.label} sections`}
-            className="-mb-px flex gap-6 overflow-x-auto"
+            className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {tabs.map((tab) => {
               const active = activeTab?.href === tab.href;

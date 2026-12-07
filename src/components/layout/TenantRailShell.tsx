@@ -173,7 +173,7 @@ export default function TenantRailShell({
   };
 
   return (
-    <div className="app-layout theme-tenant shell-tenant">
+    <div className="app-layout theme-tenant shell-tenant isolate">
       <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
       {isTenantShell && (
@@ -237,8 +237,7 @@ export default function TenantRailShell({
       <main className="main-area bg-background flex-1 min-w-0">
         {/* Minimal topbar */}
         <header
-          className="topbar sticky top-0 z-30 shrink-0 overflow-visible border-b border-border bg-background/80 backdrop-blur-md dark:border-white/[0.07]"
-          style={{ height: 56 }}
+          className="topbar sticky top-0 z-30 h-[var(--topbar-height)] min-h-[var(--topbar-height)] shrink-0 overflow-visible border-b border-border bg-background/95 backdrop-blur-md dark:border-white/[0.07]"
         >
           <button
             className="rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 lg:hidden dark:text-zinc-400 dark:hover:bg-white/[0.06]"
@@ -293,7 +292,7 @@ export default function TenantRailShell({
           </div>
         </header>
 
-        <div className="content-area bg-background pb-20 lg:pb-4">
+        <div className="content-area bg-background pb-24 lg:pb-6">
           {userRole === 'agent' ? (
             <AgentWorkspaceNavigation userRole={userRole} />
           ) : (

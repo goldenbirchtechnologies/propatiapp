@@ -5,10 +5,13 @@ import { z } from 'zod';
 import { randomBytes } from 'crypto';
 import { sendEmail } from '@/lib/email';
 import { getAppUrl } from '@/lib/urls';
+import { normalizeInvitationPermissions } from '@/lib/estate-invitation-permissions';
 
 const createOwnerInviteSchema = z.object({
   email: z.string().email('Invalid email address'),
   listingId: z.string().cuid('Invalid listing ID'),
+  permissions: z.array(z.string()).min(1).optional(),
+  message: z.string().trim().max(1000).optional(),
 });
 
 export async function GET(
@@ -58,6 +61,8 @@ export async function GET(
         status: true,
         estateManager: { select: { id: true, fullName: true, email: true } },
         owner: { select: { id: true, fullName: true, email: true } },
+        permissions: true,
+        message: true,
         createdAt: true,
         acceptedAt: true,
       },
@@ -113,6 +118,8 @@ export async function POST(
       return NextResponse.json({ error: 'Listing does not belong to this organization' }, { status: 400 });
     }
 
+    const permissions = normalizeInvitationPermissions(validated.permissions ?? [], 'owner');
+
     // Check if invite already exists (pending or accepted)
     const existingInvite = await prisma.ownerInvite.findFirst({
       where: {
@@ -127,12 +134,10 @@ export async function POST(
       return NextResponse.json({ error: 'This property has already been claimed by an owner' }, { status: 409 });
     }
 
-    // If there's a pending invite, revoke it and create a new one
+    // Do not silently replace a pending invitation. Resending should be an
+    // explicit action so the recipient never receives two competing links.
     if (existingInvite && existingInvite.status === 'pending') {
-      await prisma.ownerInvite.updateMany({
-        where: { orgId, listingId: validated.listingId, email: validated.email.toLowerCase(), status: 'pending' },
-        data: { status: 'revoked', revokedAt: new Date() },
-      });
+      return NextResponse.json({ error: 'An ownership invitation is already pending for this property and email address.' }, { status: 409 });
     }
 
     const token = randomBytes(32).toString('hex');
@@ -144,6 +149,8 @@ export async function POST(
         estateManagerId: user.id,
         email: validated.email.toLowerCase(),
         token,
+        permissions,
+        message: validated.message || null,
       },
       select: {
         id: true,
@@ -163,11 +170,12 @@ export async function POST(
         html: `<div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
           <h1 style="color: #1e3a5f;">Property Ownership Invitation</h1>
           <p>${user.fullName} has invited you to claim ownership of property "${orgListing.listing.title}" on PropatiBox.</p>
-          <p>Click the button below to accept the invitation and be linked as the property owner:</p>
+          ${validated.message ? `<blockquote style="margin:20px 0;padding:12px 16px;border-left:3px solid #10b981;color:#475569">${validated.message.replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character] || character)}</blockquote>` : ''}
+          <p>Click the button below to review the invitation and continue:</p>
           <a href="${acceptUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Accept Ownership</a>
           <p style="margin-top: 16px; color: #666;">If the button doesn't work, copy and paste this URL into your browser:<br/>${acceptUrl}</p>
         </div>`,
-        text: `Property Ownership Invitation\n\n${user.fullName} has invited you to claim ownership of property "${orgListing.listing.title}" on PropatiBox.\n\nAccept your invitation by visiting:\n${acceptUrl}\n\nIf you did not expect this invitation, you can ignore this email.`,
+        text: `Property Ownership Invitation\n\n${user.fullName} has invited you to claim ownership of property "${orgListing.listing.title}" on PropatiBox.${validated.message ? `\n\nMessage:\n${validated.message}` : ''}\n\nAccept your invitation by visiting:\n${acceptUrl}\n\nIf you did not expect this invitation, you can ignore this email.`,
       });
     } catch (emailError) {
       console.error('Failed to send owner invite email:', emailError);

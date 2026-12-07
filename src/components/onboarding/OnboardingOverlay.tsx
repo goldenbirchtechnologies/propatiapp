@@ -141,7 +141,7 @@ export function OnboardingOverlay() {
   const totalSteps = status.steps.length;
   const progress = totalSteps === 0 ? 100 : Math.round((completedSteps.length / totalSteps) * 100);
   const shouldShowIndicator =
-    !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations)(\/|$)/.test(pathname || '') &&
+    !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations|invite-property-manager)(\/|$)/.test(pathname || '') &&
     status.status !== 'completed' && totalSteps > 0 && (remainingSteps.length > 0 || status.required);
 
   if (wizardOpen) {

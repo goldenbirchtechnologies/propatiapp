@@ -545,7 +545,10 @@ model User {
   password  String? // legacy field — Clerk handles auth, never write to this
   role      UserRole
   fullName  String   @map("full_name")
+  displayName String? @map("display_name")
   avatarUrl String?  @map("avatar_url")
+  preferredLanguage String @default("en") @map("preferred_language")
+  timeZone         String @default("Africa/Lagos") @map("time_zone")
 
   // NIN/BVN Encryption (AES-256-GCM)
   ninEncrypted  String? @map("nin_encrypted")
@@ -1576,7 +1579,14 @@ model Organisation {
   name               String
   ownerId            String      @map("owner_id")
   billingEmail       String?     @map("billing_email")
+  businessPhone      String?     @map("business_phone")
   address            String?
+  state              String?
+  lga                String?
+  website            String?
+  description        String?     @db.Text
+  logoUrl            String?     @map("logo_url")
+  logoPublicId       String?     @map("logo_public_id")
   cacNumber          String?     @map("cac_number")
   verified           Boolean     @default(false)
   verifiedAt         DateTime?   @map("verified_at")
@@ -1612,6 +1622,14 @@ model OrgMember {
   invitedBy   String?         @map("invited_by")
   inviteToken String?         @unique @map("invite_token")
   joinedAt    DateTime?       @map("joined_at")
+  permissions Json            @default("[]")
+  scope       String          @default("current")
+  propertyIds Json            @default("[]") @map("property_ids")
+  includeFutureProperties Boolean @default(false) @map("include_future_properties")
+  invitationMessage String?   @db.Text @map("invitation_message")
+  invitationStatus String      @default("pending") @map("invitation_status")
+  invitationExpiresAt DateTime? @map("invitation_expires_at")
+  invitationRevokedAt DateTime? @map("invitation_revoked_at")
   createdAt   DateTime        @default(now()) @map("created_at")
 
   org  Organisation @relation(fields: [orgId], references: [id], onDelete: Cascade)
@@ -1632,6 +1650,8 @@ model OwnerInvite {
   status          OwnerInviteStatus @default(pending) @map("status")
   acceptedAt      DateTime?         @map("accepted_at")
   revokedAt       DateTime?         @map("revoked_at")
+  permissions     Json              @default("[]")
+  message         String?           @db.Text
   createdAt       DateTime          @default(now()) @map("created_at")
   updatedAt       DateTime          @updatedAt @map("updated_at")
 

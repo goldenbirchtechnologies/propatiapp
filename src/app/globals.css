@@ -746,7 +746,8 @@ a:hover {
 /* Dashboard shell layout */
 .app-layout {
   display: flex;
-  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
   align-items: stretch;
   /* The sidebar is 100vh + sticky, so on documents taller than the viewport
      its background stops early and the column below it would show the page
@@ -766,7 +767,8 @@ a:hover {
 .sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0;
-  height: 100vh;
+  height: 100dvh;
+  min-height: 100dvh;
   position: sticky;
   top: 0;
   display: flex;
@@ -823,7 +825,8 @@ a:hover {
      fixed-width table — pushes the whole column past the viewport and clips
      everything on the right, including page actions. */
   min-width: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -832,12 +835,16 @@ a:hover {
 .content-area {
   flex: 1;
   min-width: 0;
+  position: relative;
+  isolation: isolate;
   padding: 16px;
 }
 
 @media (max-width: 1024px) {
   .sidebar {
     position: fixed;
+    height: 100dvh;
+    min-height: 100dvh;
     transform: translateX(-100%);
     transition: transform var(--transition-base) var(--easing-standard);
   }

@@ -30,6 +30,13 @@ export interface OrganizationDetails {
   address: string | null;
   cacNumber: string | null;
   billingEmail: string | null;
+  businessPhone: string | null;
+  state: string | null;
+  lga: string | null;
+  website: string | null;
+  description: string | null;
+  logoUrl: string | null;
+  logoPublicId: string | null;
   verified: boolean;
   verifiedAt: string | null;
   userRole: string;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { UserRole, EmploymentStatus, EmploymentType } from '@prisma/client';
+import { EmploymentStatus, EmploymentType } from '@prisma/client';
 
 export async function PATCH(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -15,7 +15,10 @@ export async function PATCH(request: NextRequest) {
 
     const {
       fullName,
+      displayName,
       phone,
+      preferredLanguage,
+      timeZone,
       profileBio,
       companyName,
       agentBio,
@@ -42,6 +45,12 @@ export async function PATCH(request: NextRequest) {
       }
       data.fullName = fullName.trim();
     }
+    if (displayName !== undefined) {
+      if (displayName !== null && (typeof displayName !== 'string' || displayName.trim().length > 120)) {
+        return NextResponse.json({ error: 'Display name must be 120 characters or fewer.' }, { status: 400 });
+      }
+      data.displayName = typeof displayName === 'string' ? displayName.trim() || null : null;
+    }
     if (phone !== undefined) {
       const nextPhone = phone ? String(phone).trim() : null;
       if (nextPhone && !/^\+?[\d\s()-]{7,25}$/.test(nextPhone)) {
@@ -50,6 +59,19 @@ export async function PATCH(request: NextRequest) {
       data.phone = nextPhone;
       const current = await prisma.user.findUnique({ where: { id: user.id }, select: { phone: true } });
       if (nextPhone !== current?.phone) data.phoneVerified = false;
+    }
+    if (preferredLanguage !== undefined) {
+      const supportedLanguages = ['en', 'yo', 'ig', 'ha'];
+      data.preferredLanguage = supportedLanguages.includes(String(preferredLanguage))
+        ? String(preferredLanguage)
+        : 'en';
+    }
+    if (timeZone !== undefined) {
+      const nextTimeZone = String(timeZone).trim();
+      if (!/^(Africa\/Lagos|Africa\/Accra|Europe\/London|America\/New_York|UTC)$/.test(nextTimeZone)) {
+        return NextResponse.json({ error: 'Choose a supported time zone.' }, { status: 400 });
+      }
+      data.timeZone = nextTimeZone;
     }
     if (profileBio !== undefined) data.profileBio = profileBio ? String(profileBio) : null;
     // `?` guard matters: String(undefined) is the truthy "undefined", and
@@ -90,8 +112,11 @@ export async function PATCH(request: NextRequest) {
         id: true,
         role: true,
         fullName: true,
+        displayName: true,
         phone: true,
         phoneVerified: true,
+        preferredLanguage: true,
+        timeZone: true,
         profileBio: true,
         agentBio: true,
         agentAreas: true,
@@ -133,7 +158,11 @@ export async function GET(request: NextRequest) {
         phone: true,
         role: true,
         fullName: true,
+        displayName: true,
+        preferredLanguage: true,
+        timeZone: true,
         avatarUrl: true,
+        emailVerified: true,
         ninVerified: true,
         phoneVerified: true,
         idVerified: true,

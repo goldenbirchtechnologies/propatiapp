@@ -23,7 +23,9 @@ export async function GET(
 
     const owner = await prisma.organisation.findUnique({ where: { id }, select: {
       id: true, name: true, ownerId: true, address: true, cacNumber: true,
-      billingEmail: true, verified: true, verifiedAt: true,
+      billingEmail: true, businessPhone: true, state: true, lga: true,
+      website: true, description: true, logoUrl: true, logoPublicId: true,
+      verified: true, verifiedAt: true,
     } });
     const isOwner = owner?.ownerId === user.id;
     if (!membership && !isOwner) {
@@ -111,7 +113,12 @@ export async function PATCH(
     const updateSchema = z.object({
       name: z.string().min(2).max(100).optional(),
       billingEmail: z.string().email().nullable().optional(),
+      businessPhone: z.string().max(40).nullable().optional(),
       address: z.string().optional(),
+      state: z.string().max(80).nullable().optional(),
+      lga: z.string().max(100).nullable().optional(),
+      website: z.string().url().or(z.literal('')).nullable().optional(),
+      description: z.string().max(2000).nullable().optional(),
       cacNumber: z.string().optional(),
       planTier: z.enum(['starter', 'growth', 'enterprise']).optional(),
     });

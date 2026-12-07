@@ -98,11 +98,11 @@ export default async function VerificationChecklistPage({
             currentLayer={verification?.currentLayer || 1}
             overallStatus={verification?.overallStatus || 'not_started'}
             layers={[
-              { key: 'l1Status', label: 'Layer 1: Documents', status: verification?.l1Status || 'pending', desc: 'Upload title deed, survey plan, and tax receipts' },
-              { key: 'l2Status', label: 'Layer 2: Identity', status: verification?.l2Status || 'pending', desc: 'Verify NIN/BVN against document owner' },
-              { key: 'l3Status', label: 'Layer 3: Video', status: verification?.l3Status || 'pending', desc: 'Record property walkthrough with QR code' },
-              { key: 'l4Status', label: 'Layer 4: Inspection', status: verification?.l4Status || 'pending', desc: 'Schedule and complete physical inspection' },
-              { key: 'l5Status', label: 'Layer 5: Certification', status: verification?.l5Status || 'pending', desc: 'Final admin review and certification' },
+              { label: 'Layer 1: Documents', status: verification?.l1Status || 'pending', desc: 'Upload title deed, survey plan, and tax receipts' },
+              { label: 'Layer 2: Identity', status: verification?.l2Status || 'pending', desc: 'Verify NIN/BVN against document owner' },
+              { label: 'Layer 3: Video', status: verification?.l3Status || 'pending', desc: 'Record property walkthrough with QR code' },
+              { label: 'Layer 4: Inspection', status: verification?.l4Status || 'pending', desc: 'Schedule and complete physical inspection' },
+              { label: 'Layer 5: Certification', status: verification?.l5Status || 'pending', desc: 'Final admin review and certification' },
             ]}
             adminNotes={verification?.adminNotes || null}
             reviewedAt={verification?.reviewedAt || null}

@@ -66,7 +66,7 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
           onClick={handleOverlayClick}
         />
         <DialogPrimitive.Content
-          ref={ref as unknown}
+          ref={ref}
           className={cn(
             'fixed z-50 bg-background border border-border/90',
             'data-[state=open]:animate-in data-[state=closed]:animate-out',
@@ -126,7 +126,7 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
 );
 Modal.displayName = 'Modal';
 
-const BottomSheet = React.forwardRef<HTMLDialogElement, BottomSheetProps>(
+const BottomSheet = React.forwardRef<HTMLDivElement, BottomSheetProps>(
   ({
     open,
     onOpenChange,
@@ -218,7 +218,7 @@ const BottomSheet = React.forwardRef<HTMLDialogElement, BottomSheetProps>(
           onClick={handleOverlayClick}
         />
         <DialogPrimitive.Content
-          ref={ref as unknown}
+          ref={ref}
           className={cn(
             'fixed z-50 bottom-0 left-0 right-0 bg-background border-t border-border',
             'rounded-t-[1.125rem] shadow-[0_-8px_30px_rgb(0,0,0,0.14)] max-h-[92dvh]',
@@ -238,7 +238,7 @@ const BottomSheet = React.forwardRef<HTMLDialogElement, BottomSheetProps>(
                   headerClassName
                 )}
                 onMouseDown={handleDragStart}
-                onTouchStart={handleDragStart as unknown}
+                onTouchStart={handleDragStart}
               >
                 {showDragIndicator && (
                   <div className="flex-1 flex justify-center">
@@ -292,7 +292,7 @@ const BottomSheet = React.forwardRef<HTMLDialogElement, BottomSheetProps>(
 );
 BottomSheet.displayName = 'BottomSheet';
 
-const Drawer = React.forwardRef<HTMLDialogElement, ModalProps>(
+const Drawer = React.forwardRef<HTMLDivElement, ModalProps>(
   ({ open, onOpenChange, children, title, description, size = 'lg', showClose = true, closeOnOverlayClick = true, closeOnEscape = true, className, contentClassName, headerClassName, footerClassName, footer }, ref) => {
     const handleOverlayClick = (event: React.MouseEvent) => {
       if (closeOnOverlayClick && event.target === event.currentTarget) {
@@ -326,7 +326,7 @@ const Drawer = React.forwardRef<HTMLDialogElement, ModalProps>(
           onClick={handleOverlayClick}
         />
         <DialogPrimitive.Content
-          ref={ref as unknown}
+          ref={ref}
           className={cn(
             'fixed z-50 right-0 top-0 bottom-0 bg-background border-l border-border/90 rounded-l-[1.125rem]',
             'shadow-[-8px_0_30px_rgb(0,0,0,0.14)]',
@@ -430,7 +430,7 @@ export function ConfirmDialog({
           <Button variant="outline" onClick={handleCancel} disabled={isLoading}>
             {cancelLabel}
           </Button>
-          <Button variant={confirmVariant} onClick={handleConfirm} disabled={isLoading} loading={isLoading}>
+          <Button variant={confirmVariant} onClick={handleConfirm} disabled={isLoading} aria-busy={isLoading}>
             {confirmLabel}
           </Button>
         </>
@@ -464,7 +464,7 @@ export function AlertDialog({
       description={description}
       size="sm"
       footer={
-        <Button onClick={() => { onConfirm(); onOpenChange(false); }} disabled={isLoading} loading={isLoading}>
+        <Button onClick={() => { onConfirm(); onOpenChange(false); }} disabled={isLoading} aria-busy={isLoading}>
           {confirmLabel}
         </Button>
       }

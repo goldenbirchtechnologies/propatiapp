@@ -57,7 +57,7 @@ export default function EstateProfileStep({ facts, onSaved }: StepProps) {
 
   return (
     <div>
-      <ContactStep facts={facts} onSaved={onSaved} />
+      <ContactStep stepId="contact" role="estate_manager" facts={facts} onSaved={onSaved} />
       <div className="my-6 h-px w-full bg-[var(--surface-container-high)]" />
       <form onSubmit={handleSubmit}>
       <DCallout icon={<Landmark className="h-4 w-4" />} title="Professional standing" className="mb-5">

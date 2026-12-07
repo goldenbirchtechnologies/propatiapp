@@ -17,7 +17,7 @@ export const legalEngine: LegalEngine = {
     return renderTemplate(template, data);
   },
   getTemplate(listingType, propertyType) {
-    return getTemplate(listingType, propertyType);
+    return getTemplate(listingType, propertyType ?? null);
   },
   getMandatoryClauses(type) {
     return [

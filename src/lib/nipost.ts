@@ -190,7 +190,7 @@ class NipostClient {
       lga: lookup.administrative_address?.lga_name,
       locality: lookup.administrative_address?.locality_name,
       buildingUseStatus: lookup.building_use_status,
-      matches,
+      matches: Boolean(matches),
       confidence: this.calculateConfidence(lookup, params),
       raw: lookup,
     };

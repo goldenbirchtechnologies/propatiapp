@@ -12,12 +12,12 @@ const base = (process.env.NEXT_PUBLIC_APP_URL || process.env.VERCEL_URL || 'http
 
 export default function robots(): Robots {
   return {
-    rules: {
+    rules: [{
       userAgent: '*',
       allow: ['/'],
       disallow: ['/api/', '/dashboard/', '/sign-in', '/sign-up', '/onboarding', '/admin'],
       crawlDelay: 1,
-    },
+    }],
     sitemap: `${base}/sitemap.xml`,
   };
 }

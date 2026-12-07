@@ -47,7 +47,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const existing = await prisma.booking.findUnique({
       where: { id: id },
-      include: { listing: { select: { ownerId: true } } },
+      include: { listing: { select: { id: true, ownerId: true } } },
     });
 
     if (!existing) return NextResponse.json({ error: 'Booking not found' }, { status: 404 });
@@ -90,7 +90,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   try {
     const booking = await prisma.booking.findUnique({
       where: { id: id },
-      include: { listing: { select: { ownerId: true } } },
+      include: { listing: { select: { id: true, ownerId: true } } },
     });
 
     if (!booking) return NextResponse.json({ error: 'Booking not found' }, { status: 404 });

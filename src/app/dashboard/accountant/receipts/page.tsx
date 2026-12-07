@@ -7,7 +7,7 @@ import TenantReceiptsClient from '@/app/dashboard/tenant/receipts/TenantReceipts
 
 export default async function AccountantReceiptsPage() {
   const user = await getCurrentUserWithProfile();
-  if (!user || user.role !== 'accountant') redirect('/dashboard');
+  if (!user || user.role !== 'admin') redirect('/dashboard');
   return (
     <DashboardShell navigation={ACCOUNTANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}>
 

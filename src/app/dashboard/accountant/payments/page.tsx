@@ -15,12 +15,12 @@ const tabs: TabItem[] = [
 
 export default async function AccountantPaymentsPage() {
   const user = await getCurrentUserWithProfile();
-  if (!user || user.role !== 'accountant') redirect('/dashboard');
+  if (!user || user.role !== 'admin') redirect('/dashboard');
 
   const [recent, pendingCount, totalVolume] = await Promise.all([
     prisma.transaction.findMany({ orderBy: { createdAt: 'desc' }, take: 50 }),
     prisma.transaction.count({ where: { status: 'pending' } }),
-    prisma.transaction.aggregate({ _sum: { amount: true }, where: { status: 'success' } }),
+    prisma.transaction.aggregate({ _sum: { amount: true }, where: { status: 'released' } }),
   ]);
 
   return (
@@ -61,7 +61,7 @@ export default async function AccountantPaymentsPage() {
                         <p className="text-sm font-medium text-zinc-900 dark:text-white">{tx.description || tx.type}</p>
                         <p className="text-xs text-zinc-600 dark:text-zinc-400">{new Date(tx.createdAt).toLocaleString()}</p>
                       </div>
-                      <p className={`text-sm font-semibold ${tx.status === 'success' ? 'text-[#006c49]' : 'text-zinc-600 dark:text-zinc-400'}`}>
+                      <p className={`text-sm font-semibold ${tx.status === 'released' ? 'text-[#006c49]' : 'text-zinc-600 dark:text-zinc-400'}`}>
                         ₦{Number(tx.amount).toLocaleString()} <span className="text-xs">{tx.status}</span>
                       </p>
                     </div>

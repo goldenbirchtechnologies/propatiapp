@@ -17,7 +17,7 @@ interface ReceiptProps {
     agentCommission: number;
     payeeAmount: number;
     type: string;
-    status: string;
+    status: import('./transaction-status-badge').TransactionStatus;
     createdAt: string;
     paidAt?: string;
     payer: {
@@ -86,7 +86,7 @@ export function Receipt({ transaction }: ReceiptProps) {
                 Receipt #{formatTransactionReference(transaction.reference)}
               </p>
               <TransactionStatusBadge
-                status={transaction.status as unknown}
+                status={transaction.status}
                 className="mt-2"
               />
             </div>

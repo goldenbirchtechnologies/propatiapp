@@ -1,3 +1,4 @@
+export {};
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
@@ -10,7 +11,7 @@ const prisma = new PrismaClient();
     `;
     console.log(rows.map(r => `${r.migration_name} @ ${r.finished_at}`).join('\n'));
   } catch (e) {
-    console.error('ERROR:', e.message);
+    console.error('ERROR:', e instanceof Error ? e.message : String(e));
   } finally {
     await prisma.$disconnect();
   }

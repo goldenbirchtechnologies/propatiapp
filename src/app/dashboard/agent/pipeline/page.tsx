@@ -212,7 +212,7 @@ export default async function AgentPipelinePage({
       jurisdictionState: a.jurisdictionState,
       governingStatute: a.governingStatute,
       riskTier: a.riskTier,
-      headTenantVerified: a.headTenantVerified,
+      headTenantVerified: a.headTenantVerified ?? false,
       landlordSignedAt: a.landlordSignedAt?.toISOString() ?? null,
       tenantSignedAt: a.tenantSignedAt?.toISOString() ?? null,
       finalizedAt: a.finalizedAt?.toISOString() ?? null,

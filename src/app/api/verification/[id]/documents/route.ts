@@ -50,7 +50,7 @@ export async function GET(
     }
 
     // Check authorization (owner or admin)
-    const isOwner = verification.listing.ownerId === user.id;
+    const isOwner = verification.ownerId === user.id;
     const isAdmin = user.role === 'admin';
 
     if (!isOwner && !isAdmin) {
@@ -153,7 +153,7 @@ export async function DELETE(
     }
 
     // Check authorization (owner only, admins should not delete user documents)
-    const isOwner = document.verification.listing.ownerId === user.id;
+    const isOwner = document.verification.ownerId === user.id;
 
     if (!isOwner) {
       return NextResponse.json(

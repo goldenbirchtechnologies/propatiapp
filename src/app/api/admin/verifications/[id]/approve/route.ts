@@ -37,7 +37,7 @@ export async function POST(
       },
     });
 
-    if (!verification) {
+    if (!verification || !verification.listing || !verification.listingId) {
       return NextResponse.json({ error: 'Verification not found' }, { status: 404 });
     }
 

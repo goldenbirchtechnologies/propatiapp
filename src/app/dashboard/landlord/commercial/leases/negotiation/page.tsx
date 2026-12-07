@@ -78,7 +78,7 @@ export default async function CommercialLeaseNegotiationPage() {
     take: 20,
   });
 
-  const agr = agreements[0] as AgreementRow | undefined;
+  const agr = agreements[0];
 
   const counts = {
     all: agreements.length,

@@ -35,7 +35,7 @@ export default async function AgentInspectionsPage() {
 
   const initialInspections: InspectionRow[] = inspections.map((v, idx) => ({
     id: v.id,
-    reference: `INSP-${new Date(v.createdAt).getFullYear()}-${String(idx + 1).padStart(4, '0')}`,
+    reference: `INSP-${new Date(v.l4ScheduledAt ?? v.updatedAt).getFullYear()}-${String(idx + 1).padStart(4, '0')}`,
     status: v.l4Status,
     listingId: v.listingId,
     listingTitle: v.listing?.title ?? null,

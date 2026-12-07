@@ -72,8 +72,8 @@ export default async function RevenueSignaturePage() {
         : [],
       listingIds.length > 0
         ? prisma.rentSchedule.findMany({
-            where: { listingId: { in: listingIds }, status: { in: ['pending', 'active'] } },
-            select: { amount: true, dueAt: true, status: true },
+            where: { agreement: { listingId: { in: listingIds } }, status: { in: ['pending', 'active'] } },
+            select: { amount: true, dueDate: true, status: true },
           })
         : [],
     ]);
@@ -101,7 +101,7 @@ export default async function RevenueSignaturePage() {
     }
 
     for (const rs of rentScheduleItems) {
-      const monthIdx = (rs.dueAt instanceof Date ? rs.dueAt : new Date(rs.dueAt)).getMonth();
+      const monthIdx = new Date(rs.dueDate).getMonth();
       const amount = Number(rs.amount || 0);
       if (!summaries[monthIdx].rentTransactions && amount) {
         summaries[monthIdx].rentTransactions += amount;

@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
     });
 
     const data = conversations.map((c) => {
-      const participants = [];
+      const participants: { id: string; name: string; role: string }[] = [];
       if (c.landlord) participants.push({ id: c.landlord.id, name: c.landlord.fullName ?? 'Landlord', role: 'landlord' });
       if (c.tenant) participants.push({ id: c.tenant.id, name: c.tenant.fullName ?? 'Tenant', role: 'tenant' });
       if (c.agent) participants.push({ id: c.agent.id, name: c.agent.fullName ?? 'Agent', role: 'agent' });

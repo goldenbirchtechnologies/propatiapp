@@ -56,6 +56,7 @@ export default async function AgentClientDetailPage({
       id: true,
       type: true,
       status: true,
+      landlordId: true,
       rentAmount: true,
       cautionDeposit: true,
       startDate: true,

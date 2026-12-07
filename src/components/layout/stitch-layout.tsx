@@ -349,7 +349,9 @@ export function StitchHeader() {
             </Link>
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
-            <ThemeButton />
+            <div className="hidden sm:block">
+              <ThemeButton />
+            </div>
             <SignedOut>
               <Link
                 href="/sign-in"
@@ -360,7 +362,7 @@ export function StitchHeader() {
             </SignedOut>
             <Link
               href={listHref}
-              className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:px-3.5 sm:text-sm"
             >
               List property
             </Link>

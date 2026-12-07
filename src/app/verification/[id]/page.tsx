@@ -1,3 +1,6 @@
+import type { Prisma } from '@prisma/client';
+import type { ComponentProps } from 'react';
+type VerificationDetail = Prisma.VerificationGetPayload<{ include: { listing: true; verificationDocuments: true } }>;
 import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -25,7 +28,7 @@ export const dynamic = 'force-dynamic';
 
 // ─── Status badge helper ──────────────────────────────────────────────────────
 function statusBadge(status: VerificationOverallStatus) {
-  const map: Record<string, { label: string; variant: string }> = {
+  const map: Record<string, { label: string; variant: ComponentProps<typeof Badge>["variant"] }> = {
     not_started: { label: 'Not Started', variant: 'secondary' },
     in_progress: { label: 'In Progress', variant: 'default' },
     certified: { label: 'Certified', variant: 'default' },
@@ -33,7 +36,7 @@ function statusBadge(status: VerificationOverallStatus) {
     frozen: { label: 'Frozen', variant: 'outline' },
   };
   const s = map[status] ?? { label: status, variant: 'secondary' };
-  return <Badge variant={s.variant as unknown}>{s.label}</Badge>;
+  return <Badge variant={s.variant}>{s.label}</Badge>;
 }
 
 // ─── Layer badge helper ────────────────────────────────────────────────────────
@@ -75,7 +78,7 @@ function StepIcon({ index, layerStatus }: { index: number; layerStatus: Verifica
 function OverviewTab({
   verification,
 }: {
-  verification: any;
+  verification: VerificationDetail;
 }) {
   const { overallStatus, currentLayer, l1Status, l2Status, l3Status, l4Status, l5Status, listing } = verification;
   const layers = [l1Status, l2Status, l3Status, l4Status, l5Status] as (VerificationLayerStatus | null)[];
@@ -115,7 +118,7 @@ function OverviewTab({
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
           <div><dt className="text-zinc-500">Listing ID</dt><dd className="font-mono text-zinc-300">{listing?.id}</dd></div>
           <div><dt className="text-zinc-500">Current Layer</dt><dd className="text-zinc-300">{currentLayer} / 5</dd></div>
-          <div><dt className="text-zinc-500">Submitted</dt><dd className="text-zinc-300">{verification.createdAt ? new Date(verification.createdAt).toLocaleDateString('en-NG') : '—'}</dd></div>
+          <div><dt className="text-zinc-500">Submitted</dt><dd className="text-zinc-300">{verification.l1SubmittedAt ? new Date(verification.l1SubmittedAt).toLocaleDateString('en-NG') : '—'}</dd></div>
           <div><dt className="text-zinc-500">Last Updated</dt><dd className="text-zinc-300">{verification.updatedAt ? new Date(verification.updatedAt).toLocaleDateString('en-NG') : '—'}</dd></div>
         </dl>
       </div>
@@ -159,7 +162,7 @@ function OverviewTab({
 }
 
 // ─── Layers content ───────────────────────────────────────────────────────────
-function LayersTab({ verification }: { verification: unknown }) {
+function LayersTab({ verification }: { verification: VerificationDetail }) {
   const { currentLayer, l1Status, l2Status, l3Status, l4Status, l5Status } = verification;
   const ALL = [
     { label: 'Layer 1 - Documents', status: l1Status, approvedAt: verification.l1SubmittedAt },
@@ -188,14 +191,14 @@ function LayersTab({ verification }: { verification: unknown }) {
 }
 
 // ─── Documents content ────────────────────────────────────────────────────────
-function DocumentsTab({ verification }: { verification: unknown }) {
+function DocumentsTab({ verification }: { verification: VerificationDetail }) {
   const docs = verification.verificationDocuments ?? [];
   if (docs.length === 0) {
     return <p className="text-sm text-zinc-400">No documents uploaded yet.</p>;
   }
   return (
     <div className="space-y-3">
-      {docs.map((d: unknown) => (
+      {docs.map((d) => (
         <a key={(d as any).id} href={(d as any).url} target="_blank" rel="noopener" className="glass-card flex items-center justify-between p-3 hover:bg-white/[0.025] transition-colors">
           <div>
             <p className="font-medium text-white">{(d as any).documentType}</p>
@@ -209,13 +212,13 @@ function DocumentsTab({ verification }: { verification: unknown }) {
 }
 
 // ─── Timeline content ─────────────────────────────────────────────────────────
-function TimelineTab({ verification }: { verification: unknown }) {
+function TimelineTab({ verification }: { verification: VerificationDetail }) {
   const events: { date: Date; label: string }[] = [];
   if (verification.frozenAt) events.push({ date: verification.frozenAt, label: `Frozen: ${verification.frozenReason}` });
   if (verification.l4CompletedAt) events.push({ date: verification.l4CompletedAt, label: 'Layer 4 inspection completed' });
   if (verification.l2VerifiedAt) events.push({ date: verification.l2VerifiedAt, label: 'Layer 2 identity verified' });
   if (verification.l1SubmittedAt) events.push({ date: verification.l1SubmittedAt, label: 'Layer 1 documents submitted' });
-  if (verification.createdAt) events.push({ date: verification.createdAt, label: 'Verification record created' });
+  if (verification.l1SubmittedAt) events.push({ date: verification.l1SubmittedAt, label: 'Verification record created' });
   events.sort((a, b) => b.date.getTime() - a.date.getTime());
   return (
     <div className="space-y-0">
@@ -341,7 +344,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
                 'Your verification was not approved. Please review the notes and resubmit.'}
             </p>
             <form action="/api/verification/retry" method="POST">
-              <input type="hidden" name="listingId" value={verification.listingId} />
+              <input type="hidden" name="listingId" value={verification.listingId ?? ""} />
               <input type="hidden" name="userId" value={user.id} />
               <Button className="mt-4" variant="destructive">Resubmit from Layer 1</Button>
             </form>
@@ -369,7 +372,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
               submitting your documents.
             </p>
             <form action="/api/verification/submit-l1" method="POST" className="mt-4 inline-block">
-              <input type="hidden" name="listingId" value={verification.listingId} />
+              <input type="hidden" name="listingId" value={verification.listingId ?? ""} />
               <input type="hidden" name="userId" value={user.id} />
               <Button type="submit">Start Verification</Button>
             </form>
@@ -404,8 +407,6 @@ export default async function VerificationDetailPage({ params }: { params: Promi
             <OverviewTab
               verification={verification}
               onRetry={() => {}}
-              onRequestInspection={() => {}}
-              onUploadVideo={() => {}}
               onConfirmIdentity={() => {}}
             />
           </TabsContent>

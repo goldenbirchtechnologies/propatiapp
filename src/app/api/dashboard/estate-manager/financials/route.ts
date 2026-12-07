@@ -63,11 +63,11 @@ export async function GET(request: NextRequest) {
         select: { amount: true, createdAt: true, type: true, dueDate: true, status: true, billingPeriod: true },
       }),
       prisma.transaction.findMany({
-        where: { payeeId: user.id, status: { in: ['released', 'completed', 'paid'] } },
+        where: { payeeId: user.id, status: { in: ['released'] } },
         select: { amount: true, createdAt: true, type: true },
       }),
       prisma.transaction.findMany({
-        where: { payerId: user.id, status: { in: ['released', 'completed', 'paid', 'in_escrow'] } },
+        where: { payerId: user.id, status: { in: ['released', 'in_escrow'] } },
         select: { amount: true, createdAt: true, type: true },
       }),
     ]);
@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
     const netProfit = totalRevenue - totalExpenses;
     const margin = totalRevenue > 0 ? Math.round((netProfit / totalRevenue) * 100) : 0;
 
-    const monthlyTrend = [];
+    const monthlyTrend: { month: string; revenue: number; expenses: number; profit: number }[] = [];
     for (let i = 5; i >= 0; i--) {
       const monthStart = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const monthEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59);

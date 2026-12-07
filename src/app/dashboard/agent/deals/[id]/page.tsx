@@ -30,7 +30,7 @@ export default async function DealDetailPage({
   const agreement = await prisma.agreement.findUnique({
     where: { id },
     select: {
-      id: true,
+      id: true, agentId: true, listingId: true,
       type: true,
       status: true,
       rentAmount: true,
@@ -129,7 +129,7 @@ export default async function DealDetailPage({
     jurisdictionState: agreement.jurisdictionState,
     governingStatute: agreement.governingStatute,
     riskTier: agreement.riskTier,
-    headTenantVerified: agreement.headTenantVerified,
+    headTenantVerified: agreement.headTenantVerified ?? false,
     landlordSignedAt: agreement.landlordSignedAt?.toISOString() ?? null,
     tenantSignedAt: agreement.tenantSignedAt?.toISOString() ?? null,
     finalizedAt: agreement.finalizedAt?.toISOString() ?? null,

@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAuth, type AuthenticatedRequest, successResponse, errorResponse } from '@/lib/api-auth';
@@ -94,7 +95,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, data: plan, message: 'Plan created successfully' }, { status: 201 });
   } catch (error: unknown) {
     console.error('Admin create plan error:', error);
-    if (error.code === 'P2002') {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return errorResponse('A plan with this name already exists', 409);
     }
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

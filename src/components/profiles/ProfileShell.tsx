@@ -1,9 +1,10 @@
 'use client';
 
+import type { NavItem } from '@/lib/navigation';
 import { ReactNode } from 'react';
 
 interface ProfileShellProps {
-  navigation: { label: string; href: string; icon?: ReactNode }[];
+  navigation: NavItem[];
   userRole: string;
   userName: string;
   children: ReactNode;
@@ -20,7 +21,7 @@ export default function ProfileShell({ navigation, userRole, userName, children 
               <span className="font-display font-bold text-lg text-[var(--text-primary)]">Propati</span>
             </div>
             <nav className="flex-1 px-4 space-y-1">
-              {navigation.map((item) => (
+              {navigation.filter(item => item.href).map((item) => (
                 <a
                   key={item.href}
                   href={item.href}

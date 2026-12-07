@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -13,7 +14,7 @@ export default async function AdminFlagsPage() {
 
   const displayName = user.fullName || 'Admin';
 
-  let flags = [];
+  let flags: Prisma.ListingFlagGetPayload<{ select: { id: true; type: true; status: true; createdAt: true; listing: { select: { title: true } }; flaggedByUser: { select: { fullName: true; email: true } } } }>[] = [];
   try {
     flags = await prisma.listingFlag.findMany({
       take: 20,

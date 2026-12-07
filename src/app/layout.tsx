@@ -127,7 +127,7 @@ export default async function RootLayout({
           </main>
           <Toaster />
           <CookieConsent />
-          <script src="/push.js" defer strategy="afterInteractive" />
+          <script src="/push.js" defer />
         </Providers>
         </ThemeProvider>
         </TooltipProvider>

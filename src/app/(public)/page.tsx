@@ -1,25 +1,31 @@
-import HeroSection from './_components/hero-section';
-import ModulesSection from './_components/modules-section';
-import WorkflowSection from './_components/workflow-section';
-import PropertiesSection from './_components/properties-section';
-import LocationsSection from './_components/locations-section';
-import TrustSection from './_components/trust-section';
-import AboutSection from './_components/about-section';
-import DirectoriesSection from './_components/directories-section';
-import CTASection from './_components/cta-section';
+import type { Metadata } from "next";
+import HeroSection from "./_components/hero-section";
+import PropertiesSection from "./_components/properties-section";
+import {
+  FAQSection,
+  JourneySection,
+  OwnersSection,
+  TrustSection,
+} from "./_components/home-sections";
+import styles from "./_components/home.module.css";
+
+export const metadata: Metadata = {
+  title: "Find your place in Nigeria",
+  description:
+    "Find homes to rent, properties to buy and short stays in Nigeria. Review listing details, explore verification information and connect with owners and agents.",
+};
 
 export default function HomePage() {
   return (
-    <>
-      <HeroSection />
-      <ModulesSection />
-      <WorkflowSection />
-      <PropertiesSection />
-      <LocationsSection />
-      <TrustSection />
-      <AboutSection />
-      <DirectoriesSection />
-      <CTASection />
-    </>
+    <div className={styles.home}>
+      <div className={styles.container}>
+        <HeroSection />
+        <PropertiesSection />
+        <TrustSection />
+        <JourneySection />
+        <OwnersSection />
+        <FAQSection />
+      </div>
+    </div>
   );
 }

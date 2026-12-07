@@ -1,5 +1,6 @@
 'use client'
 
+import type { ListingImage } from '@/lib/api';
 import AppIcon from '@/components/icons/app-icon';
 import React from 'react';
 import { use } from 'react';
@@ -82,7 +83,7 @@ export const verificationTierColors: Record<string, 'default' | 'secondary' | 'o
   certified: 'success',
 };
 
-export function ImageGallery({ images, title }: { images: unknown[]; title: string }) {
+export function ImageGallery({ images, title }: { images: ListingImage[]; title: string }) {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   if (!images || images.length === 0) {
@@ -223,8 +224,8 @@ export function OwnerCard({
   currentUserRole,
   isAuthenticated,
 }: {
-  owner?: unknown;
-  agent?: unknown;
+  owner?: { fullName: string; profileImage?: string | null; phone?: string | null; email: string; phoneVerified?: boolean };
+  agent?: { fullName: string; profileImage?: string | null; phone?: string | null; email: string };
   isOwnerView?: boolean;
   listingId?: string;
   listingTitle?: string;
@@ -287,7 +288,7 @@ export function OwnerCard({
               <ContactLandlordButton
                 listingId={listingId}
                 listingTitle={listingTitle}
-                participantId={currentUserId as unknown}
+                participantId={currentUserId}
                 userRole={currentUserRole || 'tenant'}
                 variant="outline"
                 className="w-full"

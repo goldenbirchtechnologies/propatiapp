@@ -44,7 +44,7 @@ export default function InvitePropertyManagerPage() {
   const org = orgsData?.data?.[0];
   const orgId = org?.id;
 
-  const { data: listingsData, isLoading: listingsLoading } = useOrganizationListings(orgId || '', !!orgId);
+  const { data: listingsData, isLoading: listingsLoading } = useOrganizationListings(orgId || '');
   const { data: currentUser } = useCurrentUser();
 
   const isVerified = Boolean(

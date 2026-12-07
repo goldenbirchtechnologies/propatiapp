@@ -59,11 +59,11 @@ export default function TenantSupportPage() {
           {helpCategories.map((cat) => {
             const Icon = cat.icon;
             return (
-              <div className="glass-card"
+              <div
                 key={cat.title}
-                className={`transition-all duration-200 hover:shadow-none hover:-translate-y-1 cursor-pointer rounded-2xl ${
+                className={"glass-card " + (`transition-all duration-200 hover:shadow-none hover:-translate-y-1 cursor-pointer rounded-2xl ${
                   cat.highlight ? 'border-l-4 border-l-teal-600' : ''
-                }`}
+                }`)}
               >
                 <div className="p-6 p-6 flex flex-col gap-4 h-full">
                   <div className={`w-12 h-12 rounded-xl ${cat.bg} flex items-center justify-center ${cat.color}`}>

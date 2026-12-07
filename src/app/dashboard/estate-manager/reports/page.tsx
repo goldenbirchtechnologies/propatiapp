@@ -83,7 +83,7 @@ function monthKey(d: Date): string {
 }
 
 export default function EstateManagerReportsPage() {
-  const { activeOrg, loading: orgLoading } = useActiveOrganization();
+  const { organization: activeOrg, loading: orgLoading } = useActiveOrganization();
   const [period, setPeriod] = useState('month');
   const [reportType, setReportType] = useState<string>('pl');
   const [format, setFormat] = useState<string>('csv');
@@ -191,8 +191,8 @@ export default function EstateManagerReportsPage() {
     }
   };
 
-  if (orgLoading) return <NoOrgState label="Loading organization…" />;
-  if (!activeOrg) return <NoOrgState label="No organization selected" hint="Select or create an organization to view reports." />;
+  if (orgLoading) return <NoOrgState title="Loading organization…" />;
+  if (!activeOrg) return <NoOrgState title="No organization selected" description="Select or create an organization to view reports." />;
 
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager">

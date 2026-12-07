@@ -178,9 +178,10 @@ function buildAgreementPDFBuffer(
     doc.moveDown();
     doc
       .fontSize(10)
+      .fillColor('#555555')
       .text(
         'This agreement has been duly stamped in accordance with the Stamp Duties Act, CAP S8, LFN 2004',
-        { align: 'center', color: '#555555', oblique: true }
+        { align: 'center', oblique: true }
       );
   }
 

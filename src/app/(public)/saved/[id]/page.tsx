@@ -1,5 +1,6 @@
 'use client'
 
+import type { ListingImage } from '@/lib/api';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -74,7 +75,7 @@ const verificationTierColors: Record<string, 'default' | 'secondary' | 'outline'
   certified: 'success',
 };
 
-function ImageGallery({ images, title }: { images: unknown[]; title: string }) {
+function ImageGallery({ images, title }: { images: ListingImage[]; title: string }) {
   const [currentIndex, setCurrentIndex] = React.useState(0);
 
   if (!images || images.length === 0) {
@@ -142,7 +143,7 @@ function ImageGallery({ images, title }: { images: unknown[]; title: string }) {
 
       {images.length > 1 && (
         <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
-          {images.map((image: unknown, index: number) => {
+          {images.map((image: ListingImage, index: number) => {
             const src = typeof image === 'string' ? image : image.url;
             return (
               <button
@@ -446,9 +447,9 @@ export default function SavedListingDetailPage({ params }: PageProps) {
                 <PropertySpecs
                   bedrooms={listing.bedrooms}
                   bathrooms={listing.bathrooms}
-                  toilets={(listing as unknown).toilets}
+                  toilets={listing.toilets}
                   sizeSqm={listing.sizeSqm}
-                  parkingSpaces={(listing as unknown).parkingSpaces}
+                  parkingSpaces={listing.parkingSpaces}
                 />
               </CardContent>
             </Card>
@@ -503,11 +504,11 @@ export default function SavedListingDetailPage({ params }: PageProps) {
                       Available from: {new Date(listing.availableFrom).toLocaleDateString('en-NG')}
                     </span>
                   </div>
-                  {(listing as unknown).minimumStay && (
+                  {listing.minimumStay && (
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-zinc-400" />
                       <span style={{ color: 'var(--text)' }}>
-                        Minimum stay: {(listing as unknown).minimumStay} months
+                        Minimum stay: {listing.minimumStay} months
                       </span>
                     </div>
                   )}

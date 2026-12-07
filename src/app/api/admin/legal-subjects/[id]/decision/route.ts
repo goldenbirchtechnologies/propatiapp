@@ -13,14 +13,15 @@ const decisionSchema = z.object({
  * Approves or rejects a company/joint-owner legal subject after CAC,
  * ownership, mandate, and member evidence have been reviewed.
  */
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authResult = await withAuth(request, ['admin']);
   if (authResult instanceof NextResponse) return authResult;
 
   try {
+    const { id } = await params;
     const input = decisionSchema.parse(await request.json());
     const subject = await prisma.legalSubject.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: { members: { select: { status: true } } },
     });
     if (!subject) return NextResponse.json({ error: 'Legal subject not found.' }, { status: 404 });

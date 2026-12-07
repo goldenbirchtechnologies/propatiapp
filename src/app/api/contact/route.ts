@@ -16,7 +16,7 @@ const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || process.env.SMTP_USER || 'sup
 
 export async function POST(req: NextRequest) {
   const rate = await withRateLimit(req, apiRateLimiter);
-  if (rate.limited) {
+  if (!rate.success) {
     return NextResponse.json({ success: false, error: 'Too many requests. Please try again shortly.' }, { status: 429 });
   }
 

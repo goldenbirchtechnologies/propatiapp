@@ -385,7 +385,7 @@ export default function MFASettingsPage() {
                   </div>
                 </div>
                 <Button
-                  onClick={disableTOTP}
+                  onClick={() => disableTOTP()}
                   variant="destructive"
                   disabled={isDisabling}
                 >

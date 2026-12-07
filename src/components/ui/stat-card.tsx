@@ -11,6 +11,7 @@ interface StatCardProps {
   // "up"/"down"/"flat" render the standard trend arrow; any other string is
   // rendered verbatim as the trend label (call sites use both conventions).
   trend?: "up" | "down" | "flat" | string
+  trendPositive?: boolean
   trendValue?: string | null | undefined
   icon?: React.ElementType | React.ReactNode
   accentColor?: string
@@ -24,6 +25,7 @@ function StatCard({
   sub,
   trend,
   trendValue,
+  trendPositive,
   icon,
   accentColor = "#006c49",
   className,
@@ -31,7 +33,7 @@ function StatCard({
 }: StatCardProps) {
   const isDirection = trend === "up" || trend === "down" || trend === "flat"
   const TrendIcon = trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Minus
-  const trendColor = trend === "up" ? "text-primary" : trend === "down" ? "text-red-600 dark:text-red-400" : "text-muted-foreground"
+  const trendColor = trendPositive === true || trend === "up" ? "text-primary" : trendPositive === false || trend === "down" ? "text-red-600 dark:text-red-400" : "text-muted-foreground"
 
   // Accept both `icon={Users}` (component) and `icon={<Users />}` (element) —
   // call sites use both, and the element form is not a valid component.
@@ -63,7 +65,7 @@ function StatCard({
             </span>
           )}
           {!trendValue && trend && !isDirection && (
-            <span className="text-xs font-medium text-muted-foreground">{trend}</span>
+            <span className={cn("text-xs font-medium", trendColor)}>{trend}</span>
           )}
           {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
         </div>

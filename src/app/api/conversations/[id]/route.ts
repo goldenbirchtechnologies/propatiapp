@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 
 const querySchema = z.object({
+  before: z.string().min(1).optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(50),
 });
@@ -18,14 +19,14 @@ const sendSchema = z.object({
 type Participant = { userId: string; role?: string };
 type ConversationSelect = {
   id: string;
-  landlordId: string;
-  tenantId: string;
-  participants?: JsonValue;
+  landlordId: string | null;
+  tenantId: string | null;
+  participants?: Prisma.JsonValue;
   status: string;
-  listing?: { id: string; title: string };
+  listing?: { id: string; title: string } | null;
 };
 
-function isInParticipants(participants: JsonValue, userId: string): boolean {
+function isInParticipants(participants: Prisma.JsonValue, userId: string): boolean {
   if (!Array.isArray(participants)) return false;
   return participants.some((p) => (p as Participant).userId === userId);
 }
@@ -56,7 +57,7 @@ export async function GET(
     }
 
     const skip = (page - 1) * limit;
-    const where: { conversationId: string; createdAt?: { lt?: string } } = { conversationId: id };
+    const where: Prisma.MessageWhereInput = { conversationId: id };
     if (before) {
       const cursor = await prisma.message.findUnique({ where: { id: before }, select: { createdAt: true } });
       if (cursor?.createdAt) where.createdAt = { lt: cursor.createdAt };
@@ -104,13 +105,13 @@ export async function POST(
       return NextResponse.json({ error: 'Conversation blocked' }, { status: 403 });
     }
 
-    const update: { lastMessage: string; lastMessageAt: Date; unreadCounts?: JsonValue } = {
+    const update: { lastMessage: string; lastMessageAt: Date; unreadCounts?: Prisma.InputJsonObject } = {
       lastMessage: content.substring(0, 200),
       lastMessageAt: new Date(),
     };
     const counts: Record<string, { increment: number }> = {};
-    const otherParticipants = Array.isArray(conversation.participants ?? null)
-      ? conversation.participants!.filter((p: Participant) => p.userId !== user.id && !!p.userId)
+    const otherParticipants = Array.isArray(conversation.participants)
+      ? conversation.participants.filter((p): p is Prisma.JsonObject & Participant => typeof p === 'object' && p !== null && !Array.isArray(p) && typeof p.userId === 'string' && p.userId !== user.id)
       : [];
     const legacyOthers: string[] = [];
     if (conversation.landlordId && conversation.landlordId !== user.id) legacyOthers.push(conversation.landlordId);
@@ -121,7 +122,7 @@ export async function POST(
     recipients.forEach((recipientId) => {
       counts[recipientId] = { increment: 1 };
     });
-    update.unreadCounts = ({ ...counts, ...(conversation as { unreadCounts?: JsonValue }).unreadCounts } as JsonValue);
+    update.unreadCounts = ({ ...counts, ...(conversation as { unreadCounts?: Prisma.JsonValue }).unreadCounts } as Prisma.InputJsonObject);
 
     const [message] = await prisma.$transaction([
       prisma.message.create({

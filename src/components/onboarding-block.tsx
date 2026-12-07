@@ -3,14 +3,14 @@
 import { useState } from "react"
 import { toast } from "sonner"
 import {
-  RiArrowLeftLine,
-  RiArrowRightLine,
-  RiBuilding2Line,
-  RiCheckLine,
-  RiMailLine,
-  RiTeamLine,
-  RiUserLine,
-} from "@remixicon/react"
+  ArrowLeft as RiArrowLeftLine,
+  ArrowRight as RiArrowRightLine,
+  Building2 as RiBuilding2Line,
+  Check as RiCheckLine,
+  Mail as RiMailLine,
+  Users as RiTeamLine,
+  User as RiUserLine,
+} from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"

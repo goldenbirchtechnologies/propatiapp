@@ -537,7 +537,6 @@ export function PropertyComparison({
           {onAddProperty && displayedProperties.length < maxProperties && (
             <InteractiveHoverButton
               onClick={onAddProperty}
-              size="sm"
               className="bg-primary hover:bg-primary/90"
             >
               Add Property

@@ -73,7 +73,7 @@ describe('Applications [id] API — auth protection', () => {
     );
 
     const response = await GET(makeGet('/api/applications/app-1'), {
-      params: { id: 'app-1' },
+      params: Promise.resolve({ id: 'app-1' }),
     });
 
     expect(response.status).toBe(401);
@@ -88,7 +88,7 @@ describe('Applications [id] API — auth protection', () => {
     );
 
     const response = await PATCH(makePatch('/api/applications/app-1', { status: 'accepted' }), {
-      params: { id: 'app-1' },
+      params: Promise.resolve({ id: 'app-1' }),
     });
 
     expect(response.status).toBe(401);
@@ -102,7 +102,7 @@ describe('Applications [id] API — auth protection', () => {
     (mockApplicationFindUnique as any).mockResolvedValue(null);
 
     const response = await GET(makeGet('/api/applications/app-1'), {
-      params: { id: 'app-1' },
+      params: Promise.resolve({ id: 'app-1' }),
     });
 
     expect(response.status).toBe(404);
@@ -122,7 +122,7 @@ describe('Applications [id] API — auth protection', () => {
     });
 
     const response = await GET(makeGet('/api/applications/app-1'), {
-      params: { id: 'app-1' },
+      params: Promise.resolve({ id: 'app-1' }),
     });
 
     expect(response.status).toBe(403);
@@ -142,7 +142,7 @@ describe('Applications [id] API — auth protection', () => {
     });
 
     const response = await GET(makeGet('/api/applications/app-1'), {
-      params: { id: 'app-1' },
+      params: Promise.resolve({ id: 'app-1' }),
     });
 
     expect(response.status).toBe(200);
@@ -162,7 +162,7 @@ describe('Applications [id] API — auth protection', () => {
     });
 
     const response = await PATCH(makePatch('/api/applications/app-1', { status: 'accepted' }), {
-      params: { id: 'app-1' },
+      params: Promise.resolve({ id: 'app-1' }),
     });
 
     expect(response.status).toBe(403);

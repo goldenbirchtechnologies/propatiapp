@@ -8,7 +8,7 @@ import AccountantProfileClient from './AccountantProfileClient';
 
 export default async function AccountantProfilePage() {
   const user = await getCurrentUserWithProfile();
-  if (!user || user.role !== 'accountant') redirect('/dashboard');
+  if (!user || user.role !== 'admin') redirect('/dashboard');
 
   const profile = await prisma.user.findUnique({
     where: { clerkId: user.clerkId },
@@ -37,7 +37,7 @@ export default async function AccountantProfilePage() {
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
-        <AccountantProfileClient user={profile} />
+        <AccountantProfileClient />
       </ErrorBoundary>
     </DashboardShell>
   );

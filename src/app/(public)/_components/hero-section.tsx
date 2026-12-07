@@ -1,156 +1,213 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { Search, MapPin, Building2 } from 'lucide-react';
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpRight, ChevronDown, MapPin, Search } from "lucide-react";
+import styles from "./home.module.css";
 
-const bgImage = 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1920&q=80';
+const categories = [
+  { label: "Rent", value: "rent" },
+  { label: "Buy", value: "buy" },
+  { label: "Short-let", value: "short-let" },
+  { label: "Commercial", value: "commercial" },
+] as const;
+type Category = (typeof categories)[number]["value"];
 
-function usePublicStats() {
-  const [stats, setStats] = React.useState<{ active: number; verified: number } | null>(null);
-  React.useEffect(() => {
-    let cancelled = false;
-    fetch('/api/public/stats')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!cancelled && d?.listings) setStats({ active: d.listings.active ?? 0, verified: d.listings.verified ?? 0 });
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
-  return stats;
-}
-
-const tabs = ['Rent', 'Buy', 'Shortlet', 'Commercial'] as const;
-type Tab = (typeof tabs)[number];
-
-const tabCategoryMap: Record<Tab, string> = {
-  Rent: 'rent',
-  Buy: 'sale',
-  Shortlet: 'short_let',
-  Commercial: 'commercial',
+const budgets: Record<Category, { value: string; label: string }[]> = {
+  rent: [
+    { value: "1000000", label: "Up to ₦1m" },
+    { value: "3000000", label: "Up to ₦3m" },
+    { value: "5000000", label: "Up to ₦5m" },
+    { value: "10000000", label: "Up to ₦10m" },
+  ],
+  buy: [
+    { value: "50000000", label: "Up to ₦50m" },
+    { value: "100000000", label: "Up to ₦100m" },
+    { value: "250000000", label: "Up to ₦250m" },
+    { value: "500000000", label: "Up to ₦500m" },
+  ],
+  "short-let": [
+    { value: "50000", label: "Up to ₦50k" },
+    { value: "100000", label: "Up to ₦100k" },
+    { value: "200000", label: "Up to ₦200k" },
+    { value: "500000", label: "Up to ₦500k" },
+  ],
+  commercial: [
+    { value: "5000000", label: "Up to ₦5m" },
+    { value: "10000000", label: "Up to ₦10m" },
+    { value: "50000000", label: "Up to ₦50m" },
+    { value: "100000000", label: "Up to ₦100m" },
+  ],
 };
 
 export default function HeroSection() {
-  const stats = usePublicStats();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<Tab>('Rent');
+  const [category, setCategory] = useState<Category>("rent");
+  const [location, setLocation] = useState("");
+  const [propertyType, setPropertyType] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    if (location.trim()) params.set("location", location.trim());
+    if (propertyType) params.set("propertyType", propertyType);
+    if (maxPrice) params.set("maxPrice", maxPrice);
+    router.push(`/properties/${category}${params.size ? `?${params}` : ""}`);
+  }
 
   return (
-    <section className="relative w-full bg-[#0a0a0a] overflow-hidden">
-      <div className="absolute top-[-15%] right-[-10%] w-[580px] h-[580px] rounded-full blur-[140px] pointer-events-none bg-emerald-400/20" />
-      <div className="absolute bottom-[-10%] left-[-5%] w-[420px] h-[420px] rounded-full blur-[120px] pointer-events-none bg-emerald-500/10" />
-
-      <div className="absolute inset-0">
-        <Image src={bgImage} alt="Nigeria property landscape" fill className="object-cover opacity-20" priority />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0a0a0a]/60 via-[#0a0a0a]/80 to-[#0a0a0a]" />
+    <section className={styles.hero} aria-labelledby="home-heading">
+      <div className={styles.heroHeading}>
+        <div>
+          <p className={styles.kicker}>A new perspective on property</p>
+          <h1 id="home-heading">
+            Find your place.
+            <br />
+            <span>Feel at home.</span>
+          </h1>
+        </div>
+        <div className={styles.heroIntro}>
+          <p>
+            Homes to rent, places to own, and stays worth extending. Find your
+            next address in Nigeria.
+          </p>
+          <Link href="/verification" className={styles.textLink}>
+            Know what you’re moving into{" "}
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-16 pb-16 lg:pb-24">
-        <div className="flex flex-col lg:flex-row gap-10 lg:gap-12 items-start">
-          <div className="lg:w-[58%] flex flex-col gap-6">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full w-fit text-xs font-semibold tracking-wide uppercase bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-              <span className="inline-block">&#9889;</span>
-              <span>Nigeria&apos;s First Verified Property Marketplace &amp; Cadastral Registry</span>
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-extrabold tracking-tight leading-[1.12] text-white">
-              Nigeria&apos;s Most Trusted{' '}
-              <span className="bg-gradient-to-r from-emerald-400 via-emerald-300 to-green-300 bg-clip-text text-transparent">
-                Property
-              </span>{' '}
-              Marketplace
-            </h1>
-
-            <p className="text-base sm:text-lg text-gray-400 max-w-2xl leading-relaxed">
-              Find properties, manage rentals, and complete the steps from application to move-in in one place.
-            </p>
-
-            {stats && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 mt-2 border-t border-white/10">
-                <div className="flex flex-col">
-                  <span className="text-xl sm:text-2xl font-bold tracking-tight text-white">&#8358;4.8B+</span>
-                      <span className="text-xs text-gray-400 mt-0.5">Properties listed</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xl sm:text-2xl font-bold tracking-tight text-white">{stats.active.toLocaleString()}+</span>
-                  <span className="text-xs text-gray-400 mt-0.5">Available units</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-400">99.4%</span>
-                  <span className="text-xs text-gray-400 mt-0.5">Payment records</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xl sm:text-2xl font-bold tracking-tight text-white">6 Hubs</span>
-                  <span className="text-xs text-gray-400 mt-0.5">Areas covered</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="lg:w-[42%] w-full">
-            <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-2xl">
-              <div className="flex items-center gap-1 mb-4 overflow-x-auto">
-                {tabs.map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => { setActiveTab(tab); router.push(`/listings?category=${tabCategoryMap[tab]}`); }}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                      activeTab === tab ? 'bg-emerald-500 text-white' : 'text-gray-600 hover:bg-gray-100'
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-semibold tracking-wider text-gray-500 uppercase">Location</label>
-                  <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg border border-gray-200 bg-gray-50">
-                    <MapPin className="h-4 w-4 text-emerald-500 shrink-0" />
-                    <input
-                      className="bg-transparent text-sm text-gray-800 placeholder-gray-400 focus:outline-none w-full"
-                      placeholder="Ikoyi, Lekki, Maitama..."
-                      type="text"
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1">
-                    <label className="text-[11px] font-semibold tracking-wider text-gray-500 uppercase">Property type</label>
-                  <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg border border-gray-200 bg-gray-50">
-                    <Building2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                    <select className="bg-transparent text-sm text-gray-800 focus:outline-none w-full appearance-none cursor-pointer">
-                      <option>All Property Types</option>
-                      <option>Luxury Penthouse</option>
-                      <option>Detached Duplex</option>
-                      <option>Serviced Flat</option>
-                      <option>Commercial Office</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1">
-                    <label className="text-[11px] font-semibold tracking-wider text-gray-500 uppercase">Budget</label>
-                  <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg border border-gray-200 bg-gray-50">
-                    <span className="text-sm font-bold text-emerald-600">&#8358;</span>
-                    <select className="bg-transparent text-sm text-gray-800 focus:outline-none w-full appearance-none cursor-pointer">
-                      <option>&#8358;1.5M - &#8358;5M / yr</option>
-                      <option>&#8358;5M - &#8358;15M / yr</option>
-                      <option>&#8358;15M - &#8358;35M / yr</option>
-                      <option>&#8358;35M+ / yr</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <button onClick={() => router.push('/listings')} className="w-full h-11 px-4 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 bg-emerald-500 text-white hover:bg-emerald-600 transition-all hover:scale-[1.02] active:scale-[0.98]">
-                <Search className="h-4 w-4" />
-                Search Properties
-              </button>
-            </div>
-          </div>
+      <div className={styles.heroStage}>
+        <div className={styles.heroImage}>
+          <Image
+            src="/images/home/architecture.webp"
+            alt="Contemporary home with open terraces, generous windows and a swimming pool"
+            fill
+            priority
+            sizes="(max-width: 1360px) 100vw, 1296px"
+          />
         </div>
+        <form
+          className={styles.searchPanel}
+          onSubmit={search}
+          aria-label="Find a property"
+        >
+          <fieldset className={styles.searchCategories}>
+            <legend className={styles.srOnly}>I’m looking to</legend>
+            {categories.map((item) => (
+              <label
+                key={item.value}
+                className={
+                  category === item.value ? styles.categorySelected : undefined
+                }
+              >
+                <input
+                  type="radio"
+                  name="category"
+                  value={item.value}
+                  checked={category === item.value}
+                  onChange={() => {
+                    setCategory(item.value);
+                    setMaxPrice("");
+                    setPropertyType("");
+                  }}
+                />
+                <span>{item.label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className={styles.searchFields}>
+            <div className={styles.searchField}>
+              <label htmlFor="home-location">
+                Where would you like to live?
+              </label>
+              <div className={styles.fieldControl}>
+                <MapPin size={18} aria-hidden="true" />
+                <input
+                  id="home-location"
+                  name="location"
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                  placeholder="City or neighbourhood"
+                  autoComplete="address-level2"
+                />
+              </div>
+            </div>
+            <div className={styles.searchField}>
+              <label htmlFor="home-property-type">Property type</label>
+              <div className={styles.fieldControl}>
+                <select
+                  id="home-property-type"
+                  name="propertyType"
+                  value={propertyType}
+                  onChange={(event) => setPropertyType(event.target.value)}
+                >
+                  <option value="">Any type</option>
+                  {category === "commercial" ? (
+                    <>
+                      <option value="office">Office</option>
+                      <option value="shop">Shop</option>
+                      <option value="warehouse">Warehouse</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="apartment">Apartment</option>
+                      <option value="house">House</option>
+                      <option value="duplex">Duplex</option>
+                      {category === "buy" && <option value="land">Land</option>}
+                    </>
+                  )}
+                </select>
+                <ChevronDown size={16} aria-hidden="true" />
+              </div>
+            </div>
+            <div className={styles.searchField}>
+              <label htmlFor="home-budget">
+                {category === "short-let"
+                  ? "Budget per night"
+                  : category === "buy"
+                    ? "Purchase budget"
+                    : category === "commercial"
+                      ? "Maximum price"
+                      : "Rental budget"}
+              </label>
+              <div className={styles.fieldControl}>
+                <select
+                  id="home-budget"
+                  name="maxPrice"
+                  value={maxPrice}
+                  onChange={(event) => setMaxPrice(event.target.value)}
+                >
+                  <option value="">Any budget</option>
+                  {budgets[category].map((budget) => (
+                    <option key={budget.value} value={budget.value}>
+                      {budget.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={16} aria-hidden="true" />
+              </div>
+            </div>
+            <button className={styles.primaryButton} type="submit">
+              <Search size={18} aria-hidden="true" /> Find a property
+            </button>
+          </div>
+        </form>
+      </div>
+      <div className={styles.quickLocations}>
+        <span>Start somewhere you love</span>
+        {["Lagos", "Abuja", "Port Harcourt"].map((city) => (
+          <Link
+            key={city}
+            href={`/properties?location=${encodeURIComponent(city)}`}
+          >
+            {city} <ArrowUpRight size={14} aria-hidden="true" />
+          </Link>
+        ))}
       </div>
     </section>
   );

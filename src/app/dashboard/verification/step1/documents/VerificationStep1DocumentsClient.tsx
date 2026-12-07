@@ -141,7 +141,7 @@ function Step1DocumentsClient(props: Props) {
         {REQUIRED_DOCS.map((type) => {
           const hasDoc = (counts[type] || 0) > 0;
           return (
-            <div className="glass-card" key={type} className={hasDoc ? 'border-success/30' : 'border-dashed'}>
+            <div  key={type} className={"glass-card " + (hasDoc ? 'border-success/30' : 'border-dashed')}>
               <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08] flex flex-row items-center justify-between space-y-0 pb-2">
                 <div className="flex items-center gap-2">
                   {hasDoc ? (

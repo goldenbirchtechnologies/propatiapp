@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!verification) {
+    if (!verification || !verification.listing || !verification.listingId) {
       return NextResponse.json(
         { error: 'Verification not found' },
         { status: 404 }
@@ -226,9 +226,9 @@ export async function POST(request: NextRequest) {
               }
             : null,
           listing: {
-            id: updatedVerification.listing.id,
-            title: updatedVerification.listing.title,
-            address: updatedVerification.listing.address,
+            id: verification.listing.id,
+            title: verification.listing.title,
+            address: verification.listing.address,
           },
           status: updatedVerification.l4Status,
         },

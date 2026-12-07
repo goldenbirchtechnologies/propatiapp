@@ -25,7 +25,7 @@ export default function EstateManagerBulkImportPage() {
     setStatus('uploaded');
 
     // Simulate pre-flight validation + row count
-    const lines = file.text ? null : null;
+
     const reader = new FileReader();
     reader.onload = (evt) => {
       const text = evt.target?.result as string;

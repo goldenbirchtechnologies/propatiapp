@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -35,7 +36,7 @@ export async function POST(
 
     const updated = await prisma.conversation.update({
       where: { id },
-      data: { unreadCounts: { ...(conversation.unreadCounts as Record<string, unknown> | null), [user.id]: 0 } },
+      data: { unreadCounts: { ...(conversation.unreadCounts as Prisma.JsonObject | null), [user.id]: 0 } },
       select: { id: true, unreadCounts: true, updatedAt: true },
     });
 
@@ -46,7 +47,7 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      data: { conversationId: updated.id, unreadCount: typeof (updated.unreadCounts as Record<string, unknown> | null)?.[user.id] === 'number' ? (updated.unreadCounts as Record<string, number>)[user.id] : 0, updatedAt: updated.updatedAt },
+      data: { conversationId: updated.id, unreadCount: typeof (updated.unreadCounts as Prisma.JsonObject | null)?.[user.id] === 'number' ? (updated.unreadCounts as Record<string, number>)[user.id] : 0, updatedAt: updated.updatedAt },
       message: 'Conversation marked as read',
     });
   } catch (error) {

@@ -43,8 +43,7 @@ export async function GET(request: NextRequest) {
         where: {
           ...where,
           status: { in: ['confirmed', 'pending'] },
-          checkIn: { lte: nextWeek.toISOString().slice(0, 10) },
-          checkIn: { gte: now.toISOString().slice(0, 10) },
+          checkIn: { lte: nextWeek.toISOString().slice(0, 10), gte: now.toISOString().slice(0, 10) },
         },
       }),
       prisma.booking.findMany({
@@ -78,7 +77,7 @@ export async function GET(request: NextRequest) {
 
     const monthlyRevenue = monthlyBookings.reduce((sum, b) => sum + Number(b.totalPrice), 0);
     const occupancyRate =
-      totalAvailableNights._sum.price && totalAvailableNights._sum.price > 0
+      totalAvailableNights._sum.price && Number(totalAvailableNights._sum.price) > 0
         ? Math.min(100, Math.round((Number(bookedNights._sum.nights || 0) / 30) * 100))
         : 0;
 

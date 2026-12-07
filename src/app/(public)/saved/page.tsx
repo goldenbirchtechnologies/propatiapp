@@ -1,5 +1,6 @@
 'use client';
 
+import type { Listing } from '@/lib/api';
 import * as React from 'react';
 import Link from 'next/link';
 import { useSavedListings } from '@/hooks/useListings';
@@ -9,7 +10,7 @@ import { HeartOffIcon, SearchIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/ui/page-header';
 
-function getImageUrl(listing: unknown): string {
+function getImageUrl(listing: Listing): string {
   if (typeof listing.images?.[0] === 'string') return listing.images[0];
   return listing.images?.[0]?.url || listing.coverImage || '/placeholder-property.jpg';
 }
@@ -17,7 +18,7 @@ function getImageUrl(listing: unknown): string {
 export default function SavedListingsPage() {
   const { data, isLoading, error, refetch } = useSavedListings({ page: 1, limit: 20 });
 
-  const listings = (data as unknown)?.data || (data as unknown)?.listings || [];
+  const listings = data?.data || data?.listings || [];
   const listingItems = Array.isArray(listings) ? listings : [];
 
   return (

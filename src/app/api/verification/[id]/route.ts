@@ -57,7 +57,7 @@ export async function GET(
     // Check permissions: owner, agent, or admin can view
     if (
       verification.ownerId !== user.id &&
-      verification.listing.agentId !== user.id &&
+      verification.listing?.agentId !== user.id &&
       user.role !== 'admin'
     ) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
@@ -112,7 +112,7 @@ export async function PATCH(
     });
 
     // Update listing tier if status changed to certified
-    if (data.status === 'certified') {
+    if (data.status === 'certified' && verification.listingId) {
       await verificationService.updateListingTier(verification.listingId);
     }
 

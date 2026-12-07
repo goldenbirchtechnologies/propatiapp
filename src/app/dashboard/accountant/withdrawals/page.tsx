@@ -7,10 +7,10 @@ import { prisma } from '@/lib/prisma';
 
 export default async function AccountantWithdrawalsPage() {
   const user = await getCurrentUserWithProfile();
-  if (!user || user.role !== 'accountant') redirect('/dashboard');
+  if (!user || user.role !== 'admin') redirect('/dashboard');
 
-  const withdrawals = await prisma.transaction.findMany({
-    where: { type: { in: ['withdrawal', 'payout'] } },
+  const withdrawals = await prisma.walletTransaction.findMany({
+    where: { type: 'withdrawal', status: 'success' },
     orderBy: { createdAt: 'desc' },
     take: 50,
   });

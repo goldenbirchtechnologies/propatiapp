@@ -52,7 +52,7 @@ export default function AgentProfileStep({ facts, onSaved }: StepProps) {
 
   return (
     <div>
-      <ContactStep stepId="contact" facts={facts} onSaved={onSaved} />
+      <ContactStep stepId="contact" role="agent" facts={facts} onSaved={onSaved} />
       <div className="my-6 h-px w-full bg-[var(--surface-container-high)]" />
       <form onSubmit={handleSubmit}>
       <DCallout icon={<IdCard className="h-4 w-4" />} title="Brokerage register" className="mb-5">

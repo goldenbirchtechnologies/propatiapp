@@ -69,7 +69,7 @@ function fmtTime(v: string): string {
 }
 
 export default function LedgerPage() {
-  const { activeOrg, loading: orgLoading } = useActiveOrganization();
+  const { organization: activeOrg, loading: orgLoading } = useActiveOrganization();
   const [txns, setTxns] = useState<WalletTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -124,8 +124,8 @@ export default function LedgerPage() {
     return { total, credit, debit, count: filtered.length };
   }, [filtered]);
 
-  if (orgLoading) return <NoOrgState label="Loading organization…" />;
-  if (!activeOrg) return <NoOrgState label="No organization selected" hint="Select or create an organization to view its ledger." />;
+  if (orgLoading) return <NoOrgState title="Loading organization…" />;
+  if (!activeOrg) return <NoOrgState title="No organization selected" description="Select or create an organization to view its ledger." />;
 
   if (loading) {
     return (

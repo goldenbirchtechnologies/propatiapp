@@ -33,11 +33,11 @@ export default function UnitDetailPage() {
   const orgId = org?.id;
 
   const { data: listingData, isLoading } = useListings({ limit: 1 });
-  const listing = listingData?.pages?.[0]?.data?.find((l: unknown) => l.id === unitId);
+  const listing = listingData?.pages?.[0]?.data?.find((l) => l.id === unitId);
 
   const { data: unitsData } = useUnits(orgId || '', { limit: 100 });
   const units = unitsData?.data || [];
-  const unit = units.find((u: unknown) => u.listingId === listing?.id) || null;
+  const unit = units.find((u) => u.listingId === listing?.id) || null;
 
   const { data: ticketsData } = useOrganizationTickets(
     orgId || '',
@@ -278,7 +278,7 @@ export default function UnitDetailPage() {
         <div className="p-6">
           {tickets.length > 0 ? (
             <div className="space-y-3">
-              {tickets.map((ticket: unknown) => (
+              {tickets.map((ticket) => (
                 <div
                   key={ticket.id}
                   className="flex items-center justify-between border-b pb-3 last:border-0 last:pb-0"

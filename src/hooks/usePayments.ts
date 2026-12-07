@@ -6,7 +6,8 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 export interface InitiatePaymentInput {
   listingId: string;
   agreementId?: string;
-  type: 'rent' | 'caution' | 'sale' | 'short_let' | 'subscription';
+  rentScheduleEntryId?: string;
+  type: 'rent' | 'caution' | 'sale' | 'short_let' | 'subscription' | 'service_charge';
   amount: number;
   email: string;
   phone?: string;

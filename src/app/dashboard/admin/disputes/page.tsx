@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
@@ -5,7 +6,7 @@ import { ADMIN_NAVIGATION } from '@/lib/navigation';
 import Link from 'next/link';
 
 export default async function AdminDisputesPage() {
-  let disputes: Awaited<ReturnType<typeof prisma.transaction.findMany>> = [];
+  let disputes: Prisma.TransactionGetPayload<{ include: { listing: { select: { title: true } }; payer: { select: { fullName: true } }; payee: { select: { fullName: true } } } }>[] = [];
   try {
     disputes = await prisma.transaction.findMany({
       where: { confirmationStatus: 'disputed' },

@@ -34,7 +34,7 @@ export default async function AdminRevenuePage() {
 
   const recentRevenue = transactions
     .filter((t) => t.paidAt)
-    .sort((a, b) => new Date(b.paidAt).getTime() - new Date(a.paidAt).getTime())
+    .sort((a, b) => (b.paidAt?.getTime() ?? 0) - (a.paidAt?.getTime() ?? 0))
     .slice(0, 10);
 
   return (

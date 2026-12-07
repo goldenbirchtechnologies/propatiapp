@@ -3,14 +3,14 @@ import { withAuth } from '@/lib/api-auth';
 import { verificationService } from '@/lib/verification';
 
 export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ listingId: string }> }
+  request: NextRequest
 ) {
   const authResult = await withAuth(request);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
-  const { listingId } = await params;
+  const listingId = request.nextUrl.searchParams.get('listingId');
+  if (!listingId) return NextResponse.json({ error: 'listingId is required' }, { status: 400 });
 
   try {
     const verification = await verificationService.getVerificationStatus(listingId);
@@ -25,7 +25,7 @@ export async function GET(
     // Check permissions: owner, agent, or admin can view
     if (
       verification.ownerId !== user.id &&
-      verification.listing.agentId !== user.id &&
+      verification.listing?.agentId !== user.id &&
       user.role !== 'admin'
     ) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });

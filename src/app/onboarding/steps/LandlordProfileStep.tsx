@@ -73,7 +73,7 @@ export default function LandlordProfileStep({ facts, onSaved }: StepProps) {
 
   return (
     <div>
-      <ContactStep facts={facts} onSaved={onSaved} />
+      <ContactStep stepId="contact" role="landlord" facts={facts} onSaved={onSaved} />
       <div className="my-6 h-px w-full bg-[var(--surface-container-high)]" />
       <form onSubmit={handleSubmit}>
       <DCallout icon={<Building2 className="h-4 w-4" />} title="Asset register" className="mb-5">

@@ -146,7 +146,7 @@ function StepIndicator({
         ) : isActive && step.status === 'in_progress' ? (
           <div className="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin" />
         ) : (
-          <AppIcon name={index + 1} className="lucide" />
+          <span>{index + 1}</span>
         )}
       </div>
 

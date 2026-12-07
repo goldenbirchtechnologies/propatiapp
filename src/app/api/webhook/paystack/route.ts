@@ -1,9 +1,19 @@
+import { z } from 'zod';
+import { jsonObjectSchema } from '@/lib/json-value';
+import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { getSystemWalletUserId, type WalletTransactionType } from '@/lib/wallet-service';
 import { syncShortletBookingPayment } from '@/lib/shortlet-bookings';
 import { applyProviderTransferStatus } from '@/lib/agent-withdrawals';
+
+const chargeSchema = z.object({
+  reference: z.string().min(1), amount: z.number().int().nonnegative(),
+  currency: z.string().optional(), gateway_response: z.string().nullish(),
+  metadata: z.object({ collectionType: z.string().optional(), managedById: z.string().optional(), type: z.string().optional(), walletDeposit: z.boolean().optional(), userId: z.string().optional() }).nullish(),
+});
+const transferSchema = z.object({ reference: z.string().min(1), amount: z.number().int().nonnegative(), transfer_code: z.string().optional(), reason: z.string().nullish() });
 
 export const runtime = 'nodejs';
 
@@ -92,8 +102,8 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleChargeSuccess(data: Record<string, unknown>) {
-  const { reference, amount, status, gateway_response, paid_at, channel, currency, metadata, customer, authorization } = data;
-  const safeMeta = (metadata || {}) as Record<string, unknown>;
+  const { reference, amount, currency, metadata } = chargeSchema.parse(data);
+  const safeMeta = jsonObjectSchema.parse(metadata || {});
 
   const transaction = await prisma.transaction.findUnique({
     where: { reference },
@@ -118,14 +128,14 @@ async function handleChargeSuccess(data: Record<string, unknown>) {
 
   await prisma.transaction.update({
     where: { id: transaction.id },
-    data: { status: 'in_escrow', paystackData: data, updatedAt: new Date() },
+    data: { status: 'in_escrow', paystackData: jsonObjectSchema.parse(data), updatedAt: new Date() },
   });
   await syncShortletBookingPayment(transaction.id, 'paid');
 
   await prisma.notification.create({
     data: { userId: transaction.payerId, type: 'payment', title: 'Payment Successful', body: `Your payment of ₦${amountNaira.toLocaleString()} has been received and is held in escrow. Please confirm receipt.`, data: { transactionId: transaction.id, reference, action: 'confirm_payment' } },
   });
-  await prisma.notification.create({
+  if (transaction.payeeId) { await prisma.notification.create({
     data: { userId: transaction.payeeId, type: 'payment', title: 'Payment Received in Escrow', body: `₦${amountNaira.toLocaleString()} has been paid and is held in escrow. Please confirm receipt.`, data: { transactionId: transaction.id, reference, action: 'confirm_payment' } },
   });
   if (transaction.agentId) {
@@ -135,22 +145,22 @@ async function handleChargeSuccess(data: Record<string, unknown>) {
   }
 
   // Wallet splits
-  const splits: Array<{ userId: string; amountNaira: number; type: 'deposit' | 'adjustment'; currency: string; description: string; meta: Record<string, unknown> }> = [];
+  const splits: Array<{ userId: string; amountNaira: number; type: WalletTransactionType; currency: string; description: string; meta: Prisma.InputJsonObject }> = [];
   if (isManaged && metadata?.managedById) {
     splits.push({
       userId: String(metadata.managedById),
       amountNaira: payeeAmountKobo / 100,
       type: 'escrow_credit',
-      currency: data.currency || 'NGN',
+      currency: currency || 'NGN',
       description: `Managed collection for ${reference}`,
       meta: { reference, transactionId: transaction.id, flow: 'managed_collection' },
     });
-  } else if (!isManaged) {
+  } else if (!isManaged && transaction.payeeId) {
     splits.push({
       userId: transaction.payeeId,
       amountNaira: payeeAmountKobo / 100,
       type: 'escrow_credit',
-      currency: data.currency || 'NGN',
+      currency: currency || 'NGN',
       description: `Direct collection for ${reference}`,
       meta: { reference, transactionId: transaction.id, flow: 'direct_collection' },
     });
@@ -160,7 +170,7 @@ async function handleChargeSuccess(data: Record<string, unknown>) {
       userId: transaction.agentId,
       amountNaira: agentCommissionKobo / 100,
       type: 'adjustment',
-      currency: data.currency || 'NGN',
+      currency: currency || 'NGN',
       description: `Agent commission for ${reference}`,
       meta: { reference, transactionId: transaction.id, flow: 'agent_commission' },
     });
@@ -179,7 +189,7 @@ async function handleChargeSuccess(data: Record<string, unknown>) {
       userId: platformSystemUserId,
       amountNaira: platformFeeKobo / 100,
       type: 'adjustment',
-      currency: data.currency || 'NGN',
+      currency: currency || 'NGN',
       description: `Platform fee for ${reference}`,
       meta: { reference, transactionId: transaction.id, flow: 'platform_fee' },
     });
@@ -222,13 +232,13 @@ async function handleChargeSuccess(data: Record<string, unknown>) {
 }
 
 async function handleChargeFailed(data: Record<string, unknown>) {
-  const { reference, amount, gateway_response, metadata } = data;
+  const { reference, amount, gateway_response } = chargeSchema.parse(data);
   const transaction = await prisma.transaction.findUnique({ where: { reference } });
   if (!transaction) {
     console.error(`Transaction not found for reference: ${reference}`);
     return;
   }
-  await prisma.transaction.update({ where: { id: transaction.id }, data: { status: 'failed', paystackData: data, description: `Failed: ${gateway_response}`, updatedAt: new Date() } });
+  await prisma.transaction.update({ where: { id: transaction.id }, data: { status: 'failed', paystackData: jsonObjectSchema.parse(data), description: `Failed: ${gateway_response}`, updatedAt: new Date() } });
   await syncShortletBookingPayment(transaction.id, 'failed');
   await prisma.notification.create({
     data: { userId: transaction.payerId, type: 'payment', title: 'Payment Failed', body: `Your payment of ₦${(amount / 100).toLocaleString()} failed: ${gateway_response}`, data: { transactionId: transaction.id, reference } },
@@ -237,7 +247,7 @@ async function handleChargeFailed(data: Record<string, unknown>) {
 }
 
 async function handleTransferSuccess(data: Record<string, unknown>) {
-  const { reference, amount, recipient, reason, transfer_code } = data;
+  const { reference, amount, transfer_code } = transferSchema.parse(data);
   console.log(`[Webhook] Transfer successful: ${reference} - ₦${(amount / 100).toLocaleString()}`);
 
   await prisma.$transaction(async (tx) => {
@@ -250,11 +260,12 @@ async function handleTransferSuccess(data: Record<string, unknown>) {
       const transaction = transactions[0];
       await tx.transaction.update({
         where: { id: transaction.id },
-        data: { status: 'released', paystackData: { ...transaction.paystackData as object, transfer: data }, updatedAt: new Date() },
+        data: { status: 'released', paystackData: { ...transaction.paystackData as object, transfer: jsonObjectSchema.parse(data) }, updatedAt: new Date() },
       });
-      await tx.notification.create({
+      if (transaction.payeeId) { await tx.notification.create({
         data: { userId: transaction.payeeId, type: 'payment', title: 'Funds Transferred', body: `₦${(amount / 100).toLocaleString()} has been successfully transferred to your account.`, data: { transactionId: transaction.id, transferCode: transfer_code } },
       });
+      }
       console.log(`[Webhook] Transaction ${transaction.id} marked as RELEASED`);
     }
   });
@@ -287,7 +298,7 @@ async function handleAgentWithdrawalTransfer(
 }
 
 async function handleTransferFailed(data: Record<string, unknown>) {
-  const { reference, amount, recipient, reason } = data;
+  const { reference, amount, reason } = transferSchema.parse(data);
   console.error(`[Webhook] Transfer failed: ${reference} - ${reason}`);
 
   await prisma.$transaction(async (tx) => {
@@ -298,11 +309,12 @@ async function handleTransferFailed(data: Record<string, unknown>) {
 
     if (transactions.length > 0) {
       const transaction = transactions[0];
-      await tx.notification.create({
+      if (transaction.payeeId) { await tx.notification.create({
         data: { userId: transaction.payeeId, type: 'payment', title: 'Transfer Failed', body: `A transfer of ₦${(amount / 100).toLocaleString()} failed: ${reason}`, data: { transactionId: transaction.id, reference } },
       });
+      }
     }
-  });
+  }); }
 }
 
 async function handleDisputeCreate(data: Record<string, unknown>) {

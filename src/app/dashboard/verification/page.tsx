@@ -1,3 +1,4 @@
+import type { VerificationType } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUserWithProfile } from '@/lib/auth';
@@ -6,7 +7,7 @@ import { PageHeader, StatusBadge } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
 
-const VERIFICATION_TYPES = [
+const VERIFICATION_TYPES: { key: VerificationType; title: string; description: string; href: string; icon: string }[] = [
   {
     key: 'property',
     title: 'Property Verification',
@@ -53,13 +54,13 @@ export default async function VerificationHubPage() {
   const visibleTypes = ROLE_VERIFICATION_TYPES[user.role.toLowerCase()] || VERIFICATION_TYPES;
 
   let verificationsError: string | null = null;
-  let verifications: { id: string; type: string; overallStatus: string; createdAt: Date }[] = [];
+  let verifications: { id: string; type: string; overallStatus: string; updatedAt: Date }[] = [];
 
   try {
     verifications = await prisma.verification.findMany({
       where: { ownerId: user.id, type: { in: visibleTypes.map(item => item.key) } },
-      select: { id: true, type: true, overallStatus: true, createdAt: true },
-      orderBy: { createdAt: 'desc' },
+      select: { id: true, type: true, overallStatus: true, updatedAt: true },
+      orderBy: { updatedAt: 'desc' },
       take: 200,
     });
   } catch {
@@ -108,7 +109,7 @@ export default async function VerificationHubPage() {
               {existing && (
                 <div className="mt-4 flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
                   <span>Status: {existing.overallStatus.replace(/_/g, ' ')}</span>
-                  <span>{new Date(existing.createdAt).toLocaleDateString('en-NG')}</span>
+                  <span>{new Date(existing.updatedAt).toLocaleDateString('en-NG')}</span>
                 </div>
               )}
             </Link>

@@ -1,11 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import {
-  RiGithubFill,
-  RiGoogleFill,
-  RiSparkling2Line,
-} from "@remixicon/react"
+import { Sparkles as RiSparkling2Line } from "lucide-react"
 import { toast } from "sonner"
 import { z } from "zod"
 
@@ -115,10 +111,9 @@ export default function AuthBlock() {
                       <Button
                         variant="link"
                         className="h-auto px-0 text-xs"
-                        render={<a href="#" />}
-                        nativeButton={false}
+                        asChild
                       >
-                        Forgot password?
+                        <a href="/sign-in">Forgot password?</a>
                       </Button>
                     </div>
                     <Input
@@ -167,7 +162,7 @@ export default function AuthBlock() {
                   className="flex-1"
                   onClick={() => handleSocial("Google")}
                 >
-                  <RiGoogleFill data-icon="inline-start" />
+                  <span aria-hidden="true">G</span>
                   Google
                 </Button>
                 <Button
@@ -176,7 +171,7 @@ export default function AuthBlock() {
                   className="flex-1"
                   onClick={() => handleSocial("GitHub")}
                 >
-                  <RiGithubFill data-icon="inline-start" />
+                  <span aria-hidden="true">GH</span>
                   GitHub
                 </Button>
               </div>
@@ -187,10 +182,9 @@ export default function AuthBlock() {
               <Button
                 variant="link"
                 className="px-1"
-                render={<a href="#" />}
-                nativeButton={false}
+                asChild
               >
-                Sign up
+                <a href="/sign-up">Sign up</a>
               </Button>
             </CardFooter>
           </Card>

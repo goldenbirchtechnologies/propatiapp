@@ -29,7 +29,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
   }
 
   if (!ticket) redirect('/dashboard/tenant/maintenance');
-  const isParticipant = ticket.tenantId === user.id || ticket.raisedBy === user.id || ticket.assignedTo === user.id || user.role === 'admin';
+  const isParticipant = ticket.tenantId === user.id || ticket.raisedBy === user.id || ticket.assignedTo === user.id;
   if (!isParticipant) redirect('/dashboard/tenant/maintenance');
 
   const serialized = {

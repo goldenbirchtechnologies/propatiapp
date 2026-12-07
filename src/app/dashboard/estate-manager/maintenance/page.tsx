@@ -83,13 +83,13 @@ export default function MaintenancePage() {
 
   const tickets = ticketsData?.data || [];
 
-  const filteredTickets = tickets.filter((ticket: unknown) => {
+  const filteredTickets = tickets.filter((ticket) => {
     const matchesPriority = priorityFilter === 'all' || ticket.priority === priorityFilter;
     const matchesAssignee = assigneeFilter === 'all' || ticket.assignedTo === assigneeFilter;
     return matchesPriority && matchesAssignee;
   });
 
-  const ticketsByStatus: Record<TicketStatus, unknown[]> = {
+  const ticketsByStatus: Record<TicketStatus, typeof tickets> = {
     open: [],
     assigned: [],
     in_progress: [],
@@ -97,7 +97,7 @@ export default function MaintenancePage() {
     closed: [],
   };
 
-  filteredTickets.forEach((ticket: unknown) => {
+  filteredTickets.forEach((ticket) => {
     const status = ticket.status as TicketStatus;
     if (ticketsByStatus[status]) {
       ticketsByStatus[status].push(ticket);
@@ -229,7 +229,7 @@ export default function MaintenancePage() {
       {/* Kanban Board */}
       <div className="grid gap-4 md:grid-cols-4">
         {columns.map(({ status, label }) => (
-          <div className="glass-card" key={status} className="bg-gradient-to-br from-primary/10 via-primary/20 to-primary/30 animate-fadeIn">
+          <div  key={status} className="glass-card bg-gradient-to-br from-primary/10 via-primary/20 to-primary/30 animate-fadeIn">
             <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08] pb-3">
               <h3 className="text-lg font-semibold text-zinc-900 dark:text-white text-sm font-semibold flex items-center justify-between">
                 <AppIcon name={label} className="lucide" />
@@ -238,8 +238,8 @@ export default function MaintenancePage() {
             </div>
             <div className="p-6 space-y-3">
               {ticketsByStatus[status].length > 0 ? (
-                ticketsByStatus[status].map((ticket: unknown) => (
-                  <div className="glass-card" key={ticket.id} className="bg-zinc-50 dark:bg-white dark:bg-zinc-900">
+                ticketsByStatus[status].map((ticket) => (
+                  <div  key={ticket.id} className="glass-card bg-zinc-50 dark:bg-white dark:bg-zinc-900">
                     <div className="p-6 p-4 space-y-2">
                       <div className="flex items-start justify-between">
                         <h4 className="font-medium text-sm line-clamp-2">{ticket.title}</h4>

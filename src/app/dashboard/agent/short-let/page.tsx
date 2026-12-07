@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
@@ -14,7 +15,7 @@ export default async function AgentShortletPage() {
   if (!user || user.role !== 'agent') redirect('/dashboard');
 
   const assignedListingIds = await getAgentShortletListingIds(user.id);
-  const listingScope = { listingType: 'short_let', OR: [{ agentId: user.id }, { id: { in: assignedListingIds } }] } as const;
+  const listingScope: Prisma.ListingWhereInput = { listingType: 'short_let', OR: [{ agentId: user.id }, { id: { in: assignedListingIds } }] };
   const [listingCount, pendingCount, upcomingCount, completedCount, bookings] = await Promise.all([
     prisma.listing.count({ where: listingScope }),
     prisma.booking.count({ where: { listing: listingScope, status: 'pending' } }),

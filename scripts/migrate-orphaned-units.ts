@@ -1,19 +1,4 @@
-import { prisma } from '../src/lib/prisma.ts';
-
-type OrphanCandidate = {
-  id: string;
-  title: string;
-  address: string;
-  area: string;
-  state: string;
-  listingType: string;
-  propertyType: string | null;
-  price: number;
-  pricePeriod: string | null;
-  allowShortlet: boolean;
-  ownerId: string;
-  organizationId: string | null;
-};
+import { prisma } from '../src/lib/prisma';
 
 const UNIT_PATTERN = /^(.*?)\s*-\s*Unit\s*(\d+[A-Za-z]*|\w+)\s*$/i;
 
@@ -53,7 +38,7 @@ async function migrate() {
   }).map((c) => ({
     ...c,
     organizationId: c.orgListings[0]?.orgId || null,
-  })) as Array<OrphanCandidate & { orgListings: { orgId: string }[] }>;
+  }));
 
   console.log(`Found ${orphanCandidates.length} candidate orphaned entries.`);
 
@@ -71,7 +56,7 @@ async function migrate() {
         title: parentName,
         ownerId: candidate.ownerId,
       },
-      select: { id: true, orgListings: { select: { orgId: true } } },
+      select: { id: true },
     });
 
     if (!parentListing) {
@@ -113,16 +98,16 @@ async function migrate() {
       continue;
     }
 
-    let existingUnit = null;
+    let existingUnit: { id: string } | null = null;
     try {
-      existingUnit = await prisma.$queryRaw<{ id: string }[]>`
+      const units = await prisma.$queryRaw<{ id: string }[]>`
         SELECT id FROM units 
         WHERE organization_id = ${orgId} 
           AND building_name = ${parentName} 
           AND unit_number = ${unitNumber}
         LIMIT 1
       `;
-      existingUnit = existingUnit[0] || null;
+      existingUnit = units[0] || null;
     } catch (error) {
       existingUnit = null;
     }

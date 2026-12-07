@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAuth, type AuthenticatedRequest, successResponse, errorResponse } from '@/lib/api-auth';
@@ -158,7 +159,7 @@ export async function POST(request: NextRequest) {
     }
   } catch (error: unknown) {
     console.error('User subscription action error:', error);
-    if (error.code === 'P2002') {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return errorResponse('You already have an active subscription for this plan', 409);
     }
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

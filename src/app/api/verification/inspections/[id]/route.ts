@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -58,7 +59,7 @@ export async function GET(
 
     // Check authorization - owner, assigned agent, or admin
     const isAuthorized =
-      verification.listing.ownerId === user.id ||
+      verification.ownerId === user.id ||
       verification.l4AgentId === user.id ||
       user.role === 'admin';
 
@@ -137,7 +138,7 @@ export async function PATCH(
     const isAuthorized =
       user.role === 'admin' ||
       verification.l4AgentId === user.id ||
-      verification.listing.ownerId === user.id;
+      verification.ownerId === user.id;
 
     if (!isAuthorized) {
       return NextResponse.json(
@@ -181,7 +182,7 @@ export async function PATCH(
           userId: validated.agentId,
           type: 'verification',
           title: 'Inspection Assignment',
-          body: `You have been assigned to inspect ${verification.listing.title}`,
+          body: `You have been assigned to inspect ${(verification.listing?.title ?? 'Property')}`,
           data: {
             verificationId,
             listingId: verification.listingId,

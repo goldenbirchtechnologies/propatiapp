@@ -10,7 +10,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const body = await request.json();
     const validated = updatePricingRuleSchema.parse(body);
-    const v = validated as Record<string, unknown>;
+    const v = validated;
 
     const { id, ruleId } = await params;
     const rule = await prisma.pricingRule.findUnique({

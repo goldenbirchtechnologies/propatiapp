@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     // Unit distribution by type
     const units = await prisma.unit.findMany({
       where: { organizationId: orgId },
-      select: { type: true },
+      select: { type: true, occupancy: true, status: true },
     });
 
     const typeCounts: Record<string, number> = {};
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
 
     // Recent transactions for the org's listings
     const orgListings = await prisma.listing.findMany({
-      where: { organisationListings: { some: { orgId } } },
+      where: { orgListings: { some: { orgId } } },
       select: { id: true },
     });
     const listingIds = orgListings.map((l) => l.id);
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
         const txns = await prisma.transaction.findMany({
           where: {
             listingId: { in: listingIds },
-            status: { in: ['paid', 'released', 'completed'] },
+            status: { in: ['released'] },
             createdAt: { gte: monthStart, lt: monthEnd },
           },
           select: { amount: true },

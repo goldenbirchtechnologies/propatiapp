@@ -21,7 +21,7 @@ export interface ColumnDef<T> {
 export interface SpatialDataTableProps<T> {
   columns: ColumnDef<T>[];
   data: T[];
-  keyAccessor?: (row: T) => string | number;
+  keyAccessor?: (row: T, index: number) => string | number;
   page?: number;
   pageSize?: number;
   total?: number;
@@ -49,7 +49,7 @@ function SortIcon({ direction }: { direction: 'asc' | 'desc' | null }) {
 export function SpatialDataTable<T>({
   columns,
   data,
-  keyAccessor = ((_, i) => i) as unknown,
+  keyAccessor = (_, i) => i,
   page = 1,
   pageSize = 10,
   total,
@@ -117,7 +117,7 @@ export function SpatialDataTable<T>({
           <tbody>
             {data.slice((page - 1) * pageSize, page * pageSize).map((row, rowIndex) => (
               <tr
-                key={keyAccessor(row) as string}
+                key={keyAccessor(row, rowIndex) as string}
                 className="border-b border-default transition-colors hover:bg-muted/20"
               >
                 {columns.map((col, colIndex) => (

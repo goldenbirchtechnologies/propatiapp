@@ -29,7 +29,7 @@ export async function POST(
     // Get target user
     const targetUser = await prisma.user.findUnique({
       where: { id: id },
-      select: { email: true },
+      select: { id: true, email: true },
     });
 
     if (!targetUser) {

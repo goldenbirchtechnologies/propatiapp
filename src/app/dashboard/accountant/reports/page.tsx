@@ -7,7 +7,7 @@ import AdminReportsPage from '@/app/dashboard/admin/reports/page';
 
 export default async function AccountantReportsPage() {
   const user = await getCurrentUserWithProfile();
-  if (!user || user.role !== 'accountant') redirect('/dashboard');
+  if (!user || user.role !== 'admin') redirect('/dashboard');
   return (
     <DashboardShell navigation={ACCOUNTANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}>
 

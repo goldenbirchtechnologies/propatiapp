@@ -212,7 +212,7 @@ function PropertyRow({ listing, expanded, onToggle }: { listing: Listing; expand
 
 function StageRow({ listing, stage, index }: { listing: Listing; stage: typeof stages[number]; index: number }) {
   const status = listing.verification?.[stage.key as keyof NonNullable<Listing['verification']>];
-  const label = getStageLabel(status, listing.verification?.overallStatus ?? 'not_started');
+  const label = getStageLabel(status ?? undefined, listing.verification?.overallStatus ?? 'not_started');
   const complete = status === 'approved';
   const rejected = status === 'rejected';
   const Icon = stage.icon;

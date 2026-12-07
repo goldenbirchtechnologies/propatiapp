@@ -86,11 +86,11 @@ export async function POST(
         userId: admin.id,
         type: 'verification',
         title: 'New Verification Ready for Final Review',
-        body: `Property "${verification.listing.title}" has completed all verification layers and is ready for certification.`,
+        body: `Property "${(verification.listing?.title ?? 'Property')}" has completed all verification layers and is ready for certification.`,
         data: {
           verificationId: verification.id,
           listingId: verification.listingId,
-          listingTitle: verification.listing.title,
+          listingTitle: (verification.listing?.title ?? 'Property'),
           ownerId: verification.ownerId,
           ownerName: verification.owner.fullName,
         },

@@ -18,6 +18,7 @@ function safeParseParticipants(raw: unknown): any[] {
 }
 
 const querySchema = z.object({
+  before: z.string().min(1).optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(50),
 });
@@ -31,14 +32,14 @@ const sendSchema = z.object({
 type Participant = { userId: string; role?: string };
 type ConversationSelect = {
   id: string;
-  landlordId: string;
-  tenantId: string;
-  participants?: JsonValue;
+  landlordId: string | null;
+  tenantId: string | null;
+  participants?: Prisma.JsonValue;
   status: string;
-  listing?: { id: string; title: string };
+  listing?: { id: string; title: string } | null;
 };
 
-function isInParticipants(participants: JsonValue, userId: string): boolean {
+function isInParticipants(participants: Prisma.JsonValue, userId: string): boolean {
   if (!Array.isArray(participants)) return false;
   return participants.some((p) => (p as Participant).userId === userId);
 }
@@ -69,7 +70,7 @@ export async function GET(
     }
 
     const skip = (page - 1) * limit;
-    const where: { conversationId: string; createdAt?: { lt?: string } } = { conversationId: id };
+    const where: Prisma.MessageWhereInput = { conversationId: id };
     if (before) {
       const cursor = await prisma.message.findUnique({ where: { id: before }, select: { createdAt: true } });
       if (cursor?.createdAt) where.createdAt = { lt: cursor.createdAt };
@@ -117,11 +118,11 @@ export async function POST(
       return NextResponse.json({ error: 'Conversation blocked' }, { status: 403 });
     }
 
-    const update: { lastMessage: string; lastMessageAt: Date; unreadCounts?: JsonValue } = {
+    const update: { lastMessage: string; lastMessageAt: Date; unreadCounts?: Prisma.InputJsonObject } = {
       lastMessage: content.substring(0, 200),
       lastMessageAt: new Date(),
     };
-    const unreadCounts = (conversation as { unreadCounts?: JsonValue }).unreadCounts || {};
+    const unreadCounts = (conversation as { unreadCounts?: Prisma.JsonValue }).unreadCounts || {};
     const participantsForUnread = Array.isArray(conversation.participants)
       ? conversation.participants
       : typeof conversation.participants === 'string'

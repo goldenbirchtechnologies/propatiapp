@@ -553,7 +553,7 @@ export default function AddListingClient({
   const reviewIssues = [
     ...(!hasSelectedInventory && needsUnit ? [{ label: "Select a property space", step: 0 }] : []),
     ...((!values.title || values.title.trim().length < 5) ? [{ label: "Add a listing title (at least 5 characters)", step: 0 }] : []),
-    ...((!Number.isFinite(values.price) || values.price <= 0) ? [{ label: "Enter a price greater than 0", step: 1 }] : []),
+    ...((!Number.isFinite(values.price) || (values.price ?? 0) <= 0) ? [{ label: "Enter a price greater than 0", step: 1 }] : []),
     ...(type === "short_let" && images.length < 5 ? [{ label: `Add at least 5 photos (${images.length}/5 added)`, step: 2 }] : []),
     ...(type !== "short_let" && images.length < 1 ? [{ label: "Add at least 1 photo", step: 2 }] : []),
     ...((!values.address || values.address.trim().length < 5) ? [{ label: "Add an address (at least 5 characters)", step: 2 }] : []),

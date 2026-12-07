@@ -36,7 +36,7 @@ export async function GET(
     // Check permissions: owner, agent, or admin can view
     if (
       verification.ownerId !== user.id &&
-      verification.listing.agentId !== user.id &&
+      verification.listing?.agentId !== user.id &&
       user.role !== 'admin'
     ) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
@@ -70,11 +70,11 @@ export async function GET(
       next: nextLayer,
       canSubmitForReview: canSubmit,
       statusMessage,
-      listing: {
+      listing: verification.listing ? {
         id: verification.listing.id,
         title: verification.listing.title,
         verificationTier: verification.listing.verificationTier,
-      },
+      } : null,
     };
 
     return NextResponse.json(response);

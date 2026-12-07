@@ -233,7 +233,7 @@ function ComparePageInner() {
     // 2. Legal & Title Verification
     {
       label: 'Verification Standing',
-      section: 'Legal & Title Verification',
+      section: 'Legal & Title',
       tab: 'legal',
       text: (l) => verificationLabel(l.verificationTier),
       render: (l) => {
@@ -250,7 +250,7 @@ function ComparePageInner() {
     },
     {
       label: 'C of O / Governor’s Consent',
-      section: 'Legal & Title Verification',
+      section: 'Legal & Title',
       tab: 'legal',
       text: () => 'Land Registry Validated',
       render: () => (
@@ -262,7 +262,7 @@ function ComparePageInner() {
     },
     {
       label: 'Title Registration',
-      section: 'Legal & Title Verification',
+      section: 'Legal & Title',
       tab: 'legal',
       text: () => 'Registered Deed · Electronic RRR ID',
       render: () => (

@@ -105,7 +105,7 @@ export function VerificationReviewModal({
   const handleReject = async (reason?: string | undefined) => {
     setLoading(true);
     try {
-      await onReject(verification.id, (reason as unknown) ?? '');
+      await onReject(verification.id, reason ?? '');
       setNotes('');
       onOpenChange(false);
     } finally {
@@ -175,7 +175,7 @@ export function VerificationReviewModal({
                 <div>
                   <span style={{ color: 'var(--muted)' }}>Price:</span>
                   <p style={{ color: 'var(--text)' }}>
-                    ₦{verification.listing.price.toLocaleString()}
+                    ₦{Number(verification.listing.price).toLocaleString()}
                   </p>
                 </div>
               </div>
@@ -463,7 +463,7 @@ export function VerificationReviewModal({
         title="Reject Verification"
         description="Please provide a reason for rejecting this verification. The landlord will be notified."
         confirmText="Reject"
-        onConfirm={handleReject as unknown}
+        onConfirm={handleReject}
         danger={true}
         requireReason={true}
         reasonLabel="Rejection Reason"

@@ -225,6 +225,9 @@ export interface Listing {
   landlordId: string;
   agentId?: string | null;
   images: ListingImage[];
+  coverImage?: string | null;
+  sizeSqm?: number | null;
+  amenities?: string[];
   createdAt: string;
   updatedAt: string;
   [key: string]: unknown;
@@ -475,7 +478,7 @@ export const apiEndpoints = {
     getAll: (params?: ListingsFilters) => api.get<PaginatedResponse<any>>('/listings', params),
     getById: (id: string) => api.get<any>(`/listings/${id}`),
     getMyListings: (params?: PaginationParams) => api.get<PaginatedResponse<any>>('/listings/mine', params),
-    getSaved: (params?: PaginationParams) => api.get<PaginatedResponse<any>>('/listings/saved', params),
+    getSaved: (params?: PaginationParams) => api.get<PaginatedResponse<Listing> & { listings?: Listing[] }>('/listings/saved', params),
     create: (data: any) => api.post<any>('/listings', data),
     update: (id: string, data: any) => api.patch<any>(`/listings/${id}`, data),
     delete: (id: string) => api.delete<void>(`/listings/${id}`),

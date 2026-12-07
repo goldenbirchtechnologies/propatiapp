@@ -39,7 +39,7 @@ export default function ScenarioBuilderClient({ scenarios, hasRealData, orgName 
           const margin = scenario.monthlyIncome > 0 ? ((net / scenario.monthlyIncome) * 100).toFixed(1) : '0.0';
           const isPositive = net >= 0;
           return (
-            <div className="glass-card" key={scenario.name} className="p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
+            <div  key={scenario.name} className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-headline-sm font-bold text-zinc-900 dark:text-white text-sm">{scenario.name}</h3>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white dark:bg-zinc-900/10 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-white/[0.08]">

@@ -1,7 +1,16 @@
+import { z } from 'zod';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { SubscriptionStatus } from '@prisma/client';
+
+const subscriptionEventSchema = z.object({
+  subscription_code: z.string().min(1),
+  next_payment_date: z.string().datetime({ offset: true }).nullish(),
+});
+const invoiceFailureSchema = subscriptionEventSchema.extend({
+  amount: z.number().int().nonnegative(), invoice_code: z.string().optional(), description: z.string().nullish(),
+});
 
 /**
  * POST /api/webhooks/paystack-subscriptions
@@ -90,7 +99,7 @@ export async function POST(request: NextRequest) {
  * Activates the organization subscription
  */
 async function handleSubscriptionCreate(data: Record<string, unknown>) {
-  const { subscription_code, status, customer, plan, amount, next_payment_date } = data;
+  const { subscription_code, next_payment_date } = subscriptionEventSchema.parse(data);
 
   console.log(`[Subscription Webhook] Subscription created: ${subscription_code}`);
 
@@ -137,7 +146,7 @@ async function handleSubscriptionCreate(data: Record<string, unknown>) {
  * Deactivates the organization subscription
  */
 async function handleSubscriptionDisable(data: Record<string, unknown>) {
-  const { subscription_code, status } = data;
+  const { subscription_code } = subscriptionEventSchema.parse(data);
 
   console.log(`[Subscription Webhook] Subscription disabled: ${subscription_code}`);
 
@@ -229,7 +238,7 @@ async function handleSubscriptionNotRenew(data: Record<string, unknown>) {
  * Notifies admin and owner of payment failure
  */
 async function handleInvoicePaymentFailed(data: Record<string, unknown>) {
-  const { subscription_code, amount, customer, invoice_code, paid, description } = data;
+  const { subscription_code, amount, invoice_code, description } = invoiceFailureSchema.parse(data);
 
   console.log(`[Subscription Webhook] Invoice payment failed: ${invoice_code || subscription_code}`);
 
@@ -293,7 +302,7 @@ async function handleInvoicePaymentFailed(data: Record<string, unknown>) {
  * Updates billing information
  */
 async function handleInvoiceUpdate(data: Record<string, unknown>) {
-  const { subscription_code, amount, next_payment_date, paid } = data;
+  const { subscription_code, next_payment_date } = subscriptionEventSchema.parse(data);
 
   console.log(`[Subscription Webhook] Invoice updated: ${subscription_code}`);
 

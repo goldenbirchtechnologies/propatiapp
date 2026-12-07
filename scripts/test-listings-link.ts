@@ -1,57 +1,18 @@
-const { PrismaClient } = require('@prisma/client');
+export {};
 
-// Mock withAuth to bypass auth in test
-jest.mock('@/lib/api-auth', () => ({
-  withAuth: async () => ({
-    user: {
-      id: 'test-user-id',
-      clerkId: 'clerk_test',
-      email: 'test@example.com',
-      role: 'landlord',
-      fullName: 'Test User',
-    },
-  }),
-}));
-
-const { POST } = require('@/app/api/orgs/[id]/listings/route');
-
-function makePost(id, body) {
-  return new Request(`http://localhost/api/orgs/${id}/listings`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
-
+// Authenticated integration smoke check. Supply explicit IDs; never borrow a
+// random production listing or bypass the route's authorization.
 async function main() {
-  const prisma = new PrismaClient();
-  
-  // Use a real listing ID from DB
-  const listing = await prisma.listing.findFirst({
-    select: { id: true },
-  });
-  
-  if (!listing) {
-    console.log('No listings in DB to test with');
-    await prisma.$disconnect();
-    return;
+  const { APP_URL, TEST_ORG_ID, TEST_LISTING_ID, TEST_AUTH_TOKEN } = process.env;
+  if (!APP_URL || !TEST_ORG_ID || !TEST_LISTING_ID || !TEST_AUTH_TOKEN) {
+    throw new Error('Set APP_URL, TEST_ORG_ID, TEST_LISTING_ID and TEST_AUTH_TOKEN to test linking.');
   }
-  
-  console.log('Testing with listingId:', listing.id);
-  
-  const request = makePost('cms7oiyrv00031j623s531r7v', { listingId: listing.id });
-  const params = Promise.resolve({ id: 'cms7oiyrv00031j623s531r7v' });
-  
-  const response = await POST(request, { params });
-  const text = await response.text();
-  
-  console.log('Status:', response.status);
-  console.log('Body:', text);
-  
-  await prisma.$disconnect();
+  const response = await fetch(new URL('/api/orgs/' + encodeURIComponent(TEST_ORG_ID) + '/listings', APP_URL), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TEST_AUTH_TOKEN },
+    body: JSON.stringify({ listingId: TEST_LISTING_ID }),
+  });
+  console.log('Listing link status:', response.status);
+  if (!response.ok) throw new Error('Listing link request failed.');
 }
-
-main().catch((err) => {
-  console.error('Script error:', err);
-  process.exit(1);
-});
+main().catch((error) => { console.error(error instanceof Error ? error.message : 'Listing link check failed'); process.exitCode = 1; });

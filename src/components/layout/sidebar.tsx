@@ -224,7 +224,7 @@ export function NavItemComponent({
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-1 ml-8 space-y-1" forceMount>
-            {item.children.map((child) => (
+            {item.children.filter((child): child is typeof child & { href: string } => Boolean(child.href)).map((child) => (
               <Link
                 key={child.href}
                 href={child.href}
@@ -254,6 +254,7 @@ export function NavItemComponent({
     );
   }
 
+  if (!item.href) return null;
   return (
     <Link
       href={item.href}

@@ -160,7 +160,7 @@ export default function TenantSearchClient({
           const image = property.images[0]?.url || '/placeholder-property.png';
 
           return (
-            <div className="glass-card" key={property.id} className="glass-card overflow-hidden">
+            <div  key={property.id} className="glass-card glass-card overflow-hidden">
               <div className="relative">
                 <img
                   src={image}

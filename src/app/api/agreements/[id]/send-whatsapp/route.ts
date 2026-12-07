@@ -12,7 +12,7 @@ const buildAgreementWhatsAppMessage = (agreement: {
   id: string;
   type: string;
   status: string;
-  rentAmount: string | null;
+  rentAmount: { toString(): string } | null;
   startDate: Date | string | null;
   endDate: Date | string | null;
   listing: { title: string; address?: string | null };
@@ -33,7 +33,7 @@ const buildAgreementWhatsAppMessage = (agreement: {
     agreement.listing.address ? `Address: ${agreement.listing.address}` : '',
     `Type: ${agreement.type}`,
     `Status: ${statusLabel}`,
-    agreement.rentAmount ? `Rent: ${formatCurrency(agreement.rentAmount)}` : '',
+    agreement.rentAmount ? `Rent: ${formatCurrency(agreement.rentAmount.toString())}` : '',
     `Period: ${period}`,
     signed ? `Signatures: ${agreement.signatures.length} recorded` : 'Signatures: pending',
     '',
@@ -58,6 +58,7 @@ export async function POST(
     const agreement = await prisma.agreement.findUnique({
       where: { id },
       include: {
+        landlord: { select: { phone: true } }, tenant: { select: { phone: true } }, agent: { select: { phone: true } },
         listing: { select: { id: true, title: true, address: true } },
         signatures: { select: { id: true, role: true, signedAt: true } },
       },

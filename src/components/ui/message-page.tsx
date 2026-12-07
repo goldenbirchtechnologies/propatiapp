@@ -228,7 +228,7 @@ export default function MessagePage({ userId, userName, userRole }: { userId: st
     // Sub-tab
     if (subTab === 'unread') out = out.filter((c) => (c.unreadCount || 0) > 0);
     if (subTab === 'archived') out = out.filter((c) => c.status === 'archived');
-    else out = out.filter((c) => c.status !== 'archived' || subTab === 'archived');
+    else out = out.filter((c) => c.status !== 'archived');
     // Search
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();

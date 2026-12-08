@@ -14,6 +14,8 @@ import OnboardingWizard, {
   type OnboardingStatus,
 } from '@/app/onboarding/OnboardingWizard';
 import AgentOnboardingExperience from '@/components/onboarding/agent/AgentOnboardingExperience';
+import EstateManagerOnboardingModal from '@/components/onboarding/estate-manager/EstateManagerOnboardingModal';
+import type { EstateManagerOnboardingSnapshot } from '@/lib/estate-manager/onboarding';
 import { accountKeys } from '@/hooks/useAccountSettings';
 import { usersKeys } from '@/hooks/useUsers';
 import { cn } from '@/lib/utils';
@@ -27,6 +29,8 @@ export function OnboardingOverlay() {
   const [ready, setReady] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [estateManagerModalOpen, setEstateManagerModalOpen] = useState(false);
+  const [estateManagerSnapshot, setEstateManagerSnapshot] = useState<EstateManagerOnboardingSnapshot | null>(null);
   const [forced, setForced] = useState(false);
 
   useEffect(() => {
@@ -49,12 +53,32 @@ export function OnboardingOverlay() {
   }, []);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('onboarding') !== '1') {
+    if (status?.role !== 'estate_manager') return;
+    let cancelled = false;
+    fetch('/api/onboarding/estate-manager', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json) => {
+        if (!cancelled) setEstateManagerSnapshot((json?.data as EstateManagerOnboardingSnapshot) ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setEstateManagerSnapshot(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [status?.role]);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('onboarding') !== '1' || !status) {
+      return;
+    }
+    if (status.role === 'estate_manager') {
+      router.replace('/dashboard/estate-manager/onboarding');
       return;
     }
     setForced(true);
     setWizardOpen(true);
-  }, []);
+  }, [router, status]);
 
   const closeWizard = useCallback(() => {
     setWizardOpen(false);
@@ -68,8 +92,12 @@ export function OnboardingOverlay() {
 
   const openWizard = useCallback(() => {
     setChecklistOpen(false);
+    if (status?.role === 'estate_manager') {
+      setEstateManagerModalOpen(true);
+      return;
+    }
     setWizardOpen(true);
-  }, []);
+  }, [status?.role]);
 
   useEffect(() => {
     if (!wizardOpen) return;
@@ -135,6 +163,41 @@ export function OnboardingOverlay() {
   }, [forced, queryClient, router]);
 
   if (!ready || !status) return null;
+
+  if (status.role === 'estate_manager') {
+    const onBusinessApplicationPage = /^\/dashboard\/estate-manager\/onboarding(\/|$)/.test(pathname || '');
+    const needsBusinessApplication = Boolean(
+      estateManagerSnapshot &&
+        (estateManagerSnapshot.progress < 100 || estateManagerSnapshot.verification?.status !== 'approved'),
+    );
+
+    if (onBusinessApplicationPage || !estateManagerSnapshot || !needsBusinessApplication) return null;
+
+    return (
+      <>
+        <div className="fixed bottom-20 right-3 z-40 lg:bottom-4 lg:right-4">
+          <button
+            type="button"
+            onClick={() => setEstateManagerModalOpen(true)}
+            aria-label={`Open business verification, ${estateManagerSnapshot.progress}% complete`}
+            className="ml-auto flex h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950"
+          >
+            <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900" />
+            </span>
+            <span>Business verification {estateManagerSnapshot.progress}%</span>
+            <ChevronUp className="h-3.5 w-3.5 text-zinc-400" />
+          </button>
+        </div>
+        <EstateManagerOnboardingModal
+          open={estateManagerModalOpen}
+          initialSnapshot={estateManagerSnapshot}
+          onOpenChange={setEstateManagerModalOpen}
+        />
+      </>
+    );
+  }
 
   const completedSteps = status.steps.filter((step) => step.done);
   const remainingSteps = status.steps.filter((step) => !step.done);

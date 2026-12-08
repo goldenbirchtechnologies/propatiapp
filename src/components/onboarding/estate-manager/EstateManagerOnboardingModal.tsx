@@ -396,10 +396,10 @@ export default function EstateManagerOnboardingModal({ open, initialSnapshot, on
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-w-[min(1180px,calc(100vw-1.5rem))] overflow-hidden border-zinc-200/90 bg-[#f8faf9] p-0 shadow-[0_32px_100px_-24px_rgba(0,44,35,0.45)] dark:border-white/10 dark:bg-[#101715] sm:max-h-[min(900px,calc(100dvh-3rem))]">
+      <DialogContent showCloseButton={false} className="flex h-[calc(100dvh-1.5rem)] max-h-[calc(100dvh-1.5rem)] max-w-[min(1180px,calc(100vw-1.5rem))] flex-col overflow-hidden border-zinc-200/90 bg-[#f8faf9] p-0 shadow-[0_32px_100px_-24px_rgba(0,44,35,0.45)] dark:border-white/10 dark:bg-[#101715] sm:h-[min(900px,calc(100dvh-3rem))] sm:max-h-[calc(100dvh-3rem)]">
         <DialogTitle className="sr-only">Estate manager business verification</DialogTitle>
         <DialogDescription className="sr-only">Complete six stages to submit the estate management firm for review.</DialogDescription>
-        <div className="flex min-h-0 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <header className="flex items-center justify-between gap-4 border-b border-zinc-200/80 bg-white px-5 py-4 dark:border-white/10 dark:bg-[#121a17] sm:px-7">
             <div className="flex min-w-0 items-center gap-3">
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#176b5b] text-white shadow-sm"><Building2 className="h-4.5 w-4.5" /></div>
@@ -416,8 +416,9 @@ export default function EstateManagerOnboardingModal({ open, initialSnapshot, on
             </div>
           </header>
 
-          <div className="grid min-h-0 lg:grid-cols-[minmax(0,1fr)_300px]">
-            <main className="min-h-0 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8 sm:py-8">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:overflow-hidden">
+            <div className="lg:grid lg:h-full lg:grid-cols-[minmax(0,1fr)_300px]">
+            <main className="px-5 py-6 sm:px-8 sm:py-8 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
               <div className="mb-7 flex items-center justify-between gap-4">
                 <div><p className="text-xs font-semibold text-[#177c67] dark:text-teal-300">Stage {stage.number} of 6</p><h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white sm:text-[28px]">{stage.title}</h1></div>
                 <span className="hidden items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-600 shadow-sm ring-1 ring-zinc-200 sm:inline-flex dark:bg-white/[0.05] dark:text-zinc-300 dark:ring-white/10"><LockKeyhole className="h-3.5 w-3.5" /> Saved privately</span>
@@ -446,7 +447,7 @@ export default function EstateManagerOnboardingModal({ open, initialSnapshot, on
               </footer>
             </main>
 
-            <aside className="border-t border-zinc-200/80 bg-white px-5 py-6 dark:border-white/10 dark:bg-[#121a17] lg:border-l lg:border-t-0 lg:px-5 lg:py-7">
+            <aside className="border-t border-zinc-200/80 bg-white px-5 py-6 dark:border-white/10 dark:bg-[#121a17] lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:px-5 lg:py-7">
               <div className="mb-6 flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-400">Your application</p><span className="text-sm font-bold tabular-nums text-[#177c67] dark:text-teal-300">{percent}%</span></div>
               <div className="mb-7 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-white/10"><div className="h-full rounded-full bg-[#177c67] transition-[width] duration-300" style={{ width: `${percent}%` }} /></div>
               <nav aria-label="Business verification stages" className="space-y-1">
@@ -463,6 +464,7 @@ export default function EstateManagerOnboardingModal({ open, initialSnapshot, on
 
               <div className="mt-7 rounded-xl bg-[#f2f7f5] p-4 dark:bg-white/[0.05]"><div className="flex items-start gap-2.5"><CircleHelp className="mt-0.5 h-4 w-4 shrink-0 text-[#177c67]" /><div><p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Need help?</p><p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">You can leave and return later. We only show saved information here.</p></div></div></div>
             </aside>
+            </div>
           </div>
         </div>
       </DialogContent>

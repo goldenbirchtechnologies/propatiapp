@@ -320,6 +320,7 @@ export const ESTATE_MANAGER_NAVIGATION: Array<NavItem | NavSection> = [
     title: 'Account',
     items: [
       { label: 'Account / Profile', href: '/dashboard/estate-manager/profile', icon: <User className="h-5 w-5" /> },
+      { label: 'Business verification', href: '/dashboard/estate-manager/onboarding', icon: <ShieldCheck className="h-5 w-5" /> },
     ],
   },
 ];

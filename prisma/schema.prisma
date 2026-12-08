@@ -1917,8 +1917,8 @@ model Building {
   state             String?
   lga               String?
   city              String?
-  streetAddress     String?
-  houseNumber       String?
+  streetAddress     String?   @map("street_address")
+  houseNumber       String?   @map("house_number")
   landmark          String?
   postalCode        String?   @map("postal_code")
   coordinates       Json?

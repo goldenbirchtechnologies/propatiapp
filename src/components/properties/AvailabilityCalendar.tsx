@@ -1,0 +1,43 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+
+type Slot = { date: string; status: string };
+const keyOf = (year: number, month: number, day: number) => `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+export function AvailabilityCalendar({ listingId, selectedIn, selectedOut, minimumStay, onSelect }: { listingId: string; selectedIn: string; selectedOut: string; minimumStay?: number | null; onSelect: (date: string) => void }) {
+  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const today = keyOf(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  const monthStart = keyOf(month.getFullYear(), month.getMonth(), 1);
+  const monthEnd = keyOf(month.getFullYear(), month.getMonth(), new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate());
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true); setError('');
+    fetch(`/api/listings/${encodeURIComponent(listingId)}/calendar?start=${monthStart}&end=${monthEnd}`, { signal: controller.signal })
+      .then(async (response) => { if (!response.ok) throw new Error('Calendar unavailable'); return response.json(); })
+      .then((result) => setSlots(result.slots || []))
+      .catch((cause) => { if (cause.name !== 'AbortError') setError('Could not load availability for this month.'); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [listingId, monthStart, monthEnd, retry]);
+
+  const blocked = useMemo(() => new Set(slots.filter((slot) => slot.status !== 'available').map((slot) => slot.date)), [slots]);
+  const dayCount = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const offset = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
+  const atCurrentMonth = month.getFullYear() === new Date().getFullYear() && month.getMonth() === new Date().getMonth();
+
+  return <div className="max-w-md rounded-xl border border-[#dce5de] bg-white p-4 sm:p-5" aria-label="Availability calendar">
+    <div className="flex items-center justify-between"><button type="button" aria-label="Previous month" disabled={atCurrentMonth} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="grid h-10 w-10 place-items-center rounded-md hover:bg-[#edf4ee] disabled:opacity-30"><ChevronLeft className="h-5 w-5" /></button><p className="font-semibold text-[#1f2937]">{month.toLocaleString('en-NG', { month: 'long', year: 'numeric' })}</p><button type="button" aria-label="Next month" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="grid h-10 w-10 place-items-center rounded-md hover:bg-[#edf4ee]"><ChevronRight className="h-5 w-5" /></button></div>
+    <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs"><>{['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => <span key={day} className="py-2 font-medium text-[#6b7e72]">{day}</span>)}</>{Array.from({ length: offset }, (_, index) => <span key={`space-${index}`} />)}{Array.from({ length: dayCount }, (_, index) => { const date = keyOf(month.getFullYear(), month.getMonth(), index + 1); const unavailable = date < today || blocked.has(date); const selected = date === selectedIn || date === selectedOut; const within = selectedIn && selectedOut && date > selectedIn && date < selectedOut; return <button key={date} type="button" disabled={loading || !!error || unavailable} aria-label={`${date}${unavailable ? ', unavailable' : selected ? ', selected' : ', available'}`} aria-pressed={!!selected} onClick={() => onSelect(date)} className={`aspect-square rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087a58] ${selected ? 'bg-[#064e3b] font-semibold text-white' : within ? 'bg-[#d8eee2] text-[#064e3b]' : unavailable ? 'cursor-not-allowed text-[#a8b4ad] line-through' : 'text-[#27372f] hover:bg-[#e8f2e9]'}`}>{index + 1}</button>; })}</div>
+    {loading && <p role="status" className="mt-3 text-sm text-[#52675c]">Checking availability…</p>}
+    {error && <div role="alert" className="mt-3 flex items-center justify-between gap-3 text-sm text-[#9b3f35]"><span>{error}</span><button type="button" onClick={() => setRetry((value) => value + 1)} className="inline-flex items-center gap-1 font-semibold underline"><RotateCcw className="h-3.5 w-3.5" /> Retry</button></div>}
+    <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#e5ebe6] pt-4 text-xs text-[#52675c]"><span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm bg-[#e8f2e9]" />Available</span><span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm bg-[#064e3b]" />Selected</span><span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-sm bg-[#d8dcda]" />Unavailable</span></div>
+    {!!minimumStay && <p className="mt-3 text-xs text-[#52675c]">Minimum stay: {minimumStay} {minimumStay === 1 ? 'night' : 'nights'}</p>}
+  </div>;
+}

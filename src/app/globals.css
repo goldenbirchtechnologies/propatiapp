@@ -1547,3 +1547,19 @@ html:not(.dark) .border-zinc-700 { border-color: var(--border) !important; }
   .public-hero h1 { max-width: 11ch; font-size: clamp(2.35rem, 13vw, 3.8rem); }
   .public-hero-description { font-size: 0.98rem; }
 }
+/* Property details use a light editorial canvas in either site theme. */
+.listing-detail-page {
+  --background: #f6f7f5;
+  --foreground: #1f2937;
+  --card: #ffffff;
+  --card-foreground: #1f2937;
+  --muted: #edf2ed;
+  --muted-foreground: #52645a;
+  --border: #dce5de;
+  --input: #dce5de;
+  --primary: #08784f;
+  --primary-foreground: #ffffff;
+  --ring: #08784f;
+  --popover: #ffffff;
+  --popover-foreground: #1f2937;
+}

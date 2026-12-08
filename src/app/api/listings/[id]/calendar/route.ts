@@ -23,12 +23,22 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       where.date = { gte: start, lte: end };
     }
 
-    const slots = await prisma.calendarSlot.findMany({
+    const [slots, bookings] = await Promise.all([prisma.calendarSlot.findMany({
       where,
       orderBy: { date: 'asc' },
-    });
+    }), prisma.booking.findMany({
+      where: { listingId: id, status: { not: 'cancelled' }, ...(start && end ? { checkIn: { lte: end }, checkOut: { gt: start } } : {}) },
+      select: { checkIn: true, checkOut: true },
+    })]);
+    const booked = new Set<string>();
+    for (const booking of bookings) {
+      for (let day = new Date(`${booking.checkIn}T00:00:00Z`); day < new Date(`${booking.checkOut}T00:00:00Z`); day.setUTCDate(day.getUTCDate() + 1)) {
+        const date = day.toISOString().slice(0, 10);
+        if ((!start || date >= start) && (!end || date <= end)) booked.add(date);
+      }
+    }
 
-    return NextResponse.json({ slots });
+    return NextResponse.json({ slots: [...slots.filter((slot) => !booked.has(slot.date)), ...Array.from(booked, (date) => ({ date, status: 'booked', price: null }))] });
   } catch (error) {
     return errorResponse(error);
   }

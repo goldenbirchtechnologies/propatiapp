@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { countVerifiedPublicAgents } from '@/lib/agents/public-directory';
+import { publicListingWhere } from '@/lib/public-listing';
 
 export async function GET() {
   const [activeListings, totalUsers, verifiedAgents, featuredListings] = await Promise.all([
-    prisma.listing.count({ where: { status: 'active' } }),
+    prisma.listing.count({ where: publicListingWhere }),
     prisma.user.count(),
     countVerifiedPublicAgents(),
     prisma.listing.findMany({
-      where: { status: 'active' },
+      where: { ...publicListingWhere, isFeatured: true },
       orderBy: { createdAt: 'desc' },
       take: 2,
       select: { id: true, title: true, city: true, price: true },

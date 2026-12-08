@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { getActiveAgentAssignment, hasAgentPermission } from '@/lib/agent-access';
+import { publicationIssues } from '@/lib/public-listing';
 
 const updateSchema = z.object({
   title: z.string().min(5).max(160).optional(),
@@ -31,6 +32,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (input.action === 'withdraw' && !hasAgentPermission(assignment.permissions, 'publish_listing', 'publish_listings', 'edit_marketing_content')) return NextResponse.json({ error: 'Listing withdrawal is not delegated for this assignment' }, { status: 403 });
     if (['pause', 'unpublish', 'close'].includes(input.action) && !hasAgentPermission(assignment.permissions, 'publish_listing', 'publish_listings')) {
       return NextResponse.json({ error: 'Listing availability changes are not delegated for this assignment' }, { status: 403 });
+    }
+    if (input.action === 'publish') {
+      const source = await prisma.listing.findUnique({ where: { id: listing.sourceListingId }, include: { owner: { select: { fullName: true, email: true, phone: true } }, agent: { select: { fullName: true, email: true, phone: true } } } });
+      const current = await prisma.marketingListing.findUnique({ where: { id }, select: { title: true, description: true } });
+      const issues = source && current ? publicationIssues({ ...source, title: input.title ?? current.title, description: input.description ?? current.description }) : ['Source listing is unavailable.'];
+      if (issues.length) return NextResponse.json({ error: 'Complete the listing before publication', issues }, { status: 422 });
     }
 
     const now = new Date();

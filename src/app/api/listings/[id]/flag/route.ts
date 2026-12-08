@@ -62,9 +62,9 @@ export async function POST(
   } catch (error: unknown) {
     console.error('POST /api/listings/[id]/flag error:', error);
 
-    if (error.name === 'ZodError') {
+    if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { success: false, error: 'Validation failed', details: error.errors },
+        { success: false, error: 'Validation failed', details: error.issues },
         { status: 400 }
       );
     }

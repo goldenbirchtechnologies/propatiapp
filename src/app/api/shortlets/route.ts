@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { publicListingWhere } from '@/lib/public-listing';
 
 export async function GET(request: NextRequest) {
   try {
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
     const cursor = searchParams.get('cursor');
 
     const where = {
-      status: 'active',
+      ...publicListingWhere,
       allowShortlet: true,
     } as Record<string, unknown>;
 

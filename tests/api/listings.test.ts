@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Must use `var` so assignments inside the vi.mock() factory (which is hoisted above this line)
 // do not hit the TDZ of `let`.
 var mockListingFindMany: ReturnType<typeof vi.fn>;
+var mockListingFindUnique: ReturnType<typeof vi.fn>;
 var mockListingCount: ReturnType<typeof vi.fn>;
 var mockListingCreate: ReturnType<typeof vi.fn>;
 var mockListingUpdate: ReturnType<typeof vi.fn>;
@@ -20,6 +21,7 @@ var mockFormatCurrencyKobo: ReturnType<typeof vi.fn>;
 // Mock prisma
 vi.mock('@/lib/prisma', () => {
   mockListingFindMany = vi.fn();
+  mockListingFindUnique = vi.fn();
   mockListingCount = vi.fn();
   mockListingCreate = vi.fn();
   mockListingUpdate = vi.fn();
@@ -34,6 +36,7 @@ vi.mock('@/lib/prisma', () => {
     prisma: {
       listing: {
         findMany: mockListingFindMany,
+        findUnique: mockListingFindUnique,
         count: mockListingCount,
         create: mockListingCreate,
         update: mockListingUpdate,
@@ -120,6 +123,7 @@ describe('Listings API', () => {
     mockGetRateLimitHeaders.mockReset();
     mockWithAuth.mockReset();
     mockListingFindMany.mockReset();
+    mockListingFindUnique.mockReset();
     mockListingCount.mockReset();
     mockListingCreate.mockReset();
     mockListingUpdate.mockReset();
@@ -227,15 +231,24 @@ describe('Listings API', () => {
       price: 50000000,
       ownerId: 'landlord-1',
     });
+    mockListingFindUnique.mockResolvedValue({
+      id: 'listing-new', title: 'New Rental', description: 'A detailed rental property with two bedrooms and parking.',
+      listingType: 'rent', propertyType: 'apartment', address: '456 Main St', area: 'Victoria Island',
+      state: 'Lagos', price: 50000000, pricePeriod: 'year',
+      owner: { fullName: 'Ada Okafor', email: 'ada@example.com' }, agent: null,
+    });
+    mockListingUpdate.mockResolvedValue({ id: 'listing-new', title: 'New Rental', status: 'active' });
 
     const validBody = {
       title: 'New Rental',
-      description: 'A nice place',
+      description: 'A detailed rental property with two bedrooms and parking.',
       listingType: 'rent',
+      propertyType: 'apartment',
       address: '456 Main St',
       area: 'Victoria Island',
       state: 'Lagos',
       price: 50000000,
+      pricePeriod: 'year',
       status: 'active',
     };
 
@@ -255,6 +268,7 @@ describe('Listings API', () => {
  status: 'active',
  plan: { id: 'plan-1', name: 'Starter', maxListings: 1 },
  });
+    mockUserFindUnique.mockResolvedValue({ fullName: 'Ada Okafor', email: 'ada@example.com', phone: null });
     mockUnitFindUnique.mockResolvedValue({
       id: 'unit-1',
       buildingName: 'Sunrise Court',
@@ -295,6 +309,7 @@ describe('Listings API', () => {
       area: 'Victoria Island',
       state: 'Lagos',
       price: 750000,
+      pricePeriod: 'month',
       status: 'active',
       unitId: 'unit-1',
     }));

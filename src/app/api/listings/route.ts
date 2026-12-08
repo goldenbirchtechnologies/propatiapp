@@ -8,6 +8,7 @@ import { formatCurrencyKobo } from '@/lib/fees';
 import { enforceFeatureAccess } from '@/lib/entitlements';
 import { withRateLimit, apiRateLimiter, getRateLimitHeaders } from '@/lib/rate-limit';
 import { assertOnboarded } from '@/lib/onboarding/guard';
+import { publicListingWhere, publicationIssues } from '@/lib/public-listing';
 
 export async function GET(request: NextRequest) {
   // Rate limiting
@@ -43,9 +44,7 @@ export async function GET(request: NextRequest) {
     // Build where clause
     const where: Record<string, unknown> = compareIds
       ? { id: { in: compareIds } }
-      : {
-          status: 'active',
-        };
+      : { ...publicListingWhere };
 
     if (ownerId === 'me') {
       const auth = await withAuth(request);
@@ -66,6 +65,12 @@ export async function GET(request: NextRequest) {
     }
 
     if (filters.listingType) where.listingType = filters.listingType;
+    if (filters.collection === 'featured') where.isFeatured = true;
+    if (filters.collection === 'land') where.propertyType = 'land';
+    if (filters.collection === 'commercial') where.AND = [{ OR: [
+      { listingType: 'commercial' },
+      { propertyType: { in: ['office', 'shop', 'warehouse'] } },
+    ] }];
     if (filters.propertyType) where.propertyType = filters.propertyType;
     if (filters.area) where.area = { contains: filters.area, mode: 'insensitive' };
     if (filters.state) where.state = filters.state;
@@ -85,6 +90,27 @@ export async function GET(request: NextRequest) {
     }
 
     if (filters.verificationTier) where.verificationTier = filters.verificationTier;
+    if (filters.verifiedOnly) where.verification = { overallStatus: 'certified' };
+    if (filters.titleReviewed) where.verification = { ...(where.verification as object || {}), l1Status: 'approved' };
+    if (filters.minBathrooms !== undefined) where.bathrooms = { gte: filters.minBathrooms };
+    if (filters.minSize !== undefined || filters.maxSize !== undefined) where.sizeSqm = { gte: filters.minSize, lte: filters.maxSize };
+    if (filters.furnished !== undefined) where.furnished = filters.furnished;
+    if (filters.minGuests !== undefined) where.guestsCount = { gte: filters.minGuests };
+    if (filters.instantBook) where.bookingModel = 'instant_book';
+    if (filters.amenities) where.amenities = { array_contains: filters.amenities.split(',').filter(Boolean) };
+    if (filters.checkIn && filters.checkOut && filters.checkOut > filters.checkIn) {
+      where.calendarSlots = { none: { date: { gte: filters.checkIn, lt: filters.checkOut }, status: { not: 'available' } } };
+      where.bookings = { none: { status: { not: 'cancelled' }, checkIn: { lt: filters.checkOut }, checkOut: { gt: filters.checkIn } } };
+    }
+    if (filters.location) {
+      const conditions = (where.AND as Record<string, unknown>[] | undefined) || [];
+      where.AND = [...conditions, { OR: [
+        { area: { contains: filters.location, mode: 'insensitive' } },
+        { city: { contains: filters.location, mode: 'insensitive' } },
+        { state: { contains: filters.location, mode: 'insensitive' } },
+        { address: { contains: filters.location, mode: 'insensitive' } },
+      ] }];
+    }
 
     // Build orderBy
     let orderBy: Record<string, string> = { createdAt: 'desc' };
@@ -110,6 +136,7 @@ export async function GET(request: NextRequest) {
         take,
         include: {
           images: { where: { isCover: true }, take: 1 },
+          _count: { select: { images: true } },
           owner: { select: { id: true, fullName: true, avatarUrl: true, phoneVerified: true } },
           agent: { select: { id: true, fullName: true, avatarUrl: true, agentTier: true } },
           verification: { select: { overallStatus: true, currentLayer: true } },
@@ -125,7 +152,7 @@ export async function GET(request: NextRequest) {
     ]);
 
     const formattedListings = listings.map((listing) => {
-      const marketing = listing.marketingListings[0];
+      const marketing = listing.marketingListings?.[0];
       const display = marketing ? { ...listing, title: marketing.title, description: marketing.description, price: marketing.price, pricePeriod: marketing.pricePeriod, agent: marketing.agent, marketingListing: marketing } : listing;
       return {
       ...display,
@@ -297,6 +324,11 @@ let listing;
         minimumStay: (validated as any).minimumStay ?? unit.minimumStay ?? undefined,
         description: (validated as any).description || parent.title || `Unit ${unit.unitNumber}`,
       };
+      if (publishRequested) {
+        const owner = await prisma.user.findUnique({ where: { id: parent.ownerId }, select: { fullName: true, email: true, phone: true } });
+        const issues = publicationIssues({ ...merged, owner });
+        if (issues.length) return NextResponse.json({ error: 'Complete the listing before publication', issues }, { status: 422 });
+      }
 
       // `createListingSchema` strips unknown keys, so the wizard's request to
       // publish is read off the raw body (`publishRequested`) rather than off
@@ -371,7 +403,7 @@ let listing;
           ownerId: userId,
           propertyId: space.property.id,
           spaceId: space.id,
-          status: publishRequested ? 'active' : 'draft',
+          status: 'draft',
         },
       } as any);
     } else if (listingType === 'short_let') {
@@ -446,6 +478,16 @@ let listing;
           stampDuty: validated.stampDuty ?? null,
         },
       });
+    }
+
+    if (publishRequested && listing?.id) {
+      const candidate = await prisma.listing.findUnique({
+        where: { id: listing.id },
+        include: { owner: { select: { fullName: true, email: true, phone: true } }, agent: { select: { fullName: true, email: true, phone: true } } },
+      });
+      const issues = candidate ? publicationIssues(candidate) : ['Listing could not be checked.'];
+      if (issues.length) return NextResponse.json({ error: 'Listing saved as a draft. Complete it before publication.', issues, listingId: listing.id }, { status: 422 });
+      listing = await prisma.listing.update({ where: { id: listing.id }, data: { status: 'active', publishedAt: new Date() } });
     }
 
     // If ownerEmail provided and user is estate_manager, create an OwnerInvite

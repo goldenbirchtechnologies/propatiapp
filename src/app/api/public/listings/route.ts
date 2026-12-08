@@ -1,53 +1,12 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { publicListingWhere } from '@/lib/public-listing';
 
-export async function GET() {
-  const listings = [
-    {
-      id: '1',
-      title: 'The Emerald Heights Penthouse',
-      price: '₦125,000,000',
-      location: 'Ikoyi, Lagos State',
-      beds: 4,
-      baths: 5,
-      area: '450',
-      type: 'Residential',
-      listingType: 'FOR SALE',
-      tier: 'Verified',
-      image: '',
-      listingAgent: 'PropatiBox Verified Agent',
-      description: 'Premium penthouse with panoramic views.',
-    },
-    {
-      id: '2',
-      title: 'Apex Tower Corporate Hub',
-      price: '₦8,500,000/yr',
-      location: 'Victoria Island, Lagos',
-      beds: 12,
-      baths: 8,
-      area: '1200',
-      type: 'Commercial',
-      listingType: 'FOR LEASE',
-      tier: 'Verified',
-      image: '',
-      listingAgent: 'PropatiBox Verified Agent',
-      description: 'Premium office space in the heart of VI.',
-    },
-    {
-      id: '3',
-      title: 'Oakwood Garden Duplex',
-      price: '₦4,200,000/yr',
-      location: 'Lekki Phase 1, Lagos',
-      beds: 3,
-      baths: 4,
-      area: '350',
-      type: 'Residential',
-      listingType: 'FOR RENT',
-      tier: 'Verified',
-      image: '',
-      listingAgent: 'PropatiBox Verified Agent',
-      description: 'Beautiful duplex with garden.',
-    },
-  ];
-
-  return NextResponse.json({ data: listings, total: listings.length });
+export async function GET(request: NextRequest) {
+  const limit = Math.min(48, Math.max(1, Number(request.nextUrl.searchParams.get('limit')) || 12));
+  const [listings, total] = await Promise.all([
+    prisma.listing.findMany({ where: publicListingWhere, take: limit, orderBy: { createdAt: 'desc' }, select: { id: true, title: true, price: true, pricePeriod: true, area: true, state: true, listingType: true, propertyType: true, bedrooms: true, bathrooms: true, sizeSqm: true, verification: { select: { overallStatus: true } }, images: { where: { isCover: true }, take: 1, select: { url: true } } } }),
+    prisma.listing.count({ where: publicListingWhere }),
+  ]);
+  return NextResponse.json({ data: listings.map((listing) => ({ ...listing, price: Number(listing.price), sizeSqm: listing.sizeSqm ? Number(listing.sizeSqm) : null, image: listing.images[0]?.url || null, verified: listing.verification?.overallStatus === 'certified' })), total });
 }

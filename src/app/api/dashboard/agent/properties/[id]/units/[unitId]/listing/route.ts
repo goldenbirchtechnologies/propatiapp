@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { estateListingIds, loadAgentEstate, unitById } from '@/lib/agent-workspace';
 import { prisma } from '@/lib/prisma';
+import { publicationIssues } from '@/lib/public-listing';
 
 const bodySchema = z.object({
   action: z.enum(['create', 'publish', 'pause']),
@@ -96,6 +97,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     });
     const listingId = unit.listingId && allowedListingIds.includes(unit.listingId) ? unit.listingId : target?.id ?? null;
     if (!listingId) return NextResponse.json({ error: 'No listing exists for this unit' }, { status: 404 });
+    if (input.action === 'publish') {
+      const candidate = await prisma.listing.findUnique({ where: { id: listingId }, include: { owner: { select: { fullName: true, email: true, phone: true } }, agent: { select: { fullName: true, email: true, phone: true } } } });
+      const issues = candidate ? publicationIssues(candidate) : ['Listing is unavailable.'];
+      if (issues.length) return NextResponse.json({ error: 'Complete the listing before publication', issues }, { status: 422 });
+    }
 
     const status = input.action === 'publish' ? 'active' : 'suspended';
     const listing = await prisma.listing.update({ where: { id: listingId }, data: { status }, select: { id: true, status: true } });

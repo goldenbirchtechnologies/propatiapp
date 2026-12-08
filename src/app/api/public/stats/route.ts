@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { publicListingWhere } from '@/lib/public-listing';
 
 export const revalidate = 300;
 
 export async function GET() {
   try {
     const [totalListings, activeListings, verifiedListings, totalUsers, certifiedVerifications] = await Promise.all([
-      prisma.listing.count(),
-      prisma.listing.count({ where: { status: 'active' } }),
-      prisma.listing.count({ where: { verificationTier: { in: ['verified', 'inspected', 'certified'] } } }),
+      prisma.listing.count({ where: publicListingWhere }),
+      prisma.listing.count({ where: publicListingWhere }),
+      prisma.listing.count({ where: { ...publicListingWhere, verification: { overallStatus: 'certified' } } }),
       prisma.user.count(),
       prisma.verification.count({ where: { overallStatus: 'certified' } }),
     ]);

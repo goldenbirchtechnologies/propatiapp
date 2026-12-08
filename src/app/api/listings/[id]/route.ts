@@ -1,9 +1,11 @@
 import { Prisma } from '@prisma/client';
+import { ZodError } from 'zod';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { updateListingSchema } from '@/lib/validators';
 import { requireAgentPermission } from '@/lib/api-auth';
+import { publicationIssues } from '@/lib/public-listing';
 
 // GET /api/listings/[id] - Public access to view single listing
 export async function GET(
@@ -47,6 +49,7 @@ export async function GET(
         images: {
           orderBy: { sortOrder: 'asc' },
         },
+        documents: { where: { accessControl: 'public' }, select: { id: true, name: true, type: true, url: true } },
         verification: true,
         marketingListings: {
           where: { status: 'published', approvalStatus: 'approved' },
@@ -75,6 +78,9 @@ export async function GET(
         { status: 403 }
       );
     }
+    if (!isOwner && !isAdmin && publicationIssues({ ...listing, title: listing.marketingListings[0]?.title || listing.title, description: listing.marketingListings[0]?.description || listing.description }).length) return NextResponse.json({ success: false, error: 'Listing is being updated' }, { status: 404 });
+
+    const savedByCurrentUser = user ? !!(await prisma.savedListing.findUnique({ where: { userId_listingId: { userId: user.id, listingId: id } }, select: { id: true } })) : false;
 
     // Increment view count (async, don't wait)
     prisma.listing
@@ -102,6 +108,7 @@ export async function GET(
         marketingListing: marketing || null,
         priceFormatted: `₦${Number(marketing?.price || listing.price).toLocaleString()}`,
         coverImage,
+        savedByCurrentUser,
         verification: listing.verification
           ? {
               overallStatus: listing.verification.overallStatus,
@@ -154,7 +161,10 @@ export async function PATCH(
     // Check if listing exists and get owner
     const listing = await prisma.listing.findUnique({
       where: { id },
-      select: { ownerId: true, status: true, unitId: true },
+      include: {
+        owner: { select: { fullName: true, email: true, phone: true } },
+        agent: { select: { fullName: true, email: true, phone: true } },
+      },
     });
 
     if (!listing) {
@@ -192,6 +202,10 @@ export async function PATCH(
     if (!isAdmin) {
       delete (validated as Record<string, unknown>).verificationTier;
       delete (validated as Record<string, unknown>).isFeatured;
+    }
+    if (validated.status === 'active' || (listing.status === 'active' && validated.status !== 'draft' && validated.status !== 'suspended')) {
+      const issues = publicationIssues({ ...listing, ...validated });
+      if (issues.length) return NextResponse.json({ error: 'Complete the listing before publication', issues }, { status: 422 });
     }
 
     if (validated.status === 'active' && listing.status !== 'active') {
@@ -319,12 +333,12 @@ export async function PATCH(
     console.error('PATCH /api/listings/[id] error:', error);
 
     // Handle validation errors
-    if (error.name === 'ZodError') {
+    if (error instanceof ZodError) {
       return NextResponse.json(
         {
           success: false,
           error: 'Validation failed',
-          details: error.errors,
+          details: error.issues,
         },
         { status: 400 }
       );

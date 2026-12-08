@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse } from '@/lib/api-auth';
 import { createBookingSchema } from '@/lib/validators.short-let';
 import { getAgentShortletListingIds } from '@/lib/agent-access';
+import { quoteShortletStay } from '@/lib/shortlet-availability';
+
+class AvailabilityConflict extends Error {}
 
 export async function GET(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -102,32 +106,35 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Selected dates overlap with an existing booking' }, { status: 409 });
     }
 
-    const basePrice = Number(listing.price);
-    const totalPrice = basePrice * nights;
-
-    const booking = await prisma.booking.create({
-      data: {
-        listingId: validated.listingId,
-        guestId: user.id,
-        checkIn: validated.checkIn,
-        checkOut: validated.checkOut,
-        nights,
-        basePrice,
-        totalPrice,
-        guestName: validated.guestName,
-        guestPhone: validated.guestPhone,
-        guestEmail: validated.guestEmail,
-        adults: validated.adults,
-        children: validated.children,
-        specialRequests: validated.specialRequests,
-      },
-      include: {
-        listing: { select: { title: true, address: true, images: { where: { isCover: true }, take: 1, select: { url: true } } } },
-      },
-    });
+    const booking = await prisma.$transaction(async (database) => {
+      const quote = await quoteShortletStay(validated.listingId, validated.checkIn, validated.checkOut, validated.adults + validated.children, database);
+      if (!quote.ok) throw new AvailabilityConflict(quote.error);
+      return database.booking.create({
+        data: {
+          listingId: validated.listingId,
+          guestId: user.id,
+          checkIn: validated.checkIn,
+          checkOut: validated.checkOut,
+          nights,
+          basePrice: quote.basePrice,
+          totalPrice: quote.totalPrice,
+          guestName: validated.guestName,
+          guestPhone: validated.guestPhone,
+          guestEmail: validated.guestEmail,
+          adults: validated.adults,
+          children: validated.children,
+          specialRequests: validated.specialRequests,
+        },
+        include: {
+          listing: { select: { title: true, address: true, images: { where: { isCover: true }, take: 1, select: { url: true } } } },
+        },
+      });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     return NextResponse.json({ booking }, { status: 201 });
   } catch (error) {
+    if (error instanceof AvailabilityConflict) return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') return NextResponse.json({ error: 'These dates were just booked. Choose another stay.' }, { status: 409 });
     return errorResponse(error instanceof Error ? error.message : 'Failed to create booking', 500);
   }
 }

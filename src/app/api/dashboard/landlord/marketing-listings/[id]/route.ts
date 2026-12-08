@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { publicationIssues } from '@/lib/public-listing';
 
 const decisionSchema = z.object({
   action: z.enum(['approve', 'reject']),
@@ -16,9 +17,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const { id } = await params;
     const input = decisionSchema.parse(await request.json());
-    const listing = await prisma.marketingListing.findUnique({ where: { id }, select: { id: true, ownerId: true, status: true } });
+    const listing = await prisma.marketingListing.findUnique({ where: { id }, include: { sourceListing: { include: { owner: { select: { fullName: true, email: true, phone: true } }, agent: { select: { fullName: true, email: true, phone: true } } } } } });
     if (!listing || (user.role !== 'admin' && listing.ownerId !== user.id)) return NextResponse.json({ error: 'Marketing listing not found' }, { status: 404 });
     if (input.action === 'reject' && !input.reason) return NextResponse.json({ error: 'A rejection reason is required' }, { status: 400 });
+    if (input.action === 'approve') {
+      const issues = publicationIssues({ ...listing.sourceListing, title: listing.title, description: listing.description });
+      if (issues.length) return NextResponse.json({ error: 'Complete the listing before publication', issues }, { status: 422 });
+    }
 
     const now = new Date();
     const updated = await prisma.marketingListing.update({

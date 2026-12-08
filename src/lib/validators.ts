@@ -246,6 +246,8 @@ export const updateListingSchema = createListingSchema.partial().extend({
 
 export const listingFilterSchema = paginationSchema.extend({
   q: z.string().optional(), // Text search for title, description, location
+  location: z.string().optional(),
+  collection: z.enum(['featured', 'land', 'commercial']).optional(),
   listingType: listingTypeSchema.optional(),
   propertyType: propertyTypeSchema.optional(),
   area: z.string().optional(),
@@ -254,6 +256,17 @@ export const listingFilterSchema = paginationSchema.extend({
   maxPrice: z.coerce.number().finite().positive().optional(),
   minBedrooms: z.coerce.number().int().nonnegative().optional(),
   maxBedrooms: z.coerce.number().int().positive().optional(),
+  minBathrooms: z.coerce.number().int().nonnegative().optional(),
+  minSize: z.coerce.number().nonnegative().optional(),
+  maxSize: z.coerce.number().positive().optional(),
+  minGuests: z.coerce.number().int().positive().optional(),
+  furnished: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
+  instantBook: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
+  verifiedOnly: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
+  titleReviewed: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
+  amenities: z.string().optional(),
+  checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   verificationTier: verificationTierSchema.optional(),
   status: listingStatusSchema.optional(),
   sortBy: z.enum(['newest', 'price_asc', 'price_desc', 'most_verified']).default('newest'),

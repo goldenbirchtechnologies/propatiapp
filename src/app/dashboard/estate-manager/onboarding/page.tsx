@@ -2,99 +2,56 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Circle } from 'lucide-react';
+import { ArrowRight, Building2, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import OnboardingWizard, { type OnboardingStatus } from '@/app/onboarding/OnboardingWizard';
-import {
-  LoadState,
-  request,
-  Section,
-  SettingsPage,
-  Status,
-} from '@/components/estate-settings/shared';
+import EstateManagerOnboardingModal from '@/components/onboarding/estate-manager/EstateManagerOnboardingModal';
+import type { EstateManagerOnboardingSnapshot } from '@/lib/estate-manager/onboarding';
+import { LoadState, request, Section, SettingsPage } from '@/components/estate-settings/shared';
 
-export default function OnboardingPage() {
-  const [open, setOpen] = useState(false);
+export default function EstateManagerOnboardingPage() {
+  const [open, setOpen] = useState(true);
   const query = useQuery({
-    queryKey: ['estate-settings', 'onboarding'],
-    queryFn: async () => (await request<{ data: OnboardingStatus }>('/api/onboarding/status')).data,
+    queryKey: ['estate-manager', 'business-onboarding'],
+    queryFn: async () =>
+      (await request<{ data: EstateManagerOnboardingSnapshot }>('/api/onboarding/estate-manager')).data,
   });
-  const status = query.data;
-  const completed = status?.steps.filter((step) => step.done).length || 0;
-  const finish = () => {
-    setOpen(false);
-    void query.refetch();
-  };
+  const snapshot = query.data;
+  const verification = snapshot?.verification;
+
   return (
     <SettingsPage
-      title="Onboarding"
-      description="Complete your estate management workspace setup. This checklist is separate from your personal profile completeness."
+      title="Business verification"
+      description="Verify the estate management business separately from your personal profile and operational workspace setup."
+      action={
+        <Button onClick={() => setOpen(true)} disabled={!snapshot} className="gap-2">
+          Open application <ArrowRight className="h-4 w-4" />
+        </Button>
+      }
     >
       <LoadState loading={query.isPending} error={query.error} retry={query.refetch} />
-      {status &&
-        (open ? (
-          <OnboardingWizard
-            initialStatus={status}
-            variant="modal"
-            onExit={finish}
-            onComplete={finish}
-          />
-        ) : (
-          <Section
-            title="Workspace setup"
-            description="Your saved setup requirements and current progress."
-          >
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <p className="text-sm font-medium">
-                {completed} of {status.steps.length} requirements complete
-              </p>
-              <Status value={status.status} />
+      {snapshot ? (
+        <Section title="Estate manager application" description="Your saved information is the source of truth for this checklist. Nothing is marked verified until the review team approves it.">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-border bg-background p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold"><Building2 className="h-4 w-4 text-primary" /> Application progress</div>
+              <p className="mt-3 text-3xl font-semibold tabular-nums">{snapshot.progress}%</p>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${snapshot.progress}%` }} /></div>
             </div>
-            <progress
-              className="my-5 h-2 w-full accent-primary"
-              aria-label="Workspace setup"
-              value={completed}
-              max={status.steps.length || 1}
-            />
-            <ol className="divide-y divide-border">
-              {status.steps.map((step) => (
-                <li key={step.id} className="flex items-start gap-3 py-5">
-                  {step.done ? (
-                    <CheckCircle2
-                      aria-label="Complete"
-                      className="mt-0.5 h-5 w-5 shrink-0 text-primary"
-                    />
-                  ) : (
-                    <Circle
-                      aria-label="Outstanding"
-                      className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground"
-                    />
-                  )}
-                  <div>
-                    <p className="text-sm font-semibold">
-                      {step.title}
-                      {step.skipped && !step.done ? ' · Deferred' : ''}
-                    </p>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      {step.description}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            {status.blocked && (
-              <p role="status" className="mt-3 text-sm text-muted-foreground">
-                Some requirements need attention before setup can be completed. Open setup to review
-                the next step.
-              </p>
-            )}
-            {status.status !== 'completed' && (
-              <Button className="mt-6" onClick={() => setOpen(true)}>
-                {completed ? 'Continue setup' : 'Start setup'}
-              </Button>
-            )}
-          </Section>
-        ))}
+            <div className="rounded-xl border border-border bg-background p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="h-4 w-4 text-primary" /> Review status</div>
+              <p className="mt-3 text-lg font-semibold capitalize">{verification?.status?.replaceAll('_', ' ') || (snapshot.progress ? 'Draft' : 'Not started')}</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">Business review is separate from workspace activation.</p>
+            </div>
+            <div className="rounded-xl border border-border bg-background p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold"><CheckCircle2 className="h-4 w-4 text-primary" /> Saved stages</div>
+              <p className="mt-3 text-lg font-semibold">{snapshot.stages.filter((stage) => stage.complete).length} of 6 complete</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">Return to the application to edit an earlier stage without losing progress.</p>
+            </div>
+          </div>
+          {verification?.adminNotes ? <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-100"><p className="font-semibold">Review team note</p><p className="mt-1 leading-6">{verification.adminNotes}</p></div> : null}
+        </Section>
+      ) : null}
+      {snapshot ? <EstateManagerOnboardingModal open={open} initialSnapshot={snapshot} onOpenChange={setOpen} /> : null}
     </SettingsPage>
   );
 }

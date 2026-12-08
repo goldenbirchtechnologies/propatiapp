@@ -57,6 +57,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const allowedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+    const maxBytes = 10 * 1024 * 1024;
+    if (!allowedMimeTypes.includes(file.type)) {
+      return NextResponse.json(
+        { error: 'Only PDF, JPG, PNG and WebP documents are supported' },
+        { status: 400 }
+      );
+    }
+    if (file.size <= 0 || file.size > maxBytes) {
+      return NextResponse.json(
+        { error: 'Documents must be between 1 byte and 10 MB' },
+        { status: 400 }
+      );
+    }
+
     const validTypes = ['agreement', 'receipt', 'verification', 'other'];
     if (!validTypes.includes(type)) {
       return NextResponse.json(

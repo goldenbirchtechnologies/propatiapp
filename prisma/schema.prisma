@@ -254,8 +254,11 @@ enum OrgMemberStatus {
 
 enum BusinessVerificationStatus {
   pending
+  under_review
+  action_required
   approved
   rejected
+  expired
 }
 
 enum MaintenanceCategory {
@@ -3595,6 +3598,11 @@ model EstateManagerProfile {
   managementFeeType          String? @map("management_fee_type")
   managementFeeValue         Int?    @map("management_fee_value")
   whtInstructionAcknowledged Boolean @default(false) @map("wht_instruction_acknowledged")
+
+  // Separate business-verification draft. This is intentionally independent
+  // from the personal onboarding gate and can continue after approval while
+  // the firm configures its operating workspace.
+  onboardingDetails          Json?   @map("onboarding_details")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, successResponse } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { createAuditLog } from '@/lib/audit-log';
+import { Prisma } from '@prisma/client';
 
 /**
  * GET /api/admin/business/verifications
@@ -13,12 +14,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const status = searchParams.get('status') || 'pending';
+    const status = searchParams.get('status');
 
-    const where: Record<string, unknown> = {};
-    if (status) {
-      where.status = status;
-    }
+    const where: Prisma.BusinessVerificationWhereInput = status
+      ? { status: status as Prisma.BusinessVerificationWhereInput['status'] }
+      : { status: { in: ['pending', 'under_review', 'action_required'] } };
 
     const verifications = await prisma.businessVerification.findMany({
       where,
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const validEntityTypes = ['law_firm', 'organisation', 'business_profile'];
+    const validEntityTypes = ['law_firm', 'organisation', 'business_profile', 'estate_manager'];
     if (!validEntityTypes.includes(entityType)) {
       return NextResponse.json(
         { error: `entityType must be one of: ${validEntityTypes.join(', ')}` },

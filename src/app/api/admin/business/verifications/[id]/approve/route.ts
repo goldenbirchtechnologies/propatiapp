@@ -34,7 +34,7 @@ export async function POST(
       );
     }
 
-    if (verification.status !== 'pending') {
+    if (!['pending', 'under_review', 'action_required'].includes(verification.status)) {
       return NextResponse.json(
         { error: 'Verification has already been reviewed' },
         { status: 400 }

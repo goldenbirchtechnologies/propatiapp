@@ -17,6 +17,7 @@ import {
   List,
   MapPin,
   RefreshCw,
+  Scale,
   Search,
   ShieldCheck,
   SlidersHorizontal,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@clerk/nextjs';
+import { useCompareListings } from '@/hooks/useCompareListings';
 
 type Category = 'all' | 'buy' | 'rent' | 'short-let' | 'commercial' | 'land' | 'featured';
 
@@ -214,7 +216,7 @@ const normalize = (raw: any): Listing => ({
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <fieldset className="block min-w-0 text-sm font-semibold text-[#314b41]">
+    <fieldset className="block min-w-0 text-sm font-semibold text-[var(--market-text)]">
       <legend>{label}</legend>
       <div className="mt-2">{children}</div>
     </fieldset>
@@ -248,7 +250,7 @@ function Input({
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
       inputMode={type === 'number' ? 'numeric' : undefined}
-      className="h-11 w-full rounded-lg border border-[#c9d9d2] bg-white px-3 text-sm text-[#10231f] outline-none transition placeholder:text-[#65756f] focus:border-[#08784f] focus:ring-2 focus:ring-[#08784f]/15"
+      className="h-11 w-full rounded-lg border border-[var(--market-border)] bg-[var(--market-surface)] px-3 text-sm text-[var(--market-text)] outline-none transition placeholder:text-[var(--market-muted)] focus:border-[#08784f] focus:ring-2 focus:ring-[#08784f]/15"
     />
   );
 }
@@ -267,13 +269,13 @@ function Select({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full appearance-none rounded-lg border border-[#c9d9d2] bg-white px-3 pr-9 text-sm text-[#10231f] outline-none focus:border-[#08784f] focus:ring-2 focus:ring-[#08784f]/15"
+        className="h-11 w-full appearance-none rounded-lg border border-[var(--market-border)] bg-[var(--market-surface)] px-3 pr-9 text-sm text-[var(--market-text)] outline-none focus:border-[#08784f] focus:ring-2 focus:ring-[#08784f]/15"
       >
         {children}
       </select>
       <ChevronDown
         aria-hidden="true"
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#536861]"
+        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--market-muted)]"
       />
     </div>
   );
@@ -334,12 +336,12 @@ function FilterFields({
           ))}
         </Select>
       </Field>
-      <details className="group rounded-lg border border-[#e1ebe6] bg-[#fbfdfc] px-3 py-2">
-        <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-sm font-semibold text-[#314b41] [&::-webkit-details-marker]:hidden">
+      <details className="group rounded-lg border border-[var(--market-border)] bg-[var(--market-surface)] px-3 py-2">
+        <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-sm font-semibold text-[var(--market-text)] [&::-webkit-details-marker]:hidden">
           More filters
           <ChevronDown
             aria-hidden="true"
-            className="h-4 w-4 text-[#536861] transition-transform group-open:rotate-180"
+            className="h-4 w-4 text-[var(--market-muted)] transition-transform group-open:rotate-180"
           />
         </summary>
         <div className="space-y-5 pb-2 pt-4">
@@ -385,7 +387,7 @@ function FilterFields({
                   {amenities.map((amenity) => (
                     <label
                       key={amenity}
-                      className="flex items-center gap-2 text-xs font-normal text-[#314b41]"
+                      className="flex items-center gap-2 text-xs font-normal text-[var(--market-text)]"
                     >
                       <input
                         type="checkbox"
@@ -454,10 +456,10 @@ function FilterFields({
               </Select>
             </Field>
           )}
-          {!isShortlet && <Field label="Amenities"><div className="grid grid-cols-2 gap-2">{amenities.map((amenity) => <label key={amenity} className="flex items-center gap-2 text-xs font-normal text-[#314b41]"><input type="checkbox" checked={filters.amenities.includes(amenity)} onChange={(event) => setFilter('amenities', event.target.checked ? [...filters.amenities, amenity] : filters.amenities.filter((item) => item !== amenity))} className="h-4 w-4 accent-[#08784f]" />{amenity}</label>)}</div></Field>}
+          {!isShortlet && <Field label="Amenities"><div className="grid grid-cols-2 gap-2">{amenities.map((amenity) => <label key={amenity} className="flex items-center gap-2 text-xs font-normal text-[var(--market-text)]"><input type="checkbox" checked={filters.amenities.includes(amenity)} onChange={(event) => setFilter('amenities', event.target.checked ? [...filters.amenities, amenity] : filters.amenities.filter((item) => item !== amenity))} className="h-4 w-4 accent-[#08784f]" />{amenity}</label>)}</div></Field>}
         </div>
       </details>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-[#e1ebe6] pt-4 text-sm font-semibold text-[#263a33]">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-[var(--market-border)] pt-4 text-sm font-semibold text-[var(--market-text)]">
         <input
           type="checkbox"
           checked={filters.verifiedOnly}
@@ -475,12 +477,18 @@ function PropertyCard({
   category,
   saved,
   onSave,
+  compared,
+  compareDisabled,
+  onCompare,
   view,
 }: {
   listing: Listing;
   category: Category;
   saved: boolean;
   onSave: () => void;
+  compared: boolean;
+  compareDisabled: boolean;
+  onCompare: () => void;
   view: 'grid' | 'list';
 }) {
   const shortlet = listing.listingType === 'short_let';
@@ -496,8 +504,8 @@ function PropertyCard({
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
-    <article className={cn('group overflow-hidden rounded-xl border border-[#d6e3dd] bg-white transition duration-200 hover:border-[#08784f]/45 hover:shadow-[0_8px_22px_rgba(6,61,50,0.08)]', view === 'list' && 'sm:flex sm:min-h-56')}>
-      <div className={cn('relative aspect-[3/2] overflow-hidden bg-[#e3eee9]', view === 'list' && 'sm:aspect-auto sm:w-64 sm:shrink-0')}>
+    <article className={cn('group overflow-hidden rounded-xl border border-[var(--market-border)] bg-[var(--market-surface)] transition duration-200 hover:border-[#08784f]/45 hover:shadow-[0_8px_22px_rgba(6,61,50,0.08)]', view === 'list' && 'sm:flex sm:min-h-56')}>
+      <div className={cn('relative aspect-[3/2] overflow-hidden bg-[var(--market-soft)]', view === 'list' && 'sm:aspect-auto sm:w-64 sm:shrink-0')}>
         <Link
           href={listingHref}
           aria-label={`View ${listing.title}`}
@@ -512,7 +520,7 @@ function PropertyCard({
               className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 bg-[#eaf0eb] text-[#536e5b]">
+            <div className="flex h-full flex-col items-center justify-center gap-2 bg-[var(--market-soft)] text-[var(--market-muted)]">
               <Building2 aria-hidden="true" className="h-7 w-7 opacity-60" /><span className="text-xs font-medium">Photos pending</span>
             </div>
           )}
@@ -529,8 +537,8 @@ function PropertyCard({
           aria-label={saved ? 'Remove from saved properties' : 'Save property'}
           aria-pressed={saved}
           className={cn(
-            'absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white/95 text-[#063d32] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2',
-            saved && 'text-[#08784f]',
+            'absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-card/95 text-[var(--market-accent-strong)] transition hover:bg-[var(--market-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)] focus-visible:ring-offset-2',
+            saved && 'text-[var(--market-accent)]',
           )}
         >
           <Heart aria-hidden="true" className={cn('h-5 w-5', saved && 'fill-current')} />
@@ -541,13 +549,13 @@ function PropertyCard({
           <div className="min-w-0">
             <Link
               href={listingHref}
-              className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2"
+              className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)] focus-visible:ring-offset-2"
             >
-              <h3 className="line-clamp-2 text-base font-semibold leading-snug text-[#10231f]">
+              <h3 className="line-clamp-2 text-base font-semibold leading-snug text-[var(--market-text)]">
                 {listing.title}
               </h3>
             </Link>
-            <p className="mt-2 flex items-center gap-1.5 text-sm text-[#536861]">
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-[var(--market-muted)]">
               <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
               <span className="line-clamp-1">
                 {[listing.area, listing.state].filter(Boolean).join(', ') || listing.address}
@@ -556,7 +564,7 @@ function PropertyCard({
           </div>
           {listing.verified && (
             <span
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e8f7ef] px-2.5 py-1 text-xs font-semibold text-[#08784f]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--market-pill)] px-2.5 py-1 text-xs font-semibold text-[var(--market-accent)]"
               title="PropatiBox certification completed"
             >
               <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
@@ -564,11 +572,11 @@ function PropertyCard({
             </span>
           )}
         </div>
-        <p className="mt-4 text-xl font-bold tabular-nums text-[#063d32]">
+        <p className="mt-4 text-xl font-bold tabular-nums text-[var(--market-accent-strong)]">
           {money(listing.price)}
-          <span className="ml-1 text-sm font-medium text-[#536861]">{priceLabel}</span>
+          <span className="ml-1 text-sm font-medium text-[var(--market-muted)]">{priceLabel}</span>
         </p>
-        <div className="mt-4 flex min-h-6 flex-wrap gap-x-4 gap-y-2 text-sm text-[#536861]">
+        <div className="mt-4 flex min-h-6 flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--market-muted)]">
           {shortlet ? (
             <>
               <span className="inline-flex items-center gap-1.5">
@@ -605,13 +613,18 @@ function PropertyCard({
             </>
           )}
         </div>
-        <Link
-          href={listingHref}
-          className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#08784f] hover:text-[#063d32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2"
-        >
-          View property
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
-        </Link>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href={listingHref}
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--market-accent)] hover:text-[var(--market-accent-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)] focus-visible:ring-offset-2"
+          >
+            View property
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+          <button type="button" onClick={onCompare} disabled={compareDisabled} aria-pressed={compared} aria-label={`${compared ? 'Remove' : 'Add'} ${listing.title} ${compared ? 'from' : 'to'} comparison`} title={compareDisabled ? 'Compare up to four properties' : undefined} className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--market-border)] px-3 text-xs font-semibold text-[var(--market-accent-strong)] hover:bg-[var(--market-pill)] disabled:cursor-not-allowed disabled:opacity-50">
+            <Scale aria-hidden="true" className="h-4 w-4" />{compared ? 'Added' : 'Compare'}
+          </button>
+        </div>
       </div>
     </article>
   );
@@ -643,6 +656,8 @@ export default function MarketplacePage({
   const [saved, setSaved] = useState<string[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [saveNotice, setSaveNotice] = useState('');
+  const [compareNotice, setCompareNotice] = useState('');
+  const compare = useCompareListings();
   const filtersTriggerRef = useRef<HTMLButtonElement>(null);
   const filtersCloseRef = useRef<HTMLButtonElement>(null);
 
@@ -760,6 +775,15 @@ export default function MarketplacePage({
     window.setTimeout(() => setSaveNotice(''), 2500);
   };
 
+  const toggleCompare = (id: string) => {
+    const selected = compare.ids.includes(id);
+    if (!compare.toggle(id)) {
+      setCompareNotice(`You can compare up to ${compare.max} properties. Remove one to add another.`);
+      return;
+    }
+    setCompareNotice(selected ? 'Property removed from comparison' : 'Property added to comparison');
+  };
+
   const filtered = listings;
 
   const activeFilters = useMemo<FilterChip[]>(() => {
@@ -822,9 +846,9 @@ export default function MarketplacePage({
   const goToPage = (page: number) => { const next = new URLSearchParams(params.toString()); if (page <= 1) next.delete('page'); else next.set('page', String(page)); router.replace(`${pathname}${next.toString() ? `?${next}` : ''}`, { scroll: true }); };
 
   return (
-    <div className="marketplace-page min-h-screen bg-[#f6f8f7] text-[#10231f]">
+    <div className="marketplace-page min-h-screen bg-[var(--market-canvas)] text-[var(--market-text)]">
       <datalist id="nigerian-locations">{['Lagos', 'Lekki', 'Victoria Island', 'Ikoyi', 'Ajah', 'Ikeja', 'Yaba', 'Abuja', 'Maitama', 'Wuse', 'Asokoro', 'Port Harcourt', 'Ibadan', 'Benin City', 'Enugu', 'Kano'].map((place) => <option key={place} value={place} />)}</datalist>
-      <section className="border-b border-[#0d5a48] bg-[#063d32] text-[#f8fffb]">
+      <section className="border-b border-[#0d5a48] bg-[var(--market-hero)] text-[#f8fffb]">
         <div className="mx-auto max-w-7xl px-4 pb-7 pt-7 sm:px-6 lg:px-8 lg:pb-8 lg:pt-8">
           <div className="max-w-3xl">
             <h1 className="max-w-2xl text-3xl font-semibold leading-tight tracking-[-0.035em] text-[#f8fffb] sm:text-4xl">
@@ -833,7 +857,7 @@ export default function MarketplacePage({
             <p className="mt-2 max-w-xl text-sm leading-6 text-[#c4ddd4]">{config.description}</p>
           </div>
           <form
-            className="mt-5 rounded-xl bg-white p-2 shadow-[0_6px_18px_rgba(0,0,0,0.08)]"
+            className="mt-5 rounded-xl bg-[var(--market-surface)] p-2 shadow-[0_6px_18px_rgba(0,0,0,0.08)]"
             onSubmit={(event) => {
               event.preventDefault();
               applyUrl();
@@ -841,7 +865,7 @@ export default function MarketplacePage({
           >
             <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap">
               <div className="flex min-w-0 flex-1 items-center gap-3 px-3 lg:flex-[1_1_280px]">
-                <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[#08784f]" />
+                <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--market-accent)]" />
                 <label htmlFor="property-search" className="sr-only">
                   Search by city, area, or property name
                 </label>
@@ -850,11 +874,11 @@ export default function MarketplacePage({
                   value={filters.query}
                   onChange={(event) => setFilter('query', event.target.value)}
                   placeholder="Search by city, area, or property name"
-                  className="h-12 w-full bg-transparent text-base text-[#10231f] outline-none placeholder:text-[#65756f]"
+                  className="h-12 w-full bg-transparent text-base text-[var(--market-text)] outline-none placeholder:text-[var(--market-muted)]"
                 />
               </div>
-              <div className="min-w-0 border-t border-[#e5ebe6] px-2 pt-2 lg:w-[210px] lg:border-l lg:border-t-0 lg:pt-0"><Input value={filters.location} onChange={(value) => setFilter('location', value)} placeholder="City or area" ariaLabel="Search location" list="nigerian-locations" /></div>
-              <div className="min-w-0 border-t border-[#e5ebe6] px-2 pt-2 lg:w-[160px] lg:border-l lg:border-t-0 lg:pt-0"><Input type="number" value={filters.maxPrice} onChange={(value) => setFilter('maxPrice', value)} placeholder="Max budget ₦" ariaLabel="Maximum budget in naira" /></div>
+              <div className="min-w-0 border-t border-[var(--market-border)] px-2 pt-2 lg:w-[210px] lg:border-l lg:border-t-0 lg:pt-0"><Input value={filters.location} onChange={(value) => setFilter('location', value)} placeholder="City or area" ariaLabel="Search location" list="nigerian-locations" /></div>
+              <div className="min-w-0 border-t border-[var(--market-border)] px-2 pt-2 lg:w-[160px] lg:border-l lg:border-t-0 lg:pt-0"><Input type="number" value={filters.maxPrice} onChange={(value) => setFilter('maxPrice', value)} placeholder="Max budget ₦" ariaLabel="Maximum budget in naira" /></div>
               {category === 'short-let' && (
                 <div className="grid grid-cols-2 gap-2 lg:w-[320px]">
                   <Input
@@ -880,12 +904,12 @@ export default function MarketplacePage({
                 Search
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </button>
-              <button type="button" onClick={() => { if (window.matchMedia('(max-width: 1023px)').matches) setFiltersOpen(true); else document.getElementById('marketplace-filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="inline-flex min-h-11 items-center justify-center gap-2 px-3 text-sm font-semibold text-[#064e3b] hover:underline"><SlidersHorizontal className="h-4 w-4" />Advanced</button>
+              <button type="button" onClick={() => { if (window.matchMedia('(max-width: 1023px)').matches) setFiltersOpen(true); else document.getElementById('marketplace-filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="inline-flex min-h-11 items-center justify-center gap-2 px-3 text-sm font-semibold text-[var(--market-accent-strong)] hover:underline"><SlidersHorizontal className="h-4 w-4" />Advanced</button>
             </div>
           </form>
         </div>
       </section>
-      <div className="border-b border-[#dce7e2] bg-white">
+      <div className="border-b border-[var(--market-border)] bg-[var(--market-surface)]">
         <nav
           aria-label="Transaction type"
           className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8"
@@ -896,33 +920,33 @@ export default function MarketplacePage({
               href={item.href}
               aria-current={category === item.key ? 'page' : undefined}
               className={cn(
-                'whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2',
+                'whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)] focus-visible:ring-offset-2',
                 category === item.key
-                  ? 'border-[#08784f] text-[#063d32]'
-                  : 'border-transparent text-[#536861] hover:text-[#08784f]',
+                  ? 'border-[#08784f] text-[var(--market-accent-strong)]'
+                  : 'border-transparent text-[var(--market-muted)] hover:text-[var(--market-accent)]',
               )}
             >
               {categoryConfig[item.key].label}
             </Link>
           ))}
         </nav>
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 border-t border-[#edf0ed] px-4 py-3 sm:px-6 lg:px-8"><span className="mr-1 text-xs font-semibold text-[#62766a]">Explore</span>{collections.map((item) => <Link key={item.key} href={item.href} aria-current={category === item.key ? 'page' : undefined} className={cn('rounded-md px-3 py-1.5 text-xs font-semibold transition-colors', category === item.key ? 'bg-[#e0efe5] text-[#064e3b]' : 'text-[#52675c] hover:bg-[#eef4ef]')}>{categoryConfig[item.key].label}</Link>)}<span className="mx-1 hidden h-5 w-px bg-[#dce7e2] sm:block" />{(category === 'short-let' ? shortletTypes : category === 'commercial' ? ['office', 'shop', 'warehouse'] : category === 'land' ? ['land'] : buyTypes).map((type) => <Link key={type} href={`${pathname}?propertyType=${type}`} aria-current={params.get('propertyType') === type ? 'true' : undefined} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', params.get('propertyType') === type ? 'bg-[#064e3b] text-white' : 'text-[#52675c] hover:bg-[#eef4ef]')}>{labelize(type)}</Link>)}</div>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 border-t border-[var(--market-border)] px-4 py-3 sm:px-6 lg:px-8"><span className="mr-1 text-xs font-semibold text-[var(--market-muted)]">Explore</span>{collections.map((item) => <Link key={item.key} href={item.href} aria-current={category === item.key ? 'page' : undefined} className={cn('rounded-md px-3 py-1.5 text-xs font-semibold transition-colors', category === item.key ? 'bg-[var(--market-pill)] text-[var(--market-accent-strong)]' : 'text-[var(--market-muted)] hover:bg-[var(--market-soft)]')}>{categoryConfig[item.key].label}</Link>)}<span className="mx-1 hidden h-5 w-px bg-[var(--market-border)] sm:block" />{(category === 'short-let' ? shortletTypes : category === 'commercial' ? ['office', 'shop', 'warehouse'] : category === 'land' ? ['land'] : buyTypes).map((type) => <Link key={type} href={`${pathname}?propertyType=${type}`} aria-current={params.get('propertyType') === type ? 'true' : undefined} className={cn('rounded-md px-3 py-1.5 text-xs font-medium transition-colors', params.get('propertyType') === type ? 'bg-[#064e3b] text-white' : 'text-[var(--market-muted)] hover:bg-[var(--market-soft)]')}>{labelize(type)}</Link>)}</div>
       </div>
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
           <aside id="marketplace-filters" className="hidden w-64 shrink-0 lg:sticky lg:top-[5.5rem] lg:block">
-            <div className="rounded-xl border border-[#d6e3dd] bg-white p-5">
-              <div className="flex items-start justify-between gap-3 border-b border-[#e1ebe6] pb-4">
+            <div className="rounded-xl border border-[var(--market-border)] bg-[var(--market-surface)] p-5">
+              <div className="flex items-start justify-between gap-3 border-b border-[var(--market-border)] pb-4">
                 <div>
-                  <p className="text-base font-semibold text-[#10231f]">Refine results</p>
-                  <p className="mt-1 text-sm leading-5 text-[#536861]">
+                  <p className="text-base font-semibold text-[var(--market-text)]">Refine results</p>
+                  <p className="mt-1 text-sm leading-5 text-[var(--market-muted)]">
                     Start with the essentials. Add more filters when you need them.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={reset}
-                  className="min-h-11 shrink-0 px-1 text-sm font-semibold text-[#08784f] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f]"
+                  className="min-h-11 shrink-0 px-1 text-sm font-semibold text-[var(--market-accent)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)]"
                 >
                   Clear
                 </button>
@@ -932,7 +956,7 @@ export default function MarketplacePage({
                 <button
                   type="button"
                   onClick={() => applyUrl()}
-                  className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#08784f] px-4 text-sm font-semibold text-[#f8fffb] hover:bg-[#065b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2"
+                  className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#08784f] px-4 text-sm font-semibold text-[#f8fffb] hover:bg-[#065b43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)] focus-visible:ring-offset-2"
                 >
                   <Check aria-hidden="true" className="h-4 w-4" />
                   Apply filters
@@ -943,21 +967,22 @@ export default function MarketplacePage({
           <section aria-labelledby="results-heading" className="min-w-0 flex-1">
             <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h2 id="results-heading" className="text-lg font-semibold text-[#10231f]">
+                <h2 id="results-heading" className="text-lg font-semibold text-[var(--market-text)]">
                   {loading ? 'Finding properties' : `${pagination.total} ${resultLabel} found`}
                 </h2>
-                <p className="mt-1 text-sm text-[#536861]">
+                <p className="mt-1 text-sm text-[var(--market-muted)]">
                   Compare price, location, space, and verification status.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <Link href={compare.href} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--market-border)] bg-[var(--market-surface)] px-3 text-sm font-semibold text-[var(--market-accent-strong)] hover:bg-[var(--market-pill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)]"><Scale aria-hidden="true" className="h-4 w-4" />Compare{compare.ids.length > 0 ? ` (${compare.ids.length}/${compare.max})` : ''}</Link>
                 <button
                   type="button"
                   ref={filtersTriggerRef}
                   onClick={() => setFiltersOpen(true)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#c9d9d2] bg-white px-3 text-sm font-semibold text-[#10231f] lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f]"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--market-border)] bg-[var(--market-surface)] px-3 text-sm font-semibold text-[var(--market-text)] lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)]"
                 >
-                  <SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-[#08784f]" />
+                  <SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-[var(--market-accent)]" />
                   Filters
                   {activeFilters.length > 0 && (
                     <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#08784f] px-1 text-xs font-bold text-[#f8fffb]">
@@ -965,9 +990,9 @@ export default function MarketplacePage({
                     </span>
                   )}
                 </button>
-                <label className="flex min-h-11 items-center gap-2 rounded-lg border border-[#c9d9d2] bg-white px-3 text-sm">
-                  <ArrowDownUp aria-hidden="true" className="h-4 w-4 text-[#08784f]" />
-                  <span className="hidden text-[#536861] sm:inline">Sort</span>
+                <label className="flex min-h-11 items-center gap-2 rounded-lg border border-[var(--market-border)] bg-[var(--market-surface)] px-3 text-sm">
+                  <ArrowDownUp aria-hidden="true" className="h-4 w-4 text-[var(--market-accent)]" />
+                  <span className="hidden text-[var(--market-muted)] sm:inline">Sort</span>
                   <select
                     aria-label="Sort properties"
                     value={sort}
@@ -979,7 +1004,7 @@ export default function MarketplacePage({
                         scroll: false,
                       });
                     }}
-                    className="bg-transparent font-medium text-[#10231f] outline-none"
+                    className="bg-transparent font-medium text-[var(--market-text)] outline-none"
                   >
                     {sortOptions.map(([value, label]) => (
                       <option key={value} value={value}>
@@ -988,18 +1013,18 @@ export default function MarketplacePage({
                     ))}
                   </select>
                 </label>
-                <div role="group" aria-label="Results view" className="flex rounded-lg border border-[#c9d9d2] bg-white p-1"><button type="button" onClick={() => setView('grid')} aria-label="Grid view" aria-pressed={view === 'grid'} className={cn('grid h-9 w-9 place-items-center rounded-md', view === 'grid' ? 'bg-[#e3f0e7] text-[#064e3b]' : 'text-[#536861]')}><LayoutGrid className="h-4 w-4" /></button><button type="button" onClick={() => setView('list')} aria-label="List view" aria-pressed={view === 'list'} className={cn('grid h-9 w-9 place-items-center rounded-md', view === 'list' ? 'bg-[#e3f0e7] text-[#064e3b]' : 'text-[#536861]')}><List className="h-4 w-4" /></button></div>
+                <div role="group" aria-label="Results view" className="flex rounded-lg border border-[var(--market-border)] bg-[var(--market-surface)] p-1"><button type="button" onClick={() => setView('grid')} aria-label="Grid view" aria-pressed={view === 'grid'} className={cn('grid h-9 w-9 place-items-center rounded-md', view === 'grid' ? 'bg-[var(--market-soft)] text-[var(--market-accent-strong)]' : 'text-[var(--market-muted)]')}><LayoutGrid className="h-4 w-4" /></button><button type="button" onClick={() => setView('list')} aria-label="List view" aria-pressed={view === 'list'} className={cn('grid h-9 w-9 place-items-center rounded-md', view === 'list' ? 'bg-[var(--market-soft)] text-[var(--market-accent-strong)]' : 'text-[var(--market-muted)]')}><List className="h-4 w-4" /></button></div>
               </div>
             </div>
             {activeFilters.length > 0 && (
               <div className="mb-6 flex flex-wrap items-center gap-2" aria-label="Active filters">
-                <span className="mr-1 text-sm font-semibold text-[#314b41]">Filters</span>
+                <span className="mr-1 text-sm font-semibold text-[var(--market-text)]">Filters</span>
                 {activeFilters.map((chip) => (
                   <button
                     key={`${chip.key}-${chip.label}`}
                     type="button"
                     onClick={() => clearFilter(chip.key)}
-                    className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#b8d9c8] bg-[#e8f7ef] px-3 text-xs font-semibold text-[#08784f] hover:bg-[#d8f0e3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f]"
+                    className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--market-border)] bg-[var(--market-pill)] px-3 text-xs font-semibold text-[var(--market-accent)] hover:bg-[var(--market-pill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)]"
                   >
                     {chip.label}
                     <X aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1008,7 +1033,7 @@ export default function MarketplacePage({
                 <button
                   type="button"
                   onClick={reset}
-                  className="min-h-9 px-1 text-xs font-semibold text-[#08784f] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f]"
+                  className="min-h-9 px-1 text-xs font-semibold text-[var(--market-accent)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)]"
                 >
                   Clear all
                 </button>
@@ -1020,16 +1045,16 @@ export default function MarketplacePage({
                 aria-label="Loading properties"
               >
                 {Array.from({ length: 6 }).map((_, index) => (
-                  <div key={index} className="h-[390px] animate-pulse rounded-xl bg-[#e5efea]" />
+                  <div key={index} className="h-[390px] animate-pulse rounded-xl bg-[var(--market-soft)]" />
                 ))}
               </div>
             ) : error ? (
-              <div className="rounded-xl border border-[#d6e3dd] bg-white p-12 text-center">
-                <RefreshCw aria-hidden="true" className="mx-auto h-8 w-8 text-[#08784f]" />
-                <h3 className="mt-4 text-lg font-semibold text-[#10231f]">
+              <div className="rounded-xl border border-[var(--market-border)] bg-[var(--market-surface)] p-12 text-center">
+                <RefreshCw aria-hidden="true" className="mx-auto h-8 w-8 text-[var(--market-accent)]" />
+                <h3 className="mt-4 text-lg font-semibold text-[var(--market-text)]">
                   We couldn&apos;t load properties right now.
                 </h3>
-                <p className="mx-auto mt-2 max-w-sm text-sm text-[#536861]">
+                <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--market-muted)]">
                   Check your connection and try again.
                 </p>
                 <button
@@ -1041,18 +1066,18 @@ export default function MarketplacePage({
                 </button>
               </div>
             ) : filtered.length === 0 ? (
-              <div className="rounded-xl border border-[#d6e3dd] bg-white p-12 text-center">
-                <Search aria-hidden="true" className="mx-auto h-8 w-8 text-[#08784f]" />
-                <h3 className="mt-4 text-lg font-semibold text-[#10231f]">
+              <div className="rounded-xl border border-[var(--market-border)] bg-[var(--market-surface)] p-12 text-center">
+                <Search aria-hidden="true" className="mx-auto h-8 w-8 text-[var(--market-accent)]" />
+                <h3 className="mt-4 text-lg font-semibold text-[var(--market-text)]">
                   No matching properties found.
                 </h3>
-                <p className="mx-auto mt-2 max-w-sm text-sm text-[#536861]">
+                <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--market-muted)]">
                   Try a wider location or remove one filter.
                 </p>
                 <button
                   type="button"
                   onClick={reset}
-                  className="mt-5 inline-flex min-h-11 items-center rounded-lg border border-[#c9d9d2] px-4 text-sm font-semibold text-[#10231f] hover:bg-[#f6f8f7]"
+                  className="mt-5 inline-flex min-h-11 items-center rounded-lg border border-[var(--market-border)] px-4 text-sm font-semibold text-[var(--market-text)] hover:bg-[var(--market-canvas)]"
                 >
                   Clear filters
                 </button>
@@ -1067,16 +1092,19 @@ export default function MarketplacePage({
                     view={view}
                     saved={saved.includes(listing.id)}
                     onSave={() => toggleSave(listing.id)}
+                    compared={compare.ids.includes(listing.id)}
+                    compareDisabled={compare.ids.length >= compare.max && !compare.ids.includes(listing.id)}
+                    onCompare={() => toggleCompare(listing.id)}
                   />
                 ))}
               </div>
             )}
-            {!loading && !error && pagination.totalPages > 1 && <nav aria-label="Results pages" className="mt-8 flex items-center justify-center gap-3"><button type="button" disabled={pagination.page <= 1} onClick={() => goToPage(pagination.page - 1)} className="min-h-11 rounded-md border border-[#c9d9d2] bg-white px-4 text-sm font-semibold text-[#064e3b] disabled:opacity-40">Previous</button><span className="text-sm text-[#52675c]">Page {pagination.page} of {pagination.totalPages}</span><button type="button" disabled={pagination.page >= pagination.totalPages} onClick={() => goToPage(pagination.page + 1)} className="min-h-11 rounded-md border border-[#c9d9d2] bg-white px-4 text-sm font-semibold text-[#064e3b] disabled:opacity-40">Next</button></nav>}
+            {!loading && !error && pagination.totalPages > 1 && <nav aria-label="Results pages" className="mt-8 flex items-center justify-center gap-3"><button type="button" disabled={pagination.page <= 1} onClick={() => goToPage(pagination.page - 1)} className="min-h-11 rounded-md border border-[var(--market-border)] bg-[var(--market-surface)] px-4 text-sm font-semibold text-[var(--market-accent-strong)] disabled:opacity-40">Previous</button><span className="text-sm text-[var(--market-muted)]">Page {pagination.page} of {pagination.totalPages}</span><button type="button" disabled={pagination.page >= pagination.totalPages} onClick={() => goToPage(pagination.page + 1)} className="min-h-11 rounded-md border border-[var(--market-border)] bg-[var(--market-surface)] px-4 text-sm font-semibold text-[var(--market-accent-strong)] disabled:opacity-40">Next</button></nav>}
           </section>
         </div>
       </div>
       <p className="sr-only" role="status" aria-live="polite">
-        {saveNotice}
+        {saveNotice || compareNotice}
       </p>
       {filtersOpen && (
         <div
@@ -1091,11 +1119,11 @@ export default function MarketplacePage({
             onClick={() => setFiltersOpen(false)}
             className="absolute inset-0 bg-[#063d32]/45"
           />
-          <div className="absolute inset-x-0 bottom-0 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-2xl bg-white">
-            <div className="flex items-center justify-between border-b border-[#dce7e2] px-5 py-4">
+          <div className="absolute inset-x-0 bottom-0 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-2xl bg-[var(--market-surface)]">
+            <div className="flex items-center justify-between border-b border-[var(--market-border)] px-5 py-4">
               <div className="flex items-center gap-2">
-                <Filter aria-hidden="true" className="h-4 w-4 text-[#08784f]" />
-                <h2 id="mobile-filters-heading" className="text-base font-semibold text-[#10231f]">
+                <Filter aria-hidden="true" className="h-4 w-4 text-[var(--market-accent)]" />
+                <h2 id="mobile-filters-heading" className="text-base font-semibold text-[var(--market-text)]">
                   Filter properties
                 </h2>
               </div>
@@ -1104,7 +1132,7 @@ export default function MarketplacePage({
                 type="button"
                 onClick={() => setFiltersOpen(false)}
                 aria-label="Close filters"
-                className="grid h-11 w-11 place-items-center rounded-full border border-[#c9d9d2] text-[#10231f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f]"
+                className="grid h-11 w-11 place-items-center rounded-full border border-[var(--market-border)] text-[var(--market-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--market-accent)]"
               >
                 <X aria-hidden="true" className="h-5 w-5" />
               </button>
@@ -1112,12 +1140,12 @@ export default function MarketplacePage({
             <div className="flex-1 overflow-y-auto p-5">
               <FilterFields category={category} filters={filters} setFilter={setFilter} />
             </div>
-            <div className="border-t border-[#dce7e2] bg-white p-4">
+            <div className="border-t border-[var(--market-border)] bg-[var(--market-surface)] p-4">
               <div className="flex gap-3">
                 <button
                   type="button"
                   onClick={reset}
-                  className="min-h-12 flex-1 rounded-lg border border-[#c9d9d2] text-sm font-semibold text-[#10231f]"
+                  className="min-h-12 flex-1 rounded-lg border border-[var(--market-border)] text-sm font-semibold text-[var(--market-text)]"
                 >
                   Clear
                 </button>

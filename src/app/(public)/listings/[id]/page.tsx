@@ -16,6 +16,7 @@ import {
   Heart,
   MapPin,
   MessageSquare,
+  Scale,
   Share2,
   Square,
   Users,
@@ -25,6 +26,7 @@ import { useToggleSaveListing } from '@/hooks/useListings';
 import { PropertyGallery } from '@/components/properties/PropertyGallery';
 import { AvailabilityCalendar } from '@/components/properties/AvailabilityCalendar';
 import { getPublicListingActions, type PublicListingAction } from '@/lib/listing-actions';
+import { useCompareListings } from '@/hooks/useCompareListings';
 
 type Listing = Record<string, any>;
 type StayQuote = { nights: number; totalPrice: number; basePrice: number };
@@ -115,6 +117,8 @@ export default function ListingDetailPage() {
   const [quoteError, setQuoteError] = useState('');
   const [quoteLoading, setQuoteLoading] = useState(false);
   const { save, unsave, isSaving, isUnsaving } = useToggleSaveListing();
+  const compare = useCompareListings();
+  const [compareNotice, setCompareNotice] = useState('');
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
@@ -374,10 +378,10 @@ export default function ListingDetailPage() {
   const lng = Number(coordinates?.lng ?? coordinates?.longitude);
   const hasMap = Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0;
   return (
-    <div className="listing-detail-page min-h-screen bg-[#f6f7f5] pb-12 pt-6 text-[#1f2937]">
+    <div className="listing-detail-page min-h-screen bg-[var(--market-canvas)] pb-12 pt-6 text-foreground">
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
         <div className="mb-5 flex items-center justify-between gap-3">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#64756b]"><Link href="/" className="hover:text-[#064e3b]">Home</Link><span>/</span><Link href="/properties" className="hover:text-[#064e3b]">Properties</Link>{listing.state && <><span>/</span><Link href={`/properties?location=${encodeURIComponent(listing.state)}`} className="hover:text-[#064e3b]">{listing.state}</Link></>}<span>/</span><span aria-current="page" className="text-[#26382e]">Property details</span></nav>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Link href="/" className="hover:text-primary">Home</Link><span>/</span><Link href="/properties" className="hover:text-primary">Properties</Link>{listing.state && <><span>/</span><Link href={`/properties?location=${encodeURIComponent(listing.state)}`} className="hover:text-primary">{listing.state}</Link></>}<span>/</span><span aria-current="page" className="text-foreground">Property details</span></nav>
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
@@ -420,7 +424,7 @@ export default function ListingDetailPage() {
           <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="rounded-md bg-muted px-2 py-1 font-medium">{sentence(type)}</span>
             {listing.verification?.overallStatus === 'certified' && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-1 font-medium text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-1 font-medium text-primary">
                 <CheckCircle2 className="h-3.5 w-3.5" /> PropatiBox certified
               </span>
             )}
@@ -434,7 +438,12 @@ export default function ListingDetailPage() {
               listing.address ||
               'Location not provided'}
           </p>
-          {isShortlet && <a href="#booking" className="mt-3 inline-flex text-sm font-semibold text-[#064e3b] underline-offset-4 hover:underline lg:hidden">Check availability and price</a>}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="button" disabled={compare.ids.length >= compare.max && !compare.ids.includes(id)} aria-pressed={compare.ids.includes(id)} onClick={() => { const selected = compare.ids.includes(id); if (compare.toggle(id)) setCompareNotice(selected ? 'Removed from comparison' : 'Added to comparison'); else setCompareNotice(`Compare up to ${compare.max} properties. Remove one before adding another.`); }} className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-semibold text-primary hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"><Scale aria-hidden="true" className="h-4 w-4" />{compare.ids.includes(id) ? 'Remove from comparison' : 'Add to compare'}</button>
+            {compare.ids.length > 0 && <Link href={compare.href} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">View comparison ({compare.ids.length}/{compare.max})</Link>}
+            {compareNotice && <span role="status" className="text-xs text-muted-foreground">{compareNotice}</span>}
+          </div>
+          {isShortlet && <a href="#booking" className="mt-3 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline lg:hidden">Check availability and price</a>}
         </div>
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0">
@@ -601,7 +610,7 @@ export default function ListingDetailPage() {
                       className="group overflow-hidden rounded-xl border border-border/80 bg-card transition-colors hover:border-primary/50"
                     >
                       <div className="aspect-[4/3] overflow-hidden bg-muted">
-                        {imageUrl(item.images?.[0]) || item.coverImage ? <img src={imageUrl(item.images?.[0]) || item.coverImage} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center text-sm text-[#66786d]">Photos pending</div>}
+                        {imageUrl(item.images?.[0]) || item.coverImage ? <img src={imageUrl(item.images?.[0]) || item.coverImage} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center text-sm text-muted-foreground">Photos pending</div>}
                       </div>
                       <div className="p-4">
                         <p className="line-clamp-1 text-sm font-semibold">{item.title}</p>
@@ -700,7 +709,7 @@ export default function ListingDetailPage() {
                   <CalendarDays className="h-4 w-4" />{' '}
                   {quote ? 'Continue to booking' : 'Check availability'}
                 </button>
-                {quoteError && <p role="alert" className="mt-3 text-sm text-red-700">{quoteError}</p>}
+                {quoteError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{quoteError}</p>}
                 {listing.minimumStay && (
                   <p className="mt-3 text-center text-xs text-muted-foreground">
                     Minimum stay: {listing.minimumStay} nights
@@ -709,7 +718,7 @@ export default function ListingDetailPage() {
                 {feedback && (
                   <p
                     role="status"
-                    className="mt-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700"
+                    className="mt-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-primary"
                   >
                     {feedback}
                   </p>
@@ -764,7 +773,7 @@ export default function ListingDetailPage() {
                 {feedback && (
                   <p
                     role="status"
-                    className="mt-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700"
+                    className="mt-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-primary"
                   >
                     {feedback}
                   </p>
@@ -806,7 +815,7 @@ export default function ListingDetailPage() {
           </div>
         </div>
       )}
-      {reportOpen && <div role="dialog" aria-modal="true" aria-label="Report listing" className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4"><form onSubmit={report} className="w-full max-w-md rounded-xl bg-white p-6 text-[#1f2937]"><div className="flex items-start justify-between"><h2 className="text-xl font-semibold">Report this listing</h2><button type="button" onClick={() => setReportOpen(false)} aria-label="Close report"><X className="h-5 w-5" /></button></div><p className="mt-2 text-sm text-[#64756b]">Tell us what appears incorrect or unsafe. Our team will review it.</p><label className="mt-5 block text-sm font-semibold">Reason<textarea required minLength={5} maxLength={500} value={reportReason} onChange={(event) => setReportReason(event.target.value)} className="mt-2 min-h-28 w-full rounded-md border border-[#cbd8ce] p-3 font-normal" /></label><button type="submit" disabled={submitting} className="mt-4 min-h-11 w-full rounded-md bg-[#064e3b] px-4 font-semibold text-white disabled:opacity-50">{submitting ? 'Sending…' : 'Send report'}</button></form></div>}
+      {reportOpen && <div role="dialog" aria-modal="true" aria-label="Report listing" className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4"><form onSubmit={report} className="w-full max-w-md rounded-xl bg-card p-6 text-foreground"><div className="flex items-start justify-between"><h2 className="text-xl font-semibold">Report this listing</h2><button type="button" onClick={() => setReportOpen(false)} aria-label="Close report"><X className="h-5 w-5" /></button></div><p className="mt-2 text-sm text-muted-foreground">Tell us what appears incorrect or unsafe. Our team will review it.</p><label className="mt-5 block text-sm font-semibold">Reason<textarea required minLength={5} maxLength={500} value={reportReason} onChange={(event) => setReportReason(event.target.value)} className="mt-2 min-h-28 w-full rounded-md border border-border p-3 font-normal" /></label><button type="submit" disabled={submitting} className="mt-4 min-h-11 w-full rounded-md bg-[#064e3b] px-4 font-semibold text-white disabled:opacity-50">{submitting ? 'Sending…' : 'Send report'}</button></form></div>}
       {workflow === 'shortlet-booking' && (
         <div
           role="dialog"

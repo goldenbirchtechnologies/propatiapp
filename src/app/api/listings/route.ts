@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
 
     // Build where clause
     const where: Record<string, unknown> = compareIds
-      ? { id: { in: compareIds } }
+      ? { ...publicListingWhere, id: { in: compareIds } }
       : { ...publicListingWhere };
 
     if (ownerId === 'me') {

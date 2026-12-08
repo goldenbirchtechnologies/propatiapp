@@ -194,6 +194,20 @@ describe('Listings API', () => {
     expect(whereArg.status).toBe('active');
   });
 
+  it('GET /api/listings only compares public listings', async () => {
+    mockListingFindMany.mockResolvedValue([]);
+    mockListingCount.mockResolvedValue(0);
+    mockWithRateLimit.mockResolvedValue({ success: true });
+
+    const response = await GET(makeGet('/api/listings?ids=listing-1,listing-2'));
+
+    expect(response.status).toBe(200);
+    expect(mockListingFindMany.mock.calls[0][0].where).toMatchObject({
+      status: 'active',
+      id: { in: ['listing-1', 'listing-2'] },
+    });
+  });
+
   it('GET /api/listings returns 429 when rate limit is exceeded', async () => {
     mockWithRateLimit.mockResolvedValue({
       success: false,

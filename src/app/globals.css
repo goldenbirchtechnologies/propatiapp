@@ -1547,12 +1547,24 @@ html:not(.dark) .border-zinc-700 { border-color: var(--border) !important; }
   .public-hero h1 { max-width: 11ch; font-size: clamp(2.35rem, 13vw, 3.8rem); }
   .public-hero-description { font-size: 0.98rem; }
 }
-/* Property details use a light editorial canvas in either site theme. */
+/* Public property discovery shares one palette that responds to the site theme. */
+.marketplace-page,
 .listing-detail-page {
-  --background: #f6f7f5;
-  --foreground: #1f2937;
+  color-scheme: light;
+  --market-canvas: #f6f8f7;
+  --market-surface: #ffffff;
+  --market-soft: #eaf0eb;
+  --market-pill: #e8f7ef;
+  --market-text: #10231f;
+  --market-muted: #536861;
+  --market-border: #d6e3dd;
+  --market-accent: #08784f;
+  --market-accent-strong: #064e3b;
+  --market-hero: #063d32;
+  --background: #f6f8f7;
+  --foreground: #10231f;
   --card: #ffffff;
-  --card-foreground: #1f2937;
+  --card-foreground: #10231f;
   --muted: #edf2ed;
   --muted-foreground: #52645a;
   --border: #dce5de;
@@ -1561,5 +1573,42 @@ html:not(.dark) .border-zinc-700 { border-color: var(--border) !important; }
   --primary-foreground: #ffffff;
   --ring: #08784f;
   --popover: #ffffff;
+  --popover-foreground: #10231f;
+}
+
+.listing-detail-page {
+  --market-canvas: #f6f7f5;
+  --market-text: #1f2937;
+  --background: #f6f7f5;
+  --foreground: #1f2937;
+  --card-foreground: #1f2937;
   --popover-foreground: #1f2937;
+}
+
+html.dark .marketplace-page,
+html.dark .listing-detail-page {
+  color-scheme: dark;
+  --market-canvas: #08120d;
+  --market-surface: #111c16;
+  --market-soft: #1b2c22;
+  --market-pill: #1b392a;
+  --market-text: #edf7ef;
+  --market-muted: #a9bfb0;
+  --market-border: #314738;
+  --market-accent: #80e1aa;
+  --market-accent-strong: #a9f0c7;
+  --market-hero: #071b13;
+  --background: #08120d;
+  --foreground: #edf7ef;
+  --card: #111c16;
+  --card-foreground: #edf7ef;
+  --muted: #1b2c22;
+  --muted-foreground: #a9bfb0;
+  --border: #314738;
+  --input: #314738;
+  --primary: #80e1aa;
+  --primary-foreground: #081b11;
+  --ring: #80e1aa;
+  --popover: #111c16;
+  --popover-foreground: #edf7ef;
 }

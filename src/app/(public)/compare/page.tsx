@@ -11,6 +11,7 @@ import { formatCurrency, formatNaira } from '@/lib/utils';
 // Pure, dependency-free module — importing '@/lib/stamp-duty' here would pull
 // cloudinary/node:crypto into the client bundle and break the build.
 import { calculateStampDuty } from '@/lib/stamp-duty-rules';
+import { MAX_COMPARE_LISTINGS, writeCompareIds } from '@/lib/compare-selection';
 import {
   ArrowRight, Scale, X, MapPin, Bed, Bath, Maximize2, ShieldCheck,
   Award, Landmark, Shield, Copy, Check, Printer, Building2,
@@ -39,7 +40,7 @@ type CompareListing = {
 };
 
 // Must match the cap in /api/listings (compare mode slices ?ids= to this many).
-const MAX_COMPARE = 4;
+const MAX_COMPARE = MAX_COMPARE_LISTINGS;
 
 function useCompareIds() {
   const sp = useSearchParams();
@@ -126,6 +127,10 @@ function ComparePageInner() {
   const hasSelection = ids.length > 0;
 
   React.useEffect(() => {
+    if (idsKey) writeCompareIds(ids);
+  }, [ids, idsKey]);
+
+  React.useEffect(() => {
     if (!idsKey) {
       setListings([]);
       setError(null);
@@ -152,10 +157,11 @@ function ComparePageInner() {
 
   function removeId(id: string) {
     const next = ids.filter((x) => x !== id);
+    writeCompareIds(next);
     const qs = next.length ? `?ids=${encodeURIComponent(next.join(','))}` : '';
     router.push(`/compare${qs}`);
   }
-  function clearAll() { router.push('/compare'); }
+  function clearAll() { writeCompareIds([]); router.push('/compare'); }
 
   async function copyLink() {
     const url = typeof window !== 'undefined' ? window.location.href : '';
@@ -371,7 +377,7 @@ function ComparePageInner() {
           </li>
           <li aria-hidden="true" className="text-zinc-600">›</li>
           <li>
-            <Link href="/listings" className="hover:text-primary transition-colors">Properties</Link>
+            <Link href="/properties" className="hover:text-primary transition-colors">Properties</Link>
           </li>
           <li aria-hidden="true" className="text-zinc-600">›</li>
           <li className="font-semibold text-foreground" aria-current="page">Compare Properties</li>
@@ -393,7 +399,7 @@ function ComparePageInner() {
 
           <div className="mt-6 sm:mt-8 flex flex-wrap items-center gap-3">
             <Button asChild className="h-11 px-5 rounded-xl text-sm font-bold shadow-md bg-primary text-primary-foreground hover:bg-primary/90">
-              <Link href="/listings">
+              <Link href="/properties">
                 <span className="inline-flex items-center gap-2">
                   <span aria-hidden="true" className="text-base leading-none">＋</span>
                   Add Property
@@ -550,7 +556,7 @@ function ComparePageInner() {
             </div>
             {noSelection && (
               <span className="text-xs text-zinc-400">
-                Choose properties from <Link href="/listings" className="text-primary font-semibold hover:underline">Listings</Link> to compare them here.
+                Choose properties from <Link href="/properties" className="text-primary font-semibold hover:underline">Listings</Link> to compare them here.
               </span>
             )}
           </div>
@@ -569,7 +575,7 @@ function ComparePageInner() {
             <div className="glass-card p-8 rounded-2xl text-center border border-destructive/30">
               <p className="text-sm text-destructive">{error}</p>
               <Button asChild variant="outline" className="mt-4 border-border text-foreground hover:bg-card">
-                <Link href="/listings">Browse Listings</Link>
+                <Link href="/properties">Browse Listings</Link>
               </Button>
             </div>
           ) : noResults ? (
@@ -797,7 +803,7 @@ function ComparePageInner() {
             {/* P1: Comparison Action Buttons */}
             <div className="mt-6 flex flex-col gap-3">
               <Button asChild className="w-full h-11 px-5 rounded-xl text-sm font-bold shadow-md bg-primary text-primary-foreground hover:bg-primary/90">
-                <Link href="/listings">
+                <Link href="/properties">
                   <span className="inline-flex items-center gap-2">
                     <span aria-hidden="true" className="text-base leading-none">＋</span>
                     Add Another Property

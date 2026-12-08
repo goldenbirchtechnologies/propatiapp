@@ -71,7 +71,7 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
         {tabs.length > 0 ? (
           <nav
             aria-label={`${group.label} sections`}
-            className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className={cn('-mb-px flex gap-6 overflow-x-auto', isEstateFinance ? 'pb-1' : '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden')}
           >
             {tabs.map((tab) => {
               const active = activeTab?.href === tab.href;

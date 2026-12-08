@@ -623,6 +623,8 @@ model User {
   managedListings          Listing[]                  @relation("ListingAgent")
   sentTransactions         Transaction[]              @relation("TransactionPayer")
   receivedTransactions     Transaction[]              @relation("TransactionPayee")
+  initiatedLandlordDisbursements LandlordDisbursement[] @relation("DisbursementManager")
+  receivedLandlordDisbursements LandlordDisbursement[] @relation("DisbursementLandlord")
   agentTransactions        Transaction[]              @relation("TransactionAgent")
   landlordAgreements       Agreement[]                @relation("AgreementLandlord")
   tenantAgreements         Agreement[]                @relation("AgreementTenant")
@@ -1409,6 +1411,7 @@ model Transaction {
   rentSchedule       RentSchedule?
   bookings           Booking[]
   serviceCharges     ServiceCharge[]
+  landlordDisbursements LandlordDisbursement[]
   utilityAllocations UtilityAllocation[]
 
   @@map("transactions")
@@ -3009,6 +3012,7 @@ model Wallet {
   user         User                @relation(fields: [userId], references: [id])
   transactions WalletTransaction[]
   withdrawals  AgentWithdrawal[]
+  landlordDisbursements LandlordDisbursement[]
 
   @@index([userId], map: "idx_wallets_user")
   @@map("wallets")
@@ -3039,6 +3043,49 @@ model WalletTransaction {
   @@index([userId], map: "idx_wallet_txns_user")
   @@index([reference], map: "idx_wallet_txns_reference")
   @@map("wallet_transactions")
+}
+
+/// A reviewed transfer of one managed collection's landlord entitlement.
+/// Amounts are integer kobo; wallet balances and entries remain Decimal naira.
+model LandlordDisbursement {
+  id                String   @id @default(cuid())
+  reference         String   @unique
+  idempotencyKey    String   @unique @map("idempotency_key")
+  sourceId          String   @map("source_id")
+  managerId         String   @map("manager_id")
+  landlordId        String   @map("landlord_id")
+  destinationWalletId String @map("destination_wallet_id")
+  status            String   @default("draft")
+  grossKobo         BigInt   @map("gross_kobo")
+  retainerKobo      BigInt   @map("retainer_kobo")
+  whtKobo           BigInt   @map("wht_kobo")
+  netKobo           BigInt   @map("net_kobo")
+  retainerType      String   @map("retainer_type")
+  retainerValue     Decimal  @db.Decimal(12, 4) @map("retainer_value")
+  whtRate           Decimal  @db.Decimal(8, 4) @map("wht_rate")
+  taxBase           String   @map("tax_base")
+  narrative         String
+  purpose           String?
+  internalNotes     String?  @map("internal_notes")
+  initiatedById     String   @map("initiated_by_id")
+  approvedById      String?  @map("approved_by_id")
+  approvedAt        DateTime? @map("approved_at")
+  processedAt       DateTime? @map("processed_at")
+  failedReason      String?  @map("failed_reason")
+  managerEntryId    String?  @unique @map("manager_entry_id")
+  landlordEntryId   String?  @unique @map("landlord_entry_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  source            Transaction @relation(fields: [sourceId], references: [id])
+  manager           User @relation("DisbursementManager", fields: [managerId], references: [id])
+  landlord          User @relation("DisbursementLandlord", fields: [landlordId], references: [id])
+  destinationWallet Wallet @relation(fields: [destinationWalletId], references: [id])
+
+  @@index([managerId, createdAt])
+  @@index([sourceId, status])
+  @@index([landlordId, createdAt])
+  @@map("landlord_disbursements")
 }
 
 model UserPaystackAccount {

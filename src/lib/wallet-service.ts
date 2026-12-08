@@ -25,11 +25,12 @@ export async function creditWallet(userId: string, amount: number, type: WalletT
   if (amount <= 0) throw new Error('Amount must be greater than zero');
   const wallet = await getOrCreateWallet(userId);
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM wallets WHERE id = ${wallet.id} FOR UPDATE`;
     const current = await tx.wallet.findUnique({ where: { id: wallet.id } });
     const opening = Number(current?.balance ?? 0);
     const closing = opening + amount;
     const reference = `WAL_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`.toUpperCase();
-    await tx.wallet.update({ where: { id: wallet.id }, data: { balance: closing } });
+    await tx.wallet.update({ where: { id: wallet.id }, data: { balance: closing, version: { increment: 1 } } });
     const txn = await tx.walletTransaction.create({
       data: { walletId: wallet.id, userId, reference, type, status: 'success', amount, openingBalance: opening, closingBalance: closing, description, meta: meta as Prisma.InputJsonValue | undefined },
     });
@@ -41,13 +42,14 @@ export async function debitWallet(userId: string, amount: number, type: WalletTr
   if (amount <= 0) throw new Error('Amount must be greater than zero');
   const wallet = await getOrCreateWallet(userId);
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM wallets WHERE id = ${wallet.id} FOR UPDATE`;
     const current = await tx.wallet.findUnique({ where: { id: wallet.id } });
     if (current?.isLocked) throw new Error('Wallet is locked');
     const opening = Number(current?.balance ?? 0);
-    if (opening < amount) throw new Error('Insufficient wallet balance');
+    if (opening - Number(current?.reservedBalance ?? 0) < amount) throw new Error('Insufficient available wallet balance');
     const closing = opening - amount;
     const reference = `WAL_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`.toUpperCase();
-    await tx.wallet.update({ where: { id: wallet.id }, data: { balance: closing } });
+    await tx.wallet.update({ where: { id: wallet.id }, data: { balance: closing, version: { increment: 1 } } });
     const txn = await tx.walletTransaction.create({
       data: { walletId: wallet.id, userId, reference, type, status: 'success', amount, openingBalance: opening, closingBalance: closing, description, meta: meta as Prisma.InputJsonValue | undefined },
     });

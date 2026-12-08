@@ -37,6 +37,7 @@ export default async function AdminPaymentsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Payments</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1">Monitor payment, rent, and agreement activity across the platform.</p>
+          <Link href="/dashboard/admin/disbursements" className="mt-3 inline-flex rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">Review landlord disbursements</Link>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

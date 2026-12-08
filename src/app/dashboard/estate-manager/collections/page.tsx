@@ -401,6 +401,9 @@ export default function ManagedCollectionsPage() {
                                 >
                                   <Eye className="h-[18px] w-[18px]" />
                                 </Link>
+                                {t.type === 'rent' && t.status === 'in_escrow' && (
+                                  <Link href={`/dashboard/estate-manager/disbursements?source=${encodeURIComponent(t.id)}`} title="Disburse this collection" className="rounded-lg border border-zinc-200 px-2 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-50 dark:border-zinc-700 dark:text-emerald-300 dark:hover:bg-emerald-950/40">Disburse</Link>
+                                )}
                                 {t.payer?.email && (
                                   <a
                                     href={`mailto:${t.payer.email}`}

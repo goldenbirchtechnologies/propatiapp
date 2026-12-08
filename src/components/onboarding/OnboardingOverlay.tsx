@@ -166,12 +166,13 @@ export function OnboardingOverlay() {
 
   if (status.role === 'estate_manager') {
     const onBusinessApplicationPage = /^\/dashboard\/estate-manager\/onboarding(\/|$)/.test(pathname || '');
+    const onFinancialTransactionPage = /^\/dashboard\/estate-manager\/disbursements(\/|$)/.test(pathname || '');
     const needsBusinessApplication = Boolean(
       estateManagerSnapshot &&
         (estateManagerSnapshot.progress < 100 || estateManagerSnapshot.verification?.status !== 'approved'),
     );
 
-    if (onBusinessApplicationPage || !estateManagerSnapshot || !needsBusinessApplication) return null;
+    if (onBusinessApplicationPage || onFinancialTransactionPage || !estateManagerSnapshot || !needsBusinessApplication) return null;
 
     return (
       <>

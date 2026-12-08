@@ -245,6 +245,7 @@ export const updateListingSchema = createListingSchema.partial().extend({
 });
 
 export const listingFilterSchema = paginationSchema.extend({
+  availability: z.enum(['now', 'upcoming']).optional(),
   q: z.string().optional(), // Text search for title, description, location
   location: z.string().optional(),
   collection: z.enum(['featured', 'land', 'commercial']).optional(),

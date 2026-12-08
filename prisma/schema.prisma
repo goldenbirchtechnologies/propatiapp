@@ -698,6 +698,8 @@ model User {
   ownedMarketingListings   MarketingListing[]         @relation("MarketingListingOwner")
   agentLeads               AgentLead[]                @relation("AgentLeadOwner")
   agentViewings            AgentViewing[]             @relation("AgentViewingOwner")
+  comparisonShares         ComparisonShare[]
+  dueDiligenceRequests     DueDiligenceRequest[]
 
   @@index([email], map: "idx_users_email")
   @@index([ninHash], map: "idx_users_nin_hash")
@@ -1103,6 +1105,7 @@ model Listing {
   country            Country?            @relation(fields: [countryId], references: [code])
   jurisdiction       Jurisdiction?       @relation(fields: [jurisdictionId], references: [id])
   legalMatters       LegalMatter[]
+  dueDiligenceRequests DueDiligenceRequest[]
   ownerInvites       OwnerInvite[]
   agentReviews       AgentReview[]
   unit               Unit?               @relation("UnitListing", fields: [unitId], references: [id], onDelete: SetNull)
@@ -2223,7 +2226,7 @@ model InspectionBooking {
   visitor User    @relation("InspectionVisitor", fields: [visitorId], references: [id])
   owner   User    @relation("InspectionOwner", fields: [ownerId], references: [id])
 
-  @@unique([listingId, date, timeSlot])
+  @@index([listingId, date, timeSlot])
   @@index([visitorId])
   @@index([ownerId])
   @@map("inspection_bookings")
@@ -3226,6 +3229,40 @@ model LegalMatter {
   @@index([listingId], map: "idx_legal_matters_listing")
   @@index([agreementId], map: "idx_legal_matters_agreement")
   @@map("legal_matters")
+}
+
+model ComparisonShare {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique @map("token_hash")
+  creatorId String   @map("creator_id")
+  listingIds Json     @map("listing_ids")
+  expiresAt DateTime? @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  creator   User      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId])
+  @@map("comparison_shares")
+}
+
+model DueDiligenceRequest {
+  id          String   @id @default(cuid())
+  requesterId String   @map("requester_id")
+  listingId   String   @map("listing_id")
+  service     String
+  status      String   @default("awaiting_review")
+  quoteAmount Decimal? @map("quote_amount") @db.Decimal(15, 2)
+  estimatedDays Int?   @map("estimated_days")
+  requiredDocuments Json? @map("required_documents")
+  responseNote String? @map("response_note")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  requester   User     @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  listing     Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([requesterId])
+  @@index([listingId])
+  @@map("due_diligence_requests")
 }
 
 // ===========================================================================

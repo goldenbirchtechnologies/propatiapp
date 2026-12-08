@@ -57,6 +57,7 @@ export async function GET(request: NextRequest) {
     // Text search across title, description, and area
     if (q) {
       where.OR = [
+        { id: q.trim() },
         { title: { contains: q, mode: 'insensitive' } },
         { description: { contains: q, mode: 'insensitive' } },
         { area: { contains: q, mode: 'insensitive' } },
@@ -71,6 +72,8 @@ export async function GET(request: NextRequest) {
       { listingType: 'commercial' },
       { propertyType: { in: ['office', 'shop', 'warehouse'] } },
     ] }];
+    if (filters.availability === 'now') where.AND = [...((where.AND as Record<string, unknown>[] | undefined) || []), { OR: [{ availableFrom: null }, { availableFrom: { lte: new Date() } }] }];
+    if (filters.availability === 'upcoming') where.availableFrom = { gt: new Date() };
     if (filters.propertyType) where.propertyType = filters.propertyType;
     if (filters.area) where.area = { contains: filters.area, mode: 'insensitive' };
     if (filters.state) where.state = filters.state;

@@ -157,20 +157,18 @@ const ESTATE_MANAGER_WORKSPACE: WorkspaceDefinition = {
       label: 'My Estates',
       match: [
         '/dashboard/estate-manager/portfolio',
+        '/dashboard/estate-manager/units',
         '/dashboard/estate-manager/listings',
         '/dashboard/estate-manager/bulk-import',
         '/dashboard/estate-manager/organizations',
       ],
       tabs: [
         { label: 'Portfolio', href: '/dashboard/estate-manager/portfolio' },
-        { label: 'Listings', href: '/dashboard/estate-manager/listings' },
+        { label: 'Buildings', href: '/dashboard/estate-manager/portfolio?tab=buildings' },
+        { label: 'Units & Spaces', href: '/dashboard/estate-manager/portfolio?tab=units' },
+        { label: 'Listings', href: '/dashboard/estate-manager/portfolio?tab=listings' },
         { label: 'Bulk import', href: '/dashboard/estate-manager/bulk-import' },
       ],
-    },
-    {
-      label: 'Buildings & Units',
-      match: ['/dashboard/estate-manager/units'],
-      tabs: [{ label: 'Units', href: '/dashboard/estate-manager/units' }],
     },
     {
       label: 'Residents / Occupants',
@@ -373,6 +371,8 @@ function detailLabel(pathname: string, tabHref?: string) {
     [/\/applications\/[^/]+/, 'Application details'],
     [/\/maintenance\/[^/]+/, 'Request details'],
     [/\/units\/[^/]+/, 'Unit details'],
+    [/\/portfolio\/buildings\/new$/, 'Add building'],
+    [/\/portfolio\/buildings\/[^/]+/, 'Building details'],
     [/\/portfolio\/[^/]+/, 'Unit details'],
     [/\/agreements\/[^/]+/, 'Agreement details'],
     [/\/messages\/[^/]+/, 'Conversation'],

@@ -238,6 +238,9 @@ export async function POST(request: NextRequest) {
     ]);
 
     const unitId = (body as any)?.unitId as string | undefined;
+    if (auth.user.role === 'estate_manager' && publishRequested) {
+      return NextResponse.json({ error: 'Publish unit listings from the estate portfolio workspace.' }, { status: 400 });
+    }
 
 if (subscription && subscription.plan && subscription.plan.maxListings > 0 && listingCount >= subscription.plan.maxListings && !unitId) {
       return NextResponse.json(
@@ -283,6 +286,10 @@ let listing;
           cautionDeposit: true,
           serviceCharge: true,
           minimumStay: true,
+          occupancy: true,
+          occupancyState: true,
+          status: true,
+          building: { select: { isArchived: true, operationalStatus: true } },
           listing: {
             select: { id: true, title: true, address: true, area: true, state: true, ownerId: true, status: true },
           },
@@ -292,6 +299,8 @@ let listing;
       if (!unit) {
         return NextResponse.json({ error: 'Unit not found' }, { status: 404 });
       }
+
+      if (unit.building && (unit.building.isArchived || unit.building.operationalStatus !== 'operational' || unit.status !== 'AVAILABLE' || unit.occupancy !== 'VACANT' || !['vacant', 'available'].includes(unit.occupancyState))) return NextResponse.json({ error: 'The linked unit is not available for listing.' }, { status: 409 });
 
       const parent = unit.listing;
       if (!parent) {

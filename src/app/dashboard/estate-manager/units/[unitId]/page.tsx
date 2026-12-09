@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useOrganizations } from '@/hooks/useOrganizations';
+import { useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
+import { fieldClass, labelClass, primaryButtonClass, secondaryButtonClass } from '@/components/estate-portfolio/primitives';
 import { useUnit } from '@/hooks/useUnits';
 import { useOrganizationTickets } from '@/hooks/useOrganizationTickets';
 import { useAgreementsByListing } from '@/hooks/useAgreements';
@@ -10,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
+import { NoOrgState } from '@/components/organizations/NoOrgState';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui';
@@ -59,9 +61,13 @@ export default function UnitDetailPage() {
   const { toast } = useToast();
   const unitId = params.unitId as string;
 
-  const { data: orgsData, isLoading: orgsLoading, error: orgsError } = useOrganizations();
-  const org = orgsData?.data?.[0];
-  const orgId = org?.id;
+  const { orgId, loading: orgsLoading } = useActiveOrganizationId();
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  useEffect(() => { setEditing(new URLSearchParams(window.location.search).get('edit') === '1'); }, []);
 
   const {
     data: unitData,
@@ -89,7 +95,7 @@ export default function UnitDetailPage() {
   } = useAgreementsByListing(unitData?.data?.listingId || '', !!unitData?.data?.listingId);
 
   const loading = orgsLoading || unitLoading;
-  const error = orgsError || unitError;
+  const error = unitError;
 
   const unit = unitData?.data;
   const tickets = ticketsData?.data || [];
@@ -107,6 +113,31 @@ export default function UnitDetailPage() {
       toast({ title: 'Error', description: 'Failed to refresh data', variant: 'destructive' });
     }
   };
+
+  async function addPhoto(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!orgId) return; const formElement = event.currentTarget; const file = new FormData(formElement).get('photo'); if (!(file instanceof File) || !file.size) return;
+    setUploading(true); setPhotoError('');
+    try {
+      const form = new FormData(); form.set('file', file); form.set('resourceType', 'image');
+      const upload = await fetch(`/api/orgs/${orgId}/buildings/uploads`, { method: 'POST', body: form }); const payload = await upload.json(); if (!upload.ok) throw new Error(payload.error);
+      const response = await fetch(`/api/orgs/${orgId}/units/${unitId}/images`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: payload.data.url, publicId: payload.data.publicId || undefined }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error);
+      formElement.reset(); await refetchUnit();
+    } catch (e) { setPhotoError(e instanceof Error ? e.message : 'Could not upload photo.'); } finally { setUploading(false); }
+  }
+
+  async function saveUnit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!orgId) return; const form = new FormData(event.currentTarget);
+    const value = (name: string) => String(form.get(name) || '').trim();
+    setSaving(true); setSaveError('');
+    try {
+      const response = await fetch(`/api/orgs/${orgId}/units/${unitId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unitNumber: value('unitNumber'), floor: value('floor') ? Number(value('floor')) : null, unitCategory: value('unitCategory'), bedrooms: Number(value('bedrooms')), bathrooms: Number(value('bathrooms')), sizeSqm: value('sizeSqm') ? Number(value('sizeSqm')) : null, rent: Number(value('rent')), status: value('status'), occupancy: value('occupancy'), occupancyState: value('occupancyState') }) });
+      const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Could not save unit.'); await refetchUnit(); setEditing(false);
+    } catch (e) { setSaveError(e instanceof Error ? e.message : 'Could not save unit.'); } finally { setSaving(false); }
+  }
+
+  if (!orgsLoading && !orgId) {
+    return <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager"><NoOrgState title="No organisation selected" description="Select or create an organisation to view its units." actionLabel="Create organisation" actionHref="/dashboard/estate-manager/organizations/new" /></DashboardShell>;
+  }
 
   if (loading) {
     return (
@@ -233,6 +264,10 @@ export default function UnitDetailPage() {
           </div>
         </div>
 
+        <div><button type="button" className={secondaryButtonClass} onClick={() => setEditing(!editing)}>{editing ? 'Close editor' : 'Edit unit'}</button></div>
+        {editing && <form onSubmit={saveUnit} className="space-y-4 rounded-lg border border-border bg-card p-5"><h2 className="font-semibold">Edit unit</h2>{saveError && <p role="alert" className="text-sm text-red-700">{saveError}</p>}<div className="grid gap-4 sm:grid-cols-2">
+          <label><span className={labelClass}>Unit number</span><input name="unitNumber" required defaultValue={unit.unitNumber} className={fieldClass} /></label><label><span className={labelClass}>Category</span><input name="unitCategory" required defaultValue={unit.unitCategory || unit.type} className={fieldClass} /></label><label><span className={labelClass}>Floor</span><input name="floor" type="number" min="-10" max="200" defaultValue={unit.floor ?? ''} className={fieldClass} /></label><label><span className={labelClass}>Size (m²)</span><input name="sizeSqm" type="number" min="0.01" step="0.01" defaultValue={unit.sizeSqm ?? ''} className={fieldClass} /></label><label><span className={labelClass}>Bedrooms</span><input name="bedrooms" type="number" min="0" max="50" required defaultValue={unit.bedrooms} className={fieldClass} /></label><label><span className={labelClass}>Bathrooms</span><input name="bathrooms" type="number" min="0" max="50" required defaultValue={unit.bathrooms} className={fieldClass} /></label><label><span className={labelClass}>Rent (₦)</span><input name="rent" type="number" min="0" step="0.01" required defaultValue={unit.rent} className={fieldClass} /></label><label><span className={labelClass}>Operational status</span><select name="status" defaultValue={unit.status} className={fieldClass}>{['AVAILABLE', 'RENTED', 'MAINTENANCE', 'UNAVAILABLE'].map((v) => <option key={v}>{v}</option>)}</select></label><label><span className={labelClass}>Occupancy</span><select name="occupancy" defaultValue={unit.occupancy} className={fieldClass}>{['VACANT', 'OCCUPIED', 'NOTICE_GIVEN'].map((v) => <option key={v}>{v}</option>)}</select></label><label><span className={labelClass}>Availability state</span><select name="occupancyState" defaultValue={unit.occupancyState} className={fieldClass}>{['vacant', 'occupied', 'reserved', 'available', 'checked_in', 'checked_out', 'cleaning', 'partially_occupied', 'fully_occupied', 'under_maintenance', 'leased', 'out_of_service'].map((v) => <option key={v}>{v}</option>)}</select></label></div><div className="flex justify-end gap-2"><button type="button" className={secondaryButtonClass} onClick={() => setEditing(false)}>Cancel</button><button disabled={saving} className={primaryButtonClass}>{saving ? 'Saving...' : 'Save changes'}</button></div></form>}
+        <section className="rounded-lg border border-border bg-card p-5"><h2 className="font-semibold">Unit photos</h2><p className="mt-1 text-sm text-muted-foreground">Photos are copied to new marketplace listings for this unit.</p><form onSubmit={addPhoto} className="mt-3 flex flex-wrap items-end gap-3"><label className="text-sm">Choose a photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-2 block max-w-full text-sm" /></label><button className={secondaryButtonClass} disabled={uploading}>{uploading ? 'Uploading...' : 'Add photo'}</button></form>{photoError && <p role="alert" className="mt-2 text-sm text-red-700">{photoError}</p>}<ul className="mt-3 flex flex-wrap gap-3 text-sm">{(unit.images || []).map((image: { id: string; url: string }, i: number) => <li key={image.id}><a href={image.url} target="_blank" rel="noreferrer" className="text-primary underline">Photo {i + 1}</a></li>)}</ul></section>
         <Tabs defaultValue="overview" className="w-full">
           <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>

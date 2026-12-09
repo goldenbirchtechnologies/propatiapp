@@ -130,6 +130,7 @@ export async function GET(
   const search = query.get('q')?.trim() || '';
   const estateId = query.get('estateId')?.trim() || '';
   const category = query.get('category')?.trim() || '';
+  const location = query.get('location')?.trim() || '';
   const status = query.get('status')?.trim() || '';
   const floors = query.get('floors')?.trim() || '';
   const includeArchived = query.get('includeArchived') === 'true';
@@ -152,6 +153,11 @@ export async function GET(
       { estate: { title: { contains: search, mode: 'insensitive' } } },
     ];
   }
+  if (location) where.AND = [{ OR: [
+    { city: { contains: location, mode: 'insensitive' } },
+    { state: { contains: location, mode: 'insensitive' } },
+    { lga: { contains: location, mode: 'insensitive' } },
+  ] }];
   if (estateId) where.estateListingId = estateId;
   if (category) where.category = category;
   if (status) where.operationalStatus = status;
@@ -187,10 +193,10 @@ export async function GET(
       }),
       prisma.building.count({ where }),
       prisma.building.count({ where: { organizationId: id, isArchived: false } }),
-      prisma.orgListing.count({ where: { orgId: id } }),
+      prisma.orgListing.count({ where: { orgId: id, listing: { unitId: null } } }),
       prisma.unit.groupBy({
         by: ['status', 'occupancy', 'occupancyState'],
-        where: { organizationId: id },
+        where: { organizationId: id, OR: [{ buildingId: null }, { building: { isArchived: false } }] },
         _count: true,
         _sum: { rent: true },
       }),
@@ -236,18 +242,9 @@ export async function GET(
     ]);
 
   const totalUnits = unitGroups.reduce((sum, row) => sum + row._count, 0);
-  const occupiedUnits = unitGroups
-    .filter((row) =>
-      row.occupancy === 'OCCUPIED'
-      || ['occupied', 'checked_in', 'leased', 'fully_occupied'].includes(row.occupancyState),
-    )
-    .reduce((sum, row) => sum + row._count, 0);
-  const vacantUnits = unitGroups
-    .filter((row) =>
-      row.occupancy === 'VACANT'
-      && !['under_maintenance', 'reserved', 'out_of_service'].includes(row.occupancyState),
-    )
-    .reduce((sum, row) => sum + row._count, 0);
+  // Match the occupancy filters in the unit directory; availability is tracked separately.
+  const occupiedUnits = unitGroups.filter((row) => row.occupancy === 'OCCUPIED').reduce((sum, row) => sum + row._count, 0);
+  const vacantUnits = unitGroups.filter((row) => row.occupancy === 'VACANT').reduce((sum, row) => sum + row._count, 0);
   const reservedUnits = unitGroups
     .filter((row) => row.occupancyState === 'reserved')
     .reduce((sum, row) => sum + row._count, 0);
@@ -303,19 +300,27 @@ export async function POST(
         where: { idempotencyKey: input.idempotencyKey },
         include: { units: { select: { id: true } } },
       });
-      if (existing) {
+      if (existing && existing.organizationId === id) {
         return NextResponse.json({ success: true, data: existing, duplicateSubmission: true });
+      }
+      if (existing) {
+        return NextResponse.json({ error: 'This request key is already in use.' }, { status: 409 });
       }
     }
 
     if (input.estateListingId) {
       const linked = await prisma.orgListing.findUnique({
         where: { orgId_listingId: { orgId: id, listingId: input.estateListingId } },
-        select: { id: true },
+        select: { id: true, listing: { select: { unitId: true } } },
       });
-      if (!linked) {
-        return NextResponse.json({ error: 'The selected estate is not part of this organization.' }, { status: 400 });
+      if (!linked || linked.listing.unitId) {
+        return NextResponse.json({ error: 'Choose a valid estate in this organization.' }, { status: 400 });
       }
+    }
+
+    if (input.assignedManagerId && input.assignedManagerId !== access.org.ownerId) {
+      const manager = await prisma.orgMember.findFirst({ where: { orgId: id, userId: input.assignedManagerId, status: 'active', role: 'manager' } });
+      if (!manager) return NextResponse.json({ error: 'The selected manager is not an active manager in this organisation.' }, { status: 400 });
     }
 
     const duplicate = await prisma.building.findFirst({
@@ -364,6 +369,9 @@ export async function POST(
 
     const reference = input.reference || await generateReference(access.org.name);
     const building = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`estate:${id}`}))::text`;
+      const duplicateNow = await tx.building.findFirst({ where: { organizationId: id, isArchived: false, name: { equals: input.name, mode: 'insensitive' }, ...(input.city ? { city: { equals: input.city, mode: 'insensitive' } } : {}), ...(input.streetAddress ? { streetAddress: { equals: input.streetAddress, mode: 'insensitive' } } : {}) }, select: { id: true } });
+      if (duplicateNow) throw new Error('A matching building already exists.');
       const created = await tx.building.create({
         data: {
           organizationId: id,
@@ -476,6 +484,7 @@ export async function POST(
     return NextResponse.json({ success: true, data: building }, { status: 201 });
   } catch (error) {
     console.error('Buildings POST error:', error);
+    if (error instanceof Error && error.message === 'A matching building already exists.') return NextResponse.json({ error: error.message }, { status: 409 });
     if ((error as { code?: string })?.code === 'P2002') {
       return NextResponse.json(
         { error: 'A building with this reference or idempotency key already exists.' },

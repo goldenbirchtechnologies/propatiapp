@@ -1,213 +1,82 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import { useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { DashboardShell } from '@/components/layout/DashboardShell';
-import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
-import { NoOrgState } from '@/components/organizations/NoOrgState';
-import { Upload, FileText, CheckCircle, AlertCircle, Download, FileUp } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
+import { fieldClass, primaryButtonClass, secondaryButtonClass } from '@/components/estate-portfolio/primitives';
+
+type Kind = 'buildings' | 'units';
+type RowError = { row: number; messages: string[] };
+const fields: Record<Kind, { key: string; label: string; required?: boolean }[]> = {
+  buildings: [{ key: 'name', label: 'Building name', required: true }, { key: 'category', label: 'Property type' }, { key: 'streetAddress', label: 'Street address' }, { key: 'city', label: 'City' }, { key: 'state', label: 'State' }, { key: 'floors', label: 'Floors' }, { key: 'expectedUnits', label: 'Expected units' }],
+  units: [{ key: 'buildingReference', label: 'Building reference', required: true }, { key: 'unitNumber', label: 'Unit number', required: true }, { key: 'type', label: 'Unit type' }, { key: 'floor', label: 'Floor' }, { key: 'bedrooms', label: 'Bedrooms' }, { key: 'bathrooms', label: 'Bathrooms' }, { key: 'rent', label: 'Rent' }],
+};
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a'); link.href = url; link.download = name; link.click(); URL.revokeObjectURL(url);
+}
+function csv(value: string) { return `"${value.replace(/"/g, '""')}"`; }
 
 export default function EstateManagerBulkImportPage() {
-  const [status, setStatus] = useState<'idle' | 'uploaded' | 'processing' | 'done'>('idle');
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [rowCount, setRowCount] = useState<number | null>(null);
-  const [progress, setProgress] = useState(0);
-  const { orgId, loading: orgLoading } = useActiveOrganizationId();
-
-  const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setFileName(file.name);
-    setStatus('uploaded');
-
-    // Simulate pre-flight validation + row count
-
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const text = evt.target?.result as string;
-      if (text) {
-        const lines = text.trim().split('\n');
-        setRowCount(Math.max(0, lines.length - 1)); // minus header
+  const { orgId, loading } = useActiveOrganizationId();
+  const [kind, setKind] = useState<Kind>('buildings');
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [rows, setRows] = useState<string[][]>([]);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [fileName, setFileName] = useState('');
+  const [errors, setErrors] = useState<RowError[]>([]);
+  const [reviewed, setReviewed] = useState(false);
+  const [reviewId, setReviewId] = useState('');
+  const [created, setCreated] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const mappedRows = useMemo(() => rows.map((row) => Object.fromEntries(fields[kind].map(({ key }) => [key, mapping[key] === undefined || mapping[key] === '' ? '' : row[Number(mapping[key])] || '']))), [rows, mapping, kind]);
+  function reset() { setHeaders([]); setRows([]); setMapping({}); setFileName(''); setErrors([]); setReviewed(false); setReviewId(''); setCreated(null); setError(''); }
+  async function upload(file?: File) {
+    if (!file || !orgId) return;
+    reset(); setBusy(true);
+    try {
+      const data = new FormData(); data.set('file', file);
+      const response = await fetch(`/api/orgs/${orgId}/property-import/parse`, { method: 'POST', body: data });
+      const result = await response.json(); if (!response.ok) throw new Error(result.error);
+      setHeaders(result.headers); setRows(result.rows); setFileName(file.name);
+      const initial: Record<string, string> = {};
+      for (const field of fields[kind]) {
+        const index = result.headers.findIndex((header: string) => header.toLowerCase().replace(/[^a-z0-9]/g, '') === field.key.toLowerCase());
+        if (index >= 0) initial[field.key] = String(index);
       }
-    };
-    reader.readAsText(file);
-  }, []);
-
-  const handleProcess = useCallback(() => {
-    setStatus('processing');
-    setProgress(0);
-
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setStatus('done');
-          return 100;
-        }
-        return prev + 10;
-      });
-    }, 300);
-  }, []);
-
-  if (orgLoading) {
-    return (
-      <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Manager">
-        <div className="space-y-6">
-          <div className="h-8 w-48 bg-muted rounded animate-pulse" />
-          <div className="h-96 bg-muted rounded animate-pulse" />
-        </div>
-      </DashboardShell>
-    );
+      setMapping(initial);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not read file.'); } finally { setBusy(false); }
   }
-
-  if (!orgId) {
-    return (
-      <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Manager">
-        <NoOrgState
-          title="No Organization"
-          description="You need an organization to import properties. Create one or link an existing organization."
-          actionLabel="Create Organization"
-          actionHref="/dashboard/estate-manager/profile"
-          secondaryLabel="Link Organization"
-          secondaryHref="/dashboard/estate-manager/invite-property-manager"
-        />
-      </DashboardShell>
-    );
+  async function submit(commit: boolean) {
+    if (!orgId) return;
+    setBusy(true); setError('');
+    try {
+      const response = await fetch(`/api/orgs/${orgId}/property-import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, rows: mappedRows, commit, fileName, reviewId }) });
+      const result = await response.json(); if (!response.ok) throw new Error(result.error);
+      setErrors(result.errors); setReviewed(result.valid); if (!commit) setReviewId(result.reviewId || '');
+      if (commit && result.valid) setCreated(result.created);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Import failed.'); setReviewed(false); } finally { setBusy(false); }
   }
-
-  return (
-    <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Manager">
-      <ErrorBoundary>
-      <div className="space-y-6">
-        {/* Header */}
-        <div>
-          <h1 className="text-2xl font-headline-sm font-semibold text-zinc-900 dark:text-white tracking-tight">Bulk Import</h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">Upload thousands of properties via CSV or Excel</p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            {/* Upload Area */}
-            <div className="glass-card p-6">
-              <h2 className="font-headline-sm font-bold text-zinc-900 dark:text-white mb-4">Upload File</h2>
-              <div className="border-2 border-dashed rounded-xl p-10 text-center border-zinc-200 dark:border-white/[0.08]">
-                <Upload className="w-12 h-12 mx-auto mb-4 text-zinc-600 dark:text-zinc-400" />
-                <p className="text-sm font-medium text-zinc-900 dark:text-white">Click to upload or drag and drop</p>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">CSV, XLSX or XLS (max. 50MB)</p>
-                <input
-                  type="file"
-                  accept=".csv,.xlsx,.xls"
-                  className="hidden"
-                  id="file-upload"
-                  onChange={handleFileUpload}
-                />
-                <label
-                  htmlFor="file-upload"
-                  className="inline-block mt-4 px-4 py-2 border border-zinc-200 dark:border-white/[0.08] rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
-                >
-                  Choose File
-                </label>
-              </div>
-
-              {fileName && (
-                <div className="mt-4 p-4 bg-muted/10 rounded-lg flex items-center gap-3">
-                  <FileText className="h-5 w-5 text-zinc-600 dark:text-zinc-400" />
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-zinc-900 dark:text-white">{fileName}</p>
-                    {rowCount !== null && (
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">{rowCount.toLocaleString()} data rows detected</p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Import Status */}
-            <div className="glass-card p-6">
-              <h2 className="font-headline-sm font-bold text-zinc-900 dark:text-white mb-4">Import Status</h2>
-
-              {status === 'idle' ? (
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">No active import. Upload a file to begin.</p>
-              ) : status === 'uploaded' ? (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="w-5 h-5 text-[#006c49]" />
-                    <span className="text-sm font-medium text-zinc-900 dark:text-white">File uploaded successfully</span>
-                  </div>
-                  {rowCount !== null && (
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400">{rowCount.toLocaleString()} rows ready for processing</p>
-                  )}
-                  <div className="flex gap-2">
-                    <Button onClick={handleProcess} className="bg-blue-600 hover:bg-blue-700">
-                      Process Import
-                    </Button>
-                    <Button variant="outline" onClick={() => setStatus('idle')}>
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              ) : status === 'processing' ? (
-                <div className="space-y-3">
-                  <div className="h-2 rounded-full bg-muted/30 overflow-hidden">
-                    <div
-                      className="h-2 rounded-full bg-blue-600 transition-all duration-300"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between">
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400">Processing {rowCount || 0} rows...</p>
-                    <p className="text-sm font-medium text-zinc-900 dark:text-white">{progress}%</p>
-                  </div>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400">Do not close this page while import is in progress.</p>
-                </div>
-              ) : status === 'done' ? (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="w-5 h-5 text-[#006c49]" />
-                    <span className="text-sm font-medium text-zinc-900 dark:text-white">Import completed</span>
-                  </div>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400">{rowCount || 0} properties loaded. 0 errors.</p>
-                  <Button variant="outline" size="sm">
-                    <Download className="w-4 h-4 mr-2" />
-                    Download Report
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5 text-warning" />
-                  <span className="text-sm font-medium text-zinc-900 dark:text-white">Ready to process</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-6">
-            <div className="glass-card p-6">
-              <h3 className="font-headline-sm font-bold text-zinc-900 dark:text-white mb-3">Template</h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">Use the official template to avoid column mapping errors.</p>
-              <Button variant="outline" className="w-full inline-flex items-center justify-center gap-2">
-                <Download className="w-4 h-4" /> Download Template
-              </Button>
-            </div>
-            <div className="glass-card p-6">
-              <h3 className="font-headline-sm font-bold text-zinc-900 dark:text-white mb-3">Rules</h3>
-              <ul className="space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
-                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-[#006c49]" /> Max file size: 50MB</li>
-                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-[#006c49]" /> Headers must match template</li>
-                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-[#006c49]" /> Date format: DD/MM/YYYY</li>
-                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-[#006c49]" /> Duplicates will be skipped</li>
-                <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-[#006c49]" /> Emails must be unique</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-      </ErrorBoundary>
-    </DashboardShell>
-  );
+  const missing = fields[kind].some((field) => field.required && (mapping[field.key] === undefined || mapping[field.key] === ''));
+  return <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Manager">
+    <main className="mx-auto max-w-5xl space-y-6">
+      <Link href="/dashboard/estate-manager/portfolio" className="text-sm text-primary hover:underline">Back to My Estates</Link>
+      <header><h1 className="text-2xl font-semibold tracking-tight">Bulk import</h1><p className="mt-1 text-sm text-muted-foreground">Review and validate your records before adding them to the portfolio.</p></header>
+      {!orgId && !loading ? <p role="alert" className="text-sm">Select an organisation to import records.</p> : <>
+        <section className="space-y-4 rounded-lg border border-border bg-card p-5"><div className="flex flex-wrap items-end gap-4"><label className="w-52 text-sm font-medium">Import type<select className={`${fieldClass} mt-1`} value={kind} onChange={(e) => { reset(); setKind(e.target.value as Kind); }}><option value="buildings">Buildings</option><option value="units">Units</option></select></label><button type="button" className={secondaryButtonClass} onClick={() => download(`${kind}-template.csv`, `${fields[kind].map((f) => f.key).join(',')}\n`)}>Download template</button></div>
+          <p className="text-sm text-muted-foreground">Use CSV or XLSX, up to 2 MB and 500 rows. For units, use the reference shown in the building table.</p><label className="block text-sm font-medium">Choose a file<input className="mt-2 block w-full text-sm" type="file" accept=".csv,.xlsx" disabled={busy || !orgId} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        </section>
+        {error && <p role="alert" className="rounded border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700">{error}</p>}
+        {created !== null ? <section className="rounded-lg border border-border bg-card p-5"><h2 className="font-semibold">Import complete</h2><p className="mt-2 text-sm">{created} {kind} added.</p><button className={`${secondaryButtonClass} mt-4`} onClick={reset}>Import another file</button></section> : headers.length > 0 && <>
+          <section className="space-y-4 rounded-lg border border-border bg-card p-5"><h2 className="font-semibold">Map columns</h2><p className="text-sm text-muted-foreground">{fileName} · {rows.length} rows</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{fields[kind].map((field) => <label key={field.key} className="text-sm font-medium">{field.label}{field.required ? ' *' : ''}<select className={`${fieldClass} mt-1`} value={mapping[field.key] ?? ''} onChange={(e) => { setMapping({ ...mapping, [field.key]: e.target.value }); setReviewed(false); setErrors([]); }}><option value="">Not mapped</option>{headers.map((header, index) => <option key={index} value={String(index)}>{header}</option>)}</select></label>)}</div></section>
+          <section className="rounded-lg border border-border bg-card"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5"><div><h2 className="font-semibold">Preview and validation</h2><p className="mt-1 text-sm text-muted-foreground">Review the rows and validation results before importing.</p></div><button className={secondaryButtonClass} disabled={busy || missing} onClick={() => void submit(false)}>Validate file</button></div><div className="max-h-[32rem] overflow-auto"><table className="w-full min-w-max text-left text-sm"><thead className="bg-muted/50"><tr><th className="p-3">Row</th>{fields[kind].map((f) => <th key={f.key} className="p-3">{f.label}</th>)}<th className="p-3">Validation</th></tr></thead><tbody>{mappedRows.map((row, i) => <tr key={i} className="border-t border-border"><td className="p-3">{i + 2}</td>{fields[kind].map((f) => <td key={f.key} className="p-3">{row[f.key] || '—'}</td>)}<td className="max-w-xs p-3 text-red-700">{errors[i]?.messages.join(' ') || (errors.length ? 'Valid' : 'Not checked')}</td></tr>)}</tbody></table></div></section>
+          {errors.some((e) => e.messages.length > 0) && <div role="alert" className="text-sm text-red-700">{errors.filter((e) => e.messages.length).length} rows need correction. <button className="underline" onClick={() => download('import-errors.csv', `row,errors\n${errors.filter((e) => e.messages.length).map((e) => `${e.row},${csv(e.messages.join(' '))}`).join('\n')}\n`)}>Download error report</button></div>}
+          <div className="flex flex-wrap items-center justify-end gap-3"><span className="text-sm text-muted-foreground">{reviewed ? 'Validation passed. Review the preview before importing.' : 'Validate the file to continue.'}</span><button disabled={!reviewed || busy} onClick={() => void submit(true)} className={primaryButtonClass}>{busy ? 'Working...' : `Import ${rows.length} ${kind}`}</button></div>
+        </>}
+      </>}
+    </main>
+  </DashboardShell>;
 }

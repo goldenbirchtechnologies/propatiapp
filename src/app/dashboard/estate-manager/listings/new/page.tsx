@@ -1,98 +1,26 @@
-import { redirect } from 'next/navigation';
-import { getCurrentUserWithProfile } from '@/lib/auth';
+'use client';
+import { FormEvent, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
 import { DashboardShell } from '@/components/layout/DashboardShell';
-import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
-import { prisma } from '@/lib/prisma';
-import { managedListingWhere } from '@/lib/org-scope';
-import AddListingClient from '@/app/dashboard/landlord/listing/new/AddListingClient';
+import { fieldClass, labelClass, primaryButtonClass, secondaryButtonClass } from '@/components/estate-portfolio/primitives';
+import type { UnitRecord, UnitsResponse } from '@/components/estate-portfolio/types';
 
-export const metadata = {
-  title: 'List to Marketplace – Estate Manager',
-  description: 'Create a marketplace listing from your vacant units.',
-};
-
-export default async function EstateManagerAddListingPage() {
-  const user = await getCurrentUserWithProfile();
-  if (!user || (user.role !== 'estate_manager' && user.role !== 'admin')) {
-    redirect('/dashboard');
+export default function NewEstateListingPage() {
+  const router = useRouter(); const { orgId } = useActiveOrganizationId();
+  const [units, setUnits] = useState<UnitRecord[]>([]); const [page, setPage] = useState(1); const [pages, setPages] = useState(1); const [selected, setSelected] = useState(''); const [error, setError] = useState(''); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false);
+  useEffect(() => { if (!orgId) return; setLoading(true); setError('');
+    const query = new URLSearchParams({ page: String(page), limit: '100', eligibleForListing: 'true' });
+    fetch(`/api/orgs/${orgId}/units?${query}`).then(async (r) => { const data = await r.json(); if (!r.ok) throw new Error(data.error); return data as UnitsResponse; }).then((data) => { setUnits(data.data.filter((u) => !!u.buildingId && !u.isListed)); setPages(Math.max(1, data.pagination.totalPages)); }).catch((e) => setError(e.message)).finally(() => setLoading(false));
+  }, [orgId, page]);
+  async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (!orgId) return; const form = new FormData(event.currentTarget); setSaving(true); setError('');
+    try { const response = await fetch(`/api/orgs/${orgId}/inventory-listings`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unitId: selected, title: form.get('title'), description: form.get('description'), listingType: form.get('listingType'), price: Number(form.get('price')), pricePeriod: form.get('pricePeriod') }) }); const body = await response.json(); if (!response.ok) throw new Error(body.error); router.push('/dashboard/estate-manager/portfolio?tab=listings'); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not create listing.'); } finally { setSaving(false); }
   }
-
-  let listings: any[] = [];
-  let vacantUnits: any[] = [];
-
-  try {
-    listings = await prisma.listing.findMany({
-      where: await managedListingWhere(user.id),
-      select: {
-        id: true,
-        title: true,
-        address: true,
-        area: true,
-        state: true,
-        listingType: true,
-        propertyType: true,
-        units: {
-          where: { occupancy: 'VACANT' },
-          select: {
-            id: true,
-            unitNumber: true,
-            buildingName: true,
-            type: true,
-            bedrooms: true,
-            bathrooms: true,
-            sizeSqm: true,
-            rent: true,
-            cautionDeposit: true,
-            serviceCharge: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    vacantUnits = listings.flatMap((listing) =>
-      listing.units.map((unit: any) => ({
-        id: unit.id,
-        listingId: listing.id,
-        unitNumber: unit.unitNumber,
-        buildingName: unit.buildingName,
-        type: unit.type,
-        bedrooms: unit.bedrooms,
-        bathrooms: unit.bathrooms,
-        sizeSqm: unit.sizeSqm ? unit.sizeSqm.toString() : null,
-        rent: unit.rent.toString(),
-        cautionDeposit: unit.cautionDeposit?.toString() ?? null,
-        serviceCharge: unit.serviceCharge?.toString() ?? null,
-        listingTitle: listing.title,
-        listingType: listing.listingType,
-        propertyType: listing.propertyType,
-        address: listing.address,
-        area: listing.area,
-        state: listing.state,
-      }))
-    );
-  } catch (error) {
-    console.error('EstateManagerAddListingPage server render failed', error);
-  }
-
-  return (
-    <DashboardShell
-      navigation={ESTATE_MANAGER_NAVIGATION}
-      userRole={user.role}
-      userName={user.fullName}
-      userAvatar={user.avatarUrl || undefined}
-    >
-      <ErrorBoundary>
-        <AddListingClient
-          listings={listings}
-          vacantUnits={vacantUnits}
-          basePath="/dashboard/estate-manager"
-          newPropertyHref="/dashboard/estate-manager/units/new"
-          propertiesHref="/dashboard/estate-manager/portfolio"
-          successHref="/dashboard/estate-manager/listings"
-        />
-      </ErrorBoundary>
-    </DashboardShell>
-  );
+  return <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Manager"><main className="mx-auto max-w-3xl space-y-5"><Link className="text-sm text-primary hover:underline" href="/dashboard/estate-manager/portfolio?tab=listings">Back to listings</Link><header><h1 className="text-2xl font-semibold tracking-tight">Create listing</h1><p className="mt-1 text-sm text-muted-foreground">Choose available inventory and save a draft for review.</p></header>
+    {error && <p role="alert" className="rounded border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700">{error}</p>}
+    <form onSubmit={submit} className="space-y-4 rounded-lg border border-border bg-card p-5 sm:p-7"><label><span className={labelClass}>Available unit *</span><select className={fieldClass} value={selected} onChange={(e) => setSelected(e.target.value)} required><option value="">{loading ? 'Loading units...' : 'Select a unit'}</option>{units.map((u) => <option value={u.id} key={u.id}>{u.building?.name || u.buildingName} · {u.unitNumber}</option>)}</select></label><div className="flex items-center gap-2 text-xs text-muted-foreground"><button type="button" disabled={page <= 1 || loading} onClick={() => { setPage(page - 1); setSelected(''); }} className={secondaryButtonClass}>Previous</button><span>Page {page} of {pages}</span><button type="button" disabled={page >= pages || loading} onClick={() => { setPage(page + 1); setSelected(''); }} className={secondaryButtonClass}>Next</button></div>{!loading && units.length === 0 && <p className="text-sm text-muted-foreground">No available units on this page. <Link className="text-primary underline" href="/dashboard/estate-manager/portfolio?tab=units">Review units</Link></p>}
+    <label><span className={labelClass}>Listing title *</span><input name="title" minLength={5} maxLength={180} required className={fieldClass} /></label><label><span className={labelClass}>Description</span><textarea name="description" rows={4} maxLength={5000} className={fieldClass} /><span className="text-xs text-muted-foreground">At least 30 characters are required to publish.</span></label><div className="grid gap-4 sm:grid-cols-3"><label><span className={labelClass}>Listing type</span><select name="listingType" className={fieldClass}><option value="rent">Rent</option><option value="sale">Sale</option><option value="short_let">Shortlet</option><option value="share">Share</option><option value="commercial">Commercial</option></select></label><label><span className={labelClass}>Price (₦) *</span><input type="number" min="0.01" step="0.01" name="price" required className={fieldClass} /></label><label><span className={labelClass}>Price period</span><select name="pricePeriod" className={fieldClass}><option value="year">Year</option><option value="month">Month</option><option value="night">Night</option><option value="total">Total</option></select></label></div><div className="flex justify-end gap-2 border-t border-border pt-4"><Link href="/dashboard/estate-manager/portfolio?tab=listings" className={secondaryButtonClass}>Cancel</Link><button className={primaryButtonClass} disabled={saving || !selected}>{saving ? 'Saving...' : 'Save draft'}</button></div></form></main></DashboardShell>;
 }

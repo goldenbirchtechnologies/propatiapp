@@ -45,7 +45,7 @@ export async function POST(
     }
 
     const building = await prisma.building.findFirst({
-      where: { id: buildingId, organizationId: id },
+      where: { id: buildingId, organizationId: id, isArchived: false },
       select: { id: true, name: true, estateListingId: true },
     });
     if (!building) {
@@ -67,7 +67,7 @@ export async function POST(
     const existing = await prisma.unit.findMany({
       where: {
         buildingId,
-        unitNumber: { in: parsed.data.units.map((unit) => unit.unitNumber) },
+        OR: parsed.data.units.map((unit) => ({ unitNumber: { equals: unit.unitNumber, mode: 'insensitive' as const } })),
       },
       select: { unitNumber: true },
     });
@@ -92,6 +92,11 @@ export async function POST(
     }
 
     const created = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`estate:${id}`}))::text`;
+      const parent = await tx.building.findFirst({ where: { id: buildingId, organizationId: id, isArchived: false }, select: { id: true } });
+      const duplicateNow = await tx.unit.findFirst({ where: { buildingId, OR: parsed.data.units.map((unit) => ({ unitNumber: { equals: unit.unitNumber, mode: 'insensitive' as const } })) }, select: { id: true } });
+      if (!parent || duplicateNow) throw new Error('The building or unit numbers changed. Review and try again.');
+      if (access.org.maxUnits > 0 && await tx.unit.count({ where: { organizationId: id } }) + parsed.data.units.length > access.org.maxUnits) throw new Error('The unit plan limit would be exceeded.');
       const units = [];
       for (const unit of parsed.data.units) {
         units.push(await tx.unit.create({
@@ -107,7 +112,7 @@ export async function POST(
             rentalArrangement: 'long_term',
             listingMethod: 'single_unit',
             occupancyModel: 'long_term',
-            occupancyState: unit.availability === 'available' ? 'vacant' : unit.availability,
+            occupancyState: unit.availability === 'maintenance' ? 'under_maintenance' : unit.availability === 'unavailable' ? 'out_of_service' : unit.availability === 'available' ? 'vacant' : 'reserved',
             bedrooms: unit.bedrooms,
             bathrooms: unit.bathrooms,
             sizeSqm: unit.sizeSqm,
@@ -141,6 +146,7 @@ export async function POST(
     return NextResponse.json({ success: true, data: created }, { status: 201 });
   } catch (error) {
     console.error('Building units POST error:', error);
+    if (error instanceof Error && /building or unit numbers changed|unit plan limit/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
     if ((error as { code?: string })?.code === 'P2002') {
       return NextResponse.json(
         { error: 'One or more unit numbers already exist in this building.' },

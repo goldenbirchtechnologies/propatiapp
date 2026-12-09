@@ -1,258 +1,34 @@
 'use client';
-
-import { useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Building2,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  FileCheck2,
-  Megaphone,
-  Plus,
-  Search,
-  X,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import type { ListingRecord, ListingsResponse } from './types';
-import {
-  EmptyState,
-  ErrorPanel,
-  LoadingPanel,
-  StatusPill,
-  fieldClass,
-  formatDate,
-  formatNaira,
-  primaryButtonClass,
-  secondaryButtonClass,
-  titleCase,
-} from './primitives';
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from '@/components/ui/alert-dialog';
+import { ErrorPanel, LoadingPanel, StatusPill, fieldClass, formatDate, formatNaira, primaryButtonClass, secondaryButtonClass, titleCase } from './primitives';
+import { LegacyListingLink } from './LegacyListingLink';
+import type { BuildingListResponse, ListingRecord, ListingsResponse, UnitsResponse } from './types';
 
-const PAGE_SIZE = 20;
-const SCOPES = [
-  { value: '', label: 'All' },
-  { value: 'published', label: 'Published' },
-  { value: 'draft', label: 'Drafts' },
-  { value: 'pending', label: 'Pending approval' },
-  { value: 'unpublished', label: 'Unpublished' },
-  { value: 'expired', label: 'Expired' },
-];
-
+const scopes = [{ value: '', label: 'Total', key: 'total' }, { value: 'published', label: 'Published', key: 'active' }, { value: 'draft', label: 'Draft', key: 'draft' }, { value: 'pending', label: 'Pending review', key: 'pending' }, { value: 'rejected', label: 'Rejected', key: 'rejected' }, { value: 'unpublished', label: 'Unpublished', key: 'suspended' }];
 export function ListingsWorkspace({ orgId }: { orgId: string }) {
-  const [scope, setScope] = useState('');
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [sort, setSort] = useState('newest');
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState<ListingsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [scope, setScope] = useState(''); const [query, setQuery] = useState(''); const [sort, setSort] = useState('newest'); const [page, setPage] = useState(1); const [data, setData] = useState<ListingsResponse | null>(null); const [inventory, setInventory] = useState<{ buildings: number; units: number; available: number } | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [acting, setActing] = useState(false); const [edit, setEdit] = useState<ListingRecord | null>(null); const [preview, setPreview] = useState<ListingRecord | null>(null); const [linking, setLinking] = useState<ListingRecord | null>(null); const [confirmation, setConfirmation] = useState<{ id: string; action: 'publish' | 'unpublish' | 'archive'; title: string } | null>(null);
+  const load = useCallback(async () => { setLoading(true); setError(''); try { const params = new URLSearchParams({ page: String(page), limit: '20', sort, q: query, scope }); const response = await fetch(`/api/orgs/${orgId}/listings?${params}`, { cache: 'no-store' }); const body = await response.json(); if (!response.ok) throw new Error(body.error || 'Could not load listings.'); setData(body); } catch (e) { setError(e instanceof Error ? e.message : 'Could not load listings.'); } finally { setLoading(false); } }, [orgId, page, query, scope, sort]);
+  useEffect(() => { const timer = setTimeout(() => { void load(); }, 250); return () => clearTimeout(timer); }, [load]);
+  useEffect(() => { let cancelled = false; Promise.all([fetch(`/api/orgs/${orgId}/buildings?limit=1`), fetch(`/api/orgs/${orgId}/units?limit=1&eligibleForListing=true`)]).then(async ([a, b]) => { if (!a.ok || !b.ok) throw new Error(); const buildings: BuildingListResponse = await a.json(); const units: UnitsResponse = await b.json(); if (!cancelled) setInventory({ buildings: buildings.summary.totalBuildings, units: buildings.summary.totalUnits, available: units.pagination.total }); }).catch(() => { if (!cancelled) setInventory(null); }); return () => { cancelled = true; }; }, [orgId]);
+  async function action(body: Record<string, unknown>) { setActing(true); setError(''); try { const response = await fetch(`/api/orgs/${orgId}/inventory-listings`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Could not update listing.'); setEdit(null); setConfirmation(null); window.dispatchEvent(new Event('estate-portfolio-changed')); await load(); } catch (e) { setConfirmation(null); setError(e instanceof Error ? e.message : 'Could not update listing.'); } finally { setActing(false); } }
+  function save(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (!edit) return; const form = new FormData(event.currentTarget); void action({ action: 'edit', listingId: edit.listing.id, title: form.get('title'), description: form.get('description'), listingType: form.get('listingType'), pricePeriod: form.get('pricePeriod'), price: Number(form.get('price')) }); }
+  const records = data?.data || []; const pages = Math.max(1, data?.pagination.totalPages || 1);
+  let emptyText = 'Create a listing from available inventory.'; let emptyHref = '/dashboard/estate-manager/listings/new'; let emptyAction = 'Create listing';
+  if (inventory && !inventory.buildings) { emptyText = 'Register a building to start creating inventory.'; emptyHref = '/dashboard/estate-manager/portfolio/buildings/new'; emptyAction = 'Register building'; }
+  else if (inventory && !inventory.units) { emptyText = 'Add units to a building before creating a listing.'; emptyHref = '/dashboard/estate-manager/portfolio?tab=units'; emptyAction = 'Add units'; }
+  else if (inventory && !inventory.available) { emptyText = 'No units are currently available for listing.'; emptyHref = '/dashboard/estate-manager/portfolio?tab=units'; emptyAction = 'Review availability'; }
+  return <div className="space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-base font-semibold">Listings</h2><p className="mt-1 text-sm text-muted-foreground">Manage marketplace publication separately from occupancy.</p></div><Link href="/dashboard/estate-manager/listings/new" className={primaryButtonClass}>Create listing</Link></div>
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3 xl:grid-cols-6">{scopes.map((item) => <button key={item.key} onClick={() => { setScope(item.value); setPage(1); }} className={`bg-card p-4 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${scope === item.value ? 'text-primary' : ''}`} aria-pressed={scope === item.value}><span className="block text-xs text-muted-foreground">{item.label}</span><span className="mt-2 block text-xl font-semibold tabular-nums">{data ? data.summary[item.key] ?? 0 : '—'}</span></button>)}</div>
+    <div className="flex flex-col gap-2 sm:flex-row"><label className="flex-1"><span className="sr-only">Search listings</span><input className={fieldClass} value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search title or location" /></label><select aria-label="Sort listings" className={`${fieldClass} sm:w-44`} value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Title A–Z</option></select></div>
+    {error && <div role="alert" className="rounded-lg border border-red-500/30 p-3 text-sm text-red-700">{error}</div>}
+    {linking && <LegacyListingLink orgId={orgId} record={linking} onClose={() => setLinking(null)} onLinked={load} />}
+    {preview && <section aria-labelledby="listing-preview" className="rounded-lg border border-border bg-card p-5"><div className="flex items-center justify-between gap-4"><h3 id="listing-preview" className="font-semibold">Listing preview</h3><button className={secondaryButtonClass} onClick={() => setPreview(null)}>Close</button></div><h4 className="mt-4 text-lg font-semibold">{preview.listing.title}</h4><p className="mt-1 text-sm text-muted-foreground">{[preview.listing.address, preview.listing.city, preview.listing.state].filter(Boolean).join(', ')}</p><p className="mt-3 font-semibold">{formatNaira(preview.listing.price)} · {titleCase(preview.listing.listingType)}</p><p className="mt-3 whitespace-pre-wrap text-sm">{preview.listing.description || 'No description added.'}</p></section>}
+    {edit && <form onSubmit={save} className="space-y-4 rounded-lg border border-border bg-card p-5"><h3 className="font-semibold">Edit {edit.listing.title}</h3><label className="block text-sm">Title<input name="title" required minLength={5} maxLength={180} defaultValue={edit.listing.title} className={`${fieldClass} mt-1`} /></label><label className="block text-sm">Description<textarea name="description" maxLength={5000} defaultValue={edit.listing.description || ''} className={`${fieldClass} mt-1`} /></label><div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm">Listing type<select name="listingType" defaultValue={edit.listing.listingType} className={`${fieldClass} mt-1`}><option value="rent">Rent</option><option value="sale">Sale</option><option value="short_let">Shortlet</option><option value="share">Share</option><option value="commercial">Commercial</option></select></label><label className="block text-sm">Price period<select name="pricePeriod" defaultValue={edit.listing.pricePeriod || "year"} className={`${fieldClass} mt-1`}><option value="year">Year</option><option value="month">Month</option><option value="night">Night</option><option value="total">Total</option></select></label></div><label className="block text-sm">Price (₦)<input name="price" type="number" min="0.01" step="0.01" required defaultValue={Number(edit.listing.price)} className={`${fieldClass} mt-1`} /></label><div className="flex justify-end gap-2"><button type="button" className={secondaryButtonClass} onClick={() => setEdit(null)}>Cancel</button><button disabled={acting} className={primaryButtonClass}>Save changes</button></div></form>}
+    <AlertDialog open={!!confirmation} onOpenChange={(open) => { if (!open && !acting) setConfirmation(null); }}><AlertDialogContent><AlertDialogTitle>{confirmation && `${titleCase(confirmation.action)} ${confirmation.title}?`}</AlertDialogTitle><AlertDialogDescription>This changes the listing’s publication status.</AlertDialogDescription><div className="mt-4 flex justify-end gap-2"><AlertDialogCancel disabled={acting}>Cancel</AlertDialogCancel><button className={primaryButtonClass} disabled={acting} onClick={() => { if (confirmation) void action({ listingId: confirmation.id, action: confirmation.action }); }}>Confirm</button></div></AlertDialogContent></AlertDialog>
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedQuery(query.trim());
-      setPage(1);
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [query]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(PAGE_SIZE),
-        sort,
-      });
-      if (scope) params.set('scope', scope);
-      if (debouncedQuery) params.set('q', debouncedQuery);
-      const response = await fetch(`/api/orgs/${orgId}/listings?${params}`, { cache: 'no-store' });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'Could not load listings.');
-      setData(payload);
-    } catch (reason) {
-      setError((reason as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, [orgId, page, sort, scope, debouncedQuery]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const listings = data?.data || [];
-  const pagination = data?.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 };
-  const summary = data?.summary || {};
-  const performance = listings.reduce((totals, record) => {
-    totals.views += Number(record.listing.viewsCount || 0);
-    totals.applications += Number(record.listing._count?.applications || 0);
-    totals.listedUnits += record.listing.units?.filter((unit) => unit.isListed).length || 0;
-    totals.active += record.listing.status === 'active' ? 1 : 0;
-    return totals;
-  }, { views: 0, applications: 0, listedUnits: 0, active: 0 });
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-foreground">Marketing listings</h2>
-            <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">{pagination.total}</span>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">Public marketing is managed separately from the internal unit inventory.</p>
-        </div>
-        <Link href="/dashboard/estate-manager/listings/new" className={primaryButtonClass}>
-          <Plus className="h-4 w-4" /> Create Listing
-        </Link>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <PerformanceMetric icon={Megaphone} label="Active listings" value={String(summary.active || performance.active)} detail="Live in marketplace" />
-        <PerformanceMetric icon={Eye} label="Listing views" value={performance.views.toLocaleString()} detail="Across this view" />
-        <PerformanceMetric icon={FileCheck2} label="Applications" value={performance.applications.toLocaleString()} detail="Received" />
-        <PerformanceMetric icon={Building2} label="Listed units" value={String(performance.listedUnits)} detail="Linked inventory" />
-      </div>
-
-      <div className="rounded-xl border border-border bg-card p-3">
-        <div className="flex flex-col gap-2 xl:flex-row">
-          <label className="relative min-w-0 flex-1">
-            <span className="sr-only">Search listings</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search listing title, address, city or state" className={cn(fieldClass, 'pl-9')} />
-          </label>
-          <div className="flex flex-wrap gap-1.5 rounded-lg bg-muted/60 p-1">
-            {SCOPES.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => { setScope(item.value); setPage(1); }}
-                className={cn(
-                  'min-h-8 rounded-md px-3 text-[11px] font-semibold transition-colors',
-                  scope === item.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          <select aria-label="Sort listings" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} className={cn(fieldClass, 'xl:w-40')}>
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="name">Title A–Z</option>
-          </select>
-        </div>
-      </div>
-
-      {loading ? (
-        <LoadingPanel rows={6} />
-      ) : error ? (
-        <ErrorPanel message={error} onRetry={load} />
-      ) : listings.length === 0 ? (
-        <EmptyState
-          icon={Megaphone}
-          title="No property listings yet."
-          description={scope || debouncedQuery
-            ? 'No listing matches this status and search. Change the view to inspect the rest of the register.'
-            : 'Create a listing from an existing vacant unit. Publishing is a separate step from creating the underlying property record.'}
-          action={
-            scope || debouncedQuery ? (
-              <button type="button" onClick={() => { setScope(''); setQuery(''); }} className={secondaryButtonClass}><X className="h-4 w-4" /> Clear filters</button>
-            ) : (
-              <Link href="/dashboard/estate-manager/listings/new" className={primaryButtonClass}><Plus className="h-4 w-4" /> Create Listing</Link>
-            )
-          }
-        />
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-          {listings.map((record) => <ListingCard key={record.id} record={record} />)}
-        </div>
-      )}
-
-      {!loading && !error && pagination.total > 0 && (
-        <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-row">
-          <p className="text-xs text-muted-foreground">Showing {(pagination.page - 1) * pagination.limit + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total}</p>
-          <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1} className={secondaryButtonClass}><ChevronLeft className="h-4 w-4" /> Previous</button>
-            <span className="px-2 font-mono text-xs text-muted-foreground">{pagination.page} / {pagination.totalPages}</span>
-            <button type="button" onClick={() => setPage((value) => Math.min(pagination.totalPages, value + 1))} disabled={page >= pagination.totalPages} className={secondaryButtonClass}>Next <ChevronRight className="h-4 w-4" /></button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PerformanceMetric({
-  icon: Icon,
-  label,
-  value,
-  detail,
-}: {
-  icon: typeof Eye;
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-muted-foreground">{label}</span>
-        <Icon className="h-4 w-4 text-muted-foreground" />
-      </div>
-      <p className="mt-3 font-mono text-xl font-semibold text-foreground">{value}</p>
-      <p className="mt-0.5 text-[11px] text-muted-foreground">{detail}</p>
-    </div>
-  );
-}
-
-function listingStatus(record: ListingRecord) {
-  const listing = record.listing;
-  if (listing.status === 'active' && listing.expiresAt && new Date(listing.expiresAt).getTime() < Date.now()) return 'expired';
-  if (listing.status === 'suspended') return 'unpublished';
-  if (listing.verification && !['certified', 'rejected'].includes(listing.verification.overallStatus)) return 'pending approval';
-  return listing.status;
-}
-
-function ListingCard({ record }: { record: ListingRecord }) {
-  const listing = record.listing;
-  const status = listingStatus(record);
-  const listedUnits = listing.units?.filter((unit) => unit.isListed).length || 0;
-  return (
-    <article className="group overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/30">
-      <div className="relative h-36 overflow-hidden border-b border-border bg-muted">
-        {listing.images?.[0]?.url ? (
-          <img src={listing.images[0].url} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
-        ) : (
-          <div className="flex h-full items-center justify-center"><Building2 className="h-9 w-9 text-muted-foreground" /></div>
-        )}
-        <div className="absolute left-3 top-3"><StatusPill value={status} /></div>
-      </div>
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Link href={`/listings/${listing.id}`} className="block truncate text-sm font-semibold text-foreground hover:text-primary">{listing.title}</Link>
-            <p className="mt-1 truncate text-xs text-muted-foreground">{[listing.address, listing.city, listing.state].filter(Boolean).join(', ')}</p>
-          </div>
-          <p className="shrink-0 font-mono text-sm font-semibold text-foreground">{formatNaira(listing.price, true)}</p>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-          <span>{titleCase(listing.listingType)}</span>
-          <span>{listedUnits} listed unit{listedUnits === 1 ? '' : 's'}</span>
-          <span>{listing._count?.applications || 0} applications</span>
-          <span>{listing.viewsCount || 0} views</span>
-        </div>
-        <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-          <p className="text-[11px] text-muted-foreground">
-            {listing.publishedAt ? `Published ${formatDate(listing.publishedAt, { day: 'numeric', month: 'short' })}` : `Created ${formatDate(record.createdAt, { day: 'numeric', month: 'short' })}`}
-          </p>
-          <Link href={`/dashboard/estate-manager/listings/${listing.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
-            Manage <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </div>
-    </article>
-  );
+    {loading ? <LoadingPanel /> : !data ? <ErrorPanel message={error || 'Listings unavailable.'} onRetry={load} /> : records.length === 0 ? <div className="rounded-lg border border-dashed border-border p-6"><h3 className="font-semibold">{scope || query ? 'No matching listings' : 'No listings yet'}</h3><p className="mt-1 text-sm text-muted-foreground">{scope || query ? 'Change the search or filter to see other records.' : emptyText}</p>{!(scope || query) && <Link href={emptyHref} className={`${secondaryButtonClass} mt-4`}>{emptyAction}</Link>}</div> : <div className="overflow-x-auto rounded-lg border border-border bg-card"><table className="w-full min-w-[1100px] text-left text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['Property / unit', 'Building', 'Location', 'Type', 'Price', 'Availability', 'Publication', 'Updated', 'Actions'].map((v) => <th key={v} className="p-3 font-semibold">{v}</th>)}</tr></thead><tbody className="divide-y divide-border">{records.map((record) => { const l = record.listing; const unit = l.unit; return <tr key={record.id}><td className="p-3 font-medium">{l.title}{unit && <div className="text-xs font-normal text-muted-foreground">Unit {unit.unitNumber}</div>}</td><td className="p-3">{unit?.building?.name || '—'}</td><td className="p-3">{[l.city, l.state].filter(Boolean).join(', ') || l.address}</td><td className="p-3">{titleCase(l.listingType)}</td><td className="p-3 tabular-nums">{formatNaira(l.price)}</td><td className="p-3">{unit ? <StatusPill value={unit.occupancyState} /> : '—'}</td><td className="p-3"><StatusPill value={l.verification?.overallStatus === 'rejected' ? 'rejected' : l.verification?.overallStatus === 'in_progress' ? 'pending review' : l.status === 'active' ? 'published' : l.status === 'suspended' ? 'unpublished' : l.status} /></td><td className="p-3">{formatDate(l.updatedAt)}</td><td className="p-3"><div className="flex flex-wrap gap-2 text-xs font-semibold text-primary"><button onClick={() => setPreview(record)}>Preview</button>{!unit && <button onClick={() => setLinking(record)}>Link unit</button>}{l.status === 'active' && <Link href={`/listings/${l.id}`}>View live</Link>}<button onClick={() => setEdit(record)}>Edit</button>{(unit || l.status === 'active') && <button onClick={() => setConfirmation({ id: l.id, action: l.status === 'active' ? 'unpublish' : 'publish', title: l.title })}>{l.status === 'active' ? 'Unpublish' : 'Publish'}</button>}<button onClick={() => setConfirmation({ id: l.id, action: 'archive', title: l.title })}>Archive</button></div></td></tr>; })}</tbody></table></div>}
+    {data && data.pagination.total > 0 && <div className="flex items-center justify-between text-sm"><span>{data.pagination.total} records</span><div className="flex items-center gap-2"><button className={secondaryButtonClass} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><span>{page} / {pages}</span><button className={secondaryButtonClass} disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></div></div>}
+  </div>;
 }

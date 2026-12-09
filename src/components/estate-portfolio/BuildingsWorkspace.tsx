@@ -58,10 +58,11 @@ export function BuildingsWorkspace({
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [estateId, setEstateId] = useState('');
   const [category, setCategory] = useState('');
+  const [location, setLocation] = useState('');
   const [status, setStatus] = useState(focus?.status || '');
   const [floors, setFloors] = useState('');
   const [sort, setSort] = useState('-createdAt');
-  const [view, setView] = useState<ViewMode>('grid');
+  const [view, setView] = useState<ViewMode>('table');
   const [page, setPage] = useState(1);
   const [data, setData] = useState<BuildingListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -91,6 +92,7 @@ export function BuildingsWorkspace({
       if (debouncedQuery) params.set('q', debouncedQuery);
       if (estateId) params.set('estateId', estateId);
       if (category) params.set('category', category);
+      if (location.trim()) params.set('location', location.trim());
       if (status) params.set('status', status);
       if (floors) params.set('floors', floors);
       const response = await fetch(`/api/orgs/${orgId}/buildings?${params}`, { cache: 'no-store' });
@@ -102,7 +104,7 @@ export function BuildingsWorkspace({
     } finally {
       setLoading(false);
     }
-  }, [orgId, page, sort, debouncedQuery, estateId, category, status, floors]);
+  }, [orgId, page, sort, debouncedQuery, estateId, category, location, status, floors]);
 
   useEffect(() => {
     load();
@@ -111,6 +113,7 @@ export function BuildingsWorkspace({
   const activeFilters = [
     estateId ? { label: estates.find((estate) => estate.id === estateId)?.title || 'Estate', clear: () => setEstateId('') } : null,
     category ? { label: titleCase(category), clear: () => setCategory('') } : null,
+    location ? { label: location, clear: () => setLocation('') } : null,
     status ? { label: titleCase(status), clear: () => setStatus('') } : null,
     floors ? { label: floors === '1' ? '1 floor' : floors === '2-4' ? '2–4 floors' : '5+ floors', clear: () => setFloors('') } : null,
   ].filter(Boolean) as Array<{ label: string; clear: () => void }>;
@@ -135,6 +138,7 @@ export function BuildingsWorkspace({
       if (!response.ok) throw new Error(payload.error || 'This action could not be completed.');
       dialogRef.current?.close();
       setPending(null);
+      window.dispatchEvent(new Event('estate-portfolio-changed'));
       await load();
     } catch (reason) {
       setActionError((reason as Error).message);
@@ -186,6 +190,7 @@ export function BuildingsWorkspace({
               <option value="">All estates</option>
               {estates.map((estate) => <option key={estate.id} value={estate.id}>{estate.title}</option>)}
             </select>
+            <input aria-label="Filter by location" placeholder="City, state or LGA" value={location} onChange={(event) => { setLocation(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')} />
             <select aria-label="Filter by building category" value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')}>
               <option value="">All categories</option>
               {['residential', 'commercial', 'mixed_use', 'industrial', 'hospitality', 'other'].map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
@@ -212,7 +217,7 @@ export function BuildingsWorkspace({
             {activeFilters.length > 0 && (
               <button
                 type="button"
-                onClick={() => { setEstateId(''); setCategory(''); setStatus(''); setFloors(''); setPage(1); }}
+                onClick={() => { setEstateId(''); setCategory(''); setLocation(''); setStatus(''); setFloors(''); setPage(1); }}
                 className="px-2 text-[11px] font-semibold text-primary hover:underline"
               >
                 Clear filters
@@ -263,7 +268,7 @@ export function BuildingsWorkspace({
             ? 'No building matches the current search and filters. Clear them to see the full directory.'
             : 'Create a building to register its address, structure, management details and unit inventory.'}
           action={activeFilters.length || debouncedQuery ? (
-            <button type="button" onClick={() => { setQuery(''); setEstateId(''); setCategory(''); setStatus(''); setFloors(''); }} className={secondaryButtonClass}>
+            <button type="button" onClick={() => { setQuery(''); setEstateId(''); setCategory(''); setLocation(''); setStatus(''); setFloors(''); }} className={secondaryButtonClass}>
               Clear filters
             </button>
           ) : (
@@ -355,7 +360,7 @@ function BuildingActions({
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem asChild><Link href={href}>View building</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href={`${href}?edit=1`}><Pencil className="mr-2 h-3.5 w-3.5" /> Edit building</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link href={`${href}?section=units`}><Building2 className="mr-2 h-3.5 w-3.5" /> Manage units</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href={`/dashboard/estate-manager/portfolio?tab=units&buildingId=${encodeURIComponent(building.id)}`}><Building2 className="mr-2 h-3.5 w-3.5" /> Manage units</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href={`${href}?section=residents`}><Users className="mr-2 h-3.5 w-3.5" /> View residents</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href={`${href}?section=documents`}><FileText className="mr-2 h-3.5 w-3.5" /> Documents</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href={`${href}?section=maintenance`}><Wrench className="mr-2 h-3.5 w-3.5" /> Maintenance</Link></DropdownMenuItem>

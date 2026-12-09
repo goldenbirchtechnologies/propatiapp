@@ -151,6 +151,9 @@ export type ListingRecord = {
   listing: {
     id: string;
     title: string;
+    description?: string | null;
+    updatedAt: string;
+    unit?: { id: string; unitNumber: string; occupancy: string; occupancyState: string; status: string; building?: { id: string; name: string } | null } | null;
     address: string;
     city?: string | null;
     state?: string | null;
@@ -186,7 +189,7 @@ export type ListingsResponse = {
 export type BuildingDetailResponse = {
   success: boolean;
   data: {
-    building: BuildingRecord & {
+    building: Omit<BuildingRecord, 'units' | 'documents' | 'maintenanceTickets'> & {
       estate?: (EstateOption & { status?: string }) | null;
       units: UnitRecord[];
       documents: Array<{

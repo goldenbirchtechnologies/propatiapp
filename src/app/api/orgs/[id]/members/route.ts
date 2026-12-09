@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { paginationSchema, inviteOrgMemberSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
+import { getOrgPropertyAccess } from '@/lib/org-property-access';
 import { OrgMemberRole, OrgMemberStatus } from '@prisma/client';
 import { z } from 'zod';
 import { sendEmail } from '@/lib/email';
@@ -23,32 +24,8 @@ export async function GET(
   const { id } = await params;
 
   try {
-    // Check membership
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
-    // Only manager/owner can list members
-    const org = await prisma.organisation.findUnique({
-      where: { id },
-      select: { ownerId: true },
-    });
-
-    if (!org) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-    }
-
-    const isManager = membership.role === 'manager';
-    const isOwner = org.ownerId === user.id;
-
-    if (!isManager && !isOwner) {
-      return NextResponse.json({ error: 'FORBIDDEN: Only managers and owners can view members' }, { status: 403 });
-    }
+    const access = await getOrgPropertyAccess(user, id, 'manage');
+    if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
 
     const searchParams = request.nextUrl.searchParams;
     const paramsObj = Object.fromEntries(searchParams.entries());

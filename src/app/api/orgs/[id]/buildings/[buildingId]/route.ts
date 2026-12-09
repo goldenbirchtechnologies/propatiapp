@@ -4,6 +4,7 @@ import { withAuth } from '@/lib/api-auth';
 import { getOrgPropertyAccess } from '@/lib/org-property-access';
 import { prisma } from '@/lib/prisma';
 
+const assetUrl = z.string().refine((value) => /^https?:\/\//i.test(value) || /^\/uploads\/estate-manager\//.test(value), 'Invalid asset URL');
 const updateBuildingSchema = z.object({
   action: z.enum(['archive', 'restore']).optional(),
   name: z.string().trim().min(2).max(120).optional(),
@@ -12,8 +13,8 @@ const updateBuildingSchema = z.object({
   purpose: z.enum(['residential', 'office', 'retail', 'industrial', 'hospitality', 'mixed_use', 'other']).optional(),
   description: z.string().trim().max(3000).nullable().optional(),
   estateListingId: z.string().min(1).nullable().optional(),
-  coverImageUrl: z.string().url().nullable().optional(),
-  gallery: z.array(z.string().url()).max(20).optional(),
+  coverImageUrl: assetUrl.nullable().optional(),
+  gallery: z.array(assetUrl).max(20).optional(),
   country: z.string().trim().min(2).max(80).optional(),
   state: z.string().trim().max(80).nullable().optional(),
   lga: z.string().trim().max(100).nullable().optional(),
@@ -118,14 +119,8 @@ export async function GET(
       : Promise.resolve(0),
   ]);
 
-  const occupiedUnits = building.units.filter((unit) =>
-    unit.occupancy === 'OCCUPIED'
-    || ['occupied', 'checked_in', 'leased', 'fully_occupied'].includes(unit.occupancyState),
-  ).length;
-  const vacantUnits = building.units.filter((unit) =>
-    unit.occupancy === 'VACANT'
-    && !['under_maintenance', 'reserved', 'out_of_service'].includes(unit.occupancyState),
-  ).length;
+  const occupiedUnits = building.units.filter((unit) => unit.occupancy === 'OCCUPIED').length;
+  const vacantUnits = building.units.filter((unit) => unit.occupancy === 'VACANT').length;
   const reservedUnits = building.units.filter((unit) => unit.occupancyState === 'reserved').length;
   const maintenanceUnits = building.units.filter((unit) =>
     unit.status === 'MAINTENANCE' || unit.occupancyState === 'under_maintenance',
@@ -138,7 +133,7 @@ export async function GET(
   return NextResponse.json({
     success: true,
     data: {
-      building,
+      building: { ...building, documents: building.documents.map((document) => ({ ...document, sizeBytes: document.sizeBytes?.toString() ?? null })) },
       metrics: {
         totalUnits: building.units.length,
         occupiedUnits,
@@ -194,11 +189,16 @@ export async function PATCH(
     if (fields.estateListingId) {
       const linked = await prisma.orgListing.findUnique({
         where: { orgId_listingId: { orgId: id, listingId: fields.estateListingId } },
-        select: { id: true },
+        select: { id: true, listing: { select: { unitId: true } } },
       });
-      if (!linked) {
-        return NextResponse.json({ error: 'The selected estate is not part of this organization.' }, { status: 400 });
+      if (!linked || linked.listing.unitId) {
+        return NextResponse.json({ error: 'Choose a valid estate in this organization.' }, { status: 400 });
       }
+    }
+
+    if (fields.assignedManagerId && fields.assignedManagerId !== access.org.ownerId) {
+      const manager = await prisma.orgMember.findFirst({ where: { orgId: id, userId: fields.assignedManagerId, status: 'active', role: 'manager' } });
+      if (!manager) return NextResponse.json({ error: 'The selected manager is not an active manager in this organisation.' }, { status: 400 });
     }
 
     const data: Record<string, unknown> = {
@@ -220,6 +220,12 @@ export async function PATCH(
     }
 
     const updated = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`estate:${id}`}))::text`;
+      if (action === 'archive' || (fields.operationalStatus && fields.operationalStatus !== 'operational')) {
+        await tx.$queryRaw`SELECT id FROM units WHERE building_id = ${buildingId} ORDER BY id FOR UPDATE`;
+        await tx.listing.updateMany({ where: { status: 'active', unit: { buildingId } }, data: { status: 'suspended' } });
+        await tx.unit.updateMany({ where: { buildingId }, data: { isListed: false } });
+      }
       const building = await tx.building.update({
         where: { id: buildingId },
         data,

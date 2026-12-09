@@ -275,6 +275,15 @@ describe('Listings API', () => {
     expect(body.title).toBe('New Rental');
   });
 
+  it('requires estate managers to publish through the inventory workflow', async () => {
+    mockWithAuth.mockResolvedValue({ user: { id: 'manager-1', role: 'estate_manager' } });
+    mockListingCount.mockResolvedValue(0);
+    mockUserSubscriptionFindFirst.mockResolvedValue(null);
+    const response = await POST(makePost('/api/listings', { title: 'New Rental', description: 'A detailed rental property with two bedrooms and parking.', listingType: 'rent', propertyType: 'apartment', address: '456 Main St', area: 'Victoria Island', state: 'Lagos', price: 50000000, pricePeriod: 'year', status: 'active' }));
+    expect(response.status).toBe(400);
+    expect(mockListingCreate).not.toHaveBeenCalled();
+  });
+
   it('POST /api/listings with a unitId publishes the unit without creating a new property', async () => {
     mockWithAuth.mockResolvedValue({ user: { id: 'landlord-1' } });
     mockListingCount.mockResolvedValue(1);

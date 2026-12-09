@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Building2, FileUp, Landmark, Plus, RefreshCw } from 'lucide-react';
 import { useActiveOrganization, useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
@@ -16,25 +16,36 @@ import {
 } from './primitives';
 import type { EstateOption, ListingRecord, ListingsResponse, BuildingListResponse, PortfolioTab } from './types';
 
-export function PortfolioWorkspace({ initialTab = 'portfolio' }: { initialTab?: PortfolioTab }) {
+export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId, openUnitComposer = false }: { initialTab?: PortfolioTab; initialBuildingId?: string; openUnitComposer?: boolean }) {
   const { organization, loading } = useActiveOrganization();
   const { orgId } = useActiveOrganizationId();
   const [tab, setTab] = useState<PortfolioTab>(initialTab);
+  const [directoryVersion, setDirectoryVersion] = useState(0);
   const [counts, setCounts] = useState<Partial<Record<PortfolioTab, number>>>({});
   const [estates, setEstates] = useState<EstateOption[]>([]);
   const [directoryError, setDirectoryError] = useState<string | null>(null);
   const [directoryLoading, setDirectoryLoading] = useState(true);
+  const directoryOrg = useRef<string | null>(null);
   const [unitFilter, setUnitFilter] = useState<string | undefined>();
-  const [unitComposerRequest, setUnitComposerRequest] = useState(0);
+  const [unitComposerRequest, setUnitComposerRequest] = useState(openUnitComposer ? 1 : 0);
 
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
 
   useEffect(() => {
+    const refresh = () => setDirectoryVersion((value) => value + 1);
+    window.addEventListener('estate-portfolio-changed', refresh);
+    return () => window.removeEventListener('estate-portfolio-changed', refresh);
+  }, []);
+
+  useEffect(() => {
     if (!orgId) return;
     let cancelled = false;
-    setDirectoryLoading(true);
+    if (directoryOrg.current !== orgId) {
+      directoryOrg.current = orgId;
+      setDirectoryLoading(true);
+    }
     setDirectoryError(null);
     Promise.all([
       fetch(`/api/orgs/${orgId}/buildings?limit=1`, { cache: 'no-store' }),
@@ -48,12 +59,11 @@ export function PortfolioWorkspace({ initialTab = 'portfolio' }: { initialTab?: 
       .then(({ buildingPayload, listingPayload }) => {
         if (cancelled) return;
         setCounts({
-          portfolio: buildingPayload.summary.totalEstates,
           buildings: buildingPayload.summary.totalBuildings,
           units: buildingPayload.summary.totalUnits,
           listings: listingPayload.pagination.total,
         });
-        setEstates((listingPayload.data || []).map((record: ListingRecord) => ({
+        setEstates((listingPayload.data || []).filter((record: ListingRecord) => !record.listing.unit).map((record: ListingRecord) => ({
           id: record.listing.id,
           title: record.listing.title,
           address: record.listing.address,
@@ -71,7 +81,7 @@ export function PortfolioWorkspace({ initialTab = 'portfolio' }: { initialTab?: 
     return () => {
       cancelled = true;
     };
-  }, [orgId]);
+  }, [orgId, directoryVersion]);
 
   function selectTab(next: PortfolioTab, filters?: { unitOccupancy?: string; buildingStatus?: string }) {
     setTab(next);
@@ -115,12 +125,7 @@ export function PortfolioWorkspace({ initialTab = 'portfolio' }: { initialTab?: 
   return (
     <main className="w-full">
       <header className="w-full">
-        <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
-          <Link href="/dashboard/estate-manager" className="hover:text-foreground">Estate Manager</Link>
-          <span aria-hidden="true">/</span>
-          <span className="text-foreground">Portfolio</span>
-        </div>
-        <div className="mt-3 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground">Portfolio & property registry</h1>
@@ -168,6 +173,7 @@ export function PortfolioWorkspace({ initialTab = 'portfolio' }: { initialTab?: 
           <PortfolioOverview
             orgId={orgId}
             organizationName={organization.name}
+            estates={estates}
             onOpenTab={selectTab}
             onAddUnit={requestUnitComposer}
           />
@@ -180,7 +186,7 @@ export function PortfolioWorkspace({ initialTab = 'portfolio' }: { initialTab?: 
         {tab === 'units' && (
           directoryLoading
             ? <DirectorySkeleton />
-            : <UnitsWorkspace orgId={orgId} estates={estates} initialOccupancy={unitFilter} composerRequest={unitComposerRequest} />
+            : <UnitsWorkspace orgId={orgId} estates={estates} initialOccupancy={unitFilter} initialBuildingId={initialBuildingId} composerRequest={unitComposerRequest} />
         )}
         {tab === 'listings' && (
           directoryLoading

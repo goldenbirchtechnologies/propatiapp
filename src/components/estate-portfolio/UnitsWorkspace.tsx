@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import type { BuildingListResponse, BuildingRecord, EstateOption, UnitRecord, UnitsResponse } from './types';
 import {
   EmptyState,
@@ -46,17 +47,19 @@ export function UnitsWorkspace({
   orgId,
   estates,
   initialOccupancy,
+  initialBuildingId,
   composerRequest,
 }: {
   orgId: string;
   estates: EstateOption[];
   initialOccupancy?: string;
+  initialBuildingId?: string;
   composerRequest: number;
 }) {
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [estateId, setEstateId] = useState('');
-  const [buildingId, setBuildingId] = useState('');
+  const [buildingId, setBuildingId] = useState(initialBuildingId || '');
   const [type, setType] = useState('');
   const [floor, setFloor] = useState('');
   const [occupancy, setOccupancy] = useState(initialOccupancy || '');
@@ -65,16 +68,22 @@ export function UnitsWorkspace({
   const [page, setPage] = useState(1);
   const [data, setData] = useState<UnitsResponse | null>(null);
   const [buildings, setBuildings] = useState<BuildingRecord[]>([]);
+  const [buildingError, setBuildingError] = useState('');
+  const [availabilityError, setAvailabilityError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [generation, setGeneration] = useState(false);
+  const [unitCount, setUnitCount] = useState('1');
+  const [startNumber, setStartNumber] = useState('1');
   const [createError, setCreateError] = useState<string | null>(null);
   const createDialogRef = useRef<HTMLDialogElement>(null);
+  const handledComposerRequest = useRef(0);
   const [draft, setDraft] = useState({
     buildingId: '',
     unitNumber: '',
-    floor: '0',
+    floor: '',
     type: 'apartment',
     unitCategory: 'apartment',
     bedrooms: '1',
@@ -95,10 +104,23 @@ export function UnitsWorkspace({
   }, [query]);
 
   useEffect(() => {
-    fetch(`/api/orgs/${orgId}/buildings?limit=100&sort=+name`, { cache: 'no-store' })
-      .then((response) => response.ok ? response.json() : Promise.reject(new Error('Could not load buildings.')))
-      .then((payload: BuildingListResponse) => setBuildings(payload.data || []))
-      .catch(() => setBuildings([]));
+    let cancelled = false;
+    async function loadBuildings() {
+      setBuildingError('');
+      try {
+        const results: BuildingRecord[] = [];
+        let page = 1; let pages = 1;
+        do {
+          const response = await fetch(`/api/orgs/${orgId}/buildings?limit=100&sort=%2Bname&page=${page}`, { cache: 'no-store' });
+          if (!response.ok) throw new Error('Could not load building choices.');
+          const data: BuildingListResponse = await response.json();
+          results.push(...data.data); pages = data.pagination.totalPages; page++;
+        } while (page <= pages && !cancelled);
+        if (!cancelled) setBuildings(results);
+      } catch (error) { if (!cancelled) { setBuildings([]); setBuildingError(error instanceof Error ? error.message : 'Could not load building choices.'); } }
+    }
+    void loadBuildings();
+    return () => { cancelled = true; };
   }, [orgId]);
 
   const openComposer = useCallback(() => {
@@ -112,7 +134,10 @@ export function UnitsWorkspace({
   }, [buildingId, buildings]);
 
   useEffect(() => {
-    if (composerRequest > 0) openComposer();
+    if (composerRequest > handledComposerRequest.current) {
+      handledComposerRequest.current = composerRequest;
+      openComposer();
+    }
   }, [composerRequest, openComposer]);
 
   const load = useCallback(async () => {
@@ -158,6 +183,9 @@ export function UnitsWorkspace({
       setCreateError('Choose a building for this unit.');
       return;
     }
+    const count = generation ? Number(unitCount) : 1;
+    const start = Number(startNumber);
+    if (generation && (!Number.isInteger(count) || count < 1 || count > 100 || !Number.isInteger(start) || start < 0 || start + count > 100000)) { setCreateError('Choose a valid start number and between 1 and 100 units.'); return; }
     setCreating(true);
     setCreateError(null);
     try {
@@ -165,9 +193,9 @@ export function UnitsWorkspace({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          units: [{
-            unitNumber: draft.unitNumber,
-            floor: Number(draft.floor || 0),
+          units: Array.from({ length: count }, (_, index) => ({
+            unitNumber: generation ? `${draft.unitNumber}${start + index}` : draft.unitNumber,
+            floor: draft.floor ? Number(draft.floor) : undefined,
             type: draft.type,
             unitCategory: draft.unitCategory,
             bedrooms: Number(draft.bedrooms),
@@ -177,12 +205,13 @@ export function UnitsWorkspace({
             cautionDeposit: draft.cautionDeposit ? Number(draft.cautionDeposit) : undefined,
             serviceCharge: draft.serviceCharge ? Number(draft.serviceCharge) : undefined,
             availability: draft.availability,
-          }],
+          })),
         }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || 'Could not add this unit.');
       createDialogRef.current?.close();
+      window.dispatchEvent(new Event('estate-portfolio-changed'));
       setComposerOpen(false);
       setDraft((current) => ({ ...current, unitNumber: '', rent: '', cautionDeposit: '', serviceCharge: '', sizeSqm: '' }));
       await load();
@@ -194,6 +223,7 @@ export function UnitsWorkspace({
   }
 
   async function updateAvailability(unit: UnitRecord, value: string) {
+    setAvailabilityError('');
     try {
       const response = await fetch(`/api/orgs/${orgId}/units/${unit.id}`, {
         method: 'PATCH',
@@ -207,9 +237,10 @@ export function UnitsWorkspace({
         const payload = await response.json().catch(() => ({}));
         throw new Error(payload.error || 'Could not update availability.');
       }
+      window.dispatchEvent(new Event('estate-portfolio-changed'));
       await load();
     } catch (reason) {
-      window.alert((reason as Error).message);
+      setAvailabilityError((reason as Error).message);
     }
   }
 
@@ -219,6 +250,7 @@ export function UnitsWorkspace({
 
   return (
     <div className="space-y-4">
+      {availabilityError && <p role="alert" className="rounded-lg border border-red-500/25 bg-red-500/5 p-3 text-sm text-red-700">{availabilityError}</p>}
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -412,17 +444,20 @@ export function UnitsWorkspace({
           <form onSubmit={createUnit}>
             <div className="flex items-start justify-between border-b border-border px-5 py-4">
               <div>
-                <h2 className="text-base font-semibold">Add a unit</h2>
+                <h2 className="text-base font-semibold">{generation ? 'Generate units' : 'Add a unit'}</h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">Registering a unit does not assign a resident or create an agreement.</p>
               </div>
               <button type="button" onClick={() => createDialogRef.current?.close()} className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted" aria-label="Close"><X className="h-4 w-4" /></button>
             </div>
             <div className="grid max-h-[70vh] gap-4 overflow-y-auto p-5 sm:grid-cols-2">
+              <label className="sm:col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={generation} onChange={(event) => setGeneration(event.target.checked)} /> Generate a numbered series</label>
+              {buildingError && <p role="alert" className="sm:col-span-2 text-sm text-red-700">{buildingError}</p>}
               <label className="sm:col-span-2"><span className={labelClass}>Building</span><select required value={draft.buildingId} onChange={(event) => setDraft({ ...draft, buildingId: event.target.value })} className={fieldClass}><option value="">Choose a building</option>{buildings.map((building) => <option key={building.id} value={building.id}>{building.name} · {building.reference}</option>)}</select></label>
-              <label><span className={labelClass}>Unit number</span><input required value={draft.unitNumber} onChange={(event) => setDraft({ ...draft, unitNumber: event.target.value })} placeholder="A-101" className={fieldClass} /></label>
+              <label><span className={labelClass}>{generation ? 'Unit prefix' : 'Unit number'}</span><input required value={draft.unitNumber} onChange={(event) => setDraft({ ...draft, unitNumber: event.target.value })} placeholder="A-101" className={fieldClass} /></label>
+              {generation && <><label><span className={labelClass}>Starting number</span><input type="number" min="0" required value={startNumber} onChange={(event) => setStartNumber(event.target.value)} className={fieldClass} /></label><label><span className={labelClass}>Number of units</span><input type="number" min="1" max="100" required value={unitCount} onChange={(event) => setUnitCount(event.target.value)} className={fieldClass} /></label><p className="sm:col-span-2 text-xs text-muted-foreground">Preview: {draft.unitNumber}{startNumber} to {draft.unitNumber}{Number(startNumber) + Number(unitCount) - 1}. Existing unit numbers are checked before saving.</p></>}
               <label><span className={labelClass}>Floor</span><input type="number" min="-10" max="200" value={draft.floor} onChange={(event) => setDraft({ ...draft, floor: event.target.value })} className={fieldClass} /></label>
               <label><span className={labelClass}>Unit type</span><select value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value, unitCategory: event.target.value })} className={fieldClass}>{UNIT_TYPES.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}</select></label>
-              <label><span className={labelClass}>Unit category</span><input value={draft.unitCategory} onChange={(event) => setDraft({ ...draft, unitCategory: event.target.value })} className={fieldClass} /></label>
+              <label><span className={labelClass}>Unit category</span><input list="space-categories" value={draft.unitCategory} onChange={(event) => setDraft({ ...draft, unitCategory: event.target.value })} className={fieldClass} /><datalist id="space-categories">{['apartment', 'flat', 'self-contained', 'shop', 'office', 'room', 'shortlet'].map((category) => <option key={category} value={category} />)}</datalist></label>
               <label><span className={labelClass}>Bedrooms</span><input required type="number" min="0" max="50" value={draft.bedrooms} onChange={(event) => setDraft({ ...draft, bedrooms: event.target.value })} className={fieldClass} /></label>
               <label><span className={labelClass}>Bathrooms</span><input required type="number" min="0" max="50" value={draft.bathrooms} onChange={(event) => setDraft({ ...draft, bathrooms: event.target.value })} className={fieldClass} /></label>
               <label><span className={labelClass}>Size (m²)</span><input type="number" min="1" value={draft.sizeSqm} onChange={(event) => setDraft({ ...draft, sizeSqm: event.target.value })} className={fieldClass} /></label>
@@ -434,7 +469,7 @@ export function UnitsWorkspace({
             </div>
             <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
               <button type="button" onClick={() => createDialogRef.current?.close()} disabled={creating} className={secondaryButtonClass}>Cancel</button>
-              <button type="submit" disabled={creating} className={primaryButtonClass}>{creating ? 'Adding unit…' : 'Add Unit'}</button>
+              <button type="submit" disabled={creating} className={primaryButtonClass}>{creating ? 'Adding units…' : generation ? 'Generate units' : 'Add unit'}</button>
             </div>
           </form>
         )}
@@ -445,18 +480,24 @@ export function UnitsWorkspace({
 
 function UnitActions({ orgId, unit, onChanged }: { orgId: string; unit: UnitRecord; onChanged: () => Promise<void> }) {
   const href = `/dashboard/estate-manager/units/${unit.id}`;
+  const [confirming, setConfirming] = useState(false);
+  const [archiveError, setArchiveError] = useState('');
+  const [archiving, setArchiving] = useState(false);
   async function archive() {
-    if (!window.confirm(`Archive unit ${unit.unitNumber}? Its tenancy and payment history will remain intact.`)) return;
+    setArchiving(true); setArchiveError('');
+    try {
     const response = await fetch(`/api/orgs/${orgId}/units/${unit.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'archive' }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) window.alert(payload.error || 'Could not archive this unit.');
-    else await onChanged();
+    if (!response.ok) throw new Error(payload.error || 'Could not archive this unit.');
+    setConfirming(false); window.dispatchEvent(new Event('estate-portfolio-changed')); await onChanged();
+    } catch (error) { setArchiveError(error instanceof Error ? error.message : 'Could not archive this unit.'); } finally { setArchiving(false); }
   }
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label={`Actions for unit ${unit.unitNumber}`} className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"><MoreHorizontal className="h-4 w-4" /></button>
@@ -466,10 +507,11 @@ function UnitActions({ orgId, unit, onChanged }: { orgId: string; unit: UnitReco
         <DropdownMenuItem asChild><Link href={`${href}?edit=1`}>Edit unit</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href={`/dashboard/estate-manager/move-in?unitId=${unit.id}`}><UserPlus className="mr-2 h-3.5 w-3.5" /> Assign resident</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href={`/dashboard/estate-manager/agreements?unitId=${unit.id}`}>Tenancy records</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link href={`${href}?section=documents`}><FileText className="mr-2 h-3.5 w-3.5" /> Unit documents</Link></DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={archive}><Archive className="mr-2 h-3.5 w-3.5" /> Archive unit</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { setArchiveError(''); setConfirming(true); }}><Archive className="mr-2 h-3.5 w-3.5" /> Archive unit</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <AlertDialog open={confirming} onOpenChange={(open) => { if (!open && !archiving) setConfirming(false); }}><AlertDialogContent><AlertDialogTitle>Archive unit {unit.unitNumber}?</AlertDialogTitle><AlertDialogDescription>The unit becomes unavailable and its tenancy and payment history remain intact.</AlertDialogDescription>{archiveError && <p role="alert" className="text-sm text-red-700">{archiveError}</p>}<div className="mt-4 flex justify-end gap-2"><AlertDialogCancel disabled={archiving}>Cancel</AlertDialogCancel><button type="button" onClick={() => void archive()} disabled={archiving} className={primaryButtonClass}>{archiving ? 'Archiving...' : 'Archive unit'}</button></div></AlertDialogContent></AlertDialog>
+    </>
   );
 }

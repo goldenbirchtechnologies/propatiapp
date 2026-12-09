@@ -179,7 +179,7 @@ export const labelClass = 'mb-1.5 block text-xs font-semibold text-foreground';
 const TAB_LABELS: Record<PortfolioTab, string> = {
   portfolio: 'Portfolio',
   buildings: 'Buildings',
-  units: 'Units',
+  units: 'Units & Spaces',
   listings: 'Listings',
 };
 
@@ -195,7 +195,8 @@ export function WorkspaceTabs({
   const tabs = Object.keys(TAB_LABELS) as PortfolioTab[];
   return (
     <nav aria-label="Property portfolio sections" className="-mx-px border-b border-border">
-      <div className="flex min-w-full items-stretch overflow-x-auto" role="tablist">
+      <div className="flex min-w-full items-stretch overflow-x-auto">
+        <div className="flex items-stretch" role="tablist">
         {tabs.map((tab) => {
           const selected = tab === active;
           return (
@@ -204,6 +205,7 @@ export function WorkspaceTabs({
               type="button"
               role="tab"
               aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
               aria-controls={`${tab}-panel`}
               id={`${tab}-tab`}
               onClick={() => onChange(tab)}
@@ -243,6 +245,8 @@ export function WorkspaceTabs({
             </button>
           );
         })}
+        </div>
+        <Link href="/dashboard/estate-manager/bulk-import" className="inline-flex min-h-12 shrink-0 items-center px-4 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-6">Bulk Import</Link>
       </div>
     </nav>
   );

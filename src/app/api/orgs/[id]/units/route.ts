@@ -3,7 +3,8 @@ import { withAuth } from '@/lib/api-auth';
 import { enforceFeatureAccess } from '@/lib/entitlements';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { UnitStatus, UnitOccupancy, PropertyType } from '@prisma/client';
+import { getOrgPropertyAccess } from '@/lib/org-property-access';
+import { UnitStatus, UnitOccupancy, PropertyType, Prisma } from '@prisma/client';
 
 const createUnitSchema = z.object({
   buildingName: z.string().optional(),
@@ -47,15 +48,8 @@ export async function GET(
   const { id } = await params;
 
   try {
-    // Check membership
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
+    const access = await getOrgPropertyAccess(user, id, 'view');
+    if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
 
     const searchParams = request.nextUrl.searchParams;
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
@@ -78,8 +72,16 @@ export async function GET(
     const where: Record<string, unknown> = {
       organizationId: id,
     };
-    const andFilters: Record<string, unknown>[] = [];
+    const andFilters: Record<string, unknown>[] = [{ OR: [{ buildingId: null }, { building: { isArchived: false } }] }];
 
+    if (searchParams.get('eligibleForListing') === 'true') {
+      where.status = 'AVAILABLE';
+      where.occupancy = 'VACANT';
+      where.occupancyState = { in: ['vacant', 'available'] };
+      where.isListed = false;
+      where.building = { is: { isArchived: false, operationalStatus: 'operational' } };
+      where.listings = { none: { status: { not: 'deleted' } } };
+    }
     if (status) where.status = status;
     if (occupancy) where.occupancy = occupancy;
     if (buildingName) where.buildingName = buildingName;
@@ -328,7 +330,7 @@ export async function POST(
         listingMethod: validated.data.listingMethod,
         occupancyModel: validated.data.occupancyModel || (validated.data.rentalArrangement === 'shortlet' ? 'shortlet' : validated.data.rentalArrangement === 'hospitality' ? 'hotel' : validated.data.rentalArrangement === 'room_share' || validated.data.rentalArrangement === 'bed_space' ? 'room_share' : validated.data.rentalArrangement === 'commercial_lease' ? 'commercial' : 'long_term'),
         occupancyState: validated.data.occupancyState || (validated.data.rentalArrangement === 'shortlet' || validated.data.rentalArrangement === 'hospitality' ? 'available' : 'vacant'),
-        categoryAttributes: validated.data.categoryAttributes,
+        categoryAttributes: validated.data.categoryAttributes as Prisma.InputJsonValue | undefined,
         parentUnitId: validated.data.parentUnitId,
         bedrooms: validated.data.bedrooms,
         bathrooms: validated.data.bathrooms,

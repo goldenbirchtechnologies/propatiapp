@@ -30,9 +30,9 @@ export function ActiveOrganizationProvider({
 
   // On mount, restore persisted org preference from localStorage
   useEffect(() => {
-    if (initialOrganization) return;
     setLoading(true);
-    const savedId = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    let savedId: string | null = null;
+    try { savedId = localStorage.getItem(STORAGE_KEY); } catch {}
     if (savedId && initialOrganizations.length > 0) {
       const saved = initialOrganizations.find((o) => o.id === savedId);
       if (saved) {
@@ -49,6 +49,7 @@ export function ActiveOrganizationProvider({
 
   const setOrganization = useCallback((org: Organization | null) => {
     setOrganizationState(org);
+    if (org) setOrganizations(current => current.map(item => item.id === org.id ? org : item));
     try {
       if (typeof window !== 'undefined') {
         if (org) localStorage.setItem(STORAGE_KEY, org.id);

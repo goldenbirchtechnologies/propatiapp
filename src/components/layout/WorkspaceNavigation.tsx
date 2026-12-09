@@ -24,7 +24,12 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
   const context = getWorkspaceContext(userRole, pathname);
   const breadcrumbs = getWorkspaceBreadcrumbs(userRole, pathname);
   const { group, tabs } = getWorkspaceTabs(userRole, pathname);
-  const activeTab = tabs
+  const estateTab = userRole === 'estate_manager'
+    ? pathname.startsWith('/dashboard/estate-manager/portfolio/buildings/') ? 'buildings'
+      : pathname.startsWith('/dashboard/estate-manager/units/') ? 'units'
+        : pathname.startsWith('/dashboard/estate-manager/listings/') ? 'listings' : null
+    : null;
+  const activeTab = (estateTab && tabs.find((tab) => tab.href.endsWith(`?tab=${estateTab}`))) || tabs
     .filter((tab) => isActivePath(pathname, tab.href))
     .sort((a, b) => b.href.split('?')[0].length - a.href.split('?')[0].length)[0];
 
@@ -68,7 +73,7 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
           </ol>
         </nav>
 
-        {tabs.length > 0 ? (
+        {tabs.length > 0 && !(userRole === 'estate_manager' && pathname === '/dashboard/estate-manager/portfolio') ? (
           <nav
             aria-label={`${group.label} sections`}
             className={cn('-mb-px flex gap-6 overflow-x-auto', isEstateFinance ? 'pb-1' : '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden')}

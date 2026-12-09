@@ -15,7 +15,6 @@ const updateUnitSchema = z.object({
   sizeSqm: z.number().positive().max(100000).nullable().optional(),
   cautionDeposit: z.number().nonnegative().nullable().optional(),
   serviceCharge: z.number().nonnegative().nullable().optional(),
-  isListed: z.boolean().optional(),
   status: z.enum(['AVAILABLE', 'RENTED', 'MAINTENANCE', 'UNAVAILABLE']).optional(),
   occupancy: z.enum(['VACANT', 'OCCUPIED', 'NOTICE_GIVEN']).optional(),
   rent: z.number().nonnegative().optional(),
@@ -29,6 +28,17 @@ const updateUnitSchema = z.object({
   categoryAttributes: z.record(z.string(), z.unknown()).optional(),
   parentUnitId: z.string().cuid().nullable().optional(),
 });
+
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string; unitId: string }> }) {
+  const auth = await withAuth(request, ['estate_manager', 'admin']);
+  if (auth instanceof NextResponse) return auth;
+  const { id, unitId } = await params;
+  const access = await getOrgPropertyAccess(auth.user, id, 'view');
+  if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+  const unit = await prisma.unit.findFirst({ where: { id: unitId, organizationId: id }, include: { currentTenant: { select: { id: true, fullName: true, email: true, phone: true } }, listing: { select: { id: true, title: true, address: true } }, building: { select: { id: true, name: true, reference: true } }, images: true } });
+  if (!unit) return NextResponse.json({ error: 'Unit not found' }, { status: 404 });
+  return NextResponse.json({ success: true, data: unit });
+}
 
 export async function PATCH(
   request: NextRequest,
@@ -52,6 +62,9 @@ export async function PATCH(
         currentTenantId: true,
         rentalArrangement: true,
         unitCategory: true,
+        status: true,
+        occupancy: true,
+        occupancyState: true,
       },
     });
 
@@ -109,7 +122,7 @@ export async function PATCH(
         where: {
           organizationId: id,
           buildingId: nextBuildingId,
-          unitNumber: nextUnitNumber,
+          unitNumber: { equals: nextUnitNumber, mode: 'insensitive' },
           NOT: { id: unitId },
         },
         select: { id: true },
@@ -123,6 +136,13 @@ export async function PATCH(
     }
 
     const updated = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM units WHERE id = ${unitId} FOR UPDATE`;
+      const current = await tx.unit.findUniqueOrThrow({ where: { id: unitId }, select: { status: true, occupancy: true, occupancyState: true } });
+      const unavailable = action === 'archive' || (fields.status ?? current.status) !== 'AVAILABLE' || (fields.occupancy ?? current.occupancy) !== 'VACANT' || !['vacant', 'available'].includes(fields.occupancyState ?? current.occupancyState);
+      if (unavailable) {
+        data.isListed = false;
+        await tx.listing.updateMany({ where: { unitId, status: 'active' }, data: { status: 'suspended' } });
+      }
       const result = await tx.unit.update({
         where: { id: unitId },
         data,

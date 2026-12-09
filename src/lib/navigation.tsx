@@ -287,7 +287,6 @@ export const ESTATE_MANAGER_NAVIGATION: Array<NavItem | NavSection> = [
     items: [
       { label: 'Dashboard', href: '/dashboard/estate-manager', icon: <Home className="h-5 w-5" /> },
       { label: 'My Estates', href: '/dashboard/estate-manager/portfolio', icon: <Building2 className="h-5 w-5" /> },
-      { label: 'Buildings & Units', href: '/dashboard/estate-manager/units', icon: <Layers3 className="h-5 w-5" /> },
       { label: 'Residents / Occupants', href: '/dashboard/estate-manager/tenants', icon: <Users className="h-5 w-5" /> },
     ],
   },

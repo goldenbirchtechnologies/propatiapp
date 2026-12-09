@@ -203,6 +203,14 @@ export async function PATCH(
       delete (validated as Record<string, unknown>).verificationTier;
       delete (validated as Record<string, unknown>).isFeatured;
     }
+    if (validated.status === 'active' && user.role === 'estate_manager' && !listing.unitId) {
+      return NextResponse.json({ error: 'Choose an available unit before publishing.' }, { status: 400 });
+    }
+    if (validated.status === 'active' && listing.unitId) {
+      const unit = await prisma.unit.findUnique({ where: { id: listing.unitId }, include: { building: { select: { isArchived: true, operationalStatus: true } } } });
+      if (user.role === 'estate_manager' && !unit?.building) return NextResponse.json({ error: 'The listing must reference a registered building unit.' }, { status: 409 });
+      if (unit?.building && (unit.building.isArchived || unit.building.operationalStatus !== 'operational' || unit.status !== 'AVAILABLE' || unit.occupancy !== 'VACANT' || !['vacant', 'available'].includes(unit.occupancyState))) return NextResponse.json({ error: 'The linked unit is not available for publication.' }, { status: 409 });
+    }
     if (validated.status === 'active' || (listing.status === 'active' && validated.status !== 'draft' && validated.status !== 'suspended')) {
       const issues = publicationIssues({ ...listing, ...validated });
       if (issues.length) return NextResponse.json({ error: 'Complete the listing before publication', issues }, { status: 422 });

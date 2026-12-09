@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
+import { getOrgPropertyAccess } from '@/lib/org-property-access';
 
 const addListingSchema = z.object({
   listingId: z.string().min(1, 'listingId is required'),
@@ -18,24 +19,9 @@ export async function GET(
   const { id } = await params;
 
   try {
-    // Check membership
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
-    const org = await prisma.organisation.findUnique({
-      where: { id },
-      select: { ownerId: true, maxUnits: true },
-    });
-
-    if (!org) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-    }
+    const access = await getOrgPropertyAccess(user, id, 'view');
+    if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+    const org = access.org;
 
     const searchParams = request.nextUrl.searchParams;
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
@@ -47,7 +33,7 @@ export async function GET(
 
     const skip = (page - 1) * limit;
     const take = limit;
-    const listingWhere: Record<string, unknown> = {};
+    const listingWhere: Record<string, unknown> = { status: { not: 'deleted' } };
     if (status) listingWhere.status = status;
     if (scope === 'published') {
       listingWhere.status = 'active';
@@ -56,9 +42,10 @@ export async function GET(
     if (scope === 'draft') listingWhere.status = 'draft';
     if (scope === 'pending') {
       listingWhere.verification = {
-        is: { overallStatus: { in: ['not_started', 'in_progress'] } },
+        is: { overallStatus: 'in_progress' },
       };
     }
+    if (scope === 'rejected') listingWhere.verification = { is: { overallStatus: 'rejected' } };
     if (scope === 'unpublished') listingWhere.status = 'suspended';
     if (scope === 'expired') {
       listingWhere.status = 'active';
@@ -86,7 +73,7 @@ export async function GET(
         ? { listing: { title: 'asc' as const } }
         : { createdAt: 'desc' as const };
 
-    const [orgListings, total, statusGroups] = await Promise.all([
+    const [orgListings, total, statusGroups, pendingCount, rejectedCount, publishedCount] = await Promise.all([
       prisma.orgListing.findMany({
         where,
         orderBy,
@@ -96,6 +83,7 @@ export async function GET(
           listing: {
             include: {
               images: { where: { isCover: true }, take: 1 },
+              unit: { select: { id: true, unitNumber: true, occupancy: true, occupancyState: true, status: true, building: { select: { id: true, name: true } } } },
               verification: { select: { overallStatus: true, currentLayer: true } },
               owner: { select: { id: true, fullName: true, email: true } },
               units: {
@@ -119,6 +107,9 @@ export async function GET(
         where: { orgListings: { some: { orgId: id } } },
         _count: true,
       }),
+      prisma.listing.count({ where: { orgListings: { some: { orgId: id } }, status: { not: 'deleted' }, verification: { is: { overallStatus: 'in_progress' } } } }),
+      prisma.listing.count({ where: { orgListings: { some: { orgId: id } }, status: { not: 'deleted' }, verification: { is: { overallStatus: 'rejected' } } } }),
+      prisma.listing.count({ where: { orgListings: { some: { orgId: id } }, status: 'active', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] } }),
     ]);
 
     return NextResponse.json({
@@ -126,10 +117,10 @@ export async function GET(
       data: orgListings,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       summary: statusGroups.reduce((acc, group) => {
-        acc.total += group._count;
-        acc[group.status] = group._count;
+        if (group.status !== 'deleted') acc.total += group._count;
+        if (group.status !== 'active') acc[group.status] = group._count;
         return acc;
-      }, { total: 0, active: 0, draft: 0, suspended: 0, deleted: 0 } as Record<string, number>),
+      }, { total: 0, active: publishedCount, draft: 0, suspended: 0, deleted: 0, pending: pendingCount, rejected: rejectedCount } as Record<string, number>),
       limits: { maxUnits: org.maxUnits, currentUnits: total },
     });
   } catch (error) {

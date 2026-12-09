@@ -19,7 +19,8 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import type { BuildingListResponse, PortfolioTab } from './types';
+import type { BuildingListResponse, EstateOption, PortfolioTab } from './types';
+import { BuildingsWorkspace } from './BuildingsWorkspace';
 import {
   EmptyState,
   ErrorPanel,
@@ -37,11 +38,12 @@ import {
 type OverviewProps = {
   orgId: string;
   organizationName: string;
+  estates: EstateOption[];
   onOpenTab: (tab: PortfolioTab, filters?: { unitOccupancy?: string; buildingStatus?: string }) => void;
   onAddUnit: () => void;
 };
 
-export function PortfolioOverview({ orgId, organizationName, onOpenTab, onAddUnit }: OverviewProps) {
+export function PortfolioOverview({ orgId, organizationName, estates, onOpenTab, onAddUnit }: OverviewProps) {
   const [data, setData] = useState<BuildingListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -103,13 +105,11 @@ export function PortfolioOverview({ orgId, organizationName, onOpenTab, onAddUni
     tone?: 'success' | 'warning' | 'danger';
     unitOccupancy?: string;
   }> = [
-    { label: 'Estates', value: String(summary.totalEstates), detail: 'Managed records', icon: Home, tab: 'portfolio' },
     { label: 'Buildings', value: String(summary.totalBuildings), detail: 'Physical assets', icon: Building2, tab: 'buildings' },
     { label: 'Units', value: String(summary.totalUnits), detail: 'Registered', icon: Layers3, tab: 'units' },
     { label: 'Occupied', value: String(summary.occupiedUnits), detail: `${summary.occupancyRate}% occupancy`, icon: CheckCircle2, tab: 'units', tone: 'success', unitOccupancy: 'OCCUPIED' },
-    { label: 'Vacant', value: String(summary.vacantUnits), detail: 'Ready to let', icon: DoorOpen, tab: 'units', unitOccupancy: 'VACANT' },
+    { label: 'Vacant', value: String(summary.vacantUnits), detail: 'By occupancy', icon: DoorOpen, tab: 'units', unitOccupancy: 'VACANT' },
     { label: 'Maintenance', value: String(summary.underMaintenanceUnits), detail: 'Units affected', icon: Wrench, tab: 'units', tone: 'warning', unitOccupancy: 'maintenance' },
-    { label: 'Reserved', value: String(summary.reservedUnits), detail: 'Held units', icon: CalendarPlus, tab: 'units', unitOccupancy: 'reserved' },
     { label: 'Occupancy', value: `${summary.occupancyRate}%`, detail: 'Portfolio average', icon: CircleDollarSign, tab: 'units', tone: summary.occupancyRate >= 75 ? 'success' : 'warning', unitOccupancy: 'OCCUPIED' },
   ];
 
@@ -146,9 +146,32 @@ export function PortfolioOverview({ orgId, organizationName, onOpenTab, onAddUni
         </div>
       )}
 
+          <section aria-labelledby="portfolio-summary-heading">
+            <div className="mb-3 flex items-end justify-between gap-4">
+              <div>
+                <h2 id="portfolio-summary-heading" className="text-base font-semibold text-foreground">Portfolio summary</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">Live totals across registered property records.</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              {metricCards.map((metric) => (
+                <MetricCard
+                  key={metric.label}
+                  label={metric.label}
+                  value={metric.value}
+                  detail={metric.detail}
+                  icon={metric.icon}
+                  tone={metric.tone}
+                  onClick={() => onOpenTab(metric.tab, { unitOccupancy: metric.unitOccupancy })}
+                />
+              ))}
+            </div>
+          </section>
+
       {empty ? (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,.6fr)]">
           <EmptyState
+            compact
             icon={Building2}
             title="Your portfolio is ready for its first property."
             description="Start by creating a building or importing your existing property inventory. Creating a building does not create residents or tenancy agreements."
@@ -182,28 +205,9 @@ export function PortfolioOverview({ orgId, organizationName, onOpenTab, onAddUni
         </div>
       ) : (
         <>
-          <section aria-labelledby="portfolio-summary-heading">
-            <div className="mb-3 flex items-end justify-between gap-4">
-              <div>
-                <h2 id="portfolio-summary-heading" className="text-base font-semibold text-foreground">Portfolio summary</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">Live totals across registered property records.</p>
-              </div>
-              <span className="font-mono text-xs text-muted-foreground">{formatNaira(summary.totalMonthlyRent)} / month</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              {metricCards.map((metric) => (
-                <MetricCard
-                  key={metric.label}
-                  label={metric.label}
-                  value={metric.value}
-                  detail={metric.detail}
-                  icon={metric.icon}
-                  tone={metric.tone}
-                  onClick={() => onOpenTab(metric.tab, { unitOccupancy: metric.unitOccupancy })}
-                />
-              ))}
-            </div>
-          </section>
+
+
+          <BuildingsWorkspace orgId={orgId} estates={estates} />
 
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,.75fr)]">
             <section className="overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="recent-buildings-heading">

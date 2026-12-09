@@ -33,17 +33,17 @@ import { EmptyState } from '@/components/ui/empty-state';
 type ApplicationStatus = 'pending' | 'under_review' | 'accepted' | 'rejected' | 'withdrawn';
 type ApplicationStage = 'submitted' | 'screening' | 'guarantor_pending' | 'approved' | 'rejected';
 
-function NoApplications() {
+function NoApplications({ unitId }: { unitId?: string }) {
   return (
     <EmptyState
       variant="bordered"
       icon={<ClipboardList className="h-5 w-5" />}
       title="No applications yet"
-      description="Tenant applications will appear here once people start applying to your listings."
+      description={unitId ? 'This unit has no applications yet. Publish its listing so prospective tenants can apply, then review an application to prepare the tenancy agreement.' : 'Tenant applications will appear here once people start applying to your listings.'}
       action={
         <>
           <Button asChild>
-            <Link href="/dashboard/estate-manager/units/new">Add property</Link>
+            <Link href={unitId ? '/dashboard/estate-manager/listings' : '/dashboard/estate-manager/units/new'}>{unitId ? 'View unit listings' : 'Add property'}</Link>
           </Button>
           <Button asChild variant="secondary">
             <Link href="/dashboard/estate-manager/portfolio">View properties</Link>
@@ -131,7 +131,7 @@ function screeningPill(value: string) {
   return <span className="text-xs text-amber-400 border border-amber-500/20 rounded-full px-2 py-0.5">Pending</span>;
 }
 
-export default function EstateManagerApplicationsClient({ applications: initial }: { applications: Application[] }) {
+export default function EstateManagerApplicationsClient({ applications: initial, unitId }: { applications: Application[]; unitId?: string }) {
   const [applications, setApplications] = useState<Application[]>(initial);
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
   const [notes, setNotes] = useState('');
@@ -289,7 +289,7 @@ export default function EstateManagerApplicationsClient({ applications: initial 
 
       {filtered.length === 0 ? (
         applications.length === 0 ? (
-          <NoApplications />
+          <NoApplications unitId={unitId} />
         ) : (
           <EmptyState
             variant="bordered"

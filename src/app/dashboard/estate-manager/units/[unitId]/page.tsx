@@ -1,556 +1,129 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { Bath, BedDouble, Building2, ChevronRight, DoorOpen, Layers, MapPin, Pencil, Ruler, Sofa, Wrench } from 'lucide-react';
 import { useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
-import { fieldClass, labelClass, primaryButtonClass, secondaryButtonClass } from '@/components/estate-portfolio/primitives';
 import { useUnit } from '@/hooks/useUnits';
 import { useOrganizationTickets } from '@/hooks/useOrganizationTickets';
-import { useAgreementsByListing } from '@/hooks/useAgreements';
 import { useToast } from '@/hooks/use-toast';
-import { DashboardShell } from '@/components/layout/DashboardShell';
-import { ErrorBoundary } from '@/components/error/ErrorBoundary';
-import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
 import { NoOrgState } from '@/components/organizations/NoOrgState';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { StatusBadge } from '@/components/ui';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Home,
-  Building2,
-  MapPin,
-  ArrowLeft,
-  Wrench,
-  Users,
-  FileText,
-  Calendar,
-  DollarSign,
-  BedDouble,
-  Bath,
-  Square,
-  RefreshCw,
-} from 'lucide-react';
-import Link from 'next/link';
+import { UnitPhotoManager } from '@/components/estate-portfolio/unit-detail/UnitPhotoManager';
+import { TenantHistory } from '@/components/estate-portfolio/unit-detail/TenantHistory';
+import { UnitEditor } from '@/components/estate-portfolio/unit-detail/UnitEditor';
+import { date, Detail, humanize, money, mutedClass, panelClass, StateBadge } from '@/components/estate-portfolio/unit-detail/shared';
+import type { UnitDetail } from '@/components/estate-portfolio/unit-detail/types';
+import { marketplaceLabel, occupancyLabel } from '@/lib/unit-detail';
+import styles from '@/components/estate-portfolio/unit-detail/unit-detail.module.css';
 
-const statusConfig: Record<string, { label: string; className: string }> = {
-  AVAILABLE: { label: 'Available', className: 'tag-green' },
-  RENTED: { label: 'Rented', className: 'tag-blue' },
-  MAINTENANCE: { label: 'Maintenance', className: 'tag-amber' },
-  UNAVAILABLE: { label: 'Unavailable', className: 'tag-red' },
-};
-
-const occupancyConfig: Record<string, { label: string; className: string }> = {
-  VACANT: { label: 'Vacant', className: 'tag-gray' },
-  OCCUPIED: { label: 'Occupied', className: 'tag-green' },
-  NOTICE_GIVEN: { label: 'Notice Given', className: 'tag-amber' },
-};
-
-const priorityConfig: Record<string, { label: string; className: string }> = {
-  low: { label: 'Low', className: 'tag-gray' },
-  medium: { label: 'Medium', className: 'tag-blue' },
-  high: { label: 'High', className: 'tag-amber' },
-  urgent: { label: 'Urgent', className: 'tag-red' },
-};
+const tabNames = ['overview', 'tenants', 'maintenance'] as const;
+type TabName = typeof tabNames[number];
 
 export default function UnitDetailPage() {
-  const params = useParams();
-  const router = useRouter();
-  const { toast } = useToast();
-  const unitId = params.unitId as string;
-
+  const { unitId } = useParams<{ unitId: string }>();
+  const searchParams = useSearchParams();
   const { orgId, loading: orgsLoading } = useActiveOrganizationId();
+  const { toast } = useToast();
   const [editing, setEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState('');
-  const [photoError, setPhotoError] = useState('');
-  const [uploading, setUploading] = useState(false);
-  useEffect(() => { setEditing(new URLSearchParams(window.location.search).get('edit') === '1'); }, []);
-
-  const {
-    data: unitData,
-    isLoading: unitLoading,
-    error: unitError,
-    refetch: refetchUnit,
-  } = useUnit(orgId || '', unitId);
-
-  const {
-    data: ticketsData,
-    isLoading: ticketsLoading,
-    error: ticketsError,
-    refetch: refetchTickets,
-  } = useOrganizationTickets(
-    orgId || '',
-    unitData?.data?.listingId ? { listingId: unitData.data.listingId, limit: 20 } : undefined,
-    !!orgId && !!unitData?.data?.listingId
+  const requestedTab = searchParams.get('tab');
+  const [tab, setTab] = useState<TabName>(tabNames.includes(requestedTab as TabName) ? requestedTab as TabName : 'overview');
+  useEffect(() => {
+    setEditing(searchParams.get('edit') === '1');
+    const value = searchParams.get('tab');
+    if (tabNames.includes(value as TabName)) setTab(value as TabName);
+  }, [searchParams]);
+  const { data, isLoading, error, refetch } = useUnit(orgId || '', unitId);
+  const unit: UnitDetail | undefined = data?.data;
+  const { data: ticketsData, isLoading: ticketsLoading, error: ticketsError, refetch: refetchTickets } = useOrganizationTickets(
+    orgId || '', unit?.listingId ? { listingId: unit.listingId, limit: 20 } : undefined, !!orgId && !!unit?.listingId,
   );
-
-  const {
-    data: agreementsData,
-    isLoading: agreementsLoading,
-    error: agreementsError,
-    refetch: refetchAgreements,
-  } = useAgreementsByListing(unitData?.data?.listingId || '', !!unitData?.data?.listingId);
-
-  const loading = orgsLoading || unitLoading;
-  const error = unitError;
-
-  const unit = unitData?.data;
   const tickets = ticketsData?.data || [];
-  const agreements = agreementsData?.data || [];
 
-  const handleRetry = async () => {
-    try {
-      await refetchUnit();
-      if (unit?.listingId) {
-        await refetchTickets();
-        await refetchAgreements();
-      }
-      toast({ title: 'Success', description: 'Data refreshed' });
-    } catch {
-      toast({ title: 'Error', description: 'Failed to refresh data', variant: 'destructive' });
-    }
-  };
-
-  async function addPhoto(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!orgId) return; const formElement = event.currentTarget; const file = new FormData(formElement).get('photo'); if (!(file instanceof File) || !file.size) return;
-    setUploading(true); setPhotoError('');
-    try {
-      const form = new FormData(); form.set('file', file); form.set('resourceType', 'image');
-      const upload = await fetch(`/api/orgs/${orgId}/buildings/uploads`, { method: 'POST', body: form }); const payload = await upload.json(); if (!upload.ok) throw new Error(payload.error);
-      const response = await fetch(`/api/orgs/${orgId}/units/${unitId}/images`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: payload.data.url, publicId: payload.data.publicId || undefined }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error);
-      formElement.reset(); await refetchUnit();
-    } catch (e) { setPhotoError(e instanceof Error ? e.message : 'Could not upload photo.'); } finally { setUploading(false); }
+  function changeTab(value: string) {
+    setTab(value as TabName);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', value);
+    window.history.replaceState(null, '', url);
   }
 
-  async function saveUnit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!orgId) return; const form = new FormData(event.currentTarget);
-    const value = (name: string) => String(form.get(name) || '').trim();
-    setSaving(true); setSaveError('');
-    try {
-      const response = await fetch(`/api/orgs/${orgId}/units/${unitId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unitNumber: value('unitNumber'), floor: value('floor') ? Number(value('floor')) : null, unitCategory: value('unitCategory'), bedrooms: Number(value('bedrooms')), bathrooms: Number(value('bathrooms')), sizeSqm: value('sizeSqm') ? Number(value('sizeSqm')) : null, rent: Number(value('rent')), status: value('status'), occupancy: value('occupancy'), occupancyState: value('occupancyState') }) });
-      const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Could not save unit.'); await refetchUnit(); setEditing(false);
-    } catch (e) { setSaveError(e instanceof Error ? e.message : 'Could not save unit.'); } finally { setSaving(false); }
-  }
+  if (!orgsLoading && !orgId) return <NoOrgState title="No organisation selected" description="Select or create an organisation to view its units." actionLabel="Create organisation" actionHref="/dashboard/estate-manager/organizations/new" />;
+  if (orgsLoading || isLoading) return <div className="mx-auto w-full max-w-7xl space-y-6" aria-busy="true" aria-label="Loading unit details"><Skeleton className="h-5 w-44" /><Skeleton className="h-24 w-full rounded-xl" /><Skeleton className="h-40 w-full rounded-xl" /><Skeleton className="h-64 w-full rounded-xl" /></div>;
+  if (error || !unit) return <div className={`${panelClass} mx-auto max-w-2xl p-6`} role="alert"><h1 className="text-xl font-semibold">Unable to load unit details</h1><p className={`mt-2 text-sm ${mutedClass}`}>{error instanceof Error ? error.message : 'This unit could not be found in the selected organisation.'}</p><div className="mt-5 flex flex-wrap gap-2"><Button variant="outline" onClick={() => void refetch()}>Try again</Button><Button variant="outline" asChild><Link href="/dashboard/estate-manager/portfolio?tab=units">Back to units</Link></Button></div></div>;
 
-  if (!orgsLoading && !orgId) {
-    return <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager"><NoOrgState title="No organisation selected" description="Select or create an organisation to view its units." actionLabel="Create organisation" actionHref="/dashboard/estate-manager/organizations/new" /></DashboardShell>;
-  }
-
-  if (loading) {
-    return (
-      <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager" userAvatar={undefined}>
-        <ErrorBoundary>
-        <div className="space-y-6">
-          <div className="flex items-center gap-4">
-            <Skeleton className="h-10 w-10 rounded-lg" />
-            <div className="space-y-2">
-              <Skeleton className="h-8 w-64" />
-              <Skeleton className="h-4 w-96" />
-            </div>
-          </div>
-          <div className="grid gap-6 md:grid-cols-2">
-            <Skeleton className="h-80 rounded-xl" />
-            <Skeleton className="h-80 rounded-xl" />
-          </div>
-          <Skeleton className="h-64 rounded-xl" />
-        </div>
-        </ErrorBoundary>
-      </DashboardShell>
-    );
-  }
-
-  if (error || !unit) {
-    return (
-      <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager" userAvatar={undefined}>
-        <ErrorBoundary>
-        <div className="space-y-6">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" onClick={() => router.back()}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>
-                Unit Details
-              </h1>
-            </div>
-          </div>
-          <div className="glass-card border-red-500/30 bg-red-500/5">
-            <div className="p-6 flex flex-col items-center justify-center py-12 text-center">
-              <Building2 className="h-12 w-12 mb-4" style={{ color: 'var(--muted)' }} />
-              <p className="font-medium" style={{ color: 'var(--text)' }}>Unable to load unit details</p>
-              <p className="text-sm mt-1 mb-4" style={{ color: 'var(--muted)' }}>
-                {error instanceof Error ? error.message : 'Unit not found or access denied.'}
-              </p>
-              <div className="flex gap-3">
-                <Button variant="outline" onClick={handleRetry}>
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Retry
-                </Button>
-                <Button asChild>
-                  <Link href="/dashboard/estate-manager/portfolio">
-                    <ArrowLeft className="h-4 w-4 mr-2" />
-                    Back to Portfolio
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-        </ErrorBoundary>
-      </DashboardShell>
-    );
-  }
-
-  const breadcrumbs = [
-    { label: 'Home', href: '/dashboard/estate-manager' },
-    { label: 'Portfolio', href: '/dashboard/estate-manager/portfolio' },
-    { label: 'Units', href: '/dashboard/estate-manager/units' },
-    { label: `${unit.buildingName || ''} ${unit.unitNumber}` },
+  const propertyName = unit.building?.name || unit.buildingName || unit.listing?.title;
+  const address = unit.building?.streetAddress
+    ? [[unit.building.houseNumber, unit.building.streetAddress].filter(Boolean).join(' '), unit.building.city, unit.building.state].filter(Boolean).join(', ')
+    : [unit.listing?.address, unit.listing?.area, unit.listing?.state].filter(Boolean).join(', ');
+  const occupancy = occupancyLabel(unit);
+  const listingStatus = marketplaceLabel(unit.listings || []);
+  const furnishing = unit.categoryAttributes?.furnishingStatus ?? unit.categoryAttributes?.furnished;
+  const specs = [
+    { icon: Building2, label: 'Unit type', value: humanize(unit.unitCategory || unit.type) },
+    ...(unit.bedrooms != null ? [{ icon: BedDouble, label: 'Bedrooms', value: String(unit.bedrooms) }] : []),
+    ...(unit.bathrooms != null ? [{ icon: Bath, label: 'Bathrooms', value: String(unit.bathrooms) }] : []),
+    ...(unit.sizeSqm != null ? [{ icon: Ruler, label: 'Floor area', value: `${Number(unit.sizeSqm).toLocaleString()} m²` }] : []),
+    ...(typeof furnishing === 'boolean' || typeof furnishing === 'string' && furnishing ? [{ icon: Sofa, label: 'Furnishing', value: typeof furnishing === 'boolean' ? furnishing ? 'Furnished' : 'Unfurnished' : humanize(furnishing) }] : []),
+    ...(unit.floor != null ? [{ icon: Layers, label: 'Floor', value: unit.floor === 0 ? 'Ground floor' : String(unit.floor) }] : []),
   ];
 
-  return (
-    <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager" userAvatar={undefined}>
-      <ErrorBoundary>
-      <div className="space-y-6">
-        {/* Breadcrumbs */}
-        <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
-          <ol className="flex items-center gap-2">
-            {breadcrumbs.map((item, index) => (
-              <li key={index} className="flex items-center gap-2">
-                {index > 0 && <span style={{ color: 'var(--muted)' }}>/</span>}
-                {item.href ? (
-                  <Link
-                    href={item.href}
-                    className="transition-colors"
-                    style={{ color: 'var(--muted)' }}
-                  >
-                    {item.label}
-                  </Link>
-                ) : (
-                  <span className="font-medium" style={{ color: 'var(--text)' }}>
-                    {item.label}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>
-                {unit.buildingName ? `${unit.buildingName} — ` : ''}
-                Unit {unit.unitNumber}
-              </h1>
-              <p className="flex items-center gap-1 mt-1" style={{ color: 'var(--muted)' }}>
-                <MapPin className="h-4 w-4" />
-                {unit.listing?.address || 'No address linked'}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge className={statusConfig[unit.status]?.className || 'tag-gray'}>
-              {statusConfig[unit.status]?.label || unit.status}
-            </Badge>
-            <Badge className={occupancyConfig[unit.occupancy]?.className || 'tag-gray'}>
-              {occupancyConfig[unit.occupancy]?.label || unit.occupancy}
-            </Badge>
+  // The estate-manager layout owns the global header, search and sidebar.
+  return <div className={`${styles.workspace} mx-auto w-full min-w-0 max-w-7xl space-y-6 pb-6 text-zinc-900 dark:text-zinc-100`}>
+    <header className="space-y-5">
+      <nav aria-label="Unit breadcrumb" className={`text-xs ${mutedClass}`}>
+        <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
+          <li><Link href="/dashboard/estate-manager/portfolio?tab=units" className="hover:underline">Property units</Link></li>
+          {propertyName && <li className="flex min-w-0 items-center gap-1.5"><ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{unit.buildingId ? <Link className="max-w-[240px] truncate hover:underline" href={`/dashboard/estate-manager/portfolio/buildings/${unit.buildingId}`}>{propertyName}</Link> : <span className="max-w-[240px] truncate">{propertyName}</span>}</li>}
+          <li className="flex items-center gap-1.5"><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /><span aria-current="page" className="font-medium text-zinc-900 dark:text-zinc-100">Unit {unit.unitNumber}</span></li>
+        </ol>
+      </nav>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+        <div className="min-w-0">
+          <h1 className="break-words text-2xl font-semibold tracking-tight">{propertyName || 'Property unit'}<span className="mx-2 font-normal text-zinc-300 dark:text-zinc-600" aria-hidden="true">/</span><span>Unit {unit.unitNumber}</span></h1>
+          {address && <p className={`mt-2 flex items-start gap-1.5 text-sm ${mutedClass}`}><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{address}</p>}
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div className="flex items-center gap-2"><span className={`text-xs ${mutedClass}`}>Occupancy</span><StateBadge tone={occupancy === 'Occupied' ? 'green' : ['Under maintenance', 'Reserved', 'Notice given'].includes(occupancy) ? 'amber' : 'neutral'}>{occupancy}</StateBadge></div>
+            <div className="flex items-center gap-2"><span className={`text-xs ${mutedClass}`}>Marketplace</span><StateBadge tone={listingStatus === 'Published' ? 'green' : 'neutral'}>{listingStatus}</StateBadge></div>
           </div>
         </div>
-
-        <div><button type="button" className={secondaryButtonClass} onClick={() => setEditing(!editing)}>{editing ? 'Close editor' : 'Edit unit'}</button></div>
-        {editing && <form onSubmit={saveUnit} className="space-y-4 rounded-lg border border-border bg-card p-5"><h2 className="font-semibold">Edit unit</h2>{saveError && <p role="alert" className="text-sm text-red-700">{saveError}</p>}<div className="grid gap-4 sm:grid-cols-2">
-          <label><span className={labelClass}>Unit number</span><input name="unitNumber" required defaultValue={unit.unitNumber} className={fieldClass} /></label><label><span className={labelClass}>Category</span><input name="unitCategory" required defaultValue={unit.unitCategory || unit.type} className={fieldClass} /></label><label><span className={labelClass}>Floor</span><input name="floor" type="number" min="-10" max="200" defaultValue={unit.floor ?? ''} className={fieldClass} /></label><label><span className={labelClass}>Size (m²)</span><input name="sizeSqm" type="number" min="0.01" step="0.01" defaultValue={unit.sizeSqm ?? ''} className={fieldClass} /></label><label><span className={labelClass}>Bedrooms</span><input name="bedrooms" type="number" min="0" max="50" required defaultValue={unit.bedrooms} className={fieldClass} /></label><label><span className={labelClass}>Bathrooms</span><input name="bathrooms" type="number" min="0" max="50" required defaultValue={unit.bathrooms} className={fieldClass} /></label><label><span className={labelClass}>Rent (₦)</span><input name="rent" type="number" min="0" step="0.01" required defaultValue={unit.rent} className={fieldClass} /></label><label><span className={labelClass}>Operational status</span><select name="status" defaultValue={unit.status} className={fieldClass}>{['AVAILABLE', 'RENTED', 'MAINTENANCE', 'UNAVAILABLE'].map((v) => <option key={v}>{v}</option>)}</select></label><label><span className={labelClass}>Occupancy</span><select name="occupancy" defaultValue={unit.occupancy} className={fieldClass}>{['VACANT', 'OCCUPIED', 'NOTICE_GIVEN'].map((v) => <option key={v}>{v}</option>)}</select></label><label><span className={labelClass}>Availability state</span><select name="occupancyState" defaultValue={unit.occupancyState} className={fieldClass}>{['vacant', 'occupied', 'reserved', 'available', 'checked_in', 'checked_out', 'cleaning', 'partially_occupied', 'fully_occupied', 'under_maintenance', 'leased', 'out_of_service'].map((v) => <option key={v}>{v}</option>)}</select></label></div><div className="flex justify-end gap-2"><button type="button" className={secondaryButtonClass} onClick={() => setEditing(false)}>Cancel</button><button disabled={saving} className={primaryButtonClass}>{saving ? 'Saving...' : 'Save changes'}</button></div></form>}
-        <section className="rounded-lg border border-border bg-card p-5"><h2 className="font-semibold">Unit photos</h2><p className="mt-1 text-sm text-muted-foreground">Photos are copied to new marketplace listings for this unit.</p><form onSubmit={addPhoto} className="mt-3 flex flex-wrap items-end gap-3"><label className="text-sm">Choose a photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-2 block max-w-full text-sm" /></label><button className={secondaryButtonClass} disabled={uploading}>{uploading ? 'Uploading...' : 'Add photo'}</button></form>{photoError && <p role="alert" className="mt-2 text-sm text-red-700">{photoError}</p>}<ul className="mt-3 flex flex-wrap gap-3 text-sm">{(unit.images || []).map((image: { id: string; url: string }, i: number) => <li key={image.id}><a href={image.url} target="_blank" rel="noreferrer" className="text-primary underline">Photo {i + 1}</a></li>)}</ul></section>
-        <Tabs defaultValue="overview" className="w-full">
-          <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="maintenance">
-              Maintenance
-              {tickets.length > 0 && (
-                <span className="ml-2 rounded-full px-2 py-0.5 text-xs" style={{ background: 'var(--accent-bg)', color: 'var(--accent)' }}>
-                  {tickets.length}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="tenants">
-              Tenants
-              {agreements.length > 0 && (
-                <span className="ml-2 rounded-full px-2 py-0.5 text-xs" style={{ background: 'var(--accent-bg)', color: 'var(--accent)' }}>
-                  {agreements.length}
-                </span>
-              )}
-            </TabsTrigger>
-          </TabsList>
-
-          {/* Overview */}
-          <TabsContent value="overview" className="space-y-6 mt-6">
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="glass-card">
-                <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-                  <h3 className="text-lg font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
-                    <Building2 className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-                    Unit Information
-                  </h3>
-                </div>
-                <div className="p-6 space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-sm" style={{ color: 'var(--muted)' }}>Building</p>
-                      <p className="font-medium" style={{ color: 'var(--text)' }}>{unit.buildingName || '—'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm" style={{ color: 'var(--muted)' }}>Unit Number</p>
-                      <p className="font-medium" style={{ color: 'var(--text)' }}>{unit.unitNumber}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm" style={{ color: 'var(--muted)' }}>Type</p>
-                      <p className="font-medium" style={{ color: 'var(--text)' }}>{unit.type}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm" style={{ color: 'var(--muted)' }}>Status</p>
-                      <Badge className={statusConfig[unit.status]?.className || 'tag-gray'}>
-                        {statusConfig[unit.status]?.label || unit.status}
-                      </Badge>
-                    </div>
-                  </div>
-                  <Separator />
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="flex flex-col items-center gap-1 p-3 rounded-lg" style={{ background: 'var(--surface-elevated)' }}>
-                      <BedDouble className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-                      <span className="text-xs" style={{ color: 'var(--muted)' }}>Bedrooms</span>
-                      <span className="text-lg font-bold" style={{ color: 'var(--text)' }}>{unit.bedrooms}</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1 p-3 rounded-lg" style={{ background: 'var(--surface-elevated)' }}>
-                      <Bath className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-                      <span className="text-xs" style={{ color: 'var(--muted)' }}>Bathrooms</span>
-                      <span className="text-lg font-bold" style={{ color: 'var(--text)' }}>{unit.bathrooms}</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1 p-3 rounded-lg" style={{ background: 'var(--surface-elevated)' }}>
-                      <Square className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-                      <span className="text-xs" style={{ color: 'var(--muted)' }}>Size (sqm)</span>
-                      <span className="text-lg font-bold" style={{ color: 'var(--text)' }}>{unit.sizeSqm ? Number(unit.sizeSqm).toLocaleString() : '—'}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="glass-card">
-                <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-                  <h3 className="text-lg font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
-                    <DollarSign className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-                    Financial Details
-                  </h3>
-                </div>
-                <div className="p-6 space-y-4">
-                  <div>
-                    <p className="text-sm" style={{ color: 'var(--muted)' }}>Monthly Rent</p>
-                    <p className="text-2xl font-bold" style={{ color: 'var(--text)' }}>
-                      ₦{Number(unit.rent).toLocaleString()}
-                    </p>
-                  </div>
-                  {unit.cautionDeposit && (
-                    <div>
-                      <p className="text-sm" style={{ color: 'var(--muted)' }}>Caution Deposit</p>
-                      <p className="font-medium" style={{ color: 'var(--text)' }}>
-                        ₦{Number(unit.cautionDeposit).toLocaleString()}
-                      </p>
-                    </div>
-                  )}
-                  {unit.serviceCharge && (
-                    <div>
-                      <p className="text-sm" style={{ color: 'var(--muted)' }}>Service Charge</p>
-                      <p className="font-medium" style={{ color: 'var(--text)' }}>
-                        ₦{Number(unit.serviceCharge).toLocaleString()}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {unit.currentTenant && (
-              <div className="glass-card">
-                <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-                  <h3 className="text-lg font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
-                    <Users className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-                    Current Tenant
-                  </h3>
-                </div>
-                <div className="p-6">
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <div>
-                      <p className="text-sm" style={{ color: 'var(--muted)' }}>Name</p>
-                      <p className="font-medium" style={{ color: 'var(--text)' }}>{unit.currentTenant.fullName}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm" style={{ color: 'var(--muted)' }}>Email</p>
-                      <p className="font-medium" style={{ color: 'var(--text)' }}>{unit.currentTenant.email}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm" style={{ color: 'var(--muted)' }}>Phone</p>
-                      <p className="font-medium" style={{ color: 'var(--text)' }}>{unit.currentTenant.phone || '—'}</p>
-                    </div>
-                  </div>
-                  {unit.leaseStartDate && unit.leaseEndDate && (
-                    <div className="grid gap-4 md:grid-cols-2 mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-                      <div>
-                        <p className="text-sm" style={{ color: 'var(--muted)' }}>Lease Start</p>
-                        <p className="font-medium" style={{ color: 'var(--text)' }}>
-                          {new Date(unit.leaseStartDate).toLocaleDateString('en-NG')}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm" style={{ color: 'var(--muted)' }}>Lease End</p>
-                        <p className="font-medium" style={{ color: 'var(--text)' }}>
-                          {new Date(unit.leaseEndDate).toLocaleDateString('en-NG')}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </TabsContent>
-
-          {/* Maintenance History */}
-          <TabsContent value="maintenance" className="mt-6">
-            <div className="glass-card">
-              <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08] flex flex-row items-center justify-between">
-                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
-                  <Wrench className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-                  Maintenance History
-                </h3>
-                <Button size="sm" asChild>
-                  <Link href="/dashboard/estate-manager/maintenance">Create Ticket</Link>
-                </Button>
-              </div>
-              <div className="p-6">
-                {ticketsLoading ? (
-                  <div className="space-y-3">
-                    {[...Array(3)].map((_, i) => (
-                      <Skeleton key={i} className="h-16 w-full rounded-lg" />
-                    ))}
-                  </div>
-                ) : ticketsError ? (
-                  <div className="flex flex-col items-center justify-center py-8">
-                    <p className="text-sm mb-3" style={{ color: 'var(--muted)' }}>Failed to load maintenance history</p>
-                    <Button variant="outline" size="sm" onClick={() => refetchTickets()}>
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      Retry
-                    </Button>
-                  </div>
-                ) : tickets.length > 0 ? (
-                  <div className="space-y-3">
-                    {tickets.map((ticket) => (
-                      <div
-                        key={ticket.id}
-                        className="flex items-center justify-between p-4 rounded-lg border transition hover:shadow-none"
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                      >
-                        <div className="flex-1 min-w-0">
-                          <Link
-                            href={`/dashboard/estate-manager/maintenance/${ticket.id}`}
-                            className="font-medium hover:underline block truncate"
-                            style={{ color: 'var(--text)' }}
-                          >
-                            {ticket.title}
-                          </Link>
-                          <p className="text-sm mt-1" style={{ color: 'var(--muted)' }}>
-                            {ticket.category} • {new Date(ticket.createdAt).toLocaleDateString('en-NG')}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2 ml-4">
-                          <Badge className={priorityConfig[ticket.priority]?.className || 'tag-gray'}>
-                            {priorityConfig[ticket.priority]?.label || ticket.priority}
-                          </Badge>
-                          <Badge className={ticket.status === 'open' ? 'tag-red' : ticket.status === 'resolved' || ticket.status === 'closed' ? 'tag-green' : 'tag-blue'}>
-                            {ticket.status.replace('_', ' ')}
-                          </Badge>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-12">
-                    <Wrench className="h-12 w-12 mx-auto mb-3" style={{ color: 'var(--muted)' }} />
-                    <p style={{ color: 'var(--muted)' }}>No maintenance history</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </TabsContent>
-
-          {/* Tenant History */}
-          <TabsContent value="tenants" className="mt-6">
-            <div className="glass-card">
-              <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-                <h3 className="text-lg font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
-                  <Users className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-                  Tenant History
-                </h3>
-              </div>
-              <div className="p-6">
-                {agreementsLoading ? (
-                  <div className="space-y-3">
-                    {[...Array(3)].map((_, i) => (
-                      <Skeleton key={i} className="h-16 w-full rounded-lg" />
-                    ))}
-                  </div>
-                ) : agreementsError ? (
-                  <div className="flex flex-col items-center justify-center py-8">
-                    <p className="text-sm mb-3" style={{ color: 'var(--muted)' }}>Failed to load tenant history</p>
-                    <Button variant="outline" size="sm" onClick={() => refetchAgreements()}>
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      Retry
-                    </Button>
-                  </div>
-                ) : agreements.length > 0 ? (
-                  <div className="space-y-3">
-                    {agreements.map((agreement) => (
-                      <div
-                        key={agreement.id}
-                        className="flex items-center justify-between p-4 rounded-lg border transition hover:shadow-none"
-                        style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
-                      >
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium" style={{ color: 'var(--text)' }}>
-                            {agreement.tenant?.fullName || 'Unknown Tenant'}
-                          </p>
-                          <p className="text-sm mt-1" style={{ color: 'var(--muted)' }}>
-                            {agreement.type} • {agreement.status.replace('_', ' ')}
-                          </p>
-                          <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>
-                            {agreement.startDate ? new Date(agreement.startDate).toLocaleDateString('en-NG') : '—'}
-                            {agreement.endDate ? ` — ${new Date(agreement.endDate).toLocaleDateString('en-NG')}` : ''}
-                          </p>
-                        </div>
-                        <div className="ml-4">
-                          <span className={`tag tag-${agreement.status === 'fully_signed' || agreement.status === 'active' ? 'green' : agreement.status === 'terminated' || agreement.status === 'expired' ? 'red' : 'amber'}`}>
-                            {agreement.status.replace('_', ' ')}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-12">
-                    <Users className="h-12 w-12 mx-auto mb-3" style={{ color: 'var(--muted)' }} />
-                    <p style={{ color: 'var(--muted)' }}>No tenant history</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </TabsContent>
-        </Tabs>
+        {unit.canManage && <Button variant="outline" size="sm" className="shrink-0 self-start bg-white dark:bg-zinc-950" aria-expanded={editing} onClick={() => setEditing(!editing)}><Pencil className="mr-2 h-3.5 w-3.5" />{editing ? 'Close editor' : 'Edit Unit'}</Button>}
       </div>
-      </ErrorBoundary>
-    </DashboardShell>
-  );
+      <dl className="flex flex-wrap gap-x-8 gap-y-4 border-y border-zinc-200 py-4 dark:border-zinc-800">
+        {specs.map(({ icon: Icon, label, value }) => <div key={label} className="flex items-center gap-3"><Icon className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" /><div><dt className={`text-xs ${mutedClass}`}>{label}</dt><dd className="mt-0.5 text-sm font-medium">{value}</dd></div></div>)}
+      </dl>
+    </header>
+    {editing && unit.canManage && <UnitEditor unit={unit} orgId={orgId!} onClose={() => setEditing(false)} onSave={async () => { await refetch(); toast({ title: 'Unit updated', description: 'Your changes have been saved.' }); }} />}
+    <UnitPhotoManager key={`${orgId}-${unit.id}`} orgId={orgId!} unitId={unit.id} unitNumber={unit.unitNumber} photos={unit.images || []} canManage={unit.canManage} onChange={refetch} />
+    <Tabs value={tab} onValueChange={changeTab} className="gap-0">
+      <div className="overflow-x-auto border-b border-zinc-200 dark:border-zinc-800">
+        <TabsList variant="line" aria-label="Unit sections" className="h-12 min-w-max gap-6 rounded-none border-0 bg-transparent p-0 group-data-horizontal/tabs:h-12">
+          {tabNames.map((name) => <TabsTrigger key={name} value={name} className="h-12 flex-none rounded-none px-1 text-sm text-zinc-600 after:bottom-0 after:bg-emerald-900 data-[state=active]:text-emerald-900 dark:text-zinc-400 dark:after:bg-emerald-400 dark:data-[state=active]:text-emerald-300">{humanize(name)}</TabsTrigger>)}
+        </TabsList>
+      </div>
+      <TabsContent value="overview" className="mt-6 space-y-6">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className={`${panelClass} p-5 sm:p-6`}>
+            <h2 className="text-base font-semibold">Rental details</h2>
+            <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5"><Detail label={unit.listingType === 'sale' ? 'Asking price' : 'Advertised rent'}>{money(unit.rent)}{unit.pricePeriod && <span className={`ml-1 font-normal ${mutedClass}`}>/ {unit.pricePeriod}</span>}</Detail><Detail label="Rental arrangement">{humanize(unit.rentalArrangement)}</Detail>{unit.cautionDeposit != null && <Detail label="Security deposit">{money(unit.cautionDeposit)}</Detail>}{unit.serviceCharge != null && <Detail label="Service charge">{money(unit.serviceCharge)}</Detail>}</dl>
+          </section>
+          <section className={`${panelClass} p-5 sm:p-6`}>
+            <h2 className="text-base font-semibold">Current tenancy</h2>
+            {unit.currentTenant ? <><p className="mt-5 text-sm font-medium">{unit.currentTenant.fullName}</p><p className={`mt-1 break-words text-sm ${mutedClass}`}>{[unit.currentTenant.email, unit.currentTenant.phone].filter(Boolean).join(' · ')}</p><dl className="mt-4 grid grid-cols-2 gap-4"><Detail label="Lease start">{date(unit.leaseStartDate)}</Detail><Detail label="Lease end">{date(unit.leaseEndDate)}</Detail></dl></> : <div className="mt-5 flex items-start gap-3"><DoorOpen className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500" /><div><p className="text-sm font-medium">{occupancy === 'Vacant' ? 'Ready for its next tenant' : occupancy}</p><p className={`mt-1 text-sm ${mutedClass}`}>No tenant is currently assigned to this unit.</p></div></div>}
+            <button className="mt-5 rounded text-sm font-medium text-emerald-900 hover:underline focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-300" onClick={() => changeTab('tenants')}>View tenant history<ChevronRight className="ml-1 inline h-4 w-4" /></button>
+          </section>
+        </div>
+        {(unit.lastMaintenanceDate || unit.nextMaintenanceDate) && <section className={`${panelClass} p-5 sm:p-6`}><h2 className="text-base font-semibold">Maintenance schedule</h2><dl className="mt-4 grid gap-4 sm:grid-cols-2">{unit.lastMaintenanceDate && <Detail label="Last maintenance">{date(unit.lastMaintenanceDate)}</Detail>}{unit.nextMaintenanceDate && <Detail label="Next maintenance">{date(unit.nextMaintenanceDate)}</Detail>}</dl></section>}
+      </TabsContent>
+      <TabsContent value="tenants" className="mt-6"><TenantHistory key={`${orgId}-${unit.id}`} orgId={orgId!} unit={unit} /></TabsContent>
+      <TabsContent value="maintenance" className="mt-6">
+        <section className={`${panelClass} p-5 sm:p-6`}>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold">Maintenance history</h2><p className={`mt-1 text-sm ${mutedClass}`}>Requests linked to this unit’s property listing.</p></div><Button variant="outline" size="sm" asChild><Link href="/dashboard/estate-manager/maintenance">Open maintenance workspace</Link></Button></div>
+          {ticketsLoading && unit.listingId ? <div className="mt-5 space-y-3" aria-busy="true">{[1, 2, 3].map((key) => <Skeleton key={key} className="h-14 w-full" />)}</div> : ticketsError ? <div className="mt-5" role="alert"><p className="text-sm text-red-700 dark:text-red-300">Could not load maintenance history.</p><Button size="sm" variant="outline" className="mt-3" onClick={() => void refetchTickets()}>Retry</Button></div> : tickets.length ? <ul className="mt-5 divide-y divide-zinc-200 dark:divide-zinc-800">{tickets.map((ticket) => <li className="flex flex-wrap items-center justify-between gap-3 py-4" key={ticket.id}><div className="min-w-0"><Link href={`/dashboard/estate-manager/maintenance/${ticket.id}`} className="text-sm font-medium hover:underline">{ticket.title}</Link><p className={`mt-1 text-xs ${mutedClass}`}>{humanize(ticket.category)} · {date(ticket.createdAt)}</p></div><div className="flex gap-2"><StateBadge tone={['high', 'urgent'].includes(ticket.priority) ? 'amber' : 'neutral'}>{humanize(ticket.priority)}</StateBadge><StateBadge>{humanize(ticket.status)}</StateBadge></div></li>)}</ul> : <div className="mt-6 flex items-start gap-3 py-3"><Wrench className="h-5 w-5 shrink-0 text-zinc-500" /><div><h3 className="text-sm font-medium">No maintenance requests yet</h3><p className={`mt-1 text-sm ${mutedClass}`}>Repairs and service requests will appear here when they are recorded.</p></div></div>}
+        </section>
+      </TabsContent>
+    </Tabs>
+  </div>;
 }

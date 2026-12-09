@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { unitListingScope } from '@/lib/unit-detail';
 import { getOrgPropertyAccess } from '@/lib/org-property-access';
 
 const updateUnitSchema = z.object({
@@ -35,9 +36,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { id, unitId } = await params;
   const access = await getOrgPropertyAccess(auth.user, id, 'view');
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
-  const unit = await prisma.unit.findFirst({ where: { id: unitId, organizationId: id }, include: { currentTenant: { select: { id: true, fullName: true, email: true, phone: true } }, listing: { select: { id: true, title: true, address: true } }, building: { select: { id: true, name: true, reference: true } }, images: true } });
+  const unit = await prisma.unit.findFirst({ where: { id: unitId, organizationId: id }, include: {
+    currentTenant: { select: { id: true, fullName: true, email: access.canManage, phone: access.canManage } },
+    listing: { select: { id: true, title: true, address: true, area: true, state: true } },
+    building: { select: { id: true, name: true, reference: true, streetAddress: true, houseNumber: true, city: true, state: true } },
+    images: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
+  } });
   if (!unit) return NextResponse.json({ error: 'Unit not found' }, { status: 404 });
-  return NextResponse.json({ success: true, data: unit });
+  const listings = await prisma.listing.findMany({ where: unitListingScope(unitId, unit.listingId), select: { id: true, title: true, status: true, listingType: true }, orderBy: { createdAt: 'desc' } });
+  return NextResponse.json({ success: true, data: { ...unit, listings, canManage: access.canManage } });
 }
 
 export async function PATCH(

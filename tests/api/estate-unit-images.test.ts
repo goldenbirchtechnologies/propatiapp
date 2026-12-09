@@ -1,13 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), access: vi.fn(), unit: { findFirst: vi.fn() }, unitImage: { create: vi.fn() } }));
+const mocks = vi.hoisted(() => ({ auth: vi.fn(), access: vi.fn(), $transaction: vi.fn(), $queryRaw: vi.fn(), unit: { findFirst: vi.fn() }, unitImage: { create: vi.fn(), count: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(), update: vi.fn(), delete: vi.fn() } }));
 vi.mock('@/lib/api-auth', () => ({ withAuth: mocks.auth }));
 vi.mock('@/lib/org-property-access', () => ({ getOrgPropertyAccess: mocks.access }));
 vi.mock('@/lib/prisma', () => ({ prisma: mocks }));
-import { POST } from '@/app/api/orgs/[id]/units/[unitId]/images/route';
+import { POST, PATCH, DELETE } from '@/app/api/orgs/[id]/units/[unitId]/images/route';
 function send(url: string) { return POST(new NextRequest('http://localhost', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) }), { params: Promise.resolve({ id: 'org', unitId: 'unit' }) }); }
-beforeEach(() => { vi.clearAllMocks(); mocks.auth.mockResolvedValue({ user: { id: 'user', role: 'estate_manager' } }); mocks.access.mockResolvedValue({ allowed: true }); mocks.unit.findFirst.mockResolvedValue({ id: 'unit', _count: { images: 0 } }); mocks.unitImage.create.mockResolvedValue({ id: 'image' }); });
+beforeEach(() => { vi.clearAllMocks(); mocks.auth.mockResolvedValue({ user: { id: 'user', role: 'estate_manager' } }); mocks.access.mockResolvedValue({ allowed: true }); mocks.unit.findFirst.mockResolvedValue({ id: 'unit' }); mocks.unitImage.create.mockResolvedValue({ id: 'image' }); mocks.unitImage.count.mockResolvedValue(0); mocks.$transaction.mockImplementation((callback) => callback(mocks)); });
 describe('unit photo attachment', () => {
   it('rejects arbitrary remote images', async () => { const result = await send('https://example.com/image.jpg'); expect(result.status).toBe(400); expect(mocks.unitImage.create).not.toHaveBeenCalled(); });
   it('links an organisation upload to the first photo slot', async () => { const result = await send('/uploads/estate-manager/org/buildings/550e8400-e29b-41d4-a716-446655440000.jpg'); expect(result.status).toBe(201); expect(mocks.unitImage.create).toHaveBeenCalledWith({ data: { unitId: 'unit', url: '/uploads/estate-manager/org/buildings/550e8400-e29b-41d4-a716-446655440000.jpg', publicId: undefined, isCover: true, sortOrder: 0 } }); });
+  it('enforces the photo limit while holding the unit lock', async () => { mocks.unitImage.count.mockResolvedValue(20); const result = await send('/uploads/estate-manager/org/buildings/550e8400-e29b-41d4-a716-446655440000.jpg'); expect(result.status).toBe(400); expect(mocks.$queryRaw).toHaveBeenCalled(); expect(mocks.unitImage.create).not.toHaveBeenCalled(); });
+});
+
+const context = { params: Promise.resolve({ id: 'org', unitId: 'unit' }) };
+function patch(body: object) { return PATCH(new NextRequest('http://localhost', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), context); }
+describe('unit gallery management', () => {
+  it('denies read-only members before any mutation', async () => { mocks.access.mockResolvedValue({ allowed: false, status: 403, error: 'FORBIDDEN' }); expect((await patch({ action: 'cover', imageId: 'other' })).status).toBe(403); expect(mocks.$transaction).not.toHaveBeenCalled(); });
+  it('rejects a cover photo from another unit', async () => { mocks.unitImage.findMany.mockResolvedValue([{ id: 'own' }]); expect((await patch({ action: 'cover', imageId: 'foreign' })).status).toBe(404); expect(mocks.unitImage.updateMany).not.toHaveBeenCalled(); });
+  it('sets exactly one cover within the unit', async () => { mocks.unitImage.findMany.mockResolvedValue([{ id: 'one' }, { id: 'two' }]); expect((await patch({ action: 'cover', imageId: 'two' })).status).toBe(200); expect(mocks.unitImage.updateMany).toHaveBeenCalledWith({ where: { unitId: 'unit' }, data: { isCover: false } }); expect(mocks.unitImage.update).toHaveBeenCalledWith({ where: { id: 'two' }, data: { isCover: true } }); });
+  it('rejects stale and foreign reorder lists without partial updates', async () => { mocks.unitImage.findMany.mockResolvedValue([{ id: 'one' }, { id: 'two' }]); expect((await patch({ action: 'reorder', imageIds: ['one', 'foreign'] })).status).toBe(409); expect(mocks.unitImage.update).not.toHaveBeenCalled(); });
+  it('rejects duplicate ids in a reorder', async () => { expect((await patch({ action: 'reorder', imageIds: ['one', 'one'] })).status).toBe(400); expect(mocks.$transaction).not.toHaveBeenCalled(); });
+  it('persists every new sort position', async () => { mocks.unitImage.findMany.mockResolvedValue([{ id: 'one' }, { id: 'two' }]); expect((await patch({ action: 'reorder', imageIds: ['two', 'one'] })).status).toBe(200); expect(mocks.unitImage.update).toHaveBeenNthCalledWith(1, { where: { id: 'two' }, data: { sortOrder: 0 } }); expect(mocks.unitImage.update).toHaveBeenNthCalledWith(2, { where: { id: 'one' }, data: { sortOrder: 1 } }); });
+  it('promotes the first remaining photo when the cover is removed', async () => { mocks.unitImage.findFirst.mockResolvedValue({ id: 'cover', isCover: true }); mocks.unitImage.findMany.mockResolvedValue([{ id: 'two' }, { id: 'three' }]); const response = await DELETE(new NextRequest('http://localhost?imageId=cover', { method: 'DELETE' }), context); expect(response.status).toBe(200); expect(mocks.unitImage.findFirst).toHaveBeenCalledWith({ where: { id: 'cover', unitId: 'unit' } }); expect(mocks.unitImage.update).toHaveBeenNthCalledWith(1, { where: { id: 'two' }, data: { sortOrder: 0, isCover: true } }); expect(mocks.unitImage.update).toHaveBeenNthCalledWith(2, { where: { id: 'three' }, data: { sortOrder: 1, isCover: false } }); });
 });

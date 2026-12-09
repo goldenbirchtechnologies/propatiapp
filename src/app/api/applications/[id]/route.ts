@@ -7,6 +7,7 @@ import {
   hasAgentAccessToListing,
 } from '@/lib/agent-access';
 import { hasLiteralAgentPermission } from '@/lib/agent-permissions';
+import { unitListingScope } from '@/lib/unit-detail';
 
 function safeJson(value: unknown, fallback: unknown = {}) {
   if (!value) return fallback;
@@ -132,46 +133,57 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     const canApprove =
+      user.role === 'admin' ||
       existing.landlordId === user.id ||
       (user.role === 'estate_manager' && (await userManagesListing(user.id, existing.listingId)));
+    if (body.action === 'approve' && !canApprove) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     if (body.action === 'approve' && canApprove) {
-      const listing = await prisma.listing.findUnique({ where: { id: existing.listingId } });
+      const listing = await prisma.listing.findUnique({ where: { id: existing.listingId }, include: { units: { select: { id: true } }, orgListings: { select: { orgId: true } } } });
       if (!listing) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
-
-      const start = new Date();
-      start.setMonth(start.getMonth() + 1);
-
-      const agreement = await prisma.agreement.create({
-        data: {
-          listingId: existing.listingId,
-          landlordId: existing.landlordId,
-          tenantId: existing.tenantId,
-          type: (listing as any).listingType === 'sale' ? 'sale' : 'rental',
-          status: 'draft',
-          startDate: start,
-          endDate: new Date(start.getTime() + 365 * 24 * 60 * 60 * 1000),
-          rentAmount: (listing as any).price.toString(),
-          rentPeriod: 'monthly',
-          cautionDeposit: (listing as any).cautionDeposit?.toString(),
-          serviceCharge: (listing as any).serviceCharge?.toString(),
-        },
+      if (user.role === 'estate_manager') {
+        const canManage = await prisma.organisation.count({ where: {
+          id: { in: listing.orgListings.map((link) => link.orgId) },
+          OR: [{ ownerId: user.id }, { members: { some: { userId: user.id, status: 'active', role: 'manager' } } }],
+        } });
+        if (!canManage) return NextResponse.json({ error: 'Only the organisation owner or manager can approve a tenancy.' }, { status: 403 });
+      }
+      if (!listing.unitId && listing.units.length > 1) return NextResponse.json({ error: 'Link this application to an individual unit listing before approving a tenancy.' }, { status: 409 });
+      const unitId = listing.unitId || listing.units[0]?.id;
+      return await prisma.$transaction(async (tx) => {
+        // Match inventory's lock order. Concurrent approvals for different
+        // listings of the same unit must not create competing tenancies.
+        if (unitId) await tx.$queryRaw`SELECT id FROM units WHERE id = ${unitId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM listings WHERE id = ${listing.id} FOR UPDATE`;
+        const current = await tx.application.findUnique({ where: { id }, select: { status: true } });
+        if (!current || !['pending', 'under_review'].includes(current.status)) return NextResponse.json({ error: 'This application has already been decided. Refresh to view its current status.' }, { status: 409 });
+        if (unitId && listing.listingType !== 'sale') {
+          const unit = await tx.unit.findUnique({ where: { id: unitId }, select: { status: true, occupancy: true, occupancyState: true, currentTenantId: true } });
+          if (!unit || unit.currentTenantId || unit.status !== 'AVAILABLE' || unit.occupancy !== 'VACANT' || !['vacant', 'available'].includes(unit.occupancyState)) return NextResponse.json({ error: 'This unit is not available for a new tenancy.' }, { status: 409 });
+        }
+        const duplicate = await tx.agreement.findFirst({ where: {
+          ...(unitId ? { listing: unitListingScope(unitId, listing.id) } : { listingId: listing.id }),
+          type: listing.listingType === 'sale' ? 'sale' : { not: 'sale' },
+          OR: [
+            { status: { in: ['draft', 'pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed'] } },
+            { status: 'fully_signed', OR: [{ endDate: null }, { endDate: { gte: new Date() } }] },
+          ],
+        }, select: { id: true } });
+        if (duplicate) return NextResponse.json({ error: 'An active or pending agreement already exists for this unit. Review it before creating another tenancy.' }, { status: 409 });
+        const start = new Date(); start.setMonth(start.getMonth() + 1);
+        const agreement = await tx.agreement.create({ data: {
+          listingId: existing.listingId, landlordId: existing.landlordId, tenantId: existing.tenantId,
+          type: listing.listingType === 'sale' ? 'sale' : 'rental', status: 'draft',
+          startDate: start, endDate: new Date(start.getTime() + 365 * 24 * 60 * 60 * 1000),
+          rentAmount: listing.price, rentPeriod: listing.pricePeriod === 'year' ? 'annually' : listing.pricePeriod === 'night' ? 'nightly' : 'monthly',
+          cautionDeposit: listing.cautionDeposit, serviceCharge: listing.serviceCharge,
+        } });
+        const updated = await tx.application.update({ where: { id }, data: { ...patch, status: 'accepted', stage: 'approved', reviewedAt: new Date() }, include: {
+          listing: { select: { id: true, title: true, address: true, area: true, state: true, price: true, pricePeriod: true, images: { where: { isCover: true }, take: 1, select: { url: true } } } },
+          tenant: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true, employmentStatus: true, employerName: true, jobTitle: true, yearlyIncome: true, profileBio: true, idVerified: true, ninVerified: true, createdAt: true } },
+          landlord: { select: { id: true, fullName: true, email: true } },
+        } });
+        return NextResponse.json({ success: true, data: { ...serialize(updated), agreement } });
       });
-
-      const updateOptions: any = {};
-      updateOptions.where = { id };
-      updateOptions.data = {
-        ...patch,
-        status: 'accepted',
-        stage: 'approved',
-        reviewedAt: new Date(),
-      };
-      updateOptions.include = {
-        listing: { select: { id: true, title: true, address: true, area: true, state: true, price: true, pricePeriod: true, images: { where: { isCover: true }, take: 1, select: { url: true } } } },
-        tenant: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true, employmentStatus: true, employerName: true, jobTitle: true, yearlyIncome: true, profileBio: true, idVerified: true, ninVerified: true, createdAt: true } },
-        landlord: { select: { id: true, fullName: true, email: true } },
-      };
-      const updated = await prisma.application.update(updateOptions);
-      return NextResponse.json({ success: true, data: { ...serialize(updated as any), agreement } });
     }
 
     const updateOptions: any = {};

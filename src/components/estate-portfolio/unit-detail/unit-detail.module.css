@@ -1,0 +1,53 @@
+.workspace {
+  --radius-md: 8px;
+  --radius-btn: 8px;
+  --radius-card: 12px;
+}
+
+/* Legacy global active-state styles apply to both Radix tabs and panels. */
+.workspace [data-slot='tabs-content'][data-state='active'],
+.workspace [data-slot='tabs-trigger'][data-state='active'] {
+  border-color: transparent !important;
+  box-shadow: none;
+}
+
+.workspace [data-slot='tabs-trigger']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: #064e3b;
+}
+
+.workspace [data-slot='tabs-trigger'][data-state='active']::after {
+  opacity: 1;
+}
+
+.workspace [data-slot='tabs-trigger'][data-state='active'] {
+  color: #064e3b;
+}
+
+.workspace input::placeholder {
+  color: #71717a;
+  opacity: 1;
+}
+
+.workspace [data-slot='button']:focus-visible,
+.workspace [data-slot='tabs-trigger']:focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: 3px;
+}
+
+:global(.dark) .workspace [data-slot='tabs-trigger']::after {
+  background: #6ee7b7;
+}
+
+:global(.dark) .workspace [data-slot='tabs-trigger'][data-state='active'] {
+  color: #6ee7b7;
+}
+
+:global(.dark) .workspace input::placeholder {
+  color: #a1a1aa;
+}

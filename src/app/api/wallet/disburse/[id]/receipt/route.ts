@@ -35,6 +35,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   doc.moveDown(1);
   line('Gross allocation', amount(row.grossKobo));
   line('Management retainer', amount(row.retainerKobo));
+  if (row.taxBaseKobo !== null) line('VAT-exclusive WHT base for this allocation', amount(row.taxBaseKobo));
+  if (row.taxRuleVersion) line('WHT rule version', row.taxRuleVersion);
+  line('WHT rate', `${row.whtRate.toString()}%`);
   line('Withholding tax reserved', amount(row.whtKobo));
   line('Net credited to landlord', amount(row.netKobo));
   doc.moveDown(0.5).font('Helvetica').fillColor('#52525b').text(`Narrative: ${row.narrative}`);

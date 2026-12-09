@@ -32,6 +32,7 @@ async function settle(tx: Prisma.TransactionClient, row: LandlordDisbursement) {
   const landlordClosing = landlord.balance.plus(naira(row.netKobo));
   const meta = { flow: 'manager_disbursement', disbursementId: row.id, sourceId: row.sourceId,
     grossKobo: row.grossKobo.toString(), retainerKobo: row.retainerKobo.toString(), whtKobo: row.whtKobo.toString(), netKobo: row.netKobo.toString(),
+    taxBaseKobo: row.taxBaseKobo?.toString(), taxRuleVersion: row.taxRuleVersion,
     retainerDestination: 'manager_wallet', whtDestination: 'manager_wallet_reserved_for_remittance', initiatedById: row.initiatedById, approvedById: row.approvedById };
   await tx.landlordDisbursement.update({ where: { id: row.id }, data: { status: 'processing' } });
   await tx.wallet.update({ where: { id: manager.id }, data: { balance: managerClosing, reservedBalance: reservedClosing, version: { increment: 1 } } });
@@ -177,7 +178,9 @@ export async function POST(request: NextRequest) {
       const row = await tx.landlordDisbursement.create({ data: { reference: `LDT-${Date.now()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
         idempotencyKey: key, sourceId, managerId: auth.user.id, landlordId: details.source.payeeId,
         destinationWalletId: landlord.id, status: auto ? 'approved' : 'awaiting_approval', ...split,
-        retainerType: details.retainerType!, retainerValue: details.retainerValue!, whtRate: details.whtRate!, taxBase: details.taxBase!, narrative,
+        retainerType: details.retainerType!, retainerValue: details.retainerValue!, whtRate: details.whtRate!, taxBase: details.taxBase,
+        taxBaseKobo: calculated.taxBaseKobo, taxRuleVersion: details.assessment!.ruleVersion,
+        whtExemption: details.assessment!.exemption, narrative,
         purpose: purpose || null, internalNotes: notes || null, initiatedById: auth.user.id,
         approvedById: auto ? auth.user.id : null, approvedAt: auto ? new Date() : null } });
       await tx.wallet.update({ where: { id: manager.id }, data: { reservedBalance: { increment: naira(grossKobo) }, version: { increment: 1 } } });

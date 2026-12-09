@@ -1,149 +1,173 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Download, FileText, Printer } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { toast } from 'sonner';
+import { ChevronLeft, ChevronRight, Info, Printer, ArrowRight } from 'lucide-react';
+import {
+  CurrencySelect,
+  DownloadButton,
+  EmptyState,
+  FinanceLayout,
+  Metric,
+  PropertySelect,
+} from '@/components/payments/TenantFinanceUI';
+import {
+  buildTenantStatement,
+  currentMonth,
+  localDate,
+  money,
+  type TenantFinanceData,
+} from '@/lib/tenant-payments';
 
-type Invoice = {
-  id: string;
-  type: string;
-  amount: number;
-  currency?: string;
-  status: string;
-  dueDate?: string;
-  createdAt?: string;
-  listing?: { title?: string } | null;
-};
-
-export default function AutomatedMonthlyStatementClient() {
-  const [enrolled, setEnrolled] = useState(false);
-  const [enrolling, setEnrolling] = useState(false);
-  const [cardNumber, setCardNumber] = useState('');
-  const [showSecurity, setShowSecurity] = useState(false);
-  const [agreed, setAgreed] = useState(false);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const handleEnroll = async () => {
-    setEnrolling(true);
-    try {
-      const res = await fetch('/api/paystack/auto-pay', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled: true, execDay: 1, amountStrategy: 'fixed' }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error || 'Enrolment could not be recorded.');
-      }
-      setEnrolled(true);
-      toast.success('Enrolment requested. Debits begin once your bank confirms the mandate.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to enrol in auto-pay');
-    } finally {
-      setEnrolling(false);
-    }
+export default function AutomatedMonthlyStatementClient({ data }: { data: TenantFinanceData }) {
+  const [month, setMonth] = useState(currentMonth(new Date(data.generatedAt)));
+  const [currency, setCurrency] = useState('NGN');
+  const [property, setProperty] = useState('');
+  const statement = buildTenantStatement(data, month, property, currency);
+  const period = new Date(`${month}-15T12:00:00Z`).toLocaleDateString('en-NG', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Africa/Lagos',
+  });
+  const propertyName =
+    [...data.invoices, ...data.payments].find((p) => p.propertyId === property)?.property ||
+    'All properties';
+  const statementUrl = `/api/tenant/finance/statement?${new URLSearchParams({ month, currency, property })}`;
+  const changeMonth = (delta: number) => {
+    const date = new Date(`${month}-15T12:00:00Z`);
+    date.setUTCMonth(date.getUTCMonth() + delta);
+    setMonth(date.toISOString().slice(0, 7));
   };
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch('/api/invoices');
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled) setInvoices(Array.isArray(data?.data) ? data.data : []);
-        }
-      } catch {
-        // ignore
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  const formatCard = (val: string) =>
-    val.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim().slice(0, 19);
-
-  const handleDownload = (id: string) => {
-    window.open(`/api/invoices/${id}/receipt`, '_blank');
-  };
-
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-sm">
-        <Link href="/dashboard/tenant/payments" className="text-zinc-600 dark:text-zinc-400 hover:text-primary">Payments</Link>
-        <ChevronRight className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
-        <span className="font-semibold text-zinc-900 dark:text-white">Statement Details</span>
-      </nav>
-
-      {/* Top Toolbar */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-zinc-200 dark:border-white/[0.08] pb-4">
-        <div className="flex items-center gap-4">
-          <FileText className="w-5 h-5 text-zinc-900 dark:text-white" />
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-white">Statement Details</h2>
-        </div>
-        <div className="flex items-center gap-3">
-          <button className="p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors" onClick={() => window.print()}>
-            <Printer className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
+    <FinanceLayout
+      view="statements"
+      title="Statements"
+      description="A complete picture of your invoice account, month by month."
+      actions={
+        <>
+          <button
+            className="finance-button"
+            onClick={() => window.print()}
+            disabled={statement.missingDates}
+          >
+            <Printer size={15} />
+            Print
           </button>
-          <Button variant="outline" size="sm" className="flex items-center gap-2" onClick={() => window.print()}>
-            <Download className="w-4 h-4" /> Download
-          </Button>
+          {!statement.missingDates && (
+            <DownloadButton href={statementUrl} filename={`propatibox-statement-${month}.pdf`} />
+          )}
+        </>
+      }
+    >
+      <div
+        className="finance-toolbar finance-no-print"
+        style={{ border: '1px solid var(--finance-line)', borderRadius: 10 }}
+      >
+        <div className="finance-actions">
+          <button
+            className="finance-button"
+            aria-label="Previous month"
+            onClick={() => changeMonth(-1)}
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <label className="finance-field">
+            Statement month
+            <input
+              type="month"
+              value={month}
+              max={currentMonth()}
+              onChange={(e) => {
+                if (/^\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value)) setMonth(e.target.value);
+              }}
+            />
+          </label>
+          <button
+            className="finance-button"
+            aria-label="Next month"
+            disabled={month >= currentMonth()}
+            onClick={() => changeMonth(1)}
+          >
+            <ChevronRight size={16} />
+          </button>
         </div>
+        <PropertySelect data={data} value={property} onChange={setProperty} />
+        <CurrencySelect data={data} value={currency} onChange={setCurrency} />
       </div>
-
-      {/* A4 Report Layout */}
-      <div className="bg-white dark:bg-zinc-900 p-6 md:p-10 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-sm flex flex-col gap-6 overflow-hidden relative max-w-4xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start border-b border-zinc-200 dark:border-white/[0.08] pb-5 gap-4">
+      {statement.missingDates && (
+        <p className="finance-error" role="alert">
+          Some paid invoices have no recorded payment date. The statement may be incomplete, so
+          exports are paused. Contact support to correct the records.
+        </p>
+      )}
+      <article className="finance-document" aria-label={`Account statement for ${period}`}>
+        <div className="finance-document-header">
           <div>
-            <h3 className="text-lg font-bold text-zinc-900 dark:text-white">PropatiBox</h3>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Monthly Rental Statement</p>
+            <div className="finance-wordmark">PropatiBox</div>
+            <p className="finance-secondary">Tenant account statement</p>
           </div>
-          <div className="text-right">
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Statement Period</p>
-            <p className="font-semibold text-zinc-900 dark:text-white">{new Date().toLocaleDateString('en-NG', { month: 'long', year: 'numeric' })}</p>
+          <div>
+            <h2>{period}</h2>
+            <p className="finance-secondary">
+              {currency} · Generated {localDate(data.generatedAt)}
+            </p>
           </div>
         </div>
-
-        {loading ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading statement...</p>
-        ) : invoices.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">No invoices found.</p>
+        <dl className="finance-document-meta">
+          <div>
+            <dt>Prepared for</dt>
+            <dd>{data.tenantName}</dd>
+          </div>
+          <div>
+            <dt>Property</dt>
+            <dd>{propertyName}</dd>
+          </div>
+        </dl>
+        <dl className="finance-summary">
+          <Metric label="Opening balance" value={money(statement.opening, currency)} />
+          <Metric label="New charges" value={money(statement.charges, currency)} />
+          <Metric label="Invoice payments" value={money(statement.payments, currency)} />
+          <Metric label="Closing balance" value={money(statement.closing, currency)} />
+        </dl>
+        {!statement.entries.length ? (
+          <EmptyState
+            icon="file"
+            title={`No invoice activity for ${period}`}
+            description={
+              statement.opening
+                ? 'Your opening balance carries forward. Choose another month to see earlier activity.'
+                : 'No invoices or payments against invoices were recorded for this month.'
+            }
+          >
+            <button className="finance-button finance-no-print" onClick={() => changeMonth(-1)}>
+              View previous month
+            </button>
+          </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <div className="finance-table-scroll">
+            <table className="finance-table">
               <thead>
-                <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-xs">
-                  <th className="py-2 px-3 font-semibold">Description</th>
-                  <th className="py-2 px-3 font-semibold">Property</th>
-                  <th className="py-2 px-3 font-semibold">Due Date</th>
-                  <th className="py-2 px-3 font-semibold text-right">Amount</th>
-                  <th className="py-2 px-3 font-semibold text-center">Status</th>
-                  <th className="py-2 px-3 font-semibold text-right">Action</th>
+                <tr>
+                  <th>Date</th>
+                  <th>Description / reference</th>
+                  <th className="numeric">Charge</th>
+                  <th className="numeric">Payment</th>
+                  <th className="numeric">Balance</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.04] text-sm">
-                {invoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.02]">
-                    <td className="py-2 px-3 text-zinc-900 dark:text-white">{inv.type} — {inv.id.slice(-6).toUpperCase()}</td>
-                    <td className="py-2 px-3 text-zinc-600 dark:text-zinc-400">{inv.listing?.title ?? 'Propati'}</td>
-                    <td className="py-2 px-3 font-mono text-zinc-900 dark:text-white">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString('en-NG') : '—'}</td>
-                    <td className="py-2 px-3 text-right font-mono font-semibold text-zinc-900 dark:text-white">₦ {Number(inv.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</td>
-                    <td className="py-2 px-3 text-center">
-                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${inv.status === 'paid' ? 'bg-[var(--sovereign-container-bg)] dark:bg-primary/20 text-[var(--sovereign-hover)] dark:text-[#4edea3]' : inv.status === 'overdue' ? 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400' : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-400'}`}>
-                        {inv.status}
-                      </span>
+              <tbody>
+                {statement.entries.map((row) => (
+                  <tr key={row.id}>
+                    <td className="whitespace-nowrap">{localDate(row.date)}</td>
+                    <td className="property">
+                      <strong>{row.description}</strong>
+                      <span className="finance-secondary">{row.property}</span>
+                      <span className="finance-secondary">{row.reference}</span>
                     </td>
-                    <td className="py-2 px-3 text-right">
-                      <button onClick={() => handleDownload(inv.id)} className="text-primary hover:text-[var(--sovereign-hover)] text-xs font-semibold">Download</button>
+                    <td className="numeric">{row.charge ? money(row.charge, currency) : '—'}</td>
+                    <td className="numeric">{row.payment ? money(row.payment, currency) : '—'}</td>
+                    <td className="numeric">
+                      <strong>{money(row.balance, currency)}</strong>
                     </td>
                   </tr>
                 ))}
@@ -151,42 +175,54 @@ export default function AutomatedMonthlyStatementClient() {
             </table>
           </div>
         )}
-      </div>
-
-      {/* Auto-pay enrollment */}
-      <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-white/[0.08] shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-zinc-900 dark:text-white">Auto-Pay Enrollment</h3>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" className="sr-only peer" checked={enrolled} onChange={(e) => setEnrolled(e.target.checked)} />
-            <div className="w-11 h-6 bg-zinc-200 dark:bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
-          </label>
-        </div>
-        {enrolled && (
-          <div className="space-y-3">
-            <div>
-              <Label className="text-sm font-semibold text-zinc-900 dark:text-white">Card Number</Label>
-              <Input
-                value={cardNumber}
-                onChange={(e) => setCardNumber(formatCard(e.target.value))}
-                placeholder="0000 0000 0000 0000"
-                className="mt-1"
-              />
+        <p className="finance-secondary mt-6">
+          The account balance includes issued invoices and recorded payments against them. Other
+          confirmed property payments are listed separately and do not reduce this invoice balance.
+        </p>
+        {statement.otherPayments.length > 0 && (
+          <section className="mt-8">
+            <h2>Other confirmed payments</h2>
+            <p className="finance-secondary mb-4">Property payments without a linked invoice.</p>
+            <div className="finance-table-scroll">
+              <table className="finance-table">
+                <thead>
+                  <tr>
+                    <th>Payment date</th>
+                    <th>Property / reference</th>
+                    <th className="numeric">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {statement.otherPayments.map((p) => (
+                    <tr key={p.id}>
+                      <td>{localDate(p.paidAt)}</td>
+                      <td className="property">
+                        <strong>{p.property}</strong>
+                        <span className="finance-secondary break-all">{p.reference}</span>
+                      </td>
+                      <td className="numeric">{money(p.amountKobo, p.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div className="flex items-center gap-2">
-              <Checkbox id="agree" checked={agreed} onCheckedChange={(v) => setAgreed(!!v)} />
-              <Label htmlFor="agree" className="text-sm text-zinc-600 dark:text-zinc-400">I authorize recurring rent debits.</Label>
-            </div>
-            <Button
-              disabled={!agreed || enrolling}
-              onClick={handleEnroll}
-              className="bg-primary hover:bg-[var(--sovereign-hover)] text-white"
-            >
-              {enrolling ? 'Requesting…' : 'Enroll'}
-            </Button>
-          </div>
+          </section>
         )}
+      </article>
+      <div className="finance-note finance-no-print">
+        <Info size={17} />
+        <div>
+          <strong>Prefer automatic payments?</strong>
+          <p>
+            Manage your mandate and payment schedule in{' '}
+            <Link className="finance-link" href="/dashboard/tenant/payments/auto-pay">
+              auto-pay settings
+              <ArrowRight size={12} className="inline ml-1" />
+            </Link>
+            .
+          </p>
+        </div>
       </div>
-    </div>
+    </FinanceLayout>
   );
 }

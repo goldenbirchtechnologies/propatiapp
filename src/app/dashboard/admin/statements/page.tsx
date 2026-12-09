@@ -3,7 +3,7 @@ import { getCurrentUserWithProfile } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ADMIN_NAVIGATION } from '@/lib/navigation';
-import AutomatedMonthlyStatementClient from '@/app/dashboard/tenant/payments/statements/AutomatedMonthlyStatementClient';
+import AutomatedMonthlyStatementClient from '@/components/payments/LegacyMonthlyStatement';
 
 export default async function AdminStatementsPage() {
   const user = await getCurrentUserWithProfile();

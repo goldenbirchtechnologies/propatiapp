@@ -21,7 +21,7 @@ import { accountKeys } from '@/hooks/useAccountSettings';
 import { usersKeys } from '@/hooks/useUsers';
 import { cn } from '@/lib/utils';
 
-export function OnboardingOverlay() {
+export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
@@ -34,6 +34,7 @@ export function OnboardingOverlay() {
   const [estateManagerSnapshot, setEstateManagerSnapshot] = useState<EstateManagerOnboardingSnapshot | null>(null);
   const [forced, setForced] = useState(false);
   const [businessReminderDismissed, setBusinessReminderDismissed] = useState(false);
+  const [indicatorDismissed, setIndicatorDismissed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -262,12 +263,12 @@ export function OnboardingOverlay() {
     );
   }
 
-  if (!shouldShowIndicator) return null;
+  if (!shouldShowIndicator || (inline && indicatorDismissed)) return null;
 
   return (
     <div
       ref={rootRef}
-      className="fixed bottom-20 right-3 z-40 lg:bottom-4 lg:right-4"
+      className={inline ? 'relative mx-auto mb-6 max-w-[1320px] print:hidden' : 'fixed bottom-20 right-3 z-40 lg:bottom-4 lg:right-4'}
     >
       {checklistOpen && (
         <section
@@ -366,6 +367,7 @@ export function OnboardingOverlay() {
         </section>
       )}
 
+      {inline && <button type="button" className="float-right ml-2 rounded-lg p-2 text-muted-foreground hover:bg-muted" aria-label="Dismiss onboarding reminder" onClick={() => setIndicatorDismissed(true)}><X size={16} /></button>}
       <button
         type="button"
         onClick={() => setChecklistOpen((current) => !current)}

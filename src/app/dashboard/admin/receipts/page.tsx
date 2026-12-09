@@ -3,7 +3,7 @@ import { getCurrentUserWithProfile } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ADMIN_NAVIGATION } from '@/lib/navigation';
-import TenantReceiptsClient from '@/app/dashboard/tenant/receipts/TenantReceiptsClient';
+import TenantReceiptsClient from '@/components/payments/LegacyReceiptLibrary';
 
 export default async function AdminReceiptsPage() {
   const user = await getCurrentUserWithProfile();

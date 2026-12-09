@@ -846,6 +846,14 @@ a:hover {
 .shell-estate > .main-area > .content-area { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .shell-estate .content-area > div.sticky { position: relative; top: auto; }
 
+/* Finance has one scroll owner. The opaque header never covers ledger rows. */
+.app-layout.shell-finance { height: 100dvh; min-height: 0; overflow: hidden; }
+.shell-finance > .main-area { height: 100dvh; min-height: 0; overflow: visible; }
+.shell-finance > .main-area > .topbar { position: relative; top: auto; background: var(--surface); }
+.shell-finance > .main-area > .content-area { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.shell-finance .content-area > div.sticky { position: relative; top: auto; }
+:root:not(.dark) .shell-finance { --background: #f7f9f8; --bg: #f7f9f8; --surface: #ffffff; }
+
 :root:not(.dark) .shell-estate {
   --bg: #f8faf9;
   --background: #f8faf9;

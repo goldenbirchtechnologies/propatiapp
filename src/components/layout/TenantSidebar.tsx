@@ -165,7 +165,7 @@ export function TenantSidebar({
   onMobileClose,
   roleLabel = 'Tenant',
 }: TenantSidebarProps) {
-  const isMobile = useIsMobile();
+  const isMobile = useIsMobile(1024);
   const [collapsed, setCollapsed] = useState(false);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
  const initialHref = getActiveNavHref(navigation, pathname);
@@ -221,10 +221,11 @@ export function TenantSidebar({
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-[100] flex w-64 flex-col border-r border-sidebar-border bg-sidebar transition-transform duration-300 ease-in-out lg:hidden',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+          mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         )}
         role="navigation"
         aria-label={`${roleLabel} navigation`}
+        aria-hidden={!mobileOpen}
       >
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
           <div className="flex items-center gap-2">
@@ -248,7 +249,7 @@ export function TenantSidebar({
   return (
     <aside
       className={cn(
-        'sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-in-out',
+        'sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-in-out lg:flex',
         collapsed && 'w-[68px]'
       )}
       role="navigation"

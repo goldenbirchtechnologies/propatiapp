@@ -1,148 +1,283 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Receipt, Download, Search, Filter, Verified, FileText } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { PageHeader, StatCard } from '@/components/ui';
-import { formatNairaFull } from '@/lib/utils';
+import { useState } from 'react';
+import Link from 'next/link';
+import { ArrowDownToLine, ArrowRight, Info } from 'lucide-react';
+import {
+  CopyReference,
+  CurrencySelect,
+  DownloadButton,
+  EmptyState,
+  FinanceLayout,
+  Metric,
+  Pagination,
+  PaymentDetails,
+  PropertySelect,
+  saveDownload,
+} from '@/components/payments/TenantFinanceUI';
+import {
+  humanizePaymentType,
+  isConfirmedPayment,
+  localDate,
+  localDay,
+  money,
+  type TenantFinanceData,
+} from '@/lib/tenant-payments';
 
-type ReceiptRow = {
-  id: string;
-  ref: string;
-  amount: number; // kobo
-  title: string;
-  date: string;
-  status: string;
-  method: string;
-};
-
-export default function TenantReceiptsClient({ initialReceipts }: { initialReceipts: ReceiptRow[] }) {
+export default function TenantReceiptsClient({ data }: { data: TenantFinanceData }) {
+  const [currency, setCurrency] = useState('NGN');
+  const [property, setProperty] = useState('');
   const [q, setQ] = useState('');
-  const [filter, setFilter] = useState<'all' | 'released' | 'pending' | 'failed'>('all');
-
-  const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return initialReceipts.filter((r) => {
-      const byStatus = filter === 'all' ? true : r.status === filter;
-      if (!byStatus) return false;
-      if (!term) return true;
-      const hay = [r.ref, r.title, r.method].join(' ').toLowerCase();
-      return hay.includes(term);
-    });
-  }, [initialReceipts, q, filter]);
-
-  const totalKobo = initialReceipts.reduce((sum, r) => sum + r.amount, 0);
-  const paidKobo = initialReceipts.filter((r) => r.status === 'released').reduce((sum, r) => sum + r.amount, 0);
-  const pendingCount = initialReceipts.filter((r) => r.status === 'pending').length;
-  const paidCount = initialReceipts.filter((r) => r.status === 'released').length;
-
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState('newest');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const receipts = data.payments.filter((p) => isConfirmedPayment(p.status));
+  const filtered = receipts
+    .filter((p) => {
+      const date = p.paidAt ? localDay(p.paidAt) : null;
+      return (
+        p.currency === currency &&
+        (!property || p.propertyId === property) &&
+        (!from || (date !== null && date >= from)) &&
+        (!to || (date !== null && date <= to)) &&
+        [p.reference, p.property, p.method].join(' ').toLowerCase().includes(q.trim().toLowerCase())
+      );
+    })
+    .sort(
+      (a, b) =>
+        (sort === 'newest' ? -1 : 1) *
+        (a.paidAt || a.createdAt).localeCompare(b.paidAt || b.createdAt),
+    );
+  const activePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 10)));
+  const selectedVisible = selected.filter((id) => filtered.some((p) => p.id === id));
+  const change = (setter: (value: string) => void) => (value: string) => {
+    setter(value);
+    setPage(1);
+    setSelected([]);
+  };
+  const clear = () => {
+    setProperty('');
+    setQ('');
+    setFrom('');
+    setTo('');
+    setPage(1);
+    setSelected([]);
+  };
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-zinc-500">
-        <span>Dashboard</span>
-        <span className="text-zinc-300 dark:text-zinc-700">/</span>
-        <span>Payments</span>
-        <span className="text-zinc-300 dark:text-zinc-700">/</span>
-        <span className="text-zinc-900 dark:text-white">Receipts</span>
+    <FinanceLayout
+      view="receipts"
+      title="Receipts"
+      description="Your confirmed payments, documented and ready to keep."
+      actions={
+        <button
+          className="finance-button"
+          disabled={!selectedVisible.length || busy}
+          onClick={async () => {
+            setBusy(true);
+            setError('');
+            try {
+              await saveDownload(
+                await fetch('/api/tenant/finance/receipts', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ids: selectedVisible }),
+                }),
+                'propatibox-receipts.pdf',
+              );
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'Download failed.');
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <ArrowDownToLine size={15} />
+          {busy
+            ? 'Preparing…'
+            : selectedVisible.length
+              ? `Download selected (${selectedVisible.length})`
+              : 'Select receipts to download'}
+        </button>
+      }
+    >
+      <div className="finance-actions justify-end mb-4">
+        <CurrencySelect data={data} value={currency} onChange={change(setCurrency)} />
       </div>
-
-      <PageHeader
-        title="Receipts"
-        description="Download receipts for settled transactions."
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Paid" value={String(paidCount)} sub={`${formatNairaFull(paidKobo / 100)} settled`} icon={Receipt} accentColor="#006c49" />
-        <StatCard label="Pending" value={String(pendingCount)} sub="Awaiting settlement" icon={Filter} accentColor="#f59e0b" />
-        <StatCard label="Total" value={String(initialReceipts.length)} sub="Vouchers issued" icon={Receipt} />
-        <StatCard label="Total Value" value={formatNairaFull(totalKobo / 100)} sub="All receipts" icon={Receipt} accentColor="#0ea5e9" />
-      </div>
-
-      <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative max-w-md flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by ref, title, or method…" className="h-10 pl-9 bg-white dark:bg-zinc-950 border-zinc-200 dark:border-white/[0.08]" />
+      <dl className="finance-summary" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
+        <Metric
+          label="Receipts in this view"
+          value={String(filtered.length)}
+          note="Confirmed payments only"
+        />
+        <Metric
+          label="Receipted amount"
+          value={money(
+            filtered.reduce((s, p) => s + p.amountKobo, 0),
+            currency,
+          )}
+          note="For the selected property and period"
+        />
+      </dl>
+      {error && (
+        <p className="finance-error" role="alert">
+          {error}
+        </p>
+      )}
+      <section className="finance-panel">
+        <div className="finance-panel-title">
+          <div>
+            <h2>Your receipt library</h2>
+            <p>Preview a receipt, save a PDF, or select up to 25 to download together.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(['all', 'released', 'pending', 'failed'] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize ${filter === f ? 'bg-primary text-white shadow-sm' : 'bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-white/[0.08]'}`}
-              >
-                {f === 'released' ? 'Paid' : f}
+        </div>
+        <div className="finance-toolbar">
+          <label className="finance-field finance-search">
+            Search receipts
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => change(setQ)(e.target.value)}
+              placeholder="Property, reference, or method"
+            />
+          </label>
+          <PropertySelect data={data} value={property} onChange={change(setProperty)} />
+          <label className="finance-field">
+            From
+            <input
+              type="date"
+              value={from}
+              max={to || undefined}
+              onChange={(e) => change(setFrom)(e.target.value)}
+            />
+          </label>
+          <label className="finance-field">
+            To
+            <input
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={(e) => change(setTo)(e.target.value)}
+            />
+          </label>
+          <label className="finance-field">
+            Sort by
+            <select value={sort} onChange={(e) => change(setSort)(e.target.value)}>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+          </label>
+          {(q || property || from || to) && (
+            <button className="finance-button small" onClick={clear}>
+              Clear filters
+            </button>
+          )}
+        </div>
+        {!filtered.length ? (
+          <EmptyState
+            title={
+              receipts.length ? 'No receipts match this view' : 'Your receipts will appear here'
+            }
+            description={
+              receipts.length
+                ? 'Try a different property, date range, or search term.'
+                : 'A receipt becomes available when your payment is confirmed, including payments held in escrow.'
+            }
+          >
+            {receipts.length ? (
+              <button className="finance-button" onClick={clear}>
+                Clear filters
               </button>
-            ))}
-          </div>
-        </div>
+            ) : (
+              <Link className="finance-button primary" href="/dashboard/tenant/payments">
+                View payments
+                <ArrowRight size={15} />
+              </Link>
+            )}
+          </EmptyState>
+        ) : (
+          <>
+            <div className="finance-table-scroll">
+              <table className="finance-table responsive">
+                <thead>
+                  <tr>
+                    <th>
+                      <span className="sr-only">Select receipt</span>
+                    </th>
+                    <th>Property / receipt</th>
+                    <th>Confirmed on</th>
+                    <th className="numeric">Amount</th>
+                    <th className="numeric">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.slice((activePage - 1) * 10, activePage * 10).map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        <input
+                          className="finance-checkbox"
+                          type="checkbox"
+                          aria-label={`Select receipt ${p.reference}`}
+                          checked={selected.includes(p.id)}
+                          disabled={!selected.includes(p.id) && selectedVisible.length >= 25}
+                          onChange={(e) =>
+                            setSelected(
+                              e.target.checked
+                                ? [...selected, p.id]
+                                : selected.filter((id) => id !== p.id),
+                            )
+                          }
+                        />
+                      </td>
+                      <td className="property">
+                        <strong>{p.property}</strong>
+                        <span className="finance-secondary">{humanizePaymentType(p.type)}</span>
+                        <CopyReference reference={p.reference} />
+                      </td>
+                      <td>
+                        {localDate(p.paidAt)}
+                        <span className="finance-secondary">{p.method}</span>
+                      </td>
+                      <td className="numeric">
+                        <strong>{money(p.amountKobo, p.currency)}</strong>
+                      </td>
+                      <td>
+                        <div className="finance-actions justify-end">
+                          <button className="finance-button small" onClick={() => setPreview(p.id)}>
+                            View receipt
+                          </button>
+                          <DownloadButton
+                            href={`/api/payments/transactions/${p.id}/receipt`}
+                            filename={`receipt-${p.id}.pdf`}
+                            small
+                            label="PDF"
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pagination page={activePage} total={filtered.length} onChange={setPage} />
+          </>
+        )}
+      </section>
+      <div className="finance-note">
+        <Info size={17} />
+        <p>
+          A payment receipt confirms money received. Any applicable stamp-duty certificate is held
+          with your tenancy agreement.
+        </p>
       </div>
-
-      <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-sm border border-zinc-200 dark:border-white/[0.08] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-xs">
-                <th className="py-3 px-4 font-semibold">Receipt</th>
-                <th className="py-3 px-4 font-semibold">Property / Description</th>
-                <th className="py-3 px-4 font-semibold">Date</th>
-                <th className="py-3 px-4 font-semibold text-right">Amount</th>
-                <th className="py-3 px-4 font-semibold text-center">Status</th>
-                <th className="py-3 px-4 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.04] text-sm">
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-zinc-500 dark:text-zinc-400">No receipts found.</td>
-                </tr>
-              )}
-              {filtered.map((r) => (
-                <tr key={r.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors">
-                  <td className="py-3 px-4">
-                    <div className="flex flex-col">
-                      <span className="font-mono text-xs text-zinc-900 dark:text-white">{r.ref}</span>
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1 mt-0.5">
-                        <Verified className="w-3 h-3 text-primary" /> FIRS-stamped
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-white/[0.06] flex items-center justify-center">
-                        <FileText className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
-                      </div>
-                      <span className="text-zinc-900 dark:text-white">{r.title}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 font-mono text-zinc-900 dark:text-white whitespace-nowrap">
-                    {new Date(r.date).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' })}
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono font-semibold text-zinc-900 dark:text-white whitespace-nowrap">
-                    ₦ {(r.amount / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
-                  </td>
-                  <td className="py-3 px-4 text-center whitespace-nowrap">
-                    <span className={`px-2 py-0.5 rounded text-xs font-medium ${r.status === 'released' ? 'bg-[var(--sovereign-container-bg)] dark:bg-primary/20 text-[var(--sovereign-hover)] dark:text-[#4edea3]' : r.status === 'pending' ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-400' : 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400'}`}>
-                      {r.status === 'released' ? 'Paid' : r.status}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1">
-                      <a href={`/api/payments/transactions/${r.id}/receipt`} className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.08] hover:text-zinc-900 dark:hover:text-white transition-colors" title="View">
-                        <Receipt className="w-4 h-4" />
-                      </a>
-                      <a href={`/api/payments/transactions/${r.id}/receipt`} download className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.08] hover:text-zinc-900 dark:hover:text-white transition-colors" title="Download">
-                        <Download className="w-4 h-4" />
-                      </a>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+      <PaymentDetails
+        payment={receipts.find((p) => p.id === preview) || null}
+        onClose={() => setPreview(null)}
+      />
+    </FinanceLayout>
   );
 }

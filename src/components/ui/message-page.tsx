@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -127,7 +128,9 @@ function channelForConv(c: Conversation): 'landlord' | 'mep' | 'legal' {
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function MessagePage({ userId, userName, userRole }: { userId: string; userName: string; userRole: string }) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('conversationId'));
+  useEffect(() => { const id = searchParams.get('conversationId'); if (id) setSelectedId(id); }, [searchParams]);
   const [msg, setMsg] = useState('');
   const [channelFilter, setChannelFilter] = useState<'all' | 'landlord' | 'mep' | 'legal'>('all');
   const [subTab, setSubTab] = useState<'all' | 'unread' | 'archived'>('all');

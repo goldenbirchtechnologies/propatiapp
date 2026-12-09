@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { jsonObjectSchema } from '@/lib/json-value';
-import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
-import { getSystemWalletUserId, type WalletTransactionType } from '@/lib/wallet-service';
 import { syncShortletBookingPayment } from '@/lib/shortlet-bookings';
 import { applyProviderTransferStatus } from '@/lib/agent-withdrawals';
+import { confirmPaystackPayment } from '@/lib/confirm-paystack-payment';
+import { jsonRecord } from '@/lib/tenant-payments';
 
 const chargeSchema = z.object({
   reference: z.string().min(1), amount: z.number().int().nonnegative(),
@@ -102,133 +102,7 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleChargeSuccess(data: Record<string, unknown>) {
-  const { reference, amount, currency, metadata } = chargeSchema.parse(data);
-  const safeMeta = jsonObjectSchema.parse(metadata || {});
-
-  const transaction = await prisma.transaction.findUnique({
-    where: { reference },
-    include: { listing: true, payer: true, payee: true, agent: true },
-  });
-
-  if (!transaction) {
-    console.error(`Transaction not found for reference: ${reference}`);
-    return;
-  }
-
-  if (transaction.status === 'in_escrow' || transaction.status === 'released') {
-    console.log(`Transaction ${reference} already processed`);
-    return;
-  }
-
-  const isManaged = metadata?.collectionType === 'managed';
-  const agentCommissionKobo = Number(transaction.agentCommission || 0);
-  const platformFeeKobo = Number(transaction.platformFee || 0);
-  const payeeAmountKobo = Number(transaction.payeeAmount || 0);
-  const amountNaira = Number(amount) / 100;
-
-  await prisma.transaction.update({
-    where: { id: transaction.id },
-    data: { status: 'in_escrow', paystackData: jsonObjectSchema.parse(data), updatedAt: new Date() },
-  });
-  await syncShortletBookingPayment(transaction.id, 'paid');
-
-  await prisma.notification.create({
-    data: { userId: transaction.payerId, type: 'payment', title: 'Payment Successful', body: `Your payment of ₦${amountNaira.toLocaleString()} has been received and is held in escrow. Please confirm receipt.`, data: { transactionId: transaction.id, reference, action: 'confirm_payment' } },
-  });
-  if (transaction.payeeId) { await prisma.notification.create({
-    data: { userId: transaction.payeeId, type: 'payment', title: 'Payment Received in Escrow', body: `₦${amountNaira.toLocaleString()} has been paid and is held in escrow. Please confirm receipt.`, data: { transactionId: transaction.id, reference, action: 'confirm_payment' } },
-  });
-  if (transaction.agentId) {
-    await prisma.notification.create({
-      data: { userId: transaction.agentId, type: 'payment', title: 'Commission Held', body: `A payment of ₦${amountNaira.toLocaleString()} was made. Your commission of ₦${(agentCommissionKobo / 100).toLocaleString()} is held until the deal is confirmed closed.`, data: { transactionId: transaction.id, reference } },
-    });
-  }
-
-  // Wallet splits
-  const splits: Array<{ userId: string; amountNaira: number; type: WalletTransactionType; currency: string; description: string; meta: Prisma.InputJsonObject }> = [];
-  if (isManaged && metadata?.managedById) {
-    splits.push({
-      userId: String(metadata.managedById),
-      amountNaira: payeeAmountKobo / 100,
-      type: 'escrow_credit',
-      currency: currency || 'NGN',
-      description: `Managed collection for ${reference}`,
-      meta: { reference, transactionId: transaction.id, flow: 'managed_collection' },
-    });
-  } else if (!isManaged && transaction.payeeId) {
-    splits.push({
-      userId: transaction.payeeId,
-      amountNaira: payeeAmountKobo / 100,
-      type: 'escrow_credit',
-      currency: currency || 'NGN',
-      description: `Direct collection for ${reference}`,
-      meta: { reference, transactionId: transaction.id, flow: 'direct_collection' },
-    });
-  }
-  if (agentCommissionKobo > 0 && transaction.agentId) {
-    splits.push({
-      userId: transaction.agentId,
-      amountNaira: agentCommissionKobo / 100,
-      type: 'adjustment',
-      currency: currency || 'NGN',
-      description: `Agent commission for ${reference}`,
-      meta: { reference, transactionId: transaction.id, flow: 'agent_commission' },
-    });
-
-    // For sale transactions, mark commission as held; release tasks are handled by close/release endpoints.
-    if (String(metadata?.type).toLowerCase() === 'sale' || transaction.type === 'sale') {
-      await prisma.transaction.update({
-        where: { id: transaction.id },
-        data: { status: 'commission_held', agentCommissionStatus: 'held', commissionHoldReason: 'Awaiting deal close verification / dispute window' },
-      });
-    }
-  }
-  const platformSystemUserId = getSystemWalletUserId();
-  if (platformFeeKobo > 0 && platformSystemUserId) {
-    splits.push({
-      userId: platformSystemUserId,
-      amountNaira: platformFeeKobo / 100,
-      type: 'adjustment',
-      currency: currency || 'NGN',
-      description: `Platform fee for ${reference}`,
-      meta: { reference, transactionId: transaction.id, flow: 'platform_fee' },
-    });
-  }
-
-
-  if (splits.length > 0) {
-    await prisma.$transaction(async (tx) => {
-      for (const split of splits) {
-        const wallet = await tx.wallet.findUnique({ where: { userId: split.userId } });
-        const walletId = wallet?.id;
-        if (!walletId) continue;
-        const current = wallet ? Number(wallet.balance) : 0;
-        const closing = current + split.amountNaira;
-        await tx.wallet.update({ where: { id: walletId }, data: { balance: closing } });
-        await tx.walletTransaction.create({
-          data: { walletId, userId: split.userId, reference: `${reference}_${split.type}_${split.userId}`, type: split.type as WalletTransactionType, status: 'success', amount: split.amountNaira, currency: split.currency, openingBalance: current, closingBalance: closing, description: split.description, providerRef: String(data.id), meta: split.meta },
-        });
-      }
-    });
-  }
-
-  if (metadata?.walletDeposit && metadata?.userId) {
-    const wallet = await prisma.wallet.findUnique({ where: { userId: metadata.userId } });
-    if (wallet) {
-      const opening = Number(wallet.balance);
-      const closing = opening + amountNaira;
-      await prisma.$transaction([
-        prisma.wallet.update({ where: { id: wallet.id }, data: { balance: closing } }),
-        prisma.walletTransaction.upsert({
-          where: { reference },
-          update: { status: 'success', providerRef: String(data.id), meta: safeMeta },
-          create: { walletId: wallet.id, userId: metadata.userId, reference, type: 'deposit', status: 'success', amount: amountNaira, openingBalance: opening, closingBalance: closing, providerRef: String(data.id), description: 'Wallet top-up', meta: safeMeta },
-        }),
-      ]);
-    }
-  }
-
-  console.log(`Transaction ${reference} moved to IN_ESCROW with wallets split`);
+  await confirmPaystackPayment(data);
 }
 
 async function handleChargeFailed(data: Record<string, unknown>) {
@@ -238,7 +112,8 @@ async function handleChargeFailed(data: Record<string, unknown>) {
     console.error(`Transaction not found for reference: ${reference}`);
     return;
   }
-  await prisma.transaction.update({ where: { id: transaction.id }, data: { status: 'failed', paystackData: jsonObjectSchema.parse(data), description: `Failed: ${gateway_response}`, updatedAt: new Date() } });
+  const failed = await prisma.transaction.updateMany({ where: { id: transaction.id, status: 'pending' }, data: { status: 'failed', paystackData: jsonObjectSchema.parse({ ...jsonRecord(transaction.paystackData), ...data }), description: `Failed: ${gateway_response}`, updatedAt: new Date() } });
+  if (!failed.count) return;
   await syncShortletBookingPayment(transaction.id, 'failed');
   await prisma.notification.create({
     data: { userId: transaction.payerId, type: 'payment', title: 'Payment Failed', body: `Your payment of ₦${(amount / 100).toLocaleString()} failed: ${gateway_response}`, data: { transactionId: transaction.id, reference } },
@@ -314,7 +189,7 @@ async function handleTransferFailed(data: Record<string, unknown>) {
       });
       }
     }
-  }); }
+  });
 }
 
 async function handleDisputeCreate(data: Record<string, unknown>) {

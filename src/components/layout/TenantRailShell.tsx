@@ -61,6 +61,7 @@ export default function TenantRailShell({
   const { resolvedTheme, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
+  const isTenantFinance = userRole === 'tenant' && /^\/dashboard\/tenant\/(payments|receipts)(\/|$)/.test(pathname || '');
   const isTenantShell = userRole === 'tenant' || userRole === 'agent';
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
@@ -173,7 +174,7 @@ export default function TenantRailShell({
   };
 
   return (
-    <div className={cn('app-layout theme-tenant shell-tenant isolate', userRole === 'estate_manager' && 'shell-estate')}>
+    <div className={cn('app-layout theme-tenant shell-tenant isolate', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance')}>
       <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
       {isTenantShell && (
@@ -300,6 +301,7 @@ export default function TenantRailShell({
           )}
           {userRole === 'estate_manager' && <OnboardingOverlay />}
           {children}
+          {isTenantFinance && <OnboardingOverlay inline />}
         </div>
 
         {/* Minimal mobile bottom nav: 4 primary items + menu */}
@@ -338,7 +340,7 @@ export default function TenantRailShell({
         </nav>
       </main>
 
-      {userRole !== 'estate_manager' && <OnboardingOverlay />}
+      {userRole !== 'estate_manager' && !isTenantFinance && <OnboardingOverlay />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { ErrorPanel, LoadingPanel, StatusPill, fieldClass, formatDate, formatNaira, primaryButtonClass, secondaryButtonClass, titleCase } from './primitives';
 import { LegacyListingLink } from './LegacyListingLink';
@@ -8,6 +9,9 @@ import type { BuildingListResponse, ListingRecord, ListingsResponse, UnitsRespon
 
 const scopes = [{ value: '', label: 'Total', key: 'total' }, { value: 'published', label: 'Published', key: 'active' }, { value: 'draft', label: 'Draft', key: 'draft' }, { value: 'pending', label: 'Pending review', key: 'pending' }, { value: 'rejected', label: 'Rejected', key: 'rejected' }, { value: 'unpublished', label: 'Unpublished', key: 'suspended' }];
 export function ListingsWorkspace({ orgId }: { orgId: string }) {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get('q') || '';
+  useEffect(() => { setQuery(initialQuery); setPage(1); }, [initialQuery]);
   const [scope, setScope] = useState(''); const [query, setQuery] = useState(''); const [sort, setSort] = useState('newest'); const [page, setPage] = useState(1); const [data, setData] = useState<ListingsResponse | null>(null); const [inventory, setInventory] = useState<{ buildings: number; units: number; available: number } | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [acting, setActing] = useState(false); const [edit, setEdit] = useState<ListingRecord | null>(null); const [preview, setPreview] = useState<ListingRecord | null>(null); const [linking, setLinking] = useState<ListingRecord | null>(null); const [confirmation, setConfirmation] = useState<{ id: string; action: 'publish' | 'unpublish' | 'archive'; title: string } | null>(null);
   const load = useCallback(async () => { setLoading(true); setError(''); try { const params = new URLSearchParams({ page: String(page), limit: '20', sort, q: query, scope }); const response = await fetch(`/api/orgs/${orgId}/listings?${params}`, { cache: 'no-store' }); const body = await response.json(); if (!response.ok) throw new Error(body.error || 'Could not load listings.'); setData(body); } catch (e) { setError(e instanceof Error ? e.message : 'Could not load listings.'); } finally { setLoading(false); } }, [orgId, page, query, scope, sort]);
   useEffect(() => { const timer = setTimeout(() => { void load(); }, 250); return () => clearTimeout(timer); }, [load]);

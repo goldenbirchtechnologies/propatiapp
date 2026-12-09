@@ -1,6 +1,7 @@
 import type { Config } from 'tailwindcss';
 import forms from '@tailwindcss/forms';
 import typography from '@tailwindcss/typography';
+import animate from 'tailwindcss-animate';
 
 const config: Config = {
   darkMode: ['class'],
@@ -51,6 +52,19 @@ const config: Config = {
         card: {
           DEFAULT: 'var(--card)',
           foreground: 'var(--card-foreground)',
+        },
+        // Sidebar tokens are used by the responsive estate-manager drawer and
+        // the shared sidebar primitives. Keep them mapped directly to the
+        // theme variables so the drawer always paints an opaque surface.
+        sidebar: {
+          DEFAULT: 'var(--sidebar)',
+          foreground: 'var(--sidebar-foreground)',
+          primary: 'var(--sidebar-primary)',
+          'primary-foreground': 'var(--sidebar-primary-foreground)',
+          accent: 'var(--sidebar-accent)',
+          'accent-foreground': 'var(--sidebar-accent-foreground)',
+          border: 'var(--sidebar-border)',
+          ring: 'var(--sidebar-ring)',
         },
         verification: {
           basic: 'var(--verification-basic)',
@@ -297,7 +311,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [forms, typography, require('tailwindcss-animate')],
+  plugins: [forms, typography, animate],
 };
 
 export default config;

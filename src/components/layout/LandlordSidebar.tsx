@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   Menu, X, Home,
 } from 'lucide-react';
@@ -35,6 +36,7 @@ interface NavItemRendererProps {
 }
 
 function NavItemRenderer({ item, pathname, collapsed, onMobileClose }: NavItemRendererProps) {
+  const searchParams = useSearchParams();
   const active = isItemActive(pathname, item);
   return (
     <Tooltip label={item.label} enabled={collapsed}>
@@ -61,6 +63,16 @@ function NavItemRenderer({ item, pathname, collapsed, onMobileClose }: NavItemRe
           </span>
         ) : null}
       </Link>
+      {!collapsed && item.children && <div className="ml-5 mt-1 space-y-0.5">
+        {item.children.map((child) => {
+          const target = child.href || '';
+          const tab = target.split('tab=')[1];
+          const selected = tab
+            ? (pathname?.includes('/portfolio/buildings/') ? tab === 'buildings' : pathname === item.href && searchParams.get('tab') === tab)
+            : isActivePath(pathname, target);
+          return <Link key={target} href={target} onClick={onMobileClose} aria-current={selected ? 'page' : undefined} className={cn('block rounded-md px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', selected ? 'bg-primary/10 font-semibold text-primary' : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50')}>{child.label}</Link>;
+        })}
+      </div>}
     </Tooltip>
   );
 }

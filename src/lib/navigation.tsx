@@ -286,8 +286,14 @@ export const ESTATE_MANAGER_NAVIGATION: Array<NavItem | NavSection> = [
     title: 'Main',
     items: [
       { label: 'Dashboard', href: '/dashboard/estate-manager', icon: <Home className="h-5 w-5" /> },
-      { label: 'My Estates', href: '/dashboard/estate-manager/portfolio', icon: <Building2 className="h-5 w-5" /> },
-      { label: 'Residents / Occupants', href: '/dashboard/estate-manager/tenants', icon: <Users className="h-5 w-5" /> },
+      { label: 'Portfolio', href: '/dashboard/estate-manager/portfolio', icon: <Building2 className="h-5 w-5" />,
+        children: [
+          { label: 'Buildings', href: '/dashboard/estate-manager/portfolio?tab=buildings' },
+          { label: 'Units & Spaces', href: '/dashboard/estate-manager/portfolio?tab=units' },
+          { label: 'Listings', href: '/dashboard/estate-manager/portfolio?tab=listings' },
+        ],
+      },
+      { label: 'Tenants', href: '/dashboard/estate-manager/tenants', icon: <Users className="h-5 w-5" /> },
     ],
   },
   {
@@ -308,6 +314,7 @@ export const ESTATE_MANAGER_NAVIGATION: Array<NavItem | NavSection> = [
     title: 'Financial management',
     items: [
       { label: 'Estate Finance', href: '/dashboard/estate-manager/financials', icon: <Wallet className="h-5 w-5" /> },
+      { label: 'Reports', href: '/dashboard/estate-manager/reports', icon: <ChartNoAxesCombined className="h-5 w-5" /> },
     ],
   },
   {
@@ -319,7 +326,7 @@ export const ESTATE_MANAGER_NAVIGATION: Array<NavItem | NavSection> = [
   {
     title: 'Account',
     items: [
-      { label: 'Account / Profile', href: '/dashboard/estate-manager/profile', icon: <User className="h-5 w-5" /> },
+      { label: 'Account & Settings', href: '/dashboard/estate-manager/profile', icon: <Cog className="h-5 w-5" /> },
       { label: 'Business verification', href: '/dashboard/estate-manager/onboarding', icon: <ShieldCheck className="h-5 w-5" /> },
     ],
   },

@@ -34,6 +34,8 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
     .sort((a, b) => b.href.split('?')[0].length - a.href.split('?')[0].length)[0];
 
   if (!context || !group) return null;
+  // The building workspace owns its breadcrumb and entity tabs.
+  if (userRole === 'estate_manager' && /^\/dashboard\/estate-manager\/portfolio\/buildings\/[^/]+$/.test(pathname) && !pathname.endsWith('/new')) return null;
 
   const isEstateFinance = group.label === 'Estate Finance';
   // Unit detail has its own breadcrumb and tabs. Keep workspace navigation in

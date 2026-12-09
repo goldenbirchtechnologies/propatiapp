@@ -53,7 +53,7 @@ const TONE_CLASSES: Record<Tone, string> = {
 export function StatusPill({ value, tone }: { value: string; tone?: Tone }) {
   const normalised = value.toLowerCase();
   const inferred: Tone = tone || (
-    /occupied|active|operational|available|completed|resolved|verified|published/.test(normalised)
+    ['occupied', 'active', 'operational', 'available', 'completed', 'resolved', 'closed', 'verified', 'published'].includes(normalised)
       ? 'success'
       : /maintenance|reserved|draft|pending|notice/.test(normalised)
         ? 'warning'
@@ -65,7 +65,7 @@ export function StatusPill({ value, tone }: { value: string; tone?: Tone }) {
   );
   return (
     <span className={cn('inline-flex min-h-6 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold', TONE_CLASSES[inferred])}>
-      {titleCase(value)}
+      {titleCase(value.toLowerCase())}
     </span>
   );
 }
@@ -166,13 +166,13 @@ export function ErrorPanel({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 export const primaryButtonClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--accent2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-btn bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--accent2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50';
 
 export const secondaryButtonClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-btn border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50';
 
 export const fieldClass =
-  'min-h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15';
+  'min-h-10 w-full rounded-btn border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15';
 
 export const labelClass = 'mb-1.5 block text-xs font-semibold text-foreground';
 

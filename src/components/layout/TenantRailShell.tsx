@@ -173,7 +173,7 @@ export default function TenantRailShell({
   };
 
   return (
-    <div className="app-layout theme-tenant shell-tenant isolate">
+    <div className={cn('app-layout theme-tenant shell-tenant isolate', userRole === 'estate_manager' && 'shell-estate')}>
       <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
       {isTenantShell && (
@@ -262,7 +262,7 @@ export default function TenantRailShell({
             ) : null}
             <a
               href="mailto:support@propati.ng"
-              className="hidden h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:flex dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
               aria-label="Contact help and support"
               title="Help and support"
             >
@@ -292,12 +292,13 @@ export default function TenantRailShell({
           </div>
         </header>
 
-        <div className="content-area bg-background pb-24 lg:pb-6">
+        <div id="main-content" className="content-area bg-background pb-24 lg:pb-6">
           {userRole === 'agent' ? (
             <AgentWorkspaceNavigation userRole={userRole} />
           ) : (
             <WorkspaceNavigation userRole={userRole} />
           )}
+          {userRole === 'estate_manager' && <OnboardingOverlay />}
           {children}
         </div>
 
@@ -337,7 +338,7 @@ export default function TenantRailShell({
         </nav>
       </main>
 
-      <OnboardingOverlay />
+      {userRole !== 'estate_manager' && <OnboardingOverlay />}
     </div>
   );
 }

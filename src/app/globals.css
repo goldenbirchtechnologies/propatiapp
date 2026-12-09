@@ -838,6 +838,36 @@ a:hover {
   padding: 16px;
 }
 
+/* One viewport, one scroll owner. The estate header is outside the scrolling
+   workspace, so it cannot drift into a long inventory or cover its controls. */
+.app-layout.shell-estate { height: 100dvh; min-height: 0; overflow: hidden; }
+.shell-estate > .main-area { height: 100dvh; min-height: 0; overflow: visible; }
+.shell-estate > .main-area > .topbar { position: relative; top: auto; }
+.shell-estate > .main-area > .content-area { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.shell-estate .content-area > div.sticky { position: relative; top: auto; }
+
+:root:not(.dark) .shell-estate {
+  --bg: #f8faf9;
+  --background: #f8faf9;
+  --sidebar: #ffffff;
+  --muted: #f1f4f2;
+  --border: #e1e6e3;
+}
+
+/* Entity tabs use an underline. The legacy global active-state rule must not
+   put a green frame around an entire active tab panel. */
+.building-workspace [data-slot='tabs-content'][data-state='active'],
+.building-workspace [data-slot='tabs-trigger'][data-state='active'] {
+  border-color: transparent !important;
+  box-shadow: none;
+}
+.building-workspace [data-slot='tabs-trigger'][data-state='active'] {
+  border-bottom: 2px solid var(--primary) !important;
+}
+.building-workspace [data-slot='tabs-trigger']::after { display: none; }
+.building-workspace input::placeholder,
+.building-workspace textarea::placeholder { opacity: 1; color: var(--muted-foreground); }
+
 @media (max-width: 1024px) {
   .sidebar {
     position: fixed;

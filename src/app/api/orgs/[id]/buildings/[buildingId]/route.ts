@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { getOrgPropertyAccess } from '@/lib/org-property-access';
 import { prisma } from '@/lib/prisma';
+import { compareUnitNumbers, isUnitUnderMaintenance, monthlyRent } from '@/lib/building-workspace';
 
 const assetUrl = z.string().refine((value) => /^https?:\/\//i.test(value) || /^\/uploads\/estate-manager\//.test(value), 'Invalid asset URL');
 const updateBuildingSchema = z.object({
@@ -55,23 +56,18 @@ async function getBuilding(orgId: string, buildingId: string) {
         select: { id: true, title: true, address: true, city: true, state: true, status: true },
       },
       units: {
+        where: { organizationId: orgId },
         orderBy: [{ floor: 'asc' }, { unitNumber: 'asc' }],
         include: {
           currentTenant: {
             select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true },
           },
-          listing: { select: { id: true, title: true, status: true } },
+          listing: { select: { id: true, title: true, status: true, unitId: true } },
+          listings: { select: { id: true, title: true, status: true }, orderBy: { updatedAt: 'desc' } },
         },
       },
       documents: { orderBy: { createdAt: 'desc' } },
       inspections: { orderBy: [{ scheduledFor: 'desc' }, { createdAt: 'desc' }] },
-      maintenanceTickets: {
-        orderBy: { createdAt: 'desc' },
-        include: {
-          assignedToUser: { select: { id: true, fullName: true, email: true } },
-          raisedByUser: { select: { id: true, fullName: true, email: true } },
-        },
-      },
       activity: { orderBy: { createdAt: 'desc' }, take: 100 },
     },
   });
@@ -94,7 +90,15 @@ export async function GET(
     return NextResponse.json({ error: 'Building not found' }, { status: 404 });
   }
 
-  const [staff, transactionTotals, agreementCount] = await Promise.all([
+  const membership = await prisma.orgMember.findUnique({
+    where: { orgId_userId: { orgId: id, userId: auth.user.id } },
+    select: { role: true, status: true },
+  });
+  const canViewFinancials = access.canManage || (membership?.status === 'active' && membership.role === 'accountant');
+  // A parent estate listing can contain multiple buildings. Only the explicit
+  // Listing.unit relation is safe for attributing money or work to one building.
+  const unitListingScope = { unit: { buildingId, organizationId: id } };
+  const [staff, maintenanceTickets, transactions, schedules, agreementCount] = await Promise.all([
     prisma.orgMember.findMany({
       where: { orgId: id, status: 'active' },
       select: {
@@ -104,36 +108,76 @@ export async function GET(
       },
       orderBy: { createdAt: 'asc' },
     }),
-    building.estateListingId
-      ? prisma.transaction.aggregate({
-          where: {
-            listingId: building.estateListingId,
-            status: { in: ['released', 'commission_held', 'in_escrow'] },
-          },
-          _sum: { amount: true },
-          _count: true,
-        })
-      : Promise.resolve({ _sum: { amount: BigInt(0) }, _count: 0 }),
-    building.estateListingId
-      ? prisma.agreement.count({ where: { listingId: building.estateListingId } })
-      : Promise.resolve(0),
+    prisma.maintenanceTicket.findMany({
+      where: { OR: [{ buildingId, building: { organizationId: id } }, { listing: unitListingScope }] },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        assignedToUser: { select: { id: true, fullName: true, email: true } },
+        raisedByUser: { select: { id: true, fullName: true, email: true } },
+        listing: { select: { unit: { select: { id: true, unitNumber: true } } } },
+      },
+    }),
+    canViewFinancials ? prisma.transaction.findMany({
+      where: { listing: unitListingScope, type: 'rent', status: { in: ['released', 'commission_held', 'in_escrow'] } },
+      select: { id: true, reference: true, amount: true, currency: true, status: true, paidAt: true, createdAt: true, listing: { select: { unit: { select: { unitNumber: true } } } } },
+      orderBy: { createdAt: 'desc' },
+    }) : Promise.resolve([]),
+    canViewFinancials ? prisma.rentSchedule.findMany({
+      where: { agreement: { listing: unitListingScope } },
+      select: { id: true, dueDate: true, amount: true, status: true },
+    }) : Promise.resolve([]),
+    canViewFinancials ? prisma.agreement.count({ where: { listing: unitListingScope } }) : Promise.resolve(0),
   ]);
+
+  const actorIds = [...new Set([
+    ...building.activity.flatMap((event) => event.actorId ? [event.actorId] : []),
+    ...building.documents.map((doc) => doc.uploadedById),
+    ...(building.assignedManagerId ? [building.assignedManagerId] : []),
+  ])];
+  const actors = actorIds.length ? await prisma.user.findMany({
+    where: { id: { in: actorIds } }, select: { id: true, fullName: true },
+  }) : [];
+  const names = new Map(actors.map((actor) => [actor.id, actor.fullName]));
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const currencies = [...new Set([...transactions.map((t) => t.currency || 'NGN'), ...(schedules.length ? ['NGN'] : [])])];
+  const financials = canViewFinancials ? {
+    agreementCount,
+    scheduleCount: schedules.length,
+    totals: currencies.map((currency) => {
+      const due = schedules.filter((s) => currency === 'NGN' && s.dueDate <= today);
+      const totalDue = due.reduce((sum, s) => sum + Number(s.amount), 0);
+      const paidDue = due.filter((s) => s.status === 'paid').reduce((sum, s) => sum + Number(s.amount), 0);
+      return {
+        currency, totalDue, outstanding: totalDue - paidDue,
+        collectionRate: totalDue > 0 ? Math.round(paidDue / totalDue * 1000) / 10 : null,
+        collected: transactions.filter((t) => (t.currency || 'NGN') === currency).reduce((sum, t) => sum + Number(t.amount) / 100, 0),
+      };
+    }),
+    transactions: transactions.slice(0, 30).map((t) => ({ ...t, amount: String(t.amount), unitNumber: t.listing?.unit?.unitNumber || null, listing: undefined })),
+  } : null;
 
   const occupiedUnits = building.units.filter((unit) => unit.occupancy === 'OCCUPIED').length;
   const vacantUnits = building.units.filter((unit) => unit.occupancy === 'VACANT').length;
   const reservedUnits = building.units.filter((unit) => unit.occupancyState === 'reserved').length;
-  const maintenanceUnits = building.units.filter((unit) =>
-    unit.status === 'MAINTENANCE' || unit.occupancyState === 'under_maintenance',
-  ).length;
-  const expectedMonthlyRent = building.units.reduce((sum, unit) => sum + Number(unit.rent || 0), 0);
+  const maintenanceUnits = building.units.filter(isUnitUnderMaintenance).length;
+  const expectedMonthlyRent = building.units.reduce((sum, unit) => sum + monthlyRent(unit), 0);
   const occupiedRent = building.units
     .filter((unit) => unit.occupancy === 'OCCUPIED')
-    .reduce((sum, unit) => sum + Number(unit.rent || 0), 0);
+    .reduce((sum, unit) => sum + monthlyRent(unit), 0);
 
   return NextResponse.json({
     success: true,
     data: {
-      building: { ...building, documents: building.documents.map((document) => ({ ...document, sizeBytes: document.sizeBytes?.toString() ?? null })) },
+      building: {
+        ...building,
+        assignedManagerName: building.assignedManagerId ? names.get(building.assignedManagerId) || null : null,
+        units: building.units.sort((a, b) => compareUnitNumbers(a.unitNumber, b.unitNumber)).map(({ listings, ...unit }) => ({ ...unit, listing: listings.find((listing) => listing.status === 'active') || listings[0] || (unit.listing?.unitId === unit.id ? unit.listing : null) })),
+        maintenanceTickets,
+        activity: building.activity.map((event) => ({ ...event, actorName: event.actorId ? names.get(event.actorId) || null : null })),
+        documents: building.documents.map((document) => ({ ...document, uploadedByName: names.get(document.uploadedById) || null, sizeBytes: document.sizeBytes?.toString() ?? null })),
+      },
+      permissions: { canManage: access.canManage, canViewFinancials },
+      financials,
       metrics: {
         totalUnits: building.units.length,
         occupiedUnits,
@@ -145,10 +189,10 @@ export async function GET(
           : 0,
         expectedMonthlyRent,
         occupiedMonthlyRent: occupiedRent,
-        collectedKobo: Number(transactionTotals._sum.amount || 0),
-        transactionCount: transactionTotals._count,
+        collectedKobo: transactions.filter((t) => (t.currency || 'NGN') === 'NGN').reduce((sum, t) => sum + Number(t.amount), 0),
+        transactionCount: transactions.length,
         agreementCount,
-        openMaintenance: building.maintenanceTickets.filter(
+        openMaintenance: maintenanceTickets.filter(
           (ticket) => !['resolved', 'closed'].includes(ticket.status),
         ).length,
       },
@@ -234,12 +278,14 @@ export async function PATCH(
         data: {
           buildingId,
           actorId: auth.user.id,
-          action: action ? `building.${action}` : 'building.updated',
+          action: action ? `building.${action}` : fields.gallery !== undefined || fields.coverImageUrl !== undefined ? 'photos.updated' : 'building.updated',
           summary: action === 'archive'
             ? `Building ${building.name} was archived. Its units and history were preserved.`
             : action === 'restore'
               ? `Building ${building.name} was restored to the active portfolio.`
-              : `Building ${building.name} details were updated.`,
+              : fields.gallery !== undefined || fields.coverImageUrl !== undefined
+                ? `Building photographs for ${building.name} were updated.`
+                : `Building ${building.name} details were updated.`,
         },
       });
       return building;

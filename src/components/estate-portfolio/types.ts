@@ -118,6 +118,7 @@ export type UnitRecord = {
   bathrooms: number;
   sizeSqm?: number | string | null;
   rent: number | string;
+  pricePeriod?: string | null;
   cautionDeposit?: number | string | null;
   serviceCharge?: number | string | null;
   status: string;
@@ -190,6 +191,7 @@ export type BuildingDetailResponse = {
   success: boolean;
   data: {
     building: Omit<BuildingRecord, 'units' | 'documents' | 'maintenanceTickets'> & {
+      assignedManagerName?: string | null;
       estate?: (EstateOption & { status?: string }) | null;
       units: UnitRecord[];
       documents: Array<{
@@ -199,6 +201,8 @@ export type BuildingDetailResponse = {
         url: string;
         publicId?: string | null;
         mimeType?: string | null;
+        sizeBytes?: string | null;
+        uploadedByName?: string | null;
         createdAt: string;
       }>;
       inspections: Array<{
@@ -221,6 +225,7 @@ export type BuildingDetailResponse = {
         createdAt: string;
         assignedToUser?: { id: string; fullName: string; email: string } | null;
         raisedByUser?: { id: string; fullName: string; email: string } | null;
+        listing?: { unit?: { id: string; unitNumber: string } | null } | null;
       }>;
       activity: Array<{
         id: string;
@@ -228,8 +233,16 @@ export type BuildingDetailResponse = {
         summary: string;
         createdAt: string;
         actorId?: string | null;
+        actorName?: string | null;
       }>;
     };
+    permissions: { canManage: boolean; canViewFinancials: boolean };
+    financials: {
+      agreementCount: number;
+      scheduleCount: number;
+      totals: Array<{ currency: string; totalDue: number; outstanding: number; collectionRate: number | null; collected: number }>;
+      transactions: Array<{ id: string; reference: string | null; amount: string; currency: string | null; status: string; paidAt: string | null; createdAt: string; unitNumber: string | null }>;
+    } | null;
     metrics: {
       totalUnits: number;
       occupiedUnits: number;

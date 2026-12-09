@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Circle,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import OnboardingWizard, {
   type OnboardingStatus,
@@ -32,6 +33,7 @@ export function OnboardingOverlay() {
   const [estateManagerModalOpen, setEstateManagerModalOpen] = useState(false);
   const [estateManagerSnapshot, setEstateManagerSnapshot] = useState<EstateManagerOnboardingSnapshot | null>(null);
   const [forced, setForced] = useState(false);
+  const [businessReminderDismissed, setBusinessReminderDismissed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -172,11 +174,17 @@ export function OnboardingOverlay() {
         (estateManagerSnapshot.progress < 100 || estateManagerSnapshot.verification?.status !== 'approved'),
     );
 
-    if (onBusinessApplicationPage || onFinancialTransactionPage || !estateManagerSnapshot || !needsBusinessApplication) return null;
+    const inAccountArea = pathname === '/dashboard/estate-manager' || /^\/dashboard\/estate-manager\/(profile|verification)(\/|$)/.test(pathname || '');
+    if (!inAccountArea || businessReminderDismissed || onBusinessApplicationPage || onFinancialTransactionPage || !estateManagerSnapshot || !needsBusinessApplication) return null;
 
     return (
       <>
-        <div className="fixed bottom-20 right-3 z-40 lg:bottom-4 lg:right-4">
+        <section aria-label="Business verification reminder" className="mb-5 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card p-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Business verification · {estateManagerSnapshot.progress}% complete</p>
+            <p className="mt-1 text-sm text-muted-foreground">{estateManagerSnapshot.stages.filter((stage) => !stage.complete).map((stage) => stage.shortTitle).join(' · ') || 'Your application is awaiting review.'}</p>
+            <progress aria-label="Business verification progress" value={estateManagerSnapshot.progress} max={100} className="mt-2 h-1.5 w-full max-w-sm accent-emerald-700" />
+          </div>
           <button
             type="button"
             onClick={() => setEstateManagerModalOpen(true)}
@@ -187,10 +195,11 @@ export function OnboardingOverlay() {
               <ShieldCheck className="h-3.5 w-3.5" />
               <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900" />
             </span>
-            <span>Business verification {estateManagerSnapshot.progress}%</span>
+            <span>Continue verification</span>
             <ChevronUp className="h-3.5 w-3.5 text-zinc-400" />
           </button>
-        </div>
+          <button type="button" aria-label="Dismiss verification reminder" onClick={() => setBusinessReminderDismissed(true)} className="rounded-md p-2 text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><X className="h-4 w-4" /></button>
+        </section>
         <EstateManagerOnboardingModal
           open={estateManagerModalOpen}
           initialSnapshot={estateManagerSnapshot}

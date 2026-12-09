@@ -1,7 +1,7 @@
 'use client';
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
@@ -9,12 +9,15 @@ import { fieldClass, labelClass, primaryButtonClass, secondaryButtonClass } from
 import type { UnitRecord, UnitsResponse } from '@/components/estate-portfolio/types';
 
 export default function NewEstateListingPage() {
+  const params = useSearchParams(); const initialUnitId = params.get('unitId'); const initialBuildingId = params.get('buildingId'); const initialReference = params.get('unitReference');
   const router = useRouter(); const { orgId } = useActiveOrganizationId();
   const [units, setUnits] = useState<UnitRecord[]>([]); const [page, setPage] = useState(1); const [pages, setPages] = useState(1); const [selected, setSelected] = useState(''); const [error, setError] = useState(''); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false);
   useEffect(() => { if (!orgId) return; setLoading(true); setError('');
     const query = new URLSearchParams({ page: String(page), limit: '100', eligibleForListing: 'true' });
-    fetch(`/api/orgs/${orgId}/units?${query}`).then(async (r) => { const data = await r.json(); if (!r.ok) throw new Error(data.error); return data as UnitsResponse; }).then((data) => { setUnits(data.data.filter((u) => !!u.buildingId && !u.isListed)); setPages(Math.max(1, data.pagination.totalPages)); }).catch((e) => setError(e.message)).finally(() => setLoading(false));
-  }, [orgId, page]);
+    if (initialBuildingId) query.set('buildingId', initialBuildingId);
+    if (initialReference) query.set('q', initialReference);
+    fetch(`/api/orgs/${orgId}/units?${query}`).then(async (r) => { const data = await r.json(); if (!r.ok) throw new Error(data.error); return data as UnitsResponse; }).then((data) => { setUnits(data.data.filter((u) => !!u.buildingId && !u.isListed)); setPages(Math.max(1, data.pagination.totalPages)); if (initialUnitId && data.data.some((unit) => unit.id === initialUnitId)) setSelected(initialUnitId); }).catch((e) => setError(e.message)).finally(() => setLoading(false));
+  }, [orgId, page, initialUnitId, initialBuildingId, initialReference]);
   async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (!orgId) return; const form = new FormData(event.currentTarget); setSaving(true); setError('');
     try { const response = await fetch(`/api/orgs/${orgId}/inventory-listings`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ unitId: selected, title: form.get('title'), description: form.get('description'), listingType: form.get('listingType'), price: Number(form.get('price')), pricePeriod: form.get('pricePeriod') }) }); const body = await response.json(); if (!response.ok) throw new Error(body.error); router.push('/dashboard/estate-manager/portfolio?tab=listings'); }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not create listing.'); } finally { setSaving(false); }

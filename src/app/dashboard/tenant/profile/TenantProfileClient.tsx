@@ -25,6 +25,7 @@ export interface TenantProfileData {
     phone: string | null;
     avatarUrl: string | null;
     idType: string | null;
+    createdAt: string;
   };
   verification: {
     idVerified: boolean;

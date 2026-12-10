@@ -11,6 +11,7 @@ cloudinary.config({
 export interface UploadOptions {
   folder?: string;
   public_id?: string;
+  type?: 'upload' | 'authenticated' | 'private';
   resource_type?: 'image' | 'video' | 'raw' | 'auto';
   transformation?: Record<string, unknown>[];
   tags?: string[];
@@ -60,6 +61,7 @@ export async function uploadDocument(
   const result = await cloudinary.uploader.upload(String(file), {
     folder: options.folder || 'propati/documents',
     resource_type: 'raw',
+    type: options.type,
     tags: options.tags || ['propati', 'document'],
     context: options.context,
     public_id: options.public_id,

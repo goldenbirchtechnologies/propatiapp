@@ -1,89 +1,46 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, Edit3, Eye, FileText, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Copy, Edit3, Eye, FileText, ShieldCheck, UserRound } from 'lucide-react';
 import type { TenantProfileData } from './TenantProfileClient';
+import { AccountPageHeader, AccountSection, ProgressBar, StatusPill } from '@/components/tenant-account/AccountUI';
 
 const sections = [
   ['personal', 'Personal details', 'Date of birth, nationality and residence'],
-  ['identity', 'Identity', 'ID and verification status'],
+  ['identity', 'Identity information', 'ID type and verification status'],
   ['employment', 'Employment', 'Work and income information'],
   ['financial', 'Other income', 'Additional income sources'],
   ['guarantor', 'Guarantor', 'Guarantor contact details'],
   ['nextOfKin', 'Next of kin', 'Your nominated contact'],
-  ['addressHistory', 'Address history', 'Previous and current addresses'],
+  ['addressHistory', 'Address history', 'Current and previous addresses'],
   ['emergencyContacts', 'Emergency contacts', 'Who to contact in an emergency'],
   ['preferences', 'Rental preferences', 'What you are looking for'],
   ['verification', 'Contact information', 'Phone, email and address'],
 ] as const;
 
-function value(value: unknown) {
-  if (value === null || value === undefined || value === '') return 'Not provided';
-  return String(value);
-}
+function value(input: unknown) { return input === null || input === undefined || input === '' ? 'Not provided' : String(input); }
 
 export default function TenantProfileOverview({ data }: { data: TenantProfileData }) {
-  const { completion } = data;
-  const incomplete = completion.sections.filter((section) => !section.done);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const incomplete = data.completion.sections.filter((section) => !section.done);
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Your tenant profile</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Keep your rental profile current so landlords can review the information you choose to share during an application.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/dashboard/tenant/profile?edit=1" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition active:scale-[.98]">
-            <Edit3 className="h-4 w-4" /> Edit profile
-          </Link>
-          <button type="button" disabled className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-lg border border-zinc-200 px-4 text-sm font-semibold text-zinc-400 dark:border-white/10 dark:text-zinc-600" title="Preview is available when you have completed enough profile information">
-            <Eye className="h-4 w-4" /> Preview
-          </button>
-        </div>
-      </div>
+  const copyId = async () => {
+    await navigator.clipboard.writeText(data.account.id);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  };
 
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-zinc-900/60 sm:p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
-            {data.account.avatarUrl ? <img src={data.account.avatarUrl} alt="" className="h-full w-full object-cover" /> : <UserRound className="h-7 w-7" />}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">{data.account.fullName}</h2>
-              <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">Active account</span>
-            </div>
-            <p className="mt-1 text-sm text-zinc-500">Account ID: <span className="font-mono text-zinc-700 dark:text-zinc-300">{data.account.id}</span></p>
-            <p className="mt-1 text-sm text-zinc-500">{data.account.email}</p>
-          </div>
-          <div className="w-full sm:w-48">
-            <div className="flex items-center justify-between text-sm"><span className="font-medium text-zinc-700 dark:text-zinc-300">Profile completion</span><span className="font-semibold text-primary">{completion.percent}%</span></div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-white/10"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${completion.percent}%` }} /></div>
-            <p className="mt-2 text-xs text-zinc-500">{completion.completedCount} of {sections.length} sections complete</p>
-          </div>
-        </div>
-      </section>
+  return <div className="mx-auto w-full max-w-6xl space-y-6">
+    <AccountPageHeader eyebrow="Tenant account" title="My profile" description="Manage your personal, employment, contact and rental information." actions={<><Link href="/dashboard/tenant/profile?edit=1" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"><Edit3 className="h-4 w-4" />Edit profile</Link><button type="button" onClick={() => setPreviewOpen((open) => !open)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-white/[0.05]"><Eye className="h-4 w-4" />{previewOpen ? 'Close preview' : 'Preview as landlord'}</button></>} />
 
-      {incomplete.length > 0 && (
-        <section className="rounded-2xl border border-amber-300/70 bg-amber-50/60 p-5 dark:border-amber-300/20 dark:bg-amber-300/[0.06]">
-          <div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" /><div><h2 className="font-semibold text-zinc-950 dark:text-white">Finish the information landlords need</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">You can save your progress and return later. Outstanding sections: {incomplete.map((item) => sections.find(([id]) => id === item.sectionId)?.[1]).filter(Boolean).join(', ')}.</p><Link href="/dashboard/tenant/profile?edit=1" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800 hover:underline dark:text-amber-200">Continue profile <ArrowRight className="h-4 w-4" /></Link></div></div>
-        </section>
-      )}
+    {previewOpen && <section className="rounded-xl border border-blue-200 bg-blue-50/70 p-5 dark:border-blue-500/25 dark:bg-blue-500/[0.08]" aria-label="Landlord visibility preview"><div className="flex items-start gap-3"><Eye className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold text-blue-950 dark:text-blue-100">Landlord view preview</h2><StatusPill status="neutral">Preview only</StatusPill></div><p className="mt-1 max-w-3xl text-sm leading-6 text-blue-900/75 dark:text-blue-100/70">This is a permission explanation, not a live landlord account. Application-specific sharing still depends on the application flow and authorised access.</p><div className="mt-4 grid gap-3 sm:grid-cols-3"><div className="rounded-lg bg-white/70 p-4 dark:bg-black/15"><p className="text-xs font-semibold text-blue-900 dark:text-blue-100">Shared for an application</p><p className="mt-1 text-sm text-blue-900/75 dark:text-blue-100/70">Name, rental preferences and relevant application information.</p></div><div className="rounded-lg bg-white/70 p-4 dark:bg-black/15"><p className="text-xs font-semibold text-blue-900 dark:text-blue-100">Shared with consent</p><p className="mt-1 text-sm text-blue-900/75 dark:text-blue-100/70">Supporting documents and guarantor details when you submit them.</p></div><div className="rounded-lg bg-white/70 p-4 dark:bg-black/15"><p className="text-xs font-semibold text-blue-900 dark:text-blue-100">Private by default</p><p className="mt-1 text-sm text-blue-900/75 dark:text-blue-100/70">Account identifiers, security data and documents in your private library.</p></div></div></div></div></section>}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
-        <section className="rounded-2xl border border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900/60">
-          <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-white/[0.08]"><div><h2 className="font-semibold text-zinc-950 dark:text-white">Profile information</h2><p className="mt-1 text-xs text-zinc-500">Review what is saved in your tenant profile.</p></div><FileText className="h-5 w-5 text-zinc-400" /></div>
-          <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
-            {sections.map(([id, label, description]) => { const item = completion.sections.find((section) => section.sectionId === id); return <div key={id} className="flex items-center justify-between gap-4 px-5 py-4"><div className="min-w-0"><p className="font-medium text-zinc-900 dark:text-white">{label}</p><p className="mt-0.5 truncate text-xs text-zinc-500">{description}</p></div><div className="flex shrink-0 items-center gap-3">{item?.done ? <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Complete</span> : <span className="text-xs font-medium text-amber-700 dark:text-amber-300">Needs attention</span>}<Link href="/dashboard/tenant/profile?edit=1" className="text-xs font-semibold text-primary hover:underline">Edit</Link></div></div>; })}
-          </div>
-        </section>
+    <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-zinc-900/60 sm:p-6"><div className="flex flex-col gap-5 sm:flex-row sm:items-center"><div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{data.account.avatarUrl ? <img src={data.account.avatarUrl} alt={`${data.account.fullName} profile`} className="h-full w-full object-cover" /> : <UserRound className="h-7 w-7" />}</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">{data.account.fullName}</h2><StatusPill status="active">Active account</StatusPill></div><p className="mt-1 text-sm text-zinc-500">{data.account.email}</p><p className="mt-1 text-xs text-zinc-500">Member since {new Date(data.account.createdAt).toLocaleDateString('en-NG', { month: 'short', year: 'numeric' })}</p></div><div className="w-full sm:w-56"><ProgressBar value={data.completion.percent} label="Profile completion" /><p className="mt-2 text-xs text-zinc-500">{data.completion.completedCount} of {sections.length} sections complete</p></div></div></section>
 
-        <aside className="space-y-6">
-          <section className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-zinc-900/60"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="h-5 w-5" /></div><div><h2 className="font-semibold text-zinc-950 dark:text-white">Verification is separate</h2><p className="mt-1 text-xs text-zinc-500">A complete profile does not automatically verify your identity.</p></div></div><Link href="/dashboard/tenant/verification" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">Open verification centre <ArrowRight className="h-4 w-4" /></Link></section>
-          <section className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-zinc-900/60"><h2 className="font-semibold text-zinc-950 dark:text-white">Contact snapshot</h2><dl className="mt-4 space-y-3 text-sm"><div className="flex justify-between gap-4"><dt className="text-zinc-500">Phone</dt><dd className="text-right text-zinc-800 dark:text-zinc-200">{value(data.account.phone)}</dd></div><div className="flex justify-between gap-4"><dt className="text-zinc-500">Location</dt><dd className="text-right text-zinc-800 dark:text-zinc-200">{value(data.address.city)}</dd></div><div className="flex justify-between gap-4"><dt className="text-zinc-500">Preferred state</dt><dd className="text-right text-zinc-800 dark:text-zinc-200">{value(data.preferences.preferredState)}</dd></div></dl></section>
-          <p className="px-1 text-xs leading-5 text-zinc-500">Only information authorised and necessary for a relevant application should be shared with a landlord.</p>
-        </aside>
-      </div>
-    </div>
-  );
+    {incomplete.length > 0 && <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-500/25 dark:bg-amber-500/[0.08]"><div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" /><div><h2 className="font-semibold text-amber-950 dark:text-amber-100">Finish the information landlords need</h2><p className="mt-1 text-sm leading-6 text-amber-900/75 dark:text-amber-100/70">Outstanding: {incomplete.map((item) => sections.find(([id]) => id === item.sectionId)?.[1]).filter(Boolean).join(', ')}.</p><Link href="/dashboard/tenant/profile?edit=1" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-900 hover:underline dark:text-amber-200">Continue profile <ArrowRight className="h-4 w-4" /></Link></div></div></section>}
+
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]"><AccountSection title="Profile information" description="Only mark a section complete when the required information is saved and valid." action={<FileText className="h-5 w-5 text-zinc-400" />}><div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">{sections.map(([id, label, description]) => { const item = data.completion.sections.find((section) => section.sectionId === id); return <div key={id} className="flex items-center justify-between gap-4 px-5 py-4"><div className="min-w-0"><p className="font-medium text-zinc-900 dark:text-white">{label}</p><p className="mt-0.5 truncate text-xs text-zinc-500">{description}</p>{item && !item.done && item.missing.length > 0 && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">Missing: {item.missing.slice(0, 2).join(', ')}</p>}</div><div className="flex shrink-0 items-center gap-3">{item?.done ? <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" />Complete</span> : <span className="text-xs font-medium text-amber-700 dark:text-amber-300">Needs attention</span>}<Link href="/dashboard/tenant/profile?edit=1" className="text-xs font-semibold text-primary hover:underline">Edit</Link></div></div>; })}</div></AccountSection><aside className="space-y-6"><AccountSection title="Account information" description="Internal identifiers stay out of the profile preview."><dl className="space-y-3 p-5 text-sm"><div className="flex items-start justify-between gap-4"><dt className="text-zinc-500">Account ID</dt><dd className="flex max-w-[70%] items-center gap-2 text-right font-mono text-xs text-zinc-800 dark:text-zinc-200"><span className="truncate">{data.account.id}</span><button type="button" onClick={copyId} className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-white/[0.06]" aria-label="Copy account ID" title="Copy account ID">{copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}</button></dd></div><div className="flex justify-between gap-4"><dt className="text-zinc-500">Phone</dt><dd className="text-right text-zinc-800 dark:text-zinc-200">{value(data.account.phone)}</dd></div><div className="flex justify-between gap-4"><dt className="text-zinc-500">Location</dt><dd className="text-right text-zinc-800 dark:text-zinc-200">{value(data.address.city)}</dd></div></dl></AccountSection><AccountSection title="Verification is separate" description="A complete profile does not automatically verify your identity."><div className="p-5"><Link href="/dashboard/tenant/verification" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">Open verification centre <ArrowRight className="h-4 w-4" /></Link></div></AccountSection><p className="px-1 text-xs leading-5 text-zinc-500">Landlords, agents and property managers should only see information necessary for a relevant application.</p></aside></div>
+  </div>;
 }

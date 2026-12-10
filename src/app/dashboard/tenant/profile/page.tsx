@@ -69,6 +69,7 @@ export default async function TenantProfilePage({ searchParams }: { searchParams
       phone: u.phone ?? null,
       avatarUrl: u.avatarUrl ?? null,
       idType: u.idType ?? null,
+      createdAt: user.createdAt.toISOString(),
     },
     verification,
     personal: {

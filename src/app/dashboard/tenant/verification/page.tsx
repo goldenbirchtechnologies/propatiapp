@@ -1,36 +1,38 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowRight, CheckCircle2, Clock3, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Clock3, FileCheck2, Mail, Phone, ShieldCheck } from 'lucide-react';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import TenantRailShell from '@/components/layout/TenantRailShell';
 import { TENANT_NAVIGATION } from '@/lib/navigation';
+import { AccountPageHeader, AccountSection, MetricTile, ProgressBar, StatusPill, type AccountStatus } from '@/components/tenant-account/AccountUI';
 
-const items = [
-  { key: 'email', label: 'Email verification', description: 'Confirm the email on your PropatiBox account.' },
-  { key: 'phone', label: 'Phone number', description: 'Use your verified phone number for secure updates.' },
-  { key: 'identity', label: 'Identity verification', description: 'Complete an identity check before sharing sensitive application information.' },
-  { key: 'documents', label: 'Supporting documents', description: 'Documents uploaded for an application may require review.' },
-] as const;
-
-function status(done: boolean, pending = false) {
-  if (done) return { label: 'Verified', className: 'text-emerald-700 dark:text-emerald-300', icon: <CheckCircle2 className="h-4 w-4" /> };
-  if (pending) return { label: 'Pending', className: 'text-amber-700 dark:text-amber-300', icon: <Clock3 className="h-4 w-4" /> };
-  return { label: 'Not started', className: 'text-zinc-500', icon: <Clock3 className="h-4 w-4" /> };
+function kycStatus(value: string | null | undefined): { label: string; tone: AccountStatus } {
+  if (value === 'approved') return { label: 'Verified', tone: 'verified' };
+  if (value === 'in_progress') return { label: 'Processing', tone: 'processing' };
+  if (value === 'requires_review') return { label: 'Under review', tone: 'review' };
+  if (value === 'rejected') return { label: 'Action required', tone: 'rejected' };
+  return { label: 'Not started', tone: 'not_started' };
 }
 
 export default async function TenantVerificationPage() {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'tenant') redirect('/dashboard');
-  const latest = await prisma.verification.findFirst({ where: { ownerId: user.id, type: 'identity' }, orderBy: { updatedAt: 'desc' }, select: { overallStatus: true } }).catch(() => null);
-  const identityDone = Boolean(user.idVerified || user.ninVerified);
-  const identityPending = latest?.overallStatus === 'in_progress';
-  const states = { email: Boolean(user.emailVerified), phone: Boolean(user.phoneVerified), identity: identityDone, documents: false };
-  const verifiedCount = Object.values(states).filter(Boolean).length;
 
-  return <TenantRailShell navigation={TENANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}><div className="mx-auto w-full max-w-5xl space-y-6">
-    <div><h1 className="text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight">Verification centre</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Verification is independent from profile completion. We only show a verified status when the account or verification provider confirms it.</p></div>
-    <section className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-zinc-900/60"><div className="flex items-center gap-4"><div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="h-6 w-6" /></div><div className="flex-1"><div className="flex items-center justify-between gap-4 text-sm"><span className="font-semibold text-zinc-900 dark:text-white">Verification overview</span><span className="font-semibold text-primary">{verifiedCount}/4 verified</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-white/10"><div className="h-full rounded-full bg-primary" style={{ width: `${verifiedCount * 25}%` }} /></div></div></div></section>
-    <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900/60"><div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">{items.map((item) => { const current = status(states[item.key], item.key === 'identity' && identityPending); return <div key={item.key} className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between"><div><div className="flex items-center gap-2"><h2 className="font-semibold text-zinc-900 dark:text-white">{item.label}</h2><span className={`inline-flex items-center gap-1 text-xs font-medium ${current.className}`}>{current.icon}{current.label}</span></div><p className="mt-1 text-sm text-zinc-500">{item.description}</p></div>{item.key === 'identity' && !identityDone && !identityPending ? <Link href="/dashboard/verification/dojah-kyc" className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-white">Start check <ArrowRight className="h-4 w-4" /></Link> : <span className="text-xs text-zinc-400">Updated from account records</span>}</div>; })}</div></section>
-  </div></TenantRailShell>;
+  const [kyc, attempts, documentCount] = await Promise.all([
+    prisma.userKyc.findUnique({ where: { userId: user.id }, select: { status: true, verifiedAt: true, rejectedAt: true, rejectionReason: true, updatedAt: true } }).catch(() => null),
+    prisma.verificationAttempt.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, take: 6, select: { id: true, provider: true, status: true, startedAt: true, completedAt: true, failureReason: true } }).catch(() => []),
+    prisma.document.count({ where: { uploadedById: user.id, type: 'verification' } }).catch(() => 0),
+  ]);
+
+  const identity = kycStatus(kyc?.status);
+  const states = [
+    { key: 'email', label: 'Email verification', description: user.email, status: user.emailVerified ? ('verified' as AccountStatus) : ('attention' as AccountStatus), statusLabel: user.emailVerified ? 'Verified' : 'Action required', icon: Mail, href: null },
+    { key: 'phone', label: 'Phone verification', description: user.phone || 'Add a phone number in your profile before requesting an OTP.', status: user.phoneVerified ? ('verified' as AccountStatus) : user.phone ? ('attention' as AccountStatus) : ('not_started' as AccountStatus), statusLabel: user.phoneVerified ? 'Verified' : user.phone ? 'Action required' : 'Not started', icon: Phone, href: '/dashboard/tenant/profile?edit=1' },
+    { key: 'identity', label: 'Identity verification', description: kyc?.rejectionReason || 'Dojah checks are the source of truth for identity status.', status: identity.tone, statusLabel: identity.label, icon: ShieldCheck, href: '/dashboard/verification/dojah-kyc' },
+    { key: 'documents', label: 'Supporting documents', description: documentCount ? `${documentCount} verification document${documentCount === 1 ? '' : 's'} uploaded. Uploading does not approve a document.` : 'No verification documents uploaded yet.', status: documentCount ? ('review' as AccountStatus) : ('not_started' as AccountStatus), statusLabel: documentCount ? 'Under review' : 'Not started', icon: FileCheck2, href: '/dashboard/tenant/documents' },
+  ];
+  const verified = states.filter((item) => item.status === 'verified').length;
+
+  return <TenantRailShell navigation={TENANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}><div className="mx-auto w-full max-w-6xl space-y-6"><AccountPageHeader eyebrow="Account management" title="Verification centre" description="Manage contact, identity and supporting-document verification. Profile completion and verification are separate." /><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><MetricTile label="Verified requirements" value={`${verified}/4`} tone="green" /><MetricTile label="Pending or processing" value={states.filter((item) => ['processing', 'review'].includes(item.status)).length} tone="blue" /><MetricTile label="Needs attention" value={states.filter((item) => item.status === 'attention' || item.status === 'rejected').length} tone="amber" /><MetricTile label="Last update" value={kyc?.updatedAt ? new Date(kyc.updatedAt).toLocaleDateString('en-NG', { day: '2-digit', month: 'short' }) : 'Not recorded'} /></div><AccountSection title="Verification overview" description="Only provider-confirmed results are marked verified."><div className="p-5"><ProgressBar value={(verified / states.length) * 100} label={`${verified} of ${states.length} requirements verified`} /></div></AccountSection><AccountSection title="Verification requirements" description="Open the relevant flow to complete a requirement or see what happens next."><div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">{states.map((item) => { const Icon = item.icon; return <div key={item.key} className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300"><Icon className="h-4 w-4" /></div><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{item.label}</h2><StatusPill status={item.status}>{item.statusLabel}</StatusPill></div><p className="mt-1 text-sm text-zinc-500">{item.description}</p></div></div>{item.href ? <Link href={item.href} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-white/[0.05]">{item.status === 'verified' ? 'View details' : item.key === 'identity' ? 'Open identity flow' : 'Open'}<ArrowRight className="h-4 w-4" /></Link> : <span className="text-xs text-zinc-400">Managed by account provider</span>}</div>; })}</div></AccountSection><AccountSection title="Verification history" description="Attempts are shown from the recorded provider audit trail.">{attempts.length ? <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">{attempts.map((attempt) => { const status = attempt.status === 'approved' ? { label: 'Verified', tone: 'verified' as AccountStatus } : attempt.status === 'rejected' ? { label: 'Rejected', tone: 'rejected' as AccountStatus } : { label: attempt.status === 'in_progress' ? 'Processing' : 'Not completed', tone: attempt.status === 'in_progress' ? 'processing' as AccountStatus : 'neutral' as AccountStatus }; return <div key={attempt.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div className="flex items-center gap-3"><Clock3 className="h-4 w-4 text-zinc-400" /><div><p className="text-sm font-medium text-zinc-900 dark:text-white">{attempt.provider} identity attempt</p><p className="mt-1 text-xs text-zinc-500">Started {new Date(attempt.startedAt).toLocaleString('en-NG')}</p>{attempt.failureReason && <p className="mt-1 text-xs text-red-700 dark:text-red-300">{attempt.failureReason}</p>}</div></div><StatusPill status={status.tone}>{status.label}</StatusPill></div>; })}</div> : <div className="p-5 text-sm text-zinc-500">No identity attempts have been recorded yet.</div>}</AccountSection><p className="text-xs leading-5 text-zinc-500">Sensitive identity numbers are masked. Verification providers receive only the information required for the selected check.</p></div></TenantRailShell>;
 }

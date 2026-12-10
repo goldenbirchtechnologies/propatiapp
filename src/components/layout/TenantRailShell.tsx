@@ -55,7 +55,7 @@ export default function TenantRailShell({
   userRole,
   userName,
   userAvatar,
-  orgName,
+  orgName: _orgName,
   quickAction,
   hideGlobalSearch = false,
   hideOnboardingOverlay = false,
@@ -295,7 +295,7 @@ export default function TenantRailShell({
           </div>
         </header>
 
-        <div id="main-content" className="content-area bg-background pb-24 lg:pb-6">
+        <div id="main-content" className="content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6">
           {userRole === 'agent' ? (
             <AgentWorkspaceNavigation userRole={userRole} />
           ) : (
@@ -303,12 +303,12 @@ export default function TenantRailShell({
           )}
           {!hideOnboardingOverlay && userRole === 'estate_manager' && <OnboardingOverlay />}
           {children}
-          {!hideOnboardingOverlay && isTenantFinance && <OnboardingOverlay inline />}
+          {!hideOnboardingOverlay && (isTenantFinance || userRole === 'tenant') && <OnboardingOverlay inline />}
         </div>
 
         {/* Minimal mobile bottom nav: 4 primary items + menu */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-50 flex h-16 items-stretch justify-around border-t border-zinc-200 bg-white/95 px-2 backdrop-blur-md lg:hidden dark:border-white/[0.07] dark:bg-[#09090b]/95"
+          className="fixed inset-x-0 bottom-0 z-50 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-stretch justify-around border-t border-zinc-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden dark:border-white/[0.07] dark:bg-[#09090b]/95"
           aria-label="Mobile navigation"
         >
           {bottomItems.map((item) => {
@@ -342,7 +342,7 @@ export default function TenantRailShell({
         </nav>
       </main>
 
-      {!hideOnboardingOverlay && userRole !== 'estate_manager' && !isTenantFinance && <OnboardingOverlay />}
+      {!hideOnboardingOverlay && userRole !== 'estate_manager' && userRole !== 'tenant' && !isTenantFinance && <OnboardingOverlay />}
     </div>
   );
 }

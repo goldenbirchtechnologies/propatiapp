@@ -12,6 +12,11 @@ export default async function TenantSettingsPage() {
     fullName: user.fullName,
     email: user.email,
     phone: user.phone ?? null,
+    emailVerified: user.emailVerified,
+    phoneVerified: user.phoneVerified,
+    preferredLanguage: user.preferredLanguage,
+    timeZone: user.timeZone,
+    createdAt: user.createdAt.toISOString(),
   };
   return (
     <TenantRailShell navigation={TENANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}>

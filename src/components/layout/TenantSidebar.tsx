@@ -176,14 +176,14 @@ export function TenantSidebar({
  });
 
   useEffect(() => {
-    const stored = window.localStorage.getItem('propati:agent-sidebar-collapsed');
+    const storageKey = `propati:${roleLabel.toLowerCase().replace(/\s+/g, '-')}-sidebar-collapsed`;
+    const stored = window.localStorage.getItem(storageKey);
     if (stored === 'true') setCollapsed(true);
-  }, []);
+  }, [roleLabel]);
 
   useEffect(() => {
-    if (roleLabel.toLowerCase() === 'agent') {
-      window.localStorage.setItem('propati:agent-sidebar-collapsed', String(collapsed));
-    }
+    const storageKey = `propati:${roleLabel.toLowerCase().replace(/\s+/g, '-')}-sidebar-collapsed`;
+    window.localStorage.setItem(storageKey, String(collapsed));
   }, [collapsed, roleLabel]);
 
   const activeHref = useMemo(

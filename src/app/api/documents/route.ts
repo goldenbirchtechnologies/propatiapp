@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { uploadToCloudinary } from '@/lib/cloudinary';
+import { uploadDocument, uploadToCloudinary } from '@/lib/cloudinary';
 
 /**
  * GET /api/documents
  * List all documents for the authenticated user
- * Returns: { documents: Array<{ id, type, version, name, url, createdAt, updatedAt }> }
+ * Tenant responses expose a short-lived download route instead of a storage URL.
  */
 export async function GET(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -22,13 +22,24 @@ export async function GET(request: NextRequest) {
         version: true,
         name: true,
         url: true,
+        mimeType: true,
+        sizeBytes: true,
         createdAt: true,
         updatedAt: true,
       },
       orderBy: { createdAt: 'desc' },
     });
 
-    return NextResponse.json({ success: true, documents });
+    return NextResponse.json({
+      success: true,
+      documents: documents.map(({ url, ...document }) => ({
+        ...document,
+        url: user.role === 'tenant' ? null : url,
+        downloadUrl: `/api/documents/${document.id}`,
+        secureAccess: url.startsWith('private:cloudinary:'),
+        sizeBytes: document.sizeBytes === null ? null : Number(document.sizeBytes),
+      })),
+    });
   } catch (error) {
     console.error('Get documents error:', error);
     return NextResponse.json({ error: 'Failed to fetch documents' }, { status: 500 });
@@ -89,11 +100,29 @@ export async function POST(request: NextRequest) {
 
     const nextVersion = maxVersion ? maxVersion.version + 1 : 1;
 
-    // Upload to Cloudinary
+    // Tenant documents use authenticated Cloudinary delivery. The private reference
+    // is stored in the database; the browser only receives an authorized download route.
     const folder = `propati/documents/${user.id}/${type}`;
-    const resourceType = file.type === 'application/pdf' ? 'raw' : 'image';
+    const isTenantDocument = user.role === 'tenant';
+    let url: string;
+    let secureAccess = false;
 
-    const { url, publicId } = await uploadToCloudinary(file, folder, resourceType);
+    if (isTenantDocument) {
+      if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+        return NextResponse.json({ error: 'Secure document storage is not configured yet' }, { status: 503 });
+      }
+
+      const bytes = await file.arrayBuffer();
+      const dataURI = `data:${file.type};base64,${Buffer.from(bytes).toString('base64')}`;
+      const uploaded = await uploadDocument(dataURI, { folder, type: 'authenticated' });
+      const extension = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+      url = `private:cloudinary:${uploaded.public_id}:${extension}`;
+      secureAccess = true;
+    } else {
+      const resourceType = file.type === 'application/pdf' ? 'raw' : 'image';
+      const uploaded = await uploadToCloudinary(file, folder, resourceType);
+      url = uploaded.url;
+    }
 
     const document = await prisma.document.create({
       data: {
@@ -113,12 +142,23 @@ export async function POST(request: NextRequest) {
         version: true,
         name: true,
         url: true,
+        mimeType: true,
+        sizeBytes: true,
         createdAt: true,
         updatedAt: true,
       },
     });
 
-    return NextResponse.json({ success: true, document }, { status: 201 });
+    return NextResponse.json({
+      success: true,
+      document: {
+        ...document,
+        url: isTenantDocument ? null : document.url,
+        downloadUrl: `/api/documents/${document.id}`,
+        secureAccess,
+        sizeBytes: document.sizeBytes === null ? null : Number(document.sizeBytes),
+      },
+    }, { status: 201 });
   } catch (error) {
     console.error('Upload document error:', error);
     return NextResponse.json(

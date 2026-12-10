@@ -72,6 +72,11 @@ export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {})
   }, [status?.role]);
 
   useEffect(() => {
+    if (!status?.role || typeof window === 'undefined') return;
+    setIndicatorDismissed(window.localStorage.getItem(`propati:onboarding-dismissed:${status.role}`) === 'true');
+  }, [status?.role]);
+
+  useEffect(() => {
     if (new URLSearchParams(window.location.search).get('onboarding') !== '1' || !status) {
       return;
     }
@@ -367,7 +372,7 @@ export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {})
         </section>
       )}
 
-      {inline && <button type="button" className="float-right ml-2 rounded-lg p-2 text-muted-foreground hover:bg-muted" aria-label="Dismiss onboarding reminder" onClick={() => setIndicatorDismissed(true)}><X size={16} /></button>}
+      {inline && <button type="button" className="float-right ml-2 rounded-lg p-2 text-muted-foreground hover:bg-muted" aria-label="Dismiss onboarding reminder" onClick={() => { setIndicatorDismissed(true); if (status?.role) window.localStorage.setItem(`propati:onboarding-dismissed:${status.role}`, 'true'); }}><X size={16} /></button>}
       <button
         type="button"
         onClick={() => setChecklistOpen((current) => !current)}

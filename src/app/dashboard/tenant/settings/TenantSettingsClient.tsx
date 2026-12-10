@@ -1,176 +1,78 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Bell, Shield, Lock, User, Settings, Save, Loader2, Eye, EyeOff, Smartphone, KeyRound } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Bell, Check, ChevronRight, CreditCard, Eye, Globe2, KeyRound, LockKeyhole, Mail, Palette, Save, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { toast } from 'sonner';
+import { AccountPageHeader, AccountSection, StatusPill, UnavailableState } from '@/components/tenant-account/AccountUI';
 
-type NotificationPrefs = {
-  email: boolean;
-  sms: boolean;
-  whatsapp: boolean;
-  inapp: boolean;
-  types: Record<string, boolean>;
-};
+type NotificationPrefs = { email: boolean; sms: boolean; whatsapp: boolean; inapp: boolean; types: Record<string, boolean> };
+type InitialUser = { fullName: string; email: string; phone: string | null; emailVerified: boolean; phoneVerified: boolean; preferredLanguage: string; timeZone: string; createdAt: string };
 
-export default function TenantSettingsClient({ initialUser }: { initialUser: { fullName: string; email: string; phone: string | null } }) {
+const sections = [
+  { id: 'account', label: 'Account & personal information', icon: UserRound },
+  { id: 'notifications', label: 'Notifications & communication', icon: Bell },
+  { id: 'privacy', label: 'Privacy & data permissions', icon: Eye },
+  { id: 'security', label: 'Security & login', icon: LockKeyhole },
+  { id: 'payments', label: 'Payment preferences', icon: CreditCard },
+  { id: 'preferences', label: 'Preferences & account management', icon: Palette },
+] as const;
+
+const notificationLabels: Record<string, string> = { verification: 'Screening and verification', agreement: 'Tenancy and agreements', payment: 'Payments', message: 'Messages', rent_due: 'Rent reminders', maintenance: 'Maintenance', screening: 'Property applications', system: 'Support and service updates' };
+
+export default function TenantSettingsClient({ initialUser }: { initialUser: InitialUser }) {
+  const [activeSection, setActiveSection] = useState<(typeof sections)[number]['id']>('account');
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs | null>(null);
-  const [notifSaving, setNotifSaving] = useState(false);
-  const [privacy, setPrivacy] = useState({ profileVisible: true, shareData: false, analytics: true });
-  const [form, setForm] = useState({ fullName: initialUser.fullName, phone: initialUser.phone || '' });
+  const [form, setForm] = useState({ fullName: initialUser.fullName, phone: initialUser.phone || '', preferredLanguage: initialUser.preferredLanguage || 'en', timeZone: initialUser.timeZone || 'Africa/Lagos' });
   const [saving, setSaving] = useState(false);
+  const [notifSaving, setNotifSaving] = useState(false);
 
-  useEffect(() => {
-    fetch('/api/users/notification-preferences')
-      .then((r) => r.json())
-      .then((j) => { if (j.success && j.data) setNotifPrefs(j.data as NotificationPrefs); })
-      .catch(() => {});
-  }, []);
+  useEffect(() => { fetch('/api/users/notification-preferences', { cache: 'no-store' }).then((response) => response.json()).then((json) => { if (json.success && json.data) setNotifPrefs(json.data as NotificationPrefs); }).catch(() => setNotifPrefs(null)); }, []);
+  const activeLabel = useMemo(() => sections.find((section) => section.id === activeSection)?.label, [activeSection]);
 
-  const handleProfileSave = async () => {
+  const saveProfile = async () => {
+    if (form.fullName.trim().length < 2) { toast.error('Enter your full legal name.'); return; }
     setSaving(true);
     try {
-      const res = await fetch('/api/users/me/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName: form.fullName.trim() || undefined, phone: form.phone.trim() || null }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Failed to save');
-      toast.success('Account settings saved');
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Save failed');
-    } finally {
-      setSaving(false);
-    }
+      const response = await fetch('/api/users/me/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fullName: form.fullName.trim(), phone: form.phone.trim() || null, preferredLanguage: form.preferredLanguage, timeZone: form.timeZone }) });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(json.error || 'We could not save your changes.');
+      toast.success('Account information saved');
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'We could not save your changes.'); } finally { setSaving(false); }
   };
 
-  const handleNotifSave = async () => {
+  const saveNotifications = async () => {
     if (!notifPrefs) return;
     setNotifSaving(true);
     try {
-      const res = await fetch('/api/users/notification-preferences', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(notifPrefs),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Failed to save preferences');
+      const response = await fetch('/api/users/notification-preferences', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(notifPrefs) });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(json.error || 'We could not save notification preferences.');
       toast.success('Notification preferences saved');
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Save failed');
-    } finally {
-      setNotifSaving(false);
-    }
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'We could not save notification preferences.'); } finally { setNotifSaving(false); }
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-zinc-500">
-        <span>DASHBOARD</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
-        <span>ACCOUNT &amp; SETTINGS</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
-        <span className="text-primary dark:text-[#4edea3]">SETTINGS</span>
-      </div>
+  return <div className="mx-auto w-full max-w-6xl space-y-6">
+    <AccountPageHeader eyebrow="Account management" title="Account settings" description="Manage your account, security, privacy, notifications and payment preferences." />
+    <div className="grid gap-6 lg:grid-cols-[235px_minmax(0,1fr)] lg:items-start">
+      <nav aria-label="Settings sections" className="rounded-xl border border-zinc-200 bg-white p-2 dark:border-white/[0.08] dark:bg-zinc-900/60"><p className="px-3 pb-2 pt-1 text-[11px] font-semibold tracking-[0.12em] text-zinc-500">SETTINGS</p><div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-1">{sections.map((section) => { const Icon = section.icon; const active = activeSection === section.id; return <button key={section.id} type="button" onClick={() => setActiveSection(section.id)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${active ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-300' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-white'}`}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{section.label}</span><ChevronRight className="hidden h-4 w-4 shrink-0 opacity-50 lg:block" aria-hidden="true" /></button>; })}</div></nav>
+      <div className="min-w-0 space-y-6"><p className="text-xs font-medium text-zinc-500 lg:hidden">Showing: <span className="text-zinc-800 dark:text-zinc-200">{activeLabel}</span></p>
+        {activeSection === 'account' && <AccountSection title="Account and personal information" description="Keep the details used to identify and contact you up to date."><div className="grid gap-5 p-5 sm:grid-cols-2"><div className="space-y-2 sm:col-span-2"><Label htmlFor="settings-full-name">Full legal name</Label><Input id="settings-full-name" value={form.fullName} onChange={(event) => setForm((current) => ({ ...current, fullName: event.target.value }))} autoComplete="name" /></div><div className="space-y-2"><Label htmlFor="settings-email">Email address</Label><div className="relative"><Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" /><Input id="settings-email" value={initialUser.email} disabled className="pl-9" /></div><div className="flex items-center gap-2 pt-1"><StatusPill status={initialUser.emailVerified ? 'verified' : 'attention'}>{initialUser.emailVerified ? 'Verified' : 'Verification required'}</StatusPill><span className="text-xs text-zinc-500">Managed by your secure account provider.</span></div></div><div className="space-y-2"><Label htmlFor="settings-phone">Phone number</Label><div className="relative"><Smartphone className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" /><Input id="settings-phone" value={form.phone} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))} className="pl-9" inputMode="tel" autoComplete="tel" /></div><div className="pt-1"><StatusPill status={initialUser.phoneVerified ? 'verified' : form.phone ? 'attention' : 'not_started'}>{initialUser.phoneVerified ? 'Verified' : form.phone ? 'Verify after saving' : 'Not added'}</StatusPill></div></div><div className="space-y-2"><Label htmlFor="settings-language">Language</Label><select id="settings-language" value={form.preferredLanguage} onChange={(event) => setForm((current) => ({ ...current, preferredLanguage: event.target.value }))} className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-white/10 dark:bg-zinc-950 dark:text-white"><option value="en">English</option><option value="yo">Yorùbá</option><option value="ig">Igbo</option><option value="ha">Hausa</option></select></div><div className="space-y-2"><Label htmlFor="settings-timezone">Time zone</Label><select id="settings-timezone" value={form.timeZone} onChange={(event) => setForm((current) => ({ ...current, timeZone: event.target.value }))} className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-white/10 dark:bg-zinc-950 dark:text-white"><option value="Africa/Lagos">West Africa Time · Lagos</option><option value="Africa/Accra">Greenwich Mean Time · Accra</option><option value="Europe/London">London</option><option value="UTC">UTC</option></select></div></div><div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 px-5 py-4 dark:border-white/[0.08]"><p className="text-xs text-zinc-500">Account created {new Date(initialUser.createdAt).toLocaleDateString('en-NG', { dateStyle: 'medium' })}.</p><Button onClick={saveProfile} disabled={saving} className="gap-2">{saving ? 'Saving…' : <><Save className="h-4 w-4" />Save changes</>}</Button></div></AccountSection>}
 
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Settings &amp; Tenancy Governance</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Manage account, notification dispatch, privacy, and security sessions.</p>
-      </div>
+        {activeSection === 'notifications' && <AccountSection title="Notifications and communication" description="Choose where we send updates. Security and essential service messages cannot be disabled.">{!notifPrefs ? <div className="p-5 text-sm text-zinc-500">Notification preferences are unavailable right now. Refresh and try again.</div> : <><div className="grid gap-3 p-5 sm:grid-cols-2">{([['inapp', 'In-app notifications', 'Activity inside PropatiBox', Bell], ['email', 'Email', 'Account and tenancy updates', Mail], ['sms', 'SMS', 'Time-sensitive payment reminders', Smartphone], ['whatsapp', 'WhatsApp', 'Only when this channel is available', Smartphone]] as const).map(([key, label, description, Icon]) => <div key={key} className="flex items-center justify-between gap-4 rounded-lg border border-zinc-200 p-4 dark:border-white/[0.08]"><div className="flex min-w-0 items-start gap-3"><Icon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" /><div><p className="text-sm font-medium text-zinc-900 dark:text-white">{label}</p><p className="mt-1 text-xs text-zinc-500">{description}</p></div></div><Switch checked={Boolean(notifPrefs[key])} onCheckedChange={(value) => setNotifPrefs((current) => current ? { ...current, [key]: value } : current)} aria-label={`Enable ${label}`} /></div>)}</div><div className="border-t border-zinc-200 px-5 py-5 dark:border-white/[0.08]"><h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Notification categories</h3><div className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">{Object.entries(notificationLabels).map(([key, label]) => <label key={key} className="flex items-center justify-between gap-4 border-b border-zinc-100 py-3 text-sm dark:border-white/[0.05]"><span className="text-zinc-700 dark:text-zinc-300">{label}</span><Switch checked={notifPrefs.types?.[key] !== false} onCheckedChange={(value) => setNotifPrefs((current) => current ? { ...current, types: { ...current.types, [key]: value } } : current)} aria-label={`Enable ${label}`} /></label>)}</div></div><div className="flex justify-end border-t border-zinc-200 px-5 py-4 dark:border-white/[0.08]"><Button onClick={saveNotifications} disabled={notifSaving} className="gap-2">{notifSaving ? 'Saving…' : <><Save className="h-4 w-4" />Save notification preferences</>}</Button></div></>}</AccountSection>}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Account Settings */}
-        <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-6">
-          <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><User className="h-5 w-5 text-primary" /> Account Settings &amp; Personal Profile</h3>
-          <div className="mt-4 space-y-4">
-            <div className="space-y-1.5">
-              <Label>Full Name</Label>
-              <Input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Phone</Label>
-              <Input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Email</Label>
-              <Input value={initialUser.email} disabled />
-            </div>
-            <Button onClick={handleProfileSave} disabled={saving} className="bg-primary hover:bg-primary text-white">
-              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {saving ? 'Saving…' : 'Save Account Settings'}
-            </Button>
-          </div>
-        </div>
+        {activeSection === 'privacy' && <AccountSection title="Privacy and data permissions" description="Understand what is shared with landlords, agents and service providers."><div className="space-y-4 p-5"><UnavailableState title="Sharing controls are not connected for this account yet" description="Uploaded documents remain private by default. Application-specific sharing is controlled by the application flow and backend permissions; no new sharing permission is claimed here." /><div className="grid gap-3 sm:grid-cols-2"><div className="rounded-lg border border-zinc-200 p-4 dark:border-white/[0.08]"><p className="text-sm font-medium text-zinc-900 dark:text-white">Essential platform operations</p><p className="mt-1 text-xs leading-5 text-zinc-500">Required for authentication, applications, payments, verification and support.</p><div className="mt-3 flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><Check className="h-4 w-4" />Always enabled</div></div><div className="rounded-lg border border-zinc-200 p-4 dark:border-white/[0.08]"><p className="text-sm font-medium text-zinc-900 dark:text-white">Optional analytics and marketing</p><p className="mt-1 text-xs leading-5 text-zinc-500">Preference storage for these purposes is not yet available in the current account model.</p><div className="mt-3 text-xs font-semibold text-zinc-500">Setup required</div></div></div><div className="flex flex-wrap gap-3"><Button variant="outline" disabled>Download my data</Button><Button variant="outline" asChild><a href="mailto:support@propati.ng?subject=PropatiBox%20privacy%20request">Request a privacy review</a></Button></div></div></AccountSection>}
 
-        {/* Notifications */}
-        <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-6">
-          <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Bell className="h-5 w-5 text-primary" /> Notifications &amp; Alerts Dispatch</h3>
-          {!notifPrefs ? (
-            <p className="mt-4 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading preferences…</p>
-          ) : (
-            <>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                {(['email', 'sms', 'whatsapp', 'inapp'] as const).map((k) => (
-                  <label key={k} className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-4 py-3">
-                    <span className="text-sm font-medium capitalize text-zinc-900 dark:text-white">{k === 'inapp' ? 'In-app' : k}</span>
-                    <Switch checked={!!notifPrefs[k]} onCheckedChange={(v) => setNotifPrefs((prev) => (prev ? { ...prev, [k]: v } : prev))} />
-                  </label>
-                ))}
-              </div>
-              <div className="mt-4">
-                <p className="text-xs font-semibold text-zinc-500">TYPES</p>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {Object.keys(notifPrefs.types).map((t) => (
-                    <label key={t} className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-4 py-2.5 text-sm">
-                      <span className="capitalize text-zinc-700 dark:text-zinc-300">{t.replace(/_/g, ' ')}</span>
-                      <Switch checked={!!notifPrefs.types[t]} onCheckedChange={(v) => setNotifPrefs((prev) => (prev ? { ...prev, types: { ...prev.types, [t]: v } } : prev))} />
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <Button onClick={handleNotifSave} disabled={notifSaving} className="mt-4 bg-primary hover:bg-primary text-white">
-                {notifSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                {notifSaving ? 'Saving…' : 'Save Preferences'}
-              </Button>
-            </>
-          )}
-        </div>
+        {activeSection === 'security' && <AccountSection title="Security and login" description="Protect access to your PropatiBox account and review the controls available today."><div className="divide-y divide-zinc-100 dark:divide-white/[0.06]"><div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 text-emerald-700 dark:text-emerald-400" /><div><p className="text-sm font-medium text-zinc-900 dark:text-white">Two-factor authentication</p><p className="mt-1 text-xs leading-5 text-zinc-500">Add an authenticator app and recovery codes through the protected security flow.</p></div></div><Button variant="outline" asChild><Link href="/dashboard/tenant/settings/mfa">Open security controls<ChevronRight className="ml-2 h-4 w-4" /></Link></Button></div><div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-start gap-3"><KeyRound className="mt-0.5 h-5 w-5 text-zinc-500" /><div><p className="text-sm font-medium text-zinc-900 dark:text-white">Active sessions</p><p className="mt-1 text-xs leading-5 text-zinc-500">Session management is handled by your secure account provider.</p></div></div><UnavailableState title="Provider-managed" description="Review sessions and revoke devices from your account provider." /></div></div></AccountSection>}
 
-        {/* Privacy */}
-        <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-6">
-          <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Eye className="h-5 w-5 text-primary" /> Privacy &amp; Data Governance</h3>
-          <div className="mt-4 space-y-3">
-            {[
-              { key: 'profileVisible', label: 'Profile visible to landlords' },
-              { key: 'shareData', label: 'Share anonymized usage data' },
-              { key: 'analytics', label: 'Enable analytics tracking' },
-            ].map(({ key, label }) => (
-              <label key={key} className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-4 py-3">
-                <span className="text-sm font-medium text-zinc-900 dark:text-white">{label}</span>
-                <Switch checked={privacy[key as keyof typeof privacy]} onCheckedChange={(v) => setPrivacy((p) => ({ ...p, [key]: v }))} />
-              </label>
-            ))}
-          </div>
-        </div>
+        {activeSection === 'payments' && <AccountSection title="Payment preferences" description="Manage the payment methods and authorised payment flows available for your tenancy."><div className="grid gap-3 p-5 sm:grid-cols-2"><Link href="/dashboard/tenant/payments/methods" className="group rounded-lg border border-zinc-200 p-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-white/[0.08] dark:hover:border-emerald-500/30 dark:hover:bg-emerald-500/[0.06]"><div className="flex items-center justify-between"><CreditCard className="h-5 w-5 text-emerald-700 dark:text-emerald-400" /><ChevronRight className="h-4 w-4 text-zinc-400" /></div><p className="mt-4 text-sm font-medium text-zinc-900 dark:text-white">Payment methods</p><p className="mt-1 text-xs leading-5 text-zinc-500">Add, review or remove provider-tokenised methods.</p></Link><Link href="/dashboard/tenant/payments/auto-pay" className="group rounded-lg border border-zinc-200 p-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 dark:border-white/[0.08] dark:hover:border-emerald-500/30 dark:hover:bg-emerald-500/[0.06]"><div className="flex items-center justify-between"><Globe2 className="h-5 w-5 text-emerald-700 dark:text-emerald-400" /><ChevronRight className="h-4 w-4 text-zinc-400" /></div><p className="mt-4 text-sm font-medium text-zinc-900 dark:text-white">Eligible automatic payments</p><p className="mt-1 text-xs leading-5 text-zinc-500">Review authorisations before enabling recurring payments.</p></Link></div><div className="px-5 pb-5"><UnavailableState title="No automatic payment has been enabled from this page" description="Recurring payments require explicit authorisation in the dedicated payment flow." /></div></AccountSection>}
 
-        {/* Security quick view */}
-        <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-6">
-          <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Lock className="h-5 w-5 text-primary" /> Security &amp; Sessions Quick View</h3>
-          <div className="mt-4 space-y-3">
-            <div className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-4 py-3">
-              <div className="flex items-center gap-2"><Smartphone className="h-4 w-4 text-primary" /><span className="text-sm font-medium text-zinc-900 dark:text-white">Two-Factor Authentication</span></div>
-              <span className="text-xs text-zinc-500">Manage in Security tab</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-4 py-3">
-              <div className="flex items-center gap-2"><KeyRound className="h-4 w-4 text-primary" /><span className="text-sm font-medium text-zinc-900 dark:text-white">Active Sessions</span></div>
-              <span className="text-xs text-zinc-500">Current browser</span>
-            </div>
-            <Button asChild variant="outline" size="sm" className="mt-2"><a href="/dashboard/tenant/profile">Open Full Profile</a></Button>
-          </div>
-        </div>
+        {activeSection === 'preferences' && <AccountSection title="Preferences and account management" description="Set display preferences and get help with account-level requests."><div className="divide-y divide-zinc-100 dark:divide-white/[0.06]"><div className="flex items-center gap-3 p-5"><Palette className="h-5 w-5 text-emerald-700 dark:text-emerald-400" /><div><p className="text-sm font-medium text-zinc-900 dark:text-white">Appearance</p><p className="mt-1 text-xs text-zinc-500">Use the appearance control in the top navigation to switch light or dark mode.</p></div></div><div className="flex items-center gap-3 p-5"><Globe2 className="h-5 w-5 text-emerald-700 dark:text-emerald-400" /><div><p className="text-sm font-medium text-zinc-900 dark:text-white">Regional preferences</p><p className="mt-1 text-xs text-zinc-500">Language: {form.preferredLanguage.toUpperCase()} · Time zone: {form.timeZone}</p></div></div><div className="flex flex-wrap items-center justify-between gap-4 p-5"><div><p className="text-sm font-medium text-zinc-900 dark:text-white">Account requests</p><p className="mt-1 text-xs leading-5 text-zinc-500">For deactivation, correction or deletion requests, support will confirm any tenancy and retention constraints.</p></div><Button variant="outline" asChild><a href="mailto:support@propati.ng?subject=PropatiBox%20account%20request">Contact support</a></Button></div></div></AccountSection>}
       </div>
     </div>
-  );
+  </div>;
 }

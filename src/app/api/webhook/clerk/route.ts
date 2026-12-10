@@ -1,6 +1,7 @@
 import { WebhookEvent } from '@clerk/nextjs/server';
 import type { UserJSON, DeletedObjectJSON } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
+import { Webhook } from 'svix';
 import { prisma } from '@/lib/prisma';
 import { UserRole } from '@prisma/client';
 
@@ -12,13 +13,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Webhook secret not configured' }, { status: 500 });
   }
 
-  const event = (await request.json()) as WebhookEvent;
-  const headerSignature = request.headers.get('svix-signature');
   const svixId = request.headers.get('svix-id');
   const svixTimestamp = request.headers.get('svix-timestamp');
-  const svixHeaders: Record<string, string | null> = { 'svix-signature': headerSignature, 'svix-id': svixId, 'svix-timestamp': svixTimestamp };
+  const svixSignature = request.headers.get('svix-signature');
+  if (!svixId || !svixTimestamp || !svixSignature) {
+    return NextResponse.json({ error: 'Missing webhook signature headers' }, { status: 400 });
+  }
 
-  // Clerk Next.js doesn't expose a verifier here; treat trusted source as webhook source in prod.
+  let event: WebhookEvent;
+  try {
+    const rawBody = await request.text();
+    event = new Webhook(webhookSecret).verify(rawBody, {
+      'svix-id': svixId,
+      'svix-timestamp': svixTimestamp,
+      'svix-signature': svixSignature,
+    }) as WebhookEvent;
+  } catch (error) {
+    console.error('Clerk webhook signature verification failed:', error);
+    return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 400 });
+  }
+
   const eventType = event.type;
 
   if (eventType.startsWith('user.created')) {
@@ -27,12 +41,11 @@ export async function POST(request: NextRequest) {
     const primaryEmail = clerkUser.email_addresses?.find((email) => email.id === clerkUser.primary_email_address_id)?.email_address || clerkUser.email_addresses?.[0]?.email_address;
     const fullName = [clerkUser.first_name, clerkUser.last_name].filter(Boolean).join(' ');
 
-    const unsafeRole = (clerkUser.unsafe_metadata?.role as string | undefined) || undefined;
     const publicRole = (clerkUser.public_metadata?.role as string | undefined) || undefined;
-    const rawRole = unsafeRole || publicRole || 'tenant';
-    const allowedRoles = ['landlord', 'tenant', 'agent', 'admin', 'estate_manager'] as const;
-    // Anything outside the allowed set (a tampered or stale metadata value)
-    // falls back to the least-privileged role.
+    const rawRole = publicRole || 'tenant';
+    const allowedRoles = ['landlord', 'tenant', 'agent', 'estate_manager'] as const;
+    // Account roles come from server-controlled public metadata only. Admin
+    // promotion is handled by the admin route and is never granted at signup.
     const role: UserRole = allowedRoles.includes(rawRole as (typeof allowedRoles)[number])
       ? (rawRole as UserRole)
       : UserRole.tenant;

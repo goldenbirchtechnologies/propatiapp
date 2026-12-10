@@ -1,41 +1,164 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { SignUp } from '@clerk/nextjs';
 import { useSearchParams } from 'next/navigation';
-import { AuthCard, AuthFrame, AuthProgress, AUTH_ROLES, BackButton, ContinueButton, RoleCard, type AuthRole } from '@/components/auth/AuthExperience';
-import { useTheme } from '@/components/providers/ThemeProvider';
+import {
+  AUTH_CLERK_APPEARANCE,
+  AUTH_ROLES,
+  AuthCard,
+  AuthFrame,
+  AuthProgress,
+  BackButton,
+  ContinueButton,
+  RoleCard,
+  type AuthRole,
+} from '@/components/auth/AuthExperience';
+
+function isAuthRole(role: string | null): role is AuthRole {
+  return Boolean(role && AUTH_ROLES.some((item) => item.id === role));
+}
 
 export default function SignUpPage() {
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get('redirect_url') || '/onboarding';
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === 'dark';
+  const initialRole = searchParams.get('role');
   const [step, setStep] = useState<1 | 2>(1);
-  const [selectedRole, setSelectedRole] = useState<AuthRole | null>(null);
+  const [selectedRole, setSelectedRole] = useState<AuthRole | null>(
+    isAuthRole(initialRole) ? initialRole : null,
+  );
   const [agreed, setAgreed] = useState(false);
-
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get('role') as AuthRole | null;
-    if (requested && AUTH_ROLES.some((role) => role.id === requested)) setSelectedRole(requested);
-  }, []);
-
   const role = AUTH_ROLES.find((item) => item.id === selectedRole);
+  const signInHref = `/sign-in?redirect_url=${encodeURIComponent(redirectUrl)}`;
+  const signUpRedirect = `${redirectUrl}${redirectUrl.includes('?') ? '&' : '?'}role=${encodeURIComponent(selectedRole ?? 'tenant')}`;
 
-  return <AuthFrame signUp>
-    <AuthProgress step={step} onStepOne={() => setStep(1)} />
-    {step === 1 ? <div>
-      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#006c49] dark:text-[#8ff2c2]">Create your place in the ecosystem</p>
-      <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.04em] text-[#16251f] dark:text-[#eef7f1]">How will you use Propatibox?</h1>
-      <p className="mt-3 max-w-[40rem] text-base leading-6 text-[#607168] dark:text-[#a8beb0]">Choose the account type that best describes you today. You can access additional features as your property needs grow.</p>
-      <div className="mt-8 grid gap-3 sm:grid-cols-2">{AUTH_ROLES.map((item) => <RoleCard key={item.id} role={item} selected={selectedRole === item.id} onSelect={() => setSelectedRole(item.id)} />)}</div>
-      <label className="mt-7 flex cursor-pointer items-start gap-3 text-sm leading-5 text-[#607168] dark:text-[#a8beb0]"><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-1 h-4 w-4 accent-[#006c49]" /><span>I agree to the <a href="/terms-of-agreement" className="font-medium text-[#006c49] hover:underline dark:text-[#8ff2c2]">Terms &amp; Conditions</a>, <a href="/privacy-policy" className="font-medium text-[#006c49] hover:underline dark:text-[#8ff2c2]">Privacy Policy</a> and <a href="/cookies" className="font-medium text-[#006c49] hover:underline dark:text-[#8ff2c2]">Cookie Policy</a>.</span></label>
-      <div className="mt-5 rounded-lg border border-[#dce7e1] bg-white/70 px-4 py-3 text-xs leading-5 text-[#607168] dark:border-[#315440] dark:bg-[#11231a] dark:text-[#a8beb0]"><span className="font-semibold text-[#1b2c24] dark:text-[#eef7f1]">One account. More ways to use Propatibox.</span> Your primary account type sets your onboarding path, while supported property activities remain available as your needs grow.</div>
-      <div className="mt-5"><ContinueButton disabled={!selectedRole || !agreed} onClick={() => selectedRole && agreed && setStep(2)}>Continue with {role?.title ?? 'your account'}</ContinueButton></div>
-    </div> : <div>
-      <BackButton onClick={() => setStep(1)} />
-      <div className="mt-8"><p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#006c49] dark:text-[#8ff2c2]">Step 2 of 2</p><h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.04em] text-[#16251f] dark:text-[#eef7f1]">Create your Propatibox account.</h1><p className="mt-3 text-base leading-6 text-[#607168] dark:text-[#a8beb0]">You&apos;re one step closer to managing your property journey.</p><p className="mt-5 inline-flex rounded-full bg-[#eaf7f0] px-3 py-1.5 text-xs font-medium text-[#006c49] dark:bg-[#173a2a] dark:text-[#8ff2c2]">Creating account as {role?.title}</p></div>
-      <div className="mt-6"><AuthCard><SignUp appearance={{ elements: { rootBox: 'w-full', card: 'w-full max-w-none bg-transparent shadow-none border-none p-0', headerTitle: 'hidden', headerSubtitle: 'hidden', socialButtonsBlockButton: 'h-12 rounded-lg bg-[#fbfdfb] hover:bg-[#f5faf7] dark:bg-[#172d22] dark:hover:bg-[#1d392b] border border-[#d8e4dd] dark:border-[#315440] text-sm font-semibold text-[#1b2c24] dark:text-[#eef7f1] transition-all mb-3 flex items-center justify-center gap-3 w-full shadow-none', socialButtonsBlockButtonText: 'font-semibold text-sm', dividerLine: 'bg-[#dce7e1] dark:bg-[#315440]', dividerText: 'bg-white dark:bg-[#11231a] px-3 text-[11px] uppercase tracking-wider text-[#718079] dark:text-[#91a99a] font-semibold', formFieldInput: 'h-12 rounded-lg bg-[#fbfdfb] dark:bg-[#172d22] border border-[#d8e4dd] dark:border-[#315440] text-[#1b2c24] dark:text-[#eef7f1] text-base placeholder:text-[#9aa9a1] dark:placeholder:text-[#769184] focus:outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49] transition-all w-full px-4', formFieldLabel: 'block text-xs uppercase tracking-[0.12em] text-[#50645a] dark:text-[#a8beb0] mb-2 font-semibold', formButtonPrimary: 'w-full h-12 rounded-lg bg-[#006c49] hover:bg-[#005539] text-white text-sm font-semibold shadow-none transition-all duration-200 flex items-center justify-center gap-2 mt-6 active:scale-[0.99] disabled:opacity-50', formFieldAction: 'text-xs text-[#006c49] dark:text-[#8ff2c2] hover:underline font-medium', footer: 'hidden', formFieldErrorText: 'text-red-700 dark:text-red-300 text-xs mt-1', alert: 'text-red-700 dark:text-red-300 text-sm' }, variables: { colorPrimary: '#006c49', colorTextOnPrimaryBackground: '#ffffff', colorText: isDark ? '#eef7f1' : '#16251f', colorTextSecondary: isDark ? '#a8beb0' : '#607168', colorBackground: isDark ? '#11231a' : '#ffffff' } }} routing="path" path="/sign-up" signInUrl={`/sign-in?redirect_url=${encodeURIComponent(redirectUrl)}`} fallbackRedirectUrl={redirectUrl} forceRedirectUrl={`${redirectUrl}${redirectUrl.includes('?') ? '&' : '?'}role=${encodeURIComponent(selectedRole ?? 'tenant')}`} /></AuthCard></div>
-    </div>}
-  </AuthFrame>;
+  function handleRoleKeyDown(event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (currentIndex + 1) % AUTH_ROLES.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (currentIndex - 1 + AUTH_ROLES.length) % AUTH_ROLES.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = AUTH_ROLES.length - 1;
+    }
+
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextRole = AUTH_ROLES[nextIndex];
+    setSelectedRole(nextRole.id);
+    document.getElementById(`account-type-${nextRole.id}`)?.focus();
+  }
+
+  return (
+    <AuthFrame signUp signInHref={signInHref}>
+      <div>
+        <AuthProgress step={step} onStepOne={() => setStep(1)} />
+
+        {step === 1 ? (
+          <section aria-labelledby="signup-heading">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#08784f]">
+              Get started with PropatiBox
+            </p>
+            <h1 id="signup-heading" className="text-[1.75rem] font-semibold leading-tight tracking-[-0.04em] text-[#183127] sm:text-[2rem]">
+              How will you use PropatiBox?
+            </h1>
+            <p className="mt-2 max-w-[54ch] text-sm leading-6 text-[#5e7066] sm:text-[15px]">
+              Choose your primary account type. We&apos;ll personalise your workspace and onboarding experience.
+            </p>
+
+            <div
+              role="radiogroup"
+              aria-label="Choose your primary account type"
+              className="mt-4 grid grid-cols-1 gap-2.5 min-[520px]:grid-cols-2 sm:mt-4 sm:gap-3"
+            >
+              {AUTH_ROLES.map((item, index) => (
+                <RoleCard
+                  key={item.id}
+                  role={item}
+                  selected={selectedRole === item.id}
+                  tabIndex={selectedRole === item.id || (!selectedRole && index === 0) ? 0 : -1}
+                  onSelect={() => setSelectedRole(item.id)}
+                  onKeyDown={(event) => handleRoleKeyDown(event, index)}
+                />
+              ))}
+            </div>
+
+            <div className="mt-4 flex items-start gap-3">
+              <input
+                id="signup-terms"
+                type="checkbox"
+                checked={agreed}
+                onChange={(event) => setAgreed(event.target.checked)}
+                required
+                aria-describedby="signup-terms-note"
+                className="mt-0.5 h-[18px] w-[18px] shrink-0 cursor-pointer rounded border-[#aabbb0] accent-[#08784f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2"
+              />
+              <label htmlFor="signup-terms" className="cursor-pointer text-[12px] leading-[1.65] text-[#52655b] sm:text-[13px]">
+                I agree to the{' '}
+                <a href="/terms-of-agreement" className="font-semibold text-[#08784f] underline-offset-2 hover:underline">Terms &amp; Conditions</a>,{' '}
+                <a href="/privacy-policy" className="font-semibold text-[#08784f] underline-offset-2 hover:underline">Privacy Policy</a> and{' '}
+                <a href="/cookies" className="font-semibold text-[#08784f] underline-offset-2 hover:underline">Cookie Policy</a>.
+              </label>
+            </div>
+
+            <p id="signup-terms-note" aria-live="polite" className="ml-[30px] mt-1 min-h-4 text-[11px] leading-4 text-[#7a5640]">
+              {!selectedRole
+                ? 'Choose an account type and accept the policies to continue.'
+                : !agreed
+                  ? 'Accept the policies to continue.'
+                  : ''}
+            </p>
+
+            <aside className="mt-4 rounded-lg border border-[#dce5df] bg-[#eef5f0] px-3.5 py-3 sm:mt-4 sm:px-4">
+              <p className="text-[12px] font-semibold leading-5 text-[#234434] sm:text-[13px]">
+                One account. More ways to use PropatiBox.
+              </p>
+              <p className="mt-0.5 text-[11.5px] leading-[1.5] text-[#5c7065] sm:text-xs">
+                Your primary account type determines your onboarding experience. Supported property activities can be added as your needs grow.
+              </p>
+            </aside>
+
+            <div className="mt-4">
+              <ContinueButton disabled={!selectedRole || !agreed} onClick={() => setStep(2)}>
+                Continue to account creation
+              </ContinueButton>
+            </div>
+          </section>
+        ) : (
+          <section aria-labelledby="signup-create-heading">
+            <BackButton onClick={() => setStep(1)} />
+            <div className="mt-5">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#08784f]">
+                Step 2 of 2
+              </p>
+              <h1 id="signup-create-heading" className="text-[1.75rem] font-semibold leading-tight tracking-[-0.04em] text-[#183127] sm:text-[2rem]">
+                Create your account
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-[#5e7066] sm:text-[15px]">
+                You&apos;re setting up a workspace for your property journey.
+              </p>
+              <p className="mt-3 inline-flex rounded-md bg-[#e7f3eb] px-2.5 py-1.5 text-xs font-semibold text-[#08784f]">
+                Account type: {role?.title ?? 'Tenant'}
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <AuthCard>
+                <SignUp
+                  appearance={AUTH_CLERK_APPEARANCE}
+                  routing="path"
+                  path="/sign-up"
+                  signInUrl={signInHref}
+                  fallbackRedirectUrl={redirectUrl}
+                  forceRedirectUrl={signUpRedirect}
+                />
+              </AuthCard>
+            </div>
+          </section>
+        )}
+      </div>
+    </AuthFrame>
+  );
 }

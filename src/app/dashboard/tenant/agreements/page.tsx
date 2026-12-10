@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import TenantRailShell from '@/components/layout/TenantRailShell';
 import { TENANT_NAVIGATION } from '@/lib/navigation';
@@ -50,6 +49,7 @@ export default async function TenantAgreementsPage() {
       rentAmount: a.rentAmount ? Number(a.rentAmount) : 0,
       cautionDeposit: a.cautionDeposit ? Number(a.cautionDeposit) : 0,
       serviceCharge: a.serviceCharge ? Number(a.serviceCharge) : 0,
+      rentPeriod: a.rentPeriod,
       createdAt: a.createdAt.toISOString(),
       landlordSignedAt: a.landlordSignedAt?.toISOString() ?? null,
       tenantSignedAt: a.tenantSignedAt?.toISOString() ?? null,
@@ -82,18 +82,11 @@ export default async function TenantAgreementsPage() {
         userRole={user.role}
         userName={user.fullName}
         userAvatar={user.avatarUrl || undefined}
+        hideOnboardingOverlay
       >
-        <div className="glass-card">
-          <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Agreements</h3>
-          </div>
-          <div className="p-6">
-            <p className="text-zinc-600 dark:text-zinc-400">{agreementsError}</p>
-            <Link href="/dashboard/tenant/agreements" className="mt-4 inline-block underline text-sm">
-              Retry
-            </Link>
-          </div>
-        </div>
+        <ErrorBoundary>
+          <TenantAgreementsClient agreements={[]} loadError="Please try again in a moment." />
+        </ErrorBoundary>
       </TenantRailShell>
     );
   }
@@ -104,9 +97,10 @@ export default async function TenantAgreementsPage() {
       userRole={user.role}
       userName={user.fullName}
       userAvatar={user.avatarUrl || undefined}
+      hideOnboardingOverlay
     >
       <ErrorBoundary>
-        <TenantAgreementsClient />
+        <TenantAgreementsClient agreements={agreements} />
       </ErrorBoundary>
     </TenantRailShell>
   );

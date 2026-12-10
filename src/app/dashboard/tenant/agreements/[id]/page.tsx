@@ -36,6 +36,7 @@ export default async function TenantAgreementDetailPage({ params }: { params: Pr
 
   const serialized = {
     id: agreement.id,
+    createdAt: agreement.createdAt.toISOString(),
     type: agreement.type,
     status: agreement.status,
     rentAmount: agreement.rentAmount ? Number(agreement.rentAmount) : 0,
@@ -92,9 +93,9 @@ export default async function TenantAgreementDetailPage({ params }: { params: Pr
   };
 
   return (
-    <TenantRailShell navigation={TENANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}>
+    <TenantRailShell navigation={TENANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined} hideOnboardingOverlay>
       <ErrorBoundary>
-        <TenantAgreementDetailClient />
+        <TenantAgreementDetailClient agreement={serialized} />
       </ErrorBoundary>
     </TenantRailShell>
   );

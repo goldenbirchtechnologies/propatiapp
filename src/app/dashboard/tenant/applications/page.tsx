@@ -14,6 +14,7 @@ export default async function TenantApplicationsPage() {
   }
 
   let applications: any[] = [];
+  let applicationsError: string | null = null;
 
   try {
     const rows = await prisma.application.findMany({
@@ -78,6 +79,7 @@ export default async function TenantApplicationsPage() {
     }));
   } catch (error) {
     console.error('Error loading tenant applications:', error);
+    applicationsError = 'Please try again in a moment.';
   }
 
   return (
@@ -86,9 +88,10 @@ export default async function TenantApplicationsPage() {
       userRole={user.role}
       userName={user.fullName}
       userAvatar={user.avatarUrl || undefined}
+      hideOnboardingOverlay
     >
       <ErrorBoundary>
-        <TenantApplicationsClient applications={applications} />
+        <TenantApplicationsClient applications={applications} loadError={applicationsError} />
       </ErrorBoundary>
     </TenantRailShell>
   );

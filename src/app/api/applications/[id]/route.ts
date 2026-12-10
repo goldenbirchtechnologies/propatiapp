@@ -115,6 +115,28 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (body.screeningStatus) patch.screeningStatus = body.screeningStatus;
     if (body.guarantorData) patch.guarantorData = body.guarantorData;
 
+    if (user.role === 'tenant' && existing.tenantId === user.id) {
+      if (body.status !== 'withdrawn' || Object.keys(body).some((key) => key !== 'status')) {
+        return NextResponse.json({ error: 'Tenants may only withdraw their own pending application.' }, { status: 403 });
+      }
+      const withdrawn = await prisma.application.updateMany({
+        where: { id, tenantId: user.id, status: { in: ['pending', 'under_review'] } },
+        data: { status: 'withdrawn' },
+      });
+      if (withdrawn.count === 0) {
+        return NextResponse.json({ error: 'This application can no longer be withdrawn.' }, { status: 409 });
+      }
+      const updated = await prisma.application.findUnique({
+        where: { id },
+        include: {
+          listing: { select: { id: true, title: true, description: true, address: true, area: true, state: true, price: true, pricePeriod: true, listingType: true, status: true, amenities: true, propertyType: true, images: { where: { isCover: true }, take: 5, select: { url: true } } } },
+          tenant: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true, employmentStatus: true, employerName: true, jobTitle: true, yearlyIncome: true, profileBio: true, idVerified: true, ninVerified: true, createdAt: true } },
+          landlord: { select: { id: true, fullName: true, email: true } },
+        },
+      });
+      return NextResponse.json({ success: true, data: serialize(updated) });
+    }
+
     if (user.role === 'agent') {
       if (!agentCanWrite) {
         return NextResponse.json({ error: 'Your assignment allows application viewing but not application changes' }, { status: 403 });

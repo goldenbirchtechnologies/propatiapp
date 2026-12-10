@@ -56,6 +56,15 @@ export async function POST(
       return NextResponse.json({ error: 'FORBIDDEN: Not a party to this agreement' }, { status: 403 });
     }
 
+    // The tenant portal has no configured electronic-signature provider. Do not
+    // create a tenant signature record from consent metadata alone.
+    if (signerRole === 'tenant') {
+      return NextResponse.json(
+        { error: 'Electronic signature submission is not available for tenant agreements yet.' },
+        { status: 503 }
+      );
+    }
+
     // Check if already signed by this party
     const existingSignature = await prisma.agreementSignature.findFirst({
       where: { agreementId: id, signerId: user.id, role: signerRole },
@@ -98,14 +107,6 @@ export async function POST(
       await prisma.agreement.update({
         where: { id },
         data: { landlordSignedAt: new Date(), status: newStatus },
-      });
-    } else if (signerRole === 'tenant') {
-      if (agreement.status === 'draft' || agreement.status === 'pending_tenant') {
-        newStatus = agreement.landlordSignedAt ? 'fully_signed' : 'tenant_signed';
-      }
-      await prisma.agreement.update({
-        where: { id },
-        data: { tenantSignedAt: new Date(), status: newStatus },
       });
     }
 
@@ -182,9 +183,7 @@ export async function POST(
               const roleMatches =
                 signerRole === 'landlord'
                   ? /landlord|owner|seller|provider/i.test(signatory.role)
-                  : signerRole === 'tenant'
-                    ? /tenant|buyer|guest|renter/i.test(signatory.role)
-                    : /agent|representative/i.test(signatory.role);
+                  : /agent|representative/i.test(signatory.role);
               return roleMatches
                 ? { ...signatory, status: 'signed' as const, signedAt }
                 : signatory;

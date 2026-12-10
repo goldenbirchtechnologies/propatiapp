@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Building2, MapPin, Clock, FileText, MessageSquare, ShieldCheck, Phone, Mail, CheckCircle2, XCircle, Loader2, Gavel, Users, BedDouble, Bath, Ruler, Car, Zap, ArrowUpRight, ExternalLink, Award, ScrollText, Info } from 'lucide-react';
+import { Building2, MapPin, Clock, FileText, MessageSquare, Phone, Mail, CheckCircle2, XCircle, Loader2, Gavel, Users, ExternalLink, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -25,6 +25,7 @@ type Application = {
   message: string | null;
   landlordNotes: string | null;
   rejectionReason: string | null;
+  requestedInfoAt: string | null;
   reviewedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -50,9 +51,9 @@ type Application = {
 
 const statusConfig: Record<ApplicationStatus, { label: string; badgeStatus: string }> = {
   pending: { label: 'Pending Review', badgeStatus: 'Pending Review' },
-  under_review: { label: 'Under Review (KYC)', badgeStatus: 'Under Review' },
-  accepted: { label: 'Accepted / Approved', badgeStatus: 'Approved' },
-  rejected: { label: 'Not Successful', badgeStatus: 'Rejected' },
+  under_review: { label: 'Under review', badgeStatus: 'Under Review' },
+  accepted: { label: 'Accepted', badgeStatus: 'Approved' },
+  rejected: { label: 'Declined', badgeStatus: 'Rejected' },
   withdrawn: { label: 'Withdrawn', badgeStatus: 'Closed' },
 };
 
@@ -67,6 +68,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
   const cover = initial.listing.images.find(i=>i.isCover) ?? initial.listing.images[0];
   const isWithdrawable = initial.status === 'pending' || initial.status === 'under_review';
   const docs = Array.isArray(initial.applicantDocuments) ? initial.applicantDocuments : [];
+  const uploadedDocCount = docs.filter((doc: any) => typeof doc?.url === 'string' && doc.url.length > 0).length;
   const guarantor = initial.guarantorData as Record<string, string> | null;
   const screening = initial.screeningStatus as Record<string, unknown> | null;
 
@@ -75,7 +77,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
       try {
         const res = await fetch(`/api/applications/${initial.id}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ status:'withdrawn' }) });
         if (!res.ok) { const d = await res.json().catch(()=>({error:'Failed'})); toast.error(d.error || 'Failed to withdraw'); return; }
-        toast.success('Application withdrawn — secure payment released');
+        toast.success('Application withdrawn.');
         router.push('/dashboard/tenant/applications');
         router.refresh();
       } catch { toast.error('Something went wrong'); } finally { setConfirmOpen(false); }
@@ -83,11 +85,10 @@ export default function TenantApplicationDetailClient({ application: initial }: 
   };
 
   const stepper = [
-    { label:'Application Submitted', date: formatDateLong(initial.createdAt), done: true, icon: CheckCircle2 },
-    { label:'BVN & KYC Verification', date: initial.status !== 'pending' ? 'NIBSS Cleared' : 'Pending NIBSS check', done: initial.status !== 'pending', icon: ShieldCheck },
-    { label:'Landlord & Solicitor Review', date: initial.reviewedAt ? `Reviewed ${formatDateLong(initial.reviewedAt)}` : 'Board clearance pending', done: !!initial.reviewedAt, active: !initial.reviewedAt && (initial.status==='pending' || initial.status==='under_review'), icon: Gavel },
-    { label:'Formal Tenancy Offer', date:'Lease generation & payment schedule', done: initial.status==='accepted', icon: ScrollText },
-    { label:'Counter-Signature & Real Estate License Stamping', date:'Registry perfection & key handover', done: false, icon: Award },
+    { label: 'Application submitted', date: formatDateLong(initial.createdAt), done: true, icon: CheckCircle2 },
+    ...(initial.reviewedAt ? [{ label: 'Review timestamp recorded', date: formatDateLong(initial.reviewedAt), done: true, icon: Gavel }] : []),
+    ...(initial.requestedInfoAt ? [{ label: 'Follow-up recorded', date: formatDateLong(initial.requestedInfoAt), done: false, active: true, icon: Info }] : []),
+    { label: 'Current status: ' + cfg.label, date: formatDateLong(initial.updatedAt), done: initial.status === 'accepted' || initial.status === 'rejected' || initial.status === 'withdrawn', icon: Clock },
   ];
 
   return (
@@ -103,8 +104,6 @@ export default function TenantApplicationDetailClient({ application: initial }: 
           <span className="hidden sm:inline text-zinc-400">• Submitted {formatDateLong(initial.createdAt)}</span>
         </nav>
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold ">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 dark:bg-white/[0.06] px-3 py-1 text-zinc-600 dark:text-zinc-400"><Gavel className="h-3.5 w-3.5" /> Real Estate License Compliant</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[var(--sovereign-hover)] dark:text-[#6ffbbe]"><ShieldCheck className="h-3.5 w-3.5" /> Business Registration Verified</span>
         </div>
       </div>
 
@@ -118,8 +117,6 @@ export default function TenantApplicationDetailClient({ application: initial }: 
             </div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
               <MapPin className="h-4 w-4 text-zinc-400" /> {initial.listing.address} • {initial.listing.area}, {initial.listing.state}
-              <span className="hidden sm:inline text-zinc-300 dark:text-zinc-700">•</span>
-              <span className="font-mono text-xs font-semibold text-primary dark:text-[#4edea3]">Unit Ref: {initial.listing.id.slice(-4).toUpperCase()}</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -128,7 +125,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                 {initial.landlord.avatarUrl ? <img src={initial.landlord.avatarUrl} alt={initial.landlord.fullName} className="h-full w-full object-cover" /> : initials(initial.landlord.fullName)}
               </span>
               <div className="min-w-0">
-                <p className="flex items-center gap-1 truncate text-sm font-semibold text-zinc-900 dark:text-white">{initial.landlord.fullName} <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" /></p>
+                <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{initial.landlord.fullName}</p>
                 <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">Lessor • {initial.landlord.email}</p>
               </div>
             </div>
@@ -140,8 +137,8 @@ export default function TenantApplicationDetailClient({ application: initial }: 
         <Tabs defaultValue="overview" className="mt-5 w-full">
           <TabsList className="h-auto flex-wrap">
             <TabsTrigger value="overview">Overview &amp; Profile</TabsTrigger>
-            <TabsTrigger value="documents">Documents &amp; KYC <Badge variant="secondary" className="ml-1 text-[11px]">{docs.length || initial.listing.images.length}</Badge></TabsTrigger>
-            <TabsTrigger value="timeline">Audit Trail &amp; Perfection</TabsTrigger>
+            <TabsTrigger value="documents">Documents <Badge variant="secondary" className="ml-1 text-[11px]">{docs.length}</Badge></TabsTrigger>
+            <TabsTrigger value="timeline">Activity</TabsTrigger>
             <TabsTrigger value="notes">Notes</TabsTrigger>
           </TabsList>
 
@@ -159,7 +156,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                     </div>
                     <div className="absolute bottom-4 left-4 right-4 text-white">
                       <h2 className="text-lg font-bold drop-shadow-sm">{initial.listing.title}</h2>
-                      <p className="line-clamp-1 text-sm text-white/80">{initial.listing.description || 'Premier executive residency with smart climate control and panoramic lagoon views.'}</p>
+                      <p className="line-clamp-1 text-sm text-white/80">{initial.listing.description || 'No property description has been provided.'}</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-4 gap-1 bg-zinc-50 dark:bg-white/[0.04] p-1">
@@ -170,15 +167,12 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                     ))}
                   </div>
                   <div className="flex flex-wrap gap-2 p-4 text-xs">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2"><BedDouble className="h-4 w-4 text-primary" /> 4 Ensuite</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2"><Bath className="h-4 w-4 text-primary" /> 4.5 Luxury</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2"><Ruler className="h-4 w-4 text-primary" /> 420 sq.m</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2"><Car className="h-4 w-4 text-primary" /> 2 Bays</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-2 font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]"><Zap className="h-4 w-4" /> 24/7 Redundant</span>
+                    <span className="rounded-lg bg-zinc-50 px-3 py-2 capitalize text-zinc-700 dark:bg-white/[0.04] dark:text-zinc-300">{initial.listing.listingType.replace(/_/g, ' ')}</span>
+                    <span className="rounded-lg bg-zinc-50 px-3 py-2 text-zinc-700 dark:bg-white/[0.04] dark:text-zinc-300">{initial.listing.area}, {initial.listing.state}</span>
                   </div>
                   <div className="mx-4 mb-4 flex flex-col gap-4 rounded-xl bg-zinc-50 dark:bg-white/[0.04] p-4 md:flex-row md:items-center md:justify-between">
                     <div>
-                      <p className="text-[11px] font-semibold text-zinc-500">ANNUAL TENANCY COMMITMENT</p>
+                      <p className="text-[11px] font-semibold text-zinc-500">ADVERTISED RENT</p>
                       <p className="mt-0.5 font-mono text-xl font-bold text-primary dark:text-[#4edea3]">{formatNairaFull(initial.listing.price)} <span className="text-sm font-normal text-zinc-500">/ {initial.listing.pricePeriod ?? 'annum'}</span></p>
                     </div>
                     <div className="flex gap-6 text-sm">
@@ -194,7 +188,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                     <div className="flex gap-3">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white"><MessageSquare className="h-5 w-5" /></span>
                       <div>
-                        <p className="text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">OFFICIAL LESSOR DIRECTIVE &amp; EVALUATION FEEDBACK</p>
+                    <p className="text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">LANDLORD NOTE</p>
                         <p className="mt-1 text-sm font-medium italic leading-relaxed text-zinc-900 dark:text-white">“{initial.landlordNotes}”</p>
                         <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{initial.landlord.fullName} • {initial.reviewedAt ? formatDateLong(initial.reviewedAt) : formatDateLong(initial.updatedAt)}</p>
                       </div>
@@ -211,13 +205,12 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                 {/* Tenant dossier */}
                 <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
                   <div className="flex items-center justify-between">
-                    <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Users className="h-5 w-5 text-primary" /> Tenant Submitted Report</h2>
-                    <Badge className="bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">Mono Verified</Badge>
+                    <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Users className="h-5 w-5 text-primary" /> Application details</h2>
                   </div>
                   <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Validated financial metrics &amp; tenancy occupancy declaration</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">APPLICATION STAGE</p><p className="mt-1 font-semibold capitalize text-zinc-900 dark:text-white">{(initial.stage ?? 'submitted').replace(/_/g,' ')}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Real Estate License workflow</p></div>
-                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">SCREENING</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{screening && Object.keys(screening).length ? 'Checks recorded' : 'Pending screening'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{screening ? `${Object.keys(screening).length} checks` : 'BVN / NIN / credit'}</p></div>
+                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">APPLICATION STATUS</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{cfg.label}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Status from the application record</p></div>
+                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">SCREENING DETAILS</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{screening && Object.keys(screening).length ? 'Details recorded' : 'No details recorded'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Only saved screening details are shown</p></div>
                     <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">APPLIED</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{formatDateLong(initial.createdAt)}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{deedRef(initial.id)}</p></div>
                     <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">GUARANTOR</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{guarantor?.name ? String(guarantor.name) : 'Not yet provided'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{guarantor?.relationship ? String(guarantor.relationship) : '—'}</p></div>
                   </div>
@@ -260,15 +253,15 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                 </div>
 
                 <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-                  <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><FileText className="h-5 w-5 text-primary" /> Uploaded Report</h2>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400">{docs.length} of {docs.length || 0} submitted • Applicant documents</p>
+                  <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><FileText className="h-5 w-5 text-primary" /> Application documents</h2>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">{uploadedDocCount} file{uploadedDocCount === 1 ? '' : 's'} attached · {docs.length} document record{docs.length === 1 ? '' : 's'}</p>
                   <div className="mt-4 space-y-2">
                     {docs.length === 0 ? (
                       <p className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4 text-center text-sm text-zinc-600 dark:text-zinc-400">No applicant documents uploaded yet.</p>
                     ) : docs.map((d: any, i:number)=> (
                       <div key={i} className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3">
-                        <span className="flex items-center gap-3 min-w-0"><FileText className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0"><p className="truncate text-sm font-medium text-zinc-900 dark:text-white">{d.name ?? d.fileName ?? `Document ${i+1}`}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{d.type ?? 'PDF'} • {d.url ? 'Uploaded' : '—'}</p></span></span>
-                        {d.url ? <Button asChild variant="ghost" size="sm"><a href={d.url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /></a></Button> : <Badge variant="outline" className="text-[11px]">Pending</Badge>}
+                        <span className="flex min-w-0 items-center gap-3"><FileText className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0"><p className="truncate text-sm font-medium text-zinc-900 dark:text-white">{d.name ?? d.fileName ?? `Document ${i+1}`}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{d.type ?? 'Type not recorded'} · {d.url ? 'Uploaded' : 'No file attached'}</p></span></span>
+                        {d.url ? <Button asChild variant="ghost" size="sm"><a href={d.url} target="_blank" rel="noreferrer" aria-label={`Open ${d.name ?? d.fileName ?? `document ${i+1}`}`}><ExternalLink className="h-4 w-4" /></a></Button> : <Badge variant="outline" className="text-[11px]">No file</Badge>}
                       </div>
                     ))}
                   </div>
@@ -285,21 +278,15 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                 </div>
 
                 <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-                  <h2 className="font-semibold text-zinc-900 dark:text-white">Authorized Real Estate Desk</h2>
+                  <h2 className="font-semibold text-zinc-900 dark:text-white">Contact the landlord</h2>
                   <div className="mt-4 space-y-3 text-sm">
-                    <div className="flex gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-white/[0.06] text-primary dark:text-[#4edea3]"><Gavel className="h-5 w-5" /></span><div><p className="font-semibold text-zinc-900 dark:text-white">Barrister T. Adegbenro (LL.B, BL)</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Listing Solicitor • LASRERA #BRK-08492</p></div></div>
-                    <div className="flex gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 dark:bg-white/[0.06] text-primary dark:text-[#4edea3]"><Building2 className="h-5 w-5" /></span><div><p className="font-semibold text-zinc-900 dark:text-white">Sovereign Estate Ikoyi Operations</p><p className="text-xs text-zinc-600 dark:text-zinc-400">24/7 Facility Desk: +234 1 290 8820</p><p className="text-xs text-zinc-600 dark:text-zinc-400">helpdesk@propatibox.ng</p></div></div>
+                    <a href={'mailto:' + initial.landlord.email} className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline dark:text-emerald-300"><Mail className="h-4 w-4" />{initial.landlord.email}</a>
                   </div>
                 </div>
 
                 <div className="rounded-xl bg-zinc-50 dark:bg-white/[0.04] p-4 text-sm">
-                  <p className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><ShieldCheck className="h-4 w-4 text-primary" /> Statutory Protection &amp; Escrow</p>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">Application fees and caution deposits are maintained in an NDIC-insured institutional escrow. Tenancy contracts follow the Lagos State Tenancy Law (2011) and LASRERA standards.</p>
-                  <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                    <span className="rounded bg-white dark:bg-zinc-900 px-2 py-1">CBN Compliant</span>
-                    <span className="rounded bg-white dark:bg-zinc-900 px-2 py-1">NDPR Protected</span>
-                    <span className="rounded bg-white dark:bg-zinc-900 px-2 py-1">LASRERA Registered</span>
-                  </div>
+                  <p className="font-semibold text-zinc-900 dark:text-white">About the information shown</p>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">This page displays application fields and timestamps available in your account. It does not represent a separate identity, credit or payment verification result.</p>
                 </div>
               </div>
             </div>
@@ -307,26 +294,26 @@ export default function TenantApplicationDetailClient({ application: initial }: 
 
           <TabsContent value="documents" className="mt-6">
             <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-              <h3 className="font-semibold text-zinc-900 dark:text-white">Compliance Document Repository</h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">Statutory credentials and verified proof of financial qualification</p>
+              <h3 className="font-semibold text-zinc-900 dark:text-white">Documents attached to this application</h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">Files and review states saved on this application record.</p>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] text-zinc-500">
                       <th className="px-3 py-2">Document Title</th>
                       <th className="px-3 py-2">Type</th>
-                      <th className="px-3 py-2">Audit State</th>
+                      <th className="px-3 py-2">Record status</th>
                       <th className="px-3 py-2 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                     {docs.length===0 ? (
-                      <tr><td colSpan={4} className="px-3 py-10 text-center text-sm text-zinc-600 dark:text-zinc-400">No applicant documents on file. Upload via the application flow or contact support.</td></tr>
+                      <tr><td colSpan={4} className="px-3 py-10 text-center text-sm text-zinc-600 dark:text-zinc-400">No documents are attached to this application.</td></tr>
                     ) : docs.map((d:any,i:number)=> (
                       <tr key={i} className="hover:bg-zinc-50/70 dark:hover:bg-white/[0.03]">
                         <td className="px-3 py-3 font-medium text-zinc-900 dark:text-white">{d.name ?? d.fileName ?? `Document ${i+1}`}</td>
                         <td className="px-3 py-3 text-zinc-600 dark:text-zinc-400">{d.type ?? '—'}</td>
-                        <td className="px-3 py-3"><Badge variant="outline" className="text-[11px]">{d.verified ? 'Verified' : 'Submitted'}</Badge></td>
+                        <td className="px-3 py-3"><Badge variant="outline" className="text-[11px]">{d.verified ? 'Marked verified' : d.url ? 'Uploaded' : 'Status not recorded'}</Badge></td>
                         <td className="px-3 py-3 text-right">{d.url ? <Button asChild variant="ghost" size="sm"><a href={d.url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /></a></Button> : <span className="text-xs text-zinc-500">No file</span>}</td>
                       </tr>
                     ))}
@@ -350,23 +337,19 @@ export default function TenantApplicationDetailClient({ application: initial }: 
             <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-semibold text-zinc-900 dark:text-white">Immutable Legal Audit Trail</h3>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400">Timestamped activity log — NDPR &amp; LASRERA compliant</p>
+                  <h3 className="font-semibold text-zinc-900 dark:text-white">Application activity</h3>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">Timestamps available on the application record</p>
                 </div>
-                <span className="rounded bg-zinc-100 dark:bg-white/[0.06] px-2.5 py-1 font-mono text-xs font-semibold text-zinc-700 dark:text-zinc-300">HASH: {initial.id.slice(0,8).toUpperCase()}…{initial.id.slice(-4).toUpperCase()}</span>
+                <span className="rounded bg-zinc-100 dark:bg-white/[0.06] px-2.5 py-1 font-mono text-xs text-zinc-700 dark:text-zinc-300">{deedRef(initial.id)}</span>
               </div>
               <div className="mt-6 space-y-0 divide-y divide-zinc-100 dark:divide-white/[0.06]">
                 <div className="flex items-center justify-between py-4">
-                  <span className="flex items-center gap-3"><ShieldCheck className="h-5 w-5 text-primary" /><span><p className="text-sm font-semibold text-zinc-900 dark:text-white">BVN Identity Validation</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Automated biometric match</p></span></span>
-                  <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{formatDateLong(initial.createdAt)}</span>
-                </div>
-                <div className="flex items-center justify-between py-4">
-                  <span className="flex items-center gap-3"><FileText className="h-5 w-5 text-primary" /><span><p className="text-sm font-semibold text-zinc-900 dark:text-white">Initial Tenancy Application Submitted</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Form signed with Escrow Commitment</p></span></span>
+                  <span className="flex items-center gap-3"><FileText className="h-5 w-5 text-primary" /><span><p className="text-sm font-semibold text-zinc-900 dark:text-white">Application submitted</p><p className="text-xs text-zinc-600 dark:text-zinc-400">The application record was created</p></span></span>
                   <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{formatDateLong(initial.createdAt)}</span>
                 </div>
                 {initial.reviewedAt && (
                   <div className="flex items-center justify-between py-4">
-                    <span className="flex items-center gap-3"><Gavel className="h-5 w-5 text-zinc-500" /><span><p className="text-sm font-semibold text-zinc-900 dark:text-white">Application Reviewed by Lessor</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Counsel accessed solvency dossier</p></span></span>
+                    <span className="flex items-center gap-3"><Gavel className="h-5 w-5 text-zinc-500" /><span><p className="text-sm font-semibold text-zinc-900 dark:text-white">Review timestamp recorded</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Review activity was recorded on this application</p></span></span>
                     <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{formatDateLong(initial.reviewedAt)}</span>
                   </div>
                 )}
@@ -414,11 +397,11 @@ export default function TenantApplicationDetailClient({ application: initial }: 
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-700 dark:text-amber-300"><XCircle className="h-5 w-5" /> Withdraw Application?</DialogTitle>
-            <DialogDescription>Withdraw <strong className="text-zinc-900 dark:text-white">{initial.listing.title}</strong>? This voids your priority reservation and notifies the lessor.</DialogDescription>
+            <DialogDescription>Withdraw your application for <strong className="text-zinc-900 dark:text-white">{initial.listing.title}</strong>? The application status will change to withdrawn.</DialogDescription>
           </DialogHeader>
           <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4 text-sm">
-            <p className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><ShieldCheck className="h-4 w-4 text-primary" /> Instant Escrow Refund Guarantee</p>
-            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Your caution deposit will be released back to your settlement account via Paystack / NIBSS.</p>
+            <p className="font-semibold text-zinc-900 dark:text-white">Payment status</p>
+            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">This action updates the application record. Any payment or refund is handled according to the payment provider and applicable terms.</p>
             <p className="mt-2 font-mono text-xs font-semibold text-primary dark:text-[#4edea3]">Tracking ID: #{deedRef(initial.id)}</p>
           </div>
           <div className="flex justify-end gap-2">

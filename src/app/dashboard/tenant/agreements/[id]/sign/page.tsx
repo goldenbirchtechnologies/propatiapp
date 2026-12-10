@@ -64,9 +64,9 @@ export default async function TenantAgreementSignPage({ params }: { params: Prom
   };
 
   return (
-    <TenantRailShell navigation={TENANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}>
+    <TenantRailShell navigation={TENANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined} hideOnboardingOverlay>
       <ErrorBoundary>
-        <TenantAgreementSignClient />
+        <TenantAgreementSignClient agreement={serialized} />
       </ErrorBoundary>
     </TenantRailShell>
   );

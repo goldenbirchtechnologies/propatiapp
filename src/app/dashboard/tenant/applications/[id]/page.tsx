@@ -60,6 +60,7 @@ export default async function TenantApplicationDetailPage({
     message: application.message,
     landlordNotes: application.landlordNotes,
     rejectionReason: (application as any).rejectionReason ?? null,
+    requestedInfoAt: (application as any).requestedInfoAt?.toISOString() ?? null,
     reviewedAt: application.reviewedAt?.toISOString() ?? null,
     createdAt: application.createdAt.toISOString(),
     updatedAt: application.updatedAt.toISOString(),

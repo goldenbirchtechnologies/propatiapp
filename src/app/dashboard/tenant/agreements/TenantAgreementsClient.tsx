@@ -2,12 +2,33 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { FileText, Gavel, ScrollText, Archive, Search, Download, Eye, MoreVertical, ShieldCheck, Scale } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowDownToLine,
+  ArrowRight,
+  Building2,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  Info,
+  MapPin,
+  Search,
+  Signature,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PageHeader, StatCard, StatusBadge } from '@/components/ui';
-import { formatNairaFull, formatDateLong } from '@/lib/utils';
-import { useAgreements } from '@/hooks/useAgreements';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { formatDateLong, formatNairaFull } from '@/lib/utils';
+
+type AgreementFilter = 'all' | 'signature' | 'signed' | 'active' | 'expiring' | 'past';
 
 type AgreementRow = {
   id: string;
@@ -18,6 +39,7 @@ type AgreementRow = {
   rentAmount: number;
   cautionDeposit: number;
   serviceCharge: number;
+  rentPeriod: string | null;
   createdAt: string;
   landlordSignedAt: string | null;
   tenantSignedAt: string | null;
@@ -37,267 +59,498 @@ type AgreementRow = {
   stampDuty: { amount: number; status: string; certificateNumber: string | null } | null;
 };
 
-function daysLeft(end: string | null): number | null {
-  if (!end) return null;
-  const d = new Date(end).getTime() - Date.now();
-  return Math.ceil(d / 86400000);
-}
-
-function deedRef(id: string) {
-  return `AGR-${id.slice(-8).toUpperCase()}`;
-}
-
-const STATUS_LABEL: Record<string, string> = {
-  draft: 'Draft',
-  pending_landlord: 'Pending Landlord',
-  pending_tenant: 'Pending Your Signature',
-  tenant_signed: 'Tenant Signed',
-  landlord_signed: 'Landlord Signed',
-  fully_signed: 'Active & Enforceable',
-  terminated: 'Terminated',
-  expired: 'Expired',
+const EXECUTION_META: Record<string, { label: string; tone: string }> = {
+  draft: { label: 'Draft', tone: 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-300' },
+  pending_landlord: { label: 'Awaiting landlord signature', tone: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200' },
+  pending_tenant: { label: 'Awaiting your signature', tone: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200' },
+  tenant_signed: { label: 'Tenant signed', tone: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200' },
+  landlord_signed: { label: 'Landlord signed', tone: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200' },
+  fully_signed: { label: 'Fully signed', tone: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200' },
+  terminated: { label: 'Terminated', tone: 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-300' },
+  expired: { label: 'Expired', tone: 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-300' },
 };
 
-export default function TenantAgreementsClient() {
-  const { data, isLoading } = useAgreements();
-  const agreements = ((data as any)?.data ?? (Array.isArray(data) ? data : [])) as AgreementRow[];
-  const [q, setQ] = useState('');
-  const [tab, setTab] = useState<'all' | 'active' | 'pending' | 'past'>('all');
+function agreementReference(id: string) {
+  return 'AGR-' + id.slice(-8).toUpperCase();
+}
+
+function daysUntil(endDate: string | null) {
+  if (!endDate) return null;
+  const date = new Date(endDate);
+  if (Number.isNaN(date.getTime())) return null;
+  return Math.ceil((date.getTime() - Date.now()) / 86400000);
+}
+
+function executionStatus(agreement: AgreementRow) {
+  return EXECUTION_META[agreement.status] ?? {
+    label: agreement.status.replace(/_/g, ' '),
+    tone: 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-300',
+  };
+}
+
+function tenancyStatus(agreement: AgreementRow) {
+  if (agreement.status === 'terminated') return 'Terminated';
+  if (agreement.status === 'expired') return 'Expired';
+  if (agreement.status !== 'fully_signed') return 'Not active';
+  if (!agreement.startDate || !agreement.endDate) return 'Dates not set';
+  const start = new Date(agreement.startDate);
+  const end = new Date(agreement.endDate);
+  const now = new Date();
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 'Dates not set';
+  if (start > now) return 'Upcoming';
+  if (end < now) return 'Expired';
+  const remainingDays = daysUntil(agreement.endDate);
+  return remainingDays !== null && remainingDays <= 90 ? 'Expiring soon' : 'Active';
+}
+
+function awaitingTenantSignature(agreement: AgreementRow) {
+  return ['pending_tenant', 'landlord_signed'].includes(agreement.status) &&
+    !agreement.signatures.some((signature) => signature.role === 'tenant');
+}
+
+function tenancyTone(status: string) {
+  if (status === 'Active') return 'text-emerald-800 dark:text-emerald-300';
+  if (status === 'Expiring soon') return 'text-amber-800 dark:text-amber-200';
+  if (status === 'Upcoming') return 'text-blue-800 dark:text-blue-200';
+  return 'text-zinc-600 dark:text-zinc-400';
+}
+
+function formatDate(value: string | null) {
+  return value ? formatDateLong(value) : 'Not set';
+}
+
+function matchesDateRange(value: string | null, from: string, to: string) {
+  if (!value) return false;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+  if (from && date < new Date(from + 'T00:00:00')) return false;
+  if (to && date > new Date(to + 'T23:59:59.999')) return false;
+  return true;
+}
+
+function csvCell(value: string | number) {
+  return '"' + String(value).replace(/"/g, '""') + '"';
+}
+
+function StatusPill({ status }: { status: string }) {
+  const meta = EXECUTION_META[status] ?? {
+    label: status.replace(/_/g, ' '),
+    tone: 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-300',
+  };
+  return (
+    <span className={'inline-flex max-w-full items-center rounded-full border px-2.5 py-1 text-xs font-medium ' + meta.tone}>
+      {meta.label}
+    </span>
+  );
+}
+
+function Metric({
+  title,
+  count,
+  caption,
+  selected,
+  onClick,
+  icon: Icon,
+}: {
+  title: string;
+  count: number;
+  caption: string;
+  selected: boolean;
+  onClick: () => void;
+  icon: typeof FileText;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={
+        'min-w-0 rounded-xl border bg-white p-4 text-left transition-colors hover:border-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:bg-zinc-900 ' +
+        (selected
+          ? 'border-emerald-500 ring-1 ring-emerald-500/20 dark:border-emerald-400'
+          : 'border-zinc-200 dark:border-white/[0.08]')
+      }
+    >
+      <span className="flex items-center justify-between gap-3">
+        <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">{title}</span>
+        <Icon className="h-4 w-4 shrink-0 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+      </span>
+      <span className="mt-3 block text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{count}</span>
+      <span className="mt-1 block text-xs leading-5 text-zinc-600 dark:text-zinc-400">{caption}</span>
+    </button>
+  );
+}
+
+export default function TenantAgreementsClient({
+  agreements,
+  loadError,
+}: {
+  agreements: AgreementRow[];
+  loadError?: string | null;
+}) {
+  const [filter, setFilter] = useState<AgreementFilter>('all');
+  const [query, setQuery] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [page, setPage] = useState(1);
+  const [uploadInfoOpen, setUploadInfoOpen] = useState(false);
+  const router = useRouter();
 
   const counts = useMemo(() => {
-    const active = agreements.filter((a) => a.status === 'fully_signed').length;
-    const pending = agreements.filter((a) => ['pending_tenant', 'pending_landlord', 'draft', 'tenant_signed', 'landlord_signed'].includes(a.status)).length;
-    const past = agreements.filter((a) => ['expired', 'terminated'].includes(a.status)).length;
-    return { active, pending, past, total: agreements.length };
+    const awaitingSignature = agreements.filter(awaitingTenantSignature).length;
+    const fullySigned = agreements.filter((item) => item.status === 'fully_signed').length;
+    const active = agreements.filter((item) => item.status === 'fully_signed' && ['Active', 'Expiring soon'].includes(tenancyStatus(item))).length;
+    const expiring = agreements.filter((item) => item.status === 'fully_signed' && tenancyStatus(item) === 'Expiring soon').length;
+    const past = agreements.filter((item) => item.status === 'expired' || item.status === 'terminated' || tenancyStatus(item) === 'Expired').length;
+    return { total: agreements.length, awaitingSignature, fullySigned, active, expiring, past };
   }, [agreements]);
 
   const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return agreements.filter((a) => {
-      const byTab =
-        tab === 'all' ? true : tab === 'active' ? a.status === 'fully_signed' : tab === 'pending' ? ['pending_tenant', 'pending_landlord', 'draft', 'tenant_signed', 'landlord_signed'].includes(a.status) : ['expired', 'terminated'].includes(a.status);
-      if (!byTab) return false;
+    const term = query.trim().toLowerCase();
+    return agreements.filter((item) => {
+      const tenancy = tenancyStatus(item);
+      const isPast = item.status === 'expired' || item.status === 'terminated' || tenancy === 'Expired';
+      const needsSignature = awaitingTenantSignature(item);
+      const matchesFilter =
+        filter === 'all' ||
+        (filter === 'signature' && needsSignature) ||
+        (filter === 'signed' && item.status === 'fully_signed') ||
+        (filter === 'active' && item.status === 'fully_signed' && ['Active', 'Expiring soon'].includes(tenancy)) ||
+        (filter === 'expiring' && item.status === 'fully_signed' && tenancy === 'Expiring soon') ||
+        (filter === 'past' && isPast);
+      if (!matchesFilter) return false;
+      if ((fromDate || toDate) && !matchesDateRange(item.startDate, fromDate, toDate)) return false;
       if (!term) return true;
-      const hay = [a.listing?.title ?? '', a.listing?.address ?? '', a.listing?.area ?? '', a.id, deedRef(a.id), a.type].join(' ').toLowerCase();
-      return hay.includes(term);
+      const haystack = [
+        item.listing?.title ?? '',
+        item.listing?.address ?? '',
+        item.listing?.area ?? '',
+        item.listing?.state ?? '',
+        item.landlord?.fullName ?? '',
+        item.landlord?.email ?? '',
+        item.id,
+        agreementReference(item.id),
+        item.type,
+        executionStatus(item).label,
+        tenancy,
+      ].join(' ').toLowerCase();
+      return haystack.includes(term);
     });
-  }, [agreements, q, tab]);
+  }, [agreements, filter, query, fromDate, toDate]);
+
+  const pageSize = 8;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const rangeStart = filtered.length === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = Math.min(page * pageSize, filtered.length);
+
+  function setActiveFilter(next: AgreementFilter) {
+    setFilter(next);
+    setPage(1);
+  }
+
+  function exportCsv() {
+    const rows = filtered.map((item) => [
+      agreementReference(item.id),
+      item.listing?.title ?? '',
+      item.landlord?.fullName ?? '',
+      item.type,
+      item.startDate ?? '',
+      item.endDate ?? '',
+      item.rentAmount,
+      executionStatus(item).label,
+      tenancyStatus(item),
+    ].map(csvCell).join(','));
+    const csv = [
+      ['Reference', 'Property', 'Landlord', 'Agreement type', 'Start date', 'End date', 'Rent', 'Signing status', 'Tenancy status'].map(csvCell).join(','),
+      ...rows,
+    ].join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'propatibox-agreements.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function openUploadInfo() {
+    setUploadInfoOpen(true);
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-500 dark:text-zinc-500">
-          <span>DASHBOARD</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <span>DOCUMENTS &amp; LEASES</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <span className="font-semibold text-primary dark:text-[#4edea3]">MY AGREEMENTS</span>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 dark:bg-zinc-900 px-3 py-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-          <ShieldCheck className="h-3.5 w-3.5 text-primary" /> CAC &amp; LASRERA REGISTERED • STAMP DUTY VERIFIED
-        </span>
+    <main className="mx-auto w-full max-w-[1400px] space-y-6 pb-8">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400" aria-label="Breadcrumb">
+        <Link href="/dashboard/tenant" className="hover:text-zinc-900 dark:hover:text-white">Dashboard</Link>
+        <span aria-hidden="true">/</span>
+        <span className="text-zinc-700 dark:text-zinc-200">My Agreements</span>
       </div>
 
-      <PageHeader
-        title="My Agreements"
-        description="Current and past tenancy agreements."
-        actions={
-          <div className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
-              <Link href="/dashboard/tenant/agreements">Upload Executed Deed</Link>
-            </Button>
-            <Button asChild size="sm" className="bg-primary hover:bg-primary text-white">
-              <Link href="/listings">Browse Listings</Link>
-            </Button>
-          </div>
-        }
-      />
+      <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">My Agreements</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            Review your agreement records, signing progress, tenancy dates and linked documents.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={openUploadInfo}>
+            <FileText className="mr-2 h-4 w-4" /> Upload existing agreement
+          </Button>
+          <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
+            <Link href="/listings"><Building2 className="mr-2 h-4 w-4" /> View properties</Link>
+          </Button>
+        </div>
+      </header>
 
-      {/* KPI cards — Stitch 3-up */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-zinc-500">ACTIVE AGREEMENTS</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">{counts.active} Active</p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-[#4edea3]"><Gavel className="h-5 w-5" /></span>
-          </div>
-          <div className="mt-4 flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2 text-xs">
-            <span className="text-zinc-600 dark:text-zinc-400">{counts.active} enforceable</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> In Legal Standing</span>
-          </div>
-        </div>
-        <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-zinc-500">PENDING EXECUTION</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">{counts.pending} Pending</p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 dark:bg-white/[0.06] text-zinc-700 dark:text-zinc-300"><ScrollText className="h-5 w-5" /></span>
-          </div>
-          <div className="mt-4 flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2 text-xs">
-            <span className="truncate text-zinc-600 dark:text-zinc-400">{counts.pending ? 'Awaiting signatures' : 'Nothing pending'}</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">{counts.pending ? 'Action Required' : 'Clear'}</span>
-          </div>
-        </div>
-        <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-zinc-500">EXPIRED / TERMINATED</p>
-              <p className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">{counts.past} Archived</p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 dark:bg-white/[0.06] text-zinc-500"><Archive className="h-5 w-5" /></span>
-          </div>
-          <div className="mt-4 flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2 text-xs">
-            <span className="text-zinc-600 dark:text-zinc-400">Past tenancies</span>
-            <span className="rounded-full bg-zinc-200 dark:bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">Fully Discharged</span>
-          </div>
-        </div>
-      </div>
+      {loadError ? (
+        <section className="rounded-xl border border-red-200 bg-red-50 p-5 dark:border-red-500/20 dark:bg-red-500/[0.08]" role="alert">
+          <h2 className="font-semibold text-zinc-900 dark:text-white">Agreements couldn’t be loaded</h2>
+          <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">{loadError}</p>
+          <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => router.refresh()}>Try again</Button>
+        </section>
+      ) : (
+        <>
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Agreement overview">
+            <Metric title="Awaiting signature" count={counts.awaitingSignature} caption="Tenant signature is not recorded" selected={filter === 'signature'} onClick={() => setActiveFilter(filter === 'signature' ? 'all' : 'signature')} icon={Signature} />
+            <Metric title="Active tenancies" count={counts.active} caption="Fully signed agreements within their tenancy dates" selected={filter === 'active'} onClick={() => setActiveFilter(filter === 'active' ? 'all' : 'active')} icon={CheckCircle2} />
+            <Metric title="Past agreements" count={counts.past} caption="Expired or terminated agreement records" selected={filter === 'past'} onClick={() => setActiveFilter(filter === 'past' ? 'all' : 'past')} icon={Clock3} />
+          </section>
 
-      {/* Filter bar */}
-      <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative max-w-lg flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by property name, tenancy ID, address, or deed ref…" className="h-10 pl-9 bg-white dark:bg-zinc-950 border-zinc-200 dark:border-white/[0.08]" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg bg-zinc-100 dark:bg-zinc-900 p-1 text-xs font-medium">
-              {(['all', 'active', 'pending', 'past'] as const).map((k) => (
-                <button
-                  key={k}
-                  onClick={() => setTab(k)}
-                  className={`rounded-md px-3 py-1.5 capitalize ${tab === k ? 'bg-white dark:bg-zinc-800 text-primary dark:text-[#4edea3] shadow-sm' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'}`}
-                >
-                  {k} ({k === 'all' ? counts.total : k === 'active' ? counts.active : k === 'pending' ? counts.pending : counts.past})
-                </button>
-              ))}
+          <section className="space-y-4" aria-label="Agreements">
+            <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter agreements">
+                  {([
+                    ['all', 'All', counts.total],
+                    ['signature', 'Needs your signature', counts.awaitingSignature],
+                    ['signed', 'Fully signed', counts.fullySigned],
+                    ['active', 'Active tenancies', counts.active],
+                    ['expiring', 'Expiring soon', counts.expiring],
+                    ['past', 'Past', counts.past],
+                  ] as [AgreementFilter, string, number][]).map(([key, label, count]) => (
+                    <button
+                      type="button"
+                      key={key}
+                      onClick={() => setActiveFilter(key)}
+                      aria-pressed={filter === key}
+                      className={'inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ' +
+                        (filter === key
+                          ? 'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-zinc-950'
+                          : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.1]')}
+                    >
+                      {label}<span className={filter === key ? 'text-white/80 dark:text-zinc-950/70' : 'text-zinc-500'}>{count}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_170px_170px_auto]">
+                  <label className="relative block">
+                    <span className="sr-only">Search agreements</span>
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+                    <Input
+                      value={query}
+                      onChange={(event) => { setQuery(event.target.value); setPage(1); }}
+                      placeholder="Search property, landlord, location or reference"
+                      className="h-10 pl-9"
+                    />
+                  </label>
+                  <label className="relative">
+                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+                    <Input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} className="h-10 pl-9" aria-label="Tenancy starts from" />
+                  </label>
+                  <label className="relative">
+                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+                    <Input type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} className="h-10 pl-9" aria-label="Tenancy starts through" />
+                  </label>
+                  <Button type="button" variant="outline" className="h-10" onClick={exportCsv} disabled={filtered.length === 0}>
+                    <ArrowDownToLine className="mr-2 h-4 w-4" /> Export
+                  </Button>
+                </div>
+              </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const rows = filtered.map((a) => [deedRef(a.id), a.listing?.title ?? '', a.status, a.startDate ?? '', a.endDate ?? '', String(a.rentAmount)].join(','));
-                const csv = ['Deed Ref,Property,Status,Start,End,Annual Rent', ...rows].join('\n');
-                const blob = new Blob([csv], { type: 'text/csv' });
-                const url = URL.createObjectURL(blob);
-                const el = document.createElement('a');
-                el.href = url; el.download = 'agreements.csv'; el.click(); URL.revokeObjectURL(url);
-              }}
-            >
-              <Download className="mr-1 h-4 w-4" /> Export
-            </Button>
-          </div>
-        </div>
-      </div>
 
-      {/* Ledger table */}
-      <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] font-semibold text-zinc-500">
-                <th className="px-4 py-3">Property &amp; Unit</th>
-                <th className="px-4 py-3">Type &amp; Term</th>
-                <th className="px-4 py-3">Start Date</th>
-                <th className="px-4 py-3">End Date</th>
-                <th className="px-4 py-3 text-right">Annual Rent</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-center">Deed Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-6 py-16 text-center">
-                    <FileText className="mx-auto h-10 w-10 text-zinc-400" />
-                    <p className="mt-3 font-semibold text-zinc-900 dark:text-white">No agreements found</p>
-                    <p className="mx-auto mt-1 max-w-md text-sm text-zinc-600 dark:text-zinc-400">
-                      {q || tab !== 'all' ? 'No agreements match your filters. Try clearing search or switching tabs.' : 'You don’t have any lease agreements yet. Agreements appear here once a landlord issues one for you.'}
-                    </p>
-                    {(q || tab !== 'all') && (
-                      <Button variant="outline" size="sm" className="mt-4" onClick={() => { setQ(''); setTab('all'); }}>Clear filters</Button>
-                    )}
-                  </td>
-                </tr>
+            {filtered.length === 0 ? (
+              agreements.length === 0 ? (
+                <section className="rounded-xl border border-zinc-200 bg-white px-5 py-12 text-center dark:border-white/[0.08] dark:bg-zinc-900">
+                  <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 dark:bg-white/[0.08] dark:text-zinc-300">
+                    <FileText className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">Your tenancy agreements will appear here.</h2>
+                  <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                    Once your rental application is approved and an agreement is added to your account, you can review its signing progress, tenancy dates and related documents here.
+                  </p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    <Button asChild className="bg-primary text-white hover:bg-primary/90">
+                      <Link href="/listings">Browse properties <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <Link href="/agreements">Learn about agreements</Link>
+                    </Button>
+                    <Button type="button" variant="outline" onClick={openUploadInfo}>Upload existing agreement</Button>
+                  </div>
+                </section>
               ) : (
-                filtered.map((a) => {
-                  const cover = a.listing?.images[0]?.url;
-                  const dl = daysLeft(a.endDate);
-                  const label = STATUS_LABEL[a.status] ?? a.status;
-                  return (
-                    <tr key={a.id} className="hover:bg-zinc-50/70 dark:hover:bg-white/[0.03]">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-900">
-                            {cover ? <img src={cover} alt={a.listing?.title ?? ''} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-zinc-400"><FileText className="h-5 w-5" /></span>}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{a.listing?.title ?? '—'}</p>
-                            <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">{a.listing?.address ?? ''}{a.listing?.area ? ` • ${a.listing.area}` : ''}</p>
-                            <p className="font-mono text-[11px] font-medium tracking-tight text-primary dark:text-[#4edea3]">Ref: {deedRef(a.id)}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="text-sm font-medium capitalize text-zinc-900 dark:text-white">{a.type.replace(/_/g, ' ')}</p>
-                        <p className="text-xs text-zinc-600 dark:text-zinc-400">{a.startDate && a.endDate ? `${formatDateLong(a.startDate)} → ${formatDateLong(a.endDate)}` : 'Term not set'}</p>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-zinc-900 dark:text-white">{a.startDate ? formatDateLong(a.startDate) : '—'}</td>
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <p className="font-mono text-sm text-zinc-900 dark:text-white">{a.endDate ? formatDateLong(a.endDate) : '—'}</p>
-                        {dl !== null && a.status === 'fully_signed' && dl >= 0 && dl <= 90 && (
-                          <span className="mt-1 inline-flex rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">{dl} days left</span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-sm font-semibold text-zinc-900 dark:text-white">{formatNairaFull(a.rentAmount)}</td>
-                      <td className="whitespace-nowrap px-4 py-3"><StatusBadge status={label} /></td>
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <div className="flex items-center justify-center gap-1">
-                          <Button asChild variant="ghost" size="icon" className="h-8 w-8">
-                            <Link href={`/dashboard/tenant/agreements/${a.id}`} aria-label="View agreement"><Eye className="h-4 w-4" /></Link>
-                          </Button>
-                          {a.pdfUrl ? (
-                            <Button asChild variant="ghost" size="icon" className="h-8 w-8">
-                              <a href={a.pdfUrl} target="_blank" rel="noreferrer" aria-label="Download deed"><Download className="h-4 w-4" /></a>
-                            </Button>
-                          ) : (
-                            <Button variant="ghost" size="icon" className="h-8 w-8 opacity-40" disabled aria-label="No deed yet"><Download className="h-4 w-4" /></Button>
-                          )}
-                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="More"><MoreVertical className="h-4 w-4" /></Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.03] px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 sm:flex-row">
-          <span>Showing {filtered.length} of {agreements.length} legal agreements</span>
-          <span className="inline-flex items-center gap-1.5"><Scale className="h-3.5 w-3.5" /> Lagos State Tenancy Law 2011</span>
-        </div>
-      </div>
+                <section className="rounded-xl border border-dashed border-zinc-300 px-5 py-10 text-center dark:border-white/15">
+                  <Search className="mx-auto h-5 w-5 text-zinc-500" aria-hidden="true" />
+                  <h2 className="mt-3 font-semibold text-zinc-900 dark:text-white">No agreements match these filters</h2>
+                  <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Adjust your search or tenancy start date range to see more records.</p>
+                  <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => { setQuery(''); setFromDate(''); setToDate(''); setActiveFilter('all'); }}>Clear filters</Button>
+                </section>
+              )
+            ) : (
+              <>
+                <div className="hidden overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900 xl:block">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[1200px] text-left text-sm">
+                      <thead className="bg-zinc-50 text-xs font-medium text-zinc-600 dark:bg-white/[0.04] dark:text-zinc-400">
+                        <tr>
+                          <th className="px-4 py-3">Reference</th>
+                          <th className="px-4 py-3">Property</th>
+                          <th className="px-4 py-3">Landlord</th>
+                          <th className="px-4 py-3">Tenancy period</th>
+                          <th className="px-4 py-3 text-right">Rent</th>
+                          <th className="px-4 py-3">Signing status</th>
+                          <th className="px-4 py-3">Tenancy status</th>
+                          <th className="px-4 py-3 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
+                        {visible.map((item) => {
+                          const image = item.listing?.images[0]?.url;
+                          const tenancy = tenancyStatus(item);
+                          const canSign = (item.status === 'draft' || item.status === 'pending_tenant' || item.status === 'landlord_signed') &&
+                            !item.signatures.some((signature) => signature.role === 'tenant');
+                          return (
+                            <tr key={item.id} className="transition-colors hover:bg-zinc-50/80 dark:hover:bg-white/[0.025]">
+                              <td className="whitespace-nowrap px-4 py-4">
+                                <Link href={'/dashboard/tenant/agreements/' + item.id} className="font-mono text-xs font-medium text-emerald-800 hover:underline dark:text-emerald-300">{agreementReference(item.id)}</Link>
+                                <p className="mt-1 text-xs capitalize text-zinc-500">{item.type.replace(/_/g, ' ')}</p>
+                              </td>
+                              <td className="px-4 py-4">
+                                <div className="flex min-w-[230px] items-center gap-3">
+                                  <div className="h-12 w-16 shrink-0 overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800">
+                                    {image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center"><Building2 className="h-5 w-5 text-zinc-400" /></span>}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="truncate font-medium text-zinc-950 dark:text-white">{item.listing?.title || 'Property not linked'}</p>
+                                    <p className="mt-1 flex items-center gap-1 truncate text-xs text-zinc-600 dark:text-zinc-400"><MapPin className="h-3 w-3 shrink-0" />{item.listing?.area || item.listing?.address || 'Location not set'}{item.listing?.state ? ', ' + item.listing.state : ''}</p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-4 py-4">
+                                <p className="max-w-[165px] truncate font-medium text-zinc-800 dark:text-zinc-200">{item.landlord?.fullName || 'Not provided'}</p>
+                                {item.landlord?.email && <a href={'mailto:' + item.landlord.email} className="mt-1 block max-w-[165px] truncate text-xs text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400">{item.landlord.email}</a>}
+                              </td>
+                              <td className="whitespace-nowrap px-4 py-4">
+                                <p className="text-zinc-800 dark:text-zinc-200">{formatDate(item.startDate)} – {formatDate(item.endDate)}</p>
+                                <p className="mt-1 text-xs capitalize text-zinc-500">{item.type.replace(/_/g, ' ')}</p>
+                              </td>
+                              <td className="whitespace-nowrap px-4 py-4 text-right">
+                                <p className="font-medium text-zinc-950 dark:text-white">{formatNairaFull(item.rentAmount)}</p>
+                                <p className="mt-1 text-xs text-zinc-500">{item.rentPeriod ? `per ${item.rentPeriod}` : 'Frequency not set'}</p>
+                              </td>
+                              <td className="px-4 py-4"><StatusPill status={item.status} /></td>
+                              <td className="px-4 py-4">
+                                <span className={'text-sm font-medium ' + tenancyTone(tenancy)}>{tenancy}</span>
+                                {item.stampDuty && <p className="mt-1 text-xs text-zinc-500">Stamp duty: {item.stampDuty.status.replace(/_/g, ' ')}</p>}
+                                {tenancy === 'Expiring soon' && <p className="mt-1 text-xs text-zinc-500">{daysUntil(item.endDate)} days remaining</p>}
+                              </td>
+                              <td className="whitespace-nowrap px-4 py-4 text-right">
+                                <div className="flex justify-end gap-2">
+                                  <Button asChild variant="outline" size="sm">
+                                    <Link href={'/dashboard/tenant/agreements/' + item.id}>View</Link>
+                                  </Button>
+                                  {canSign && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>Signing setup</Link></Button>}
+                                  {item.pdfUrl && <Button asChild variant="ghost" size="sm"><a href={item.pdfUrl} target="_blank" rel="noopener noreferrer">PDF</a></Button>}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
 
-      {/* Legal notice */}
-      <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-[#4edea3]"><Scale className="h-5 w-5" /></span>
-            <div>
-              <p className="text-sm font-semibold text-zinc-900 dark:text-white">Lagos State Tenancy Law &amp; E-Signature Legal Enforceability <span className="ml-2 rounded bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">Evidence Act Sec 93 &amp; 94</span></p>
-              <p className="mt-1 max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">All digital tenancy deeds executed on PropatiBox comply with the Nigerian Evidence Act (Sections 93 &amp; 94) and LASRERA. Documents bear tamper-proof SHA-256 timestamps and are registered for Stamp Duty attestation.</p>
-            </div>
-          </div>
-          <div className="shrink-0 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-4 py-3 text-xs">
-            <p className="font-semibold text-zinc-500">Inquiries Desk</p>
-            <p className="mt-1 font-semibold text-zinc-900 dark:text-white">Barrister T. Adegbenro (LL.B, BL)</p>
-            <a href="mailto:legal@propatibox.ng" className="text-primary hover:underline dark:text-[#4edea3]">legal@propatibox.ng</a>
-          </div>
-        </div>
-      </div>
-    </div>
+                <div className="grid gap-3 xl:hidden">
+                  {visible.map((item) => {
+                    const image = item.listing?.images[0]?.url;
+                    const tenancy = tenancyStatus(item);
+                    const canSign = (item.status === 'draft' || item.status === 'pending_tenant' || item.status === 'landlord_signed') &&
+                      !item.signatures.some((signature) => signature.role === 'tenant');
+                    return (
+                      <article key={item.id} className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
+                        <div className="flex gap-3">
+                          <div className="h-[68px] w-[84px] shrink-0 overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800">
+                            {image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center"><Building2 className="h-5 w-5 text-zinc-400" /></span>}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-semibold text-zinc-950 dark:text-white">{item.listing?.title || 'Property not linked'}</p>
+                            <p className="mt-1 flex items-center gap-1 truncate text-xs text-zinc-600 dark:text-zinc-400"><MapPin className="h-3 w-3 shrink-0" />{item.listing?.area || item.listing?.address || 'Location not set'}{item.listing?.state ? ', ' + item.listing.state : ''}</p>
+                            <p className="mt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">{agreementReference(item.id)}</p>
+                          </div>
+                        </div>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <StatusPill status={item.status} />
+                          <span className={'inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium dark:bg-white/[0.06] ' + tenancyTone(tenancy)}>{tenancy}</span>
+                        </div>
+                        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-zinc-100 pt-3 text-sm dark:border-white/[0.06]">
+                          <div><p className="text-xs text-zinc-500">Landlord</p><p className="mt-1 truncate text-zinc-800 dark:text-zinc-200">{item.landlord?.fullName || 'Not provided'}</p></div>
+                          <div><p className="text-xs text-zinc-500">Agreement type</p><p className="mt-1 capitalize text-zinc-800 dark:text-zinc-200">{item.type.replace(/_/g, ' ')}</p></div>
+                          <div><p className="text-xs text-zinc-500">Tenancy period</p><p className="mt-1 text-zinc-800 dark:text-zinc-200">{formatDate(item.startDate)} – {formatDate(item.endDate)}</p></div>
+                          <div><p className="text-xs text-zinc-500">Rent</p><p className="mt-1 font-medium text-zinc-900 dark:text-white">{formatNairaFull(item.rentAmount)}</p></div>
+                        </div>
+                        {item.stampDuty && <p className="mt-3 text-xs text-zinc-600 dark:text-zinc-400">Stamp duty record: {item.stampDuty.status.replace(/_/g, ' ')}</p>}
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
+                            <Link href={'/dashboard/tenant/agreements/' + item.id}>View agreement <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                          </Button>
+                          {canSign && <Button asChild variant="outline" size="sm"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>Signing setup</Link></Button>}
+                          {item.pdfUrl && <Button asChild variant="outline" size="sm"><a href={item.pdfUrl} target="_blank" rel="noopener noreferrer">Open PDF</a></Button>}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {filtered.length > 0 && (
+              <div className="flex flex-col gap-3 text-sm text-zinc-600 dark:text-zinc-400 sm:flex-row sm:items-center sm:justify-between">
+                <p>Showing {rangeStart}–{rangeEnd} of {filtered.length} matching agreements</p>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
+                  <span aria-live="polite" className="min-w-16 text-center text-xs">Page {page} of {pageCount}</span>
+                  <Button type="button" variant="outline" size="sm" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</Button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="flex gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
+            <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+              Signing status comes from recorded signatures. Tenancy status is based on the agreement state and its dates. Stamp duty appears only when a linked stamp duty record is available.
+            </p>
+          </section>
+        </>
+      )}
+
+      <Dialog open={uploadInfoOpen} onOpenChange={setUploadInfoOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Upload an existing agreement</DialogTitle>
+            <DialogDescription>
+              This is for an agreement executed outside Propatibox. The tenant account cannot add agreement records yet. Ask the property owner or their authorized agent to upload the document and link it to your tenancy.
+            </DialogDescription>
+          </DialogHeader>
+          <p className="rounded-lg bg-zinc-50 p-3 text-sm leading-6 text-zinc-700 dark:bg-white/[0.04] dark:text-zinc-300">
+            A file upload by itself does not mark an agreement as signed or a tenancy as active. The record will show its signing and tenancy status separately.
+          </p>
+          <DialogFooter>
+            <Button type="button" onClick={() => setUploadInfoOpen(false)}>Understood</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </main>
   );
 }

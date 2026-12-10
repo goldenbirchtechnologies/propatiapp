@@ -31,6 +31,7 @@ interface TenantRailShellProps {
   orgName?: string | null;
   quickAction?: { href: string; label: string; icon?: React.ReactNode };
   hideGlobalSearch?: boolean;
+  hideOnboardingOverlay?: boolean;
 }
 
 type RailEntry = { kind: 'item'; item: NavItem } | { kind: 'divider'; key: string };
@@ -57,6 +58,7 @@ export default function TenantRailShell({
   orgName,
   quickAction,
   hideGlobalSearch = false,
+  hideOnboardingOverlay = false,
 }: TenantRailShellProps) {
   const { resolvedTheme, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -299,9 +301,9 @@ export default function TenantRailShell({
           ) : (
             <WorkspaceNavigation userRole={userRole} />
           )}
-          {userRole === 'estate_manager' && <OnboardingOverlay />}
+          {!hideOnboardingOverlay && userRole === 'estate_manager' && <OnboardingOverlay />}
           {children}
-          {isTenantFinance && <OnboardingOverlay inline />}
+          {!hideOnboardingOverlay && isTenantFinance && <OnboardingOverlay inline />}
         </div>
 
         {/* Minimal mobile bottom nav: 4 primary items + menu */}
@@ -340,7 +342,7 @@ export default function TenantRailShell({
         </nav>
       </main>
 
-      {userRole !== 'estate_manager' && !isTenantFinance && <OnboardingOverlay />}
+      {!hideOnboardingOverlay && userRole !== 'estate_manager' && !isTenantFinance && <OnboardingOverlay />}
     </div>
   );
 }

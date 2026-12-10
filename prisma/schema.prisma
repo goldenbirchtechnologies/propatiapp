@@ -2197,6 +2197,8 @@ model Booking {
   adults          Int       @default(1)
   children        Int       @default(0)
   cancelledAt     DateTime? @map("cancelled_at")
+  cancellationReason String? @map("cancellation_reason")
+  cancellationNote   String? @map("cancellation_note")
   checkedInAt     DateTime? @map("checked_in_at")
   checkedOutAt    DateTime? @map("checked_out_at")
   createdAt       DateTime  @default(now()) @map("created_at")

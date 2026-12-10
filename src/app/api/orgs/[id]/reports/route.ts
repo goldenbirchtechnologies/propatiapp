@@ -2,15 +2,7 @@ import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { z } from 'zod';
-
-const reportSchema = z.object({
-  type: z.enum(['portfolio', 'financial', 'maintenance', 'occupancy', 'revenue']),
-  format: z.enum(['json', 'csv']).default('json'),
-  startDate: z.string().datetime().optional(),
-  endDate: z.string().datetime().optional(),
-  listingIds: z.array(z.string().uuid()).optional(),
-});
+import { orgMaintenanceListingScope } from '@/lib/facility/org-access';
 
 export async function GET(
   request: NextRequest,
@@ -29,10 +21,6 @@ export async function GET(
       select: { role: true, status: true },
     });
 
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
     const org = await prisma.organisation.findUnique({
       where: { id },
       select: { ownerId: true },
@@ -45,7 +33,7 @@ export async function GET(
     // Only owner, manager, or accountant can view reports
     const isOwner = org.ownerId === user.id;
     const allowedRoles = ['manager', 'accountant'];
-    if (!isOwner && !allowedRoles.includes(membership.role)) {
+    if (!isOwner && (!membership || membership.status !== 'active' || !allowedRoles.includes(membership.role))) {
       return NextResponse.json({ error: 'FORBIDDEN: Insufficient role' }, { status: 403 });
     }
 
@@ -236,7 +224,10 @@ export async function GET(
       }
 
       case 'maintenance': {
+        const scope = await orgMaintenanceListingScope(user.id, id, 'view');
+        if (!scope) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
         const ticketWhere: Record<string, unknown> = { orgId: id };
+        if (!scope.all) ticketWhere.listingId = { in: scope.listingIds };
         if (startDate || endDate) {
           ticketWhere.createdAt = {};
           const createdAt = ticketWhere.createdAt as Record<string, Date>;
@@ -244,7 +235,7 @@ export async function GET(
           if (endDate) createdAt.lte = new Date(endDate);
         }
 
-        const [tickets, statusCounts, categoryCounts, priorityCounts, avgResolutionTime] = await Promise.all([
+        const [tickets, statusCounts, categoryCounts, priorityCounts] = await Promise.all([
           prisma.maintenanceTicket.findMany({
             where: ticketWhere,
             orderBy: { createdAt: 'desc' },
@@ -258,16 +249,12 @@ export async function GET(
           prisma.maintenanceTicket.groupBy({ by: ['status'], where: ticketWhere, _count: true }),
           prisma.maintenanceTicket.groupBy({ by: ['category'], where: ticketWhere, _count: true }),
           prisma.maintenanceTicket.groupBy({ by: ['priority'], where: ticketWhere, _count: true }),
-          prisma.$queryRaw`
-            SELECT 
-              AVG(EXTRACT(EPOCH FROM ("resolvedAt" - "createdAt"))/3600) as avg_hours
-            FROM "maintenance_tickets"
-            WHERE "orgId" = ${id}
-            AND "resolvedAt" IS NOT NULL
-            ${startDate ? Prisma.sql`AND "createdAt" >= ${new Date(startDate)}` : Prisma.empty}
-            ${endDate ? Prisma.sql`AND "createdAt" <= ${new Date(endDate)}` : Prisma.empty}
-          `,
         ]);
+
+        const resolvedTickets = tickets.filter((ticket) => ticket.resolvedAt && ticket.resolvedAt >= ticket.createdAt);
+        const avgResolutionTimeHours = resolvedTickets.length
+          ? resolvedTickets.reduce((hours, ticket) => hours + (ticket.resolvedAt!.getTime() - ticket.createdAt.getTime()) / 3_600_000, 0) / resolvedTickets.length
+          : 0;
 
         reportData = {
           period: { start: startDate, end: endDate },
@@ -276,7 +263,7 @@ export async function GET(
           byStatus: statusCounts.reduce((acc, s) => { acc[s.status] = s._count; return acc; }, {} as Record<string, number>),
           byCategory: categoryCounts.reduce((acc, s) => { acc[s.category] = s._count; return acc; }, {} as Record<string, number>),
           byPriority: priorityCounts.reduce((acc, s) => { acc[s.priority] = s._count; return acc; }, {} as Record<string, number>),
-          avgResolutionTimeHours: (avgResolutionTime as Array<{ avg_hours: number | null }>)[0]?.avg_hours || 0,
+          avgResolutionTimeHours,
         };
         break;
       }

@@ -1,320 +1,206 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronRight, AlertCircle, Phone, Check, Loader2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, FileText, ImagePlus, Loader2, MapPin, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toast } from 'sonner';
-import Link from 'next/link';
-import { apiEndpoints } from '@/lib/api';
 
-type ListingOpt = { id: string; title: string; address: string };
+type Location = { id: string; listingId?: string | null; spaceId?: string | null; unitId?: string | null; title: string; address: string; unitLabel?: string | null };
+type Evidence = { localId: string; file: File; evidenceId?: string; progress: number; status: 'uploading' | 'uploaded' | 'error'; error?: string };
+type CreatedTicket = { id: string; reference: string | null; acknowledgementDueAt: string | null; resolutionDueAt: string | null };
 
+const STEPS = ['Property', 'Category', 'Issue details', 'Priority', 'Evidence', 'Review'];
 const CATEGORIES = [
-  { value: 'plumbing', label: 'Plumbing & Water — RO pumps, faucets, leaks' },
-  { value: 'electrical', label: 'Electrical Grid — DB boards, breakers, phase' },
-  { value: 'structural', label: 'Structural & Civil — Masonry, sealing, woodwork' },
-  { value: 'security', label: 'Access & Security — Biometric, intercom' },
-  { value: 'cleaning', label: 'Cleaning & Upkeep' },
-  { value: 'other', label: 'Other' },
+  { key: 'plumbing', label: 'Plumbing', base: 'plumbing' },
+  { key: 'electrical', label: 'Electrical', base: 'electrical' },
+  { key: 'hvac', label: 'HVAC / Air Conditioning', base: 'other' },
+  { key: 'structural', label: 'Structural Damage', base: 'structural' },
+  { key: 'roofing', label: 'Roofing and Ceiling', base: 'structural' },
+  { key: 'doors_windows', label: 'Doors and Windows', base: 'structural' },
+  { key: 'appliances', label: 'Appliances', base: 'other' },
+  { key: 'water_supply', label: 'Water Supply', base: 'plumbing' },
+  { key: 'drainage', label: 'Drainage', base: 'plumbing' },
+  { key: 'pest_control', label: 'Pest Control', base: 'plumbing' },
+  { key: 'security', label: 'Security and Access', base: 'security' },
+  { key: 'common_area', label: 'Common Area', base: 'structural' },
+  { key: 'other', label: 'Other', base: 'other' },
 ] as const;
-
 const PRIORITIES = [
-  { value: 'low', label: 'Low', hint: '< 48 hrs — Scheduled cosmetic' },
-  { value: 'medium', label: 'Standard', hint: '< 24 hrs — Minor disruption' },
-  { value: 'high', label: 'Urgent', hint: '< 6 hrs — Severe discomfort' },
-  { value: 'urgent', label: 'Emergency', hint: '< 2 hrs — Asset risk / blackout' },
+  { key: 'urgent', label: 'P1 · Critical', detail: 'Immediate danger or severe building failure. Call public emergency services first when anyone is at risk.' },
+  { key: 'high', label: 'P2 · High', detail: 'A serious issue that substantially affects safe use of the property.' },
+  { key: 'medium', label: 'P3 · Routine', detail: 'A repair that needs attention but does not present immediate danger.' },
+  { key: 'low', label: 'P4 · Low', detail: 'A minor issue that can be planned with property management.' },
 ] as const;
+const MAX_FILES = 5;
+const MAX_BYTES = 10 * 1024 * 1024;
+const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+const lagosToday = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
+const lagosDate = (value: string) => new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' }).format(new Date(value));
 
-export default function TenantMaintenanceRequestClient({ listings }: { listings: ListingOpt[] }) {
-  const router = useRouter();
-  const [step, setStep] = useState<1 | 2>(1);
-  const [listingId, setListingId] = useState<string>(listings[0]?.id ?? '');
-  const [roomScope, setRoomScope] = useState('master-hvac');
-  const [category, setCategory] = useState<string>('');
-  const [priority, setPriority] = useState<string>('medium');
+function responseError(json: unknown, fallback: string) {
+  if (json && typeof json === 'object' && 'error' in json && typeof json.error === 'string') return json.error;
+  return fallback;
+}
+
+export default function TenantMaintenanceRequestClient() {
+  const [step, setStep] = useState(0);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [loadingLocations, setLoadingLocations] = useState(true);
+  const [locationError, setLocationError] = useState('');
+  const [locationId, setLocationId] = useState('');
+  const [category, setCategory] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [preferredDate, setPreferredDate] = useState('');
-  const [preferredSlot, setPreferredSlot] = useState('afternoon');
-  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
-  const [photoInput, setPhotoInput] = useState('');
+  const [startedAt, setStartedAt] = useState('');
+  const [ongoing, setOngoing] = useState(true);
+  const [affectsOthers, setAffectsOthers] = useState(false);
+  const [visibleDamage, setVisibleDamage] = useState(false);
+  const [appointmentDate, setAppointmentDate] = useState('');
+  const [appointmentTime, setAppointmentTime] = useState('');
+  const [additionalInstructions, setAdditionalInstructions] = useState('');
+  const [priority, setPriority] = useState('medium');
+  const [evidence, setEvidence] = useState<Evidence[]>([]);
+  const [confirmed, setConfirmed] = useState(false);
+  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [created, setCreated] = useState<CreatedTicket | null>(null);
+  const submissionKey = useRef<string>('');
+  const requestLock = useRef(false);
+  const uploads = useRef<Map<string, XMLHttpRequest>>(new Map());
 
-  const canContinueStep1 = category && priority && title.trim().length >= 5 && description.trim().length >= 30;
+  const selectedLocation = useMemo(() => locations.find((location) => location.id === locationId), [locations, locationId]);
+  const selectedCategory = CATEGORIES.find((item) => item.key === category);
+  const selectedPriority = PRIORITIES.find((item) => item.key === priority);
 
-  const handleSubmit = async () => {
-    if (!canContinueStep1) {
-      toast.error('Please complete all required fields (title ≥5 chars, description ≥30 chars).');
-      return;
-    }
-    setSubmitting(true);
+  async function loadLocations() {
+    setLoadingLocations(true);
+    setLocationError('');
     try {
-      const json: any = await apiEndpoints.maintenance.create({
-        title: title.trim(),
-        description: `${description.trim()}\n\n[Scope: ${roomScope}] [Slot: ${preferredSlot}] [Date: ${preferredDate || 'not set'}]`,
-        category: category as any,
-        priority: priority as any,
-        listingId: listingId || undefined,
-        photoUrls: photoUrls.filter(Boolean),
-      });
-      if (json?.success === false || json?.error) {
-        throw new Error(json?.error || 'Failed to submit request');
-      }
-      toast.success('Maintenance request submitted — dispatch will confirm shortly.');
-      router.push('/dashboard/tenant/maintenance');
-      router.refresh();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Submission failed');
+      const response = await fetch('/api/facility/context', { cache: 'no-store' });
+      const json = await response.json();
+      if (!response.ok) throw new Error(responseError(json, 'Could not load your registered properties.'));
+      const available = Array.isArray(json.locations) ? json.locations as Location[] : [];
+      setLocations(available);
+      setLocationId((current) => current && available.some((item) => item.id === current) ? current : available[0]?.id ?? '');
+    } catch (cause) {
+      setLocationError(cause instanceof Error ? cause.message : 'Could not load your registered properties.');
     } finally {
-      setSubmitting(false);
+      setLoadingLocations(false);
     }
-  };
+  }
 
-  const addPhotoUrl = () => {
-    const url = photoInput.trim();
-    if (!url) return;
+  useEffect(() => { const activeUploads = uploads.current; void loadLocations(); return () => { activeUploads.forEach((xhr) => xhr.abort()); }; }, []);
+
+  function validate(current: number) {
+    if (current === 0 && !selectedLocation) return 'Select a registered property or unit before continuing.';
+    if (current === 1 && !selectedCategory) return 'Choose the issue category.';
+    if (current === 2 && (title.trim().length < 5 || title.trim().length > 200 || description.trim().length < 10 || description.trim().length > 5000)) return 'Enter a title of 5–200 characters and a description of 10–5000 characters.';
+    if (current === 3 && !selectedPriority) return 'Choose a priority.';
+    if (current === 4 && evidence.some((item) => item.status !== 'uploaded')) return 'Wait for uploads to finish or remove files that could not be uploaded.';
+    if (current === 5 && !confirmed) return 'Confirm the request details before submitting.';
+    return '';
+  }
+
+  function next() {
+    const problem = validate(step);
+    if (problem) { setError(problem); return; }
+    setError(''); setStep((current) => Math.min(current + 1, STEPS.length - 1));
+  }
+
+  function uploadFile(file: File) {
+    const localId = crypto.randomUUID();
+    const item: Evidence = { localId, file, progress: 0, status: 'uploading' };
+    setEvidence((current) => [...current, item]);
+    const form = new FormData(); form.append('file', file); form.append('kind', 'maintenance');
+    const xhr = new XMLHttpRequest(); uploads.current.set(localId, xhr);
+    xhr.open('POST', '/api/facility/evidence');
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) setEvidence((current) => current.map((existing) => existing.localId === localId ? { ...existing, progress: Math.round(event.loaded / event.total * 100) } : existing));
+    };
+    xhr.onload = () => {
+      uploads.current.delete(localId);
+      let json: { evidence?: { id?: string }; error?: string } = {};
+      try { json = JSON.parse(xhr.responseText) as typeof json; } catch { /* The response is handled as an upload error. */ }
+      const uploadedEvidenceId = json.evidence?.id;
+      if (xhr.status >= 200 && xhr.status < 300 && uploadedEvidenceId) {
+        setEvidence((current) => current.map((existing) => existing.localId === localId ? { ...existing, evidenceId: uploadedEvidenceId, progress: 100, status: 'uploaded' } : existing));
+      } else {
+        setEvidence((current) => current.map((existing) => existing.localId === localId ? { ...existing, status: 'error', error: responseError(json, 'Upload failed. Please try again.') } : existing));
+      }
+    };
+    xhr.onerror = () => { uploads.current.delete(localId); setEvidence((current) => current.map((existing) => existing.localId === localId ? { ...existing, status: 'error', error: 'Network error during upload.' } : existing)); };
+    xhr.send(form);
+  }
+
+  function chooseFiles(files: FileList | null) {
+    if (!files) return;
+    setError('');
+    const chosen = Array.from(files);
+    if (evidence.length + chosen.length > MAX_FILES) { setError('You can attach up to five files.'); return; }
+    for (const file of chosen) {
+      if (!ACCEPTED.includes(file.type)) { setError('Use JPEG, PNG, WebP or PDF files.'); return; }
+      if (file.size > MAX_BYTES) { setError('Each file must be 10 MB or smaller.'); return; }
+    }
+    chosen.forEach(uploadFile);
+  }
+
+  async function removeFile(item: Evidence) {
+    uploads.current.get(item.localId)?.abort(); uploads.current.delete(item.localId);
+    setEvidence((current) => current.filter((existing) => existing.localId !== item.localId));
+    if (item.evidenceId) {
+      try { await fetch('/api/facility/evidence/' + encodeURIComponent(item.evidenceId), { method: 'DELETE' }); } catch { /* Server-side cleanup remains possible if deletion fails. */ }
+    }
+  }
+
+  async function submit() {
+    const problem = validate(5);
+    if (problem) { setError(problem); return; }
+    if (requestLock.current || !selectedLocation || !selectedCategory) return;
+    requestLock.current = true; setSubmitting(true); setError('');
+    if (!submissionKey.current) submissionKey.current = crypto.randomUUID();
     try {
-      new URL(url);
-    } catch {
-      toast.error('Please enter a valid URL');
-      return;
-    }
-    if (photoUrls.length >= 5) {
-      toast.error('Maximum 5 photos');
-      return;
-    }
-    setPhotoUrls((prev) => [...prev, url]);
-    setPhotoInput('');
-  };
+      const appointment = appointmentDate && appointmentTime ? new Date(appointmentDate + 'T' + appointmentTime + ':00+01:00') : null;
+      const started = startedAt ? new Date(startedAt + 'T00:00:00+01:00') : null;
+      const response = await fetch('/api/maintenance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listingId: selectedLocation.listingId ?? undefined, spaceId: selectedLocation.spaceId ?? undefined, unitId: selectedLocation.unitId ?? undefined,
+          title: title.trim(), description: description.trim(), category: selectedCategory.base, subcategory: selectedCategory.key,
+          priority, startedAt: started?.toISOString(), ongoing, affectsOthers, visibleDamage,
+          preferredAppointmentAt: appointment?.toISOString(), additionalInstructions: additionalInstructions.trim() || undefined,
+          evidenceIds: evidence.map((item) => item.evidenceId).filter(Boolean), submissionKey: submissionKey.current,
+        }),
+      });
+      const json = await response.json();
+      if (!response.ok || !json.success || !json.data?.id) throw new Error(responseError(json, 'Your request could not be submitted. Please try again.'));
+      setCreated({ id: json.data.id, reference: json.data.reference ?? null, acknowledgementDueAt: json.data.acknowledgementDueAt ?? null, resolutionDueAt: json.data.resolutionDueAt ?? null });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Your request could not be submitted. Please try again.');
+    } finally { requestLock.current = false; setSubmitting(false); }
+  }
 
-  return (
-    <div className="space-y-6">
-      {/* Breadcrumb */}
-      <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-zinc-500">
-        <Link href="/dashboard/tenant/maintenance" className="hover:text-zinc-900 dark:hover:text-white">Dashboard</Link>
-        <span className="text-zinc-300 dark:text-zinc-700">›</span>
-        <span>Facility &amp; Services</span>
-        <span className="text-zinc-300 dark:text-zinc-700">›</span>
-        <Link href="/dashboard/tenant/maintenance" className="hover:text-zinc-900 dark:hover:text-white">Maintenance Requests</Link>
-        <span className="text-zinc-300 dark:text-zinc-700">›</span>
-        <span className="text-primary dark:text-[#4edea3]">New Request</span>
+  if (created) return <div className="mx-auto max-w-2xl space-y-5 pb-8"><nav aria-label="Breadcrumb" className="text-xs text-zinc-600 dark:text-zinc-300"><Link href="/dashboard/tenant/maintenance" className="hover:underline">Maintenance Requests</Link> / Confirmation</nav><section role="status" className="rounded-xl border border-emerald-200 bg-white p-6 dark:border-emerald-800 dark:bg-zinc-900 sm:p-8"><CheckCircle2 className="h-10 w-10 text-emerald-700 dark:text-emerald-400" /><h1 className="mt-4 text-2xl font-semibold text-zinc-950 dark:text-white">Request submitted</h1><p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">Your request has been saved. Its reference is <strong className="break-all text-zinc-900 dark:text-white">{created.reference ?? 'MNT-' + created.id.toUpperCase()}</strong>. Updates will appear on the ticket when recorded.</p>{created.acknowledgementDueAt || created.resolutionDueAt ? <dl className="mt-4 grid gap-3 rounded-lg bg-zinc-50 p-4 text-sm dark:bg-zinc-950">{created.acknowledgementDueAt && <div><dt className="text-zinc-600 dark:text-zinc-400">Acknowledgement target</dt><dd className="font-medium text-zinc-900 dark:text-white">{lagosDate(created.acknowledgementDueAt)}</dd></div>}{created.resolutionDueAt && <div><dt className="text-zinc-600 dark:text-zinc-400">Resolution target</dt><dd className="font-medium text-zinc-900 dark:text-white">{lagosDate(created.resolutionDueAt)}</dd></div>}</dl> : <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-300">No property-specific service target is recorded for this request.</p>}<div className="mt-6 flex flex-col gap-2 sm:flex-row"><Button asChild><Link href={'/dashboard/tenant/maintenance/' + created.id}>View request</Link></Button><Button asChild variant="outline"><Link href="/dashboard/tenant/maintenance">All requests</Link></Button></div></section></div>;
+
+  return <div className="mx-auto max-w-5xl space-y-6 pb-8">
+    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300"><Link href="/dashboard/tenant/maintenance" className="hover:text-emerald-700 dark:hover:text-emerald-300">Maintenance Requests</Link><span aria-hidden="true">/</span><span aria-current="page" className="font-medium text-zinc-900 dark:text-white">New request</span></nav>
+    <header className="border-b border-zinc-200 pb-5 dark:border-zinc-800"><h1 className="text-[30px] font-semibold tracking-tight text-zinc-950 dark:text-white">New Maintenance Request</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">Tell us where the issue is and what happened. You can review everything before submitting.</p></header>
+    <div className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="border-b border-zinc-200 px-5 py-4 dark:border-zinc-800 sm:px-6"><div className="flex items-center justify-between gap-3"><span className="text-sm font-semibold text-zinc-950 dark:text-white">{STEPS[step]}</span><span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Step {step + 1} of {STEPS.length}</span></div><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><div className="h-full bg-emerald-600 transition-[width] duration-200 motion-reduce:transition-none" style={{ width: String((step + 1) / STEPS.length * 100) + '%' }} /></div><ol className="mt-3 hidden flex-wrap gap-x-5 gap-y-2 text-xs md:flex">{STEPS.map((name, index) => <li key={name} className={index === step ? 'font-semibold text-emerald-800 dark:text-emerald-300' : 'text-zinc-600 dark:text-zinc-400'} aria-current={index === step ? 'step' : undefined}>{index + 1}. {name}</li>)}</ol></div>
+      <div className="space-y-5 px-5 py-6 sm:px-6">
+        {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-500/10 dark:text-red-200">{error}</div>}
+        {step === 0 && <section className="space-y-4"><div><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Which property needs attention?</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Only properties and units linked to your tenancy are available here.</p></div>{loadingLocations ? <div aria-label="Loading registered properties" className="h-24 animate-pulse rounded-lg bg-zinc-100 motion-reduce:animate-none dark:bg-zinc-800" /> : locationError ? <div role="alert" className="rounded-lg border border-red-200 p-4 dark:border-red-900"><p className="text-sm text-red-800 dark:text-red-200">{locationError}</p><Button variant="outline" className="mt-3" onClick={() => void loadLocations()}><RefreshCw className="mr-1 h-4 w-4" />Retry</Button></div> : locations.length === 0 ? <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-800 dark:bg-zinc-950"><p className="font-medium text-zinc-900 dark:text-white">No registered tenancy found</p><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">A maintenance request needs a property or unit linked to your account. Contact property management if your tenancy is missing.</p></div> : <><label className="block text-sm font-medium text-zinc-900 dark:text-white" htmlFor="location">Registered property / unit<select id="location" value={locationId} onChange={(event) => setLocationId(event.target.value)} className="mt-2 h-11 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">{locations.map((location) => <option key={location.id} value={location.id}>{location.title}{location.unitLabel ? ' · ' + location.unitLabel : ''}</option>)}</select></label>{selectedLocation && <div className="flex gap-3 rounded-lg bg-zinc-50 p-4 text-sm dark:bg-zinc-950"><MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" /><div><p className="font-medium text-zinc-900 dark:text-white">{selectedLocation.title}{selectedLocation.unitLabel ? ' · ' + selectedLocation.unitLabel : ''}</p><p className="mt-1 text-zinc-600 dark:text-zinc-300">{selectedLocation.address}</p></div></div>}</>}</section>}
+        {step === 1 && <section><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Choose an issue category</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Choose the closest match. You can describe the details in the next step.</p><div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{CATEGORIES.map((item) => <label key={item.key} className="cursor-pointer"><input type="radio" name="category" value={item.key} checked={category === item.key} onChange={() => setCategory(item.key)} className="peer sr-only" /><span className="flex min-h-12 items-center rounded-lg border border-zinc-200 px-4 text-sm font-medium text-zinc-800 transition-colors hover:border-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:border-zinc-700 dark:text-zinc-100 dark:peer-checked:bg-emerald-500/10">{item.label}</span></label>)}</div></section>}
+        {step === 2 && <section className="space-y-5"><div><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Describe the issue</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Specific details help property management assess the request.</p></div><div><Label htmlFor="issue-title">Issue title <span aria-hidden="true">*</span></Label><Input id="issue-title" value={title} onChange={(event) => setTitle(event.target.value)} minLength={5} maxLength={200} className="mt-2" placeholder="For example, kitchen tap is leaking" /><p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">5–200 characters</p></div><div><Label htmlFor="issue-description">Detailed description <span aria-hidden="true">*</span></Label><Textarea id="issue-description" value={description} onChange={(event) => setDescription(event.target.value)} minLength={10} maxLength={5000} rows={5} className="mt-2" placeholder="Describe what happened, where it is, and how it affects the property." /><p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">10–5000 characters</p></div><div className="grid gap-4 sm:grid-cols-2"><div><Label htmlFor="started-at">When did it start?</Label><Input id="started-at" type="date" value={startedAt} onChange={(event) => setStartedAt(event.target.value)} max={lagosToday()} className="mt-2" /></div><div><Label htmlFor="appointment-date">Preferred appointment date</Label><Input id="appointment-date" type="date" value={appointmentDate} onChange={(event) => setAppointmentDate(event.target.value)} min={lagosToday()} className="mt-2" /></div><div><Label htmlFor="appointment-time">Preferred appointment time</Label><Input id="appointment-time" type="time" value={appointmentTime} onChange={(event) => setAppointmentTime(event.target.value)} disabled={!appointmentDate} className="mt-2" /><p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">This is a preference, not a confirmed visit.</p></div></div><fieldset><legend className="text-sm font-medium text-zinc-900 dark:text-white">Current conditions</legend><div className="mt-2 flex flex-col gap-2">{[["ongoing", "The issue is still happening", ongoing, setOngoing], ["others", "Other occupants may be affected", affectsOthers, setAffectsOthers], ["damage", "There is visible damage", visibleDamage, setVisibleDamage]].map(([id, text, checked, setter]) => <label key={String(id)} className="flex min-h-10 items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200"><input type="checkbox" checked={checked as boolean} onChange={(event) => (setter as (value: boolean) => void)(event.target.checked)} className="h-4 w-4 accent-emerald-700" />{String(text)}</label>)}</div></fieldset><div><Label htmlFor="instructions">Additional access instructions</Label><Textarea id="instructions" value={additionalInstructions} onChange={(event) => setAdditionalInstructions(event.target.value)} maxLength={1000} rows={3} className="mt-2" placeholder="Optional details about access or availability" /></div></section>}
+        {step === 3 && <section><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">How urgent is this?</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Choose the closest level. The final priority may be reviewed after submission.</p><div className="mt-4 space-y-2">{PRIORITIES.map((item) => <label key={item.key} className="block cursor-pointer"><input type="radio" name="priority" value={item.key} checked={priority === item.key} onChange={() => setPriority(item.key)} className="peer sr-only" /><span className="block rounded-lg border border-zinc-200 p-4 transition-colors hover:border-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:border-zinc-700 dark:peer-checked:bg-emerald-500/10"><strong className="text-sm text-zinc-950 dark:text-white">{item.label}</strong><span className="mt-1 block text-sm leading-5 text-zinc-600 dark:text-zinc-300">{item.detail}</span></span></label>)}</div><div className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-500/10"><div className="flex gap-2"><AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-red-700 dark:text-red-300" /><div><p className="text-sm font-semibold text-red-900 dark:text-red-100">Immediate danger?</p><p className="mt-1 text-sm leading-5 text-red-800 dark:text-red-200">Move to safety and call public emergency services. Do not wait for a maintenance ticket to be reviewed.</p><Link href="/dashboard/tenant/maintenance/emergency" className="mt-2 inline-block text-sm font-semibold text-red-900 underline dark:text-red-100">View emergency contacts</Link></div></div></div></section>}
+        {step === 4 && <section><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Add supporting evidence</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Optional. Add up to five JPEG, PNG, WebP or PDF files, 10 MB each. Only upload material you can capture safely.</p><label className="mt-4 flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-4 text-center hover:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600 dark:border-zinc-700 dark:bg-zinc-950"><ImagePlus aria-hidden="true" className="h-6 w-6 text-emerald-700 dark:text-emerald-300" /><span className="mt-2 text-sm font-medium text-zinc-900 dark:text-white">Choose files to upload</span><input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => { chooseFiles(event.target.files); event.target.value = ''; }} className="sr-only" /></label>{evidence.length > 0 && <ul className="mt-4 space-y-2">{evidence.map((item) => <li key={item.localId} className="flex min-w-0 items-start gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700"><FileText aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-zinc-900 dark:text-white">{item.file.name}</p><p className="text-xs text-zinc-600 dark:text-zinc-300">{item.status === 'uploaded' ? 'Uploaded' : item.status === 'uploading' ? 'Uploading · ' + item.progress + '%' : item.error}</p>{item.status === 'uploading' && <progress value={item.progress} max={100} className="mt-2 h-1.5 w-full accent-emerald-600" aria-label={'Upload progress for ' + item.file.name} />}</div><Button variant="ghost" size="icon" onClick={() => void removeFile(item)} aria-label={'Remove ' + item.file.name}><Trash2 className="h-4 w-4" /></Button></li>)}</ul>}</section>}
+        {step === 5 && <section><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Review your request</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Check the details before submitting. You can go back to make changes.</p><dl className="mt-5 grid gap-4 border-y border-zinc-200 py-5 text-sm sm:grid-cols-2 dark:border-zinc-800"><Review label="Property / unit" value={selectedLocation ? selectedLocation.title + (selectedLocation.unitLabel ? ' · ' + selectedLocation.unitLabel : '') : 'Not selected'} /><Review label="Address" value={selectedLocation?.address ?? 'Not recorded'} /><Review label="Category" value={selectedCategory?.label ?? 'Not selected'} /><Review label="Priority" value={selectedPriority?.label ?? 'Not selected'} /><Review label="Issue" value={title.trim()} /><Review label="Started" value={startedAt || 'Not provided'} /><Review label="Ongoing" value={ongoing ? 'Yes' : 'No'} /><Review label="Other occupants affected" value={affectsOthers ? 'Yes' : 'No'} /><Review label="Visible damage" value={visibleDamage ? 'Yes' : 'No'} /><Review label="Preferred appointment" value={appointmentDate && appointmentTime ? appointmentDate + ' at ' + appointmentTime : 'Not provided'} /><Review label="Evidence" value={evidence.length ? evidence.map((item) => item.file.name).join(', ') : 'None'} /><Review label="Access instructions" value={additionalInstructions.trim() || 'None'} /></dl><div className="mt-4"><p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Description</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-zinc-900 dark:text-white">{description.trim()}</p></div><label className="mt-5 flex items-start gap-3 text-sm text-zinc-800 dark:text-zinc-200"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-700" /><span>I confirm this information is accurate to the best of my knowledge.</span></label></section>}
       </div>
-
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Submit Maintenance Request</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Lagos Institutional Facility Dispatch &amp; MEP Incident Logging — SLA guaranteed</p>
-        </div>
-        <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 dark:bg-white/[0.06] px-3 py-1.5 font-semibold text-zinc-700 dark:text-zinc-300">SLA Guaranteed • ISO 41001</span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]"><span className="h-2 w-2 animate-pulse rounded-full bg-primary" /> 24/7 Response Desk</span>
-        </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Left sidebar */}
-        <aside className="space-y-4 lg:col-span-4">
-          <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-[#4edea3]">⚙</span>
-              <div>
-                <h2 className="font-semibold text-zinc-900 dark:text-white">Institutional MEP Portal</h2>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400">Sovereign Asset Care Protocol</p>
-              </div>
-            </div>
-            <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">Provide diagnostic telemetry and site conditions. We promptly assign a certified MEP engineering partner.</p>
-            <div className="mt-5 space-y-3">
-              <div className="flex gap-3">
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step >= 1 ? 'bg-primary text-white' : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-400'}`}>1</span>
-                <div><p className={`text-sm font-semibold ${step === 1 ? 'text-primary dark:text-[#4edea3]' : 'text-zinc-900 dark:text-white'}`}>Diagnostics &amp; Location</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Unit scope, category, description</p></div>
-              </div>
-              <div className="flex gap-3">
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step >= 2 ? 'bg-primary text-white' : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-400'}`}>2</span>
-                <div><p className={`text-sm font-semibold ${step === 2 ? 'text-primary dark:text-[#4edea3]' : 'text-zinc-600 dark:text-zinc-400'}`}>Photos &amp; Access Protocol</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Timing &amp; evidence</p></div>
-              </div>
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="font-mono text-sm font-bold text-red-600">&lt; 2h</p><p className="text-[11px] font-semibold text-zinc-500">Emergency P1</p></div>
-              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3"><p className="font-mono text-sm font-bold text-primary">&lt; 24h</p><p className="text-[11px] font-semibold text-zinc-500">Routine Standard</p></div>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-red-200 dark:border-red-500/20 bg-red-50 dark:bg-red-500/10 p-5">
-            <h3 className="flex items-center gap-2 font-semibold text-red-700 dark:text-red-300"><AlertCircle className="h-4 w-4" /> Emergency Protocol (P1)</h3>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">For gas leaks, fire, structural collapse, or severe flooding, call dispatch before completing diagnostics.</p>
-            <Button asChild className="mt-3 w-full bg-red-600 hover:bg-red-500 text-white"><a href="tel:+23412908820"><Phone className="mr-1 h-4 w-4" /> Call 24/7 Dispatch Hotline</a></Button>
-            <p className="mt-2 text-center font-mono text-xs text-zinc-600 dark:text-zinc-400">Direct Line: +234 1 290 8820 Ext. 1</p>
-            <Button asChild variant="outline" size="sm" className="mt-2 w-full"><a href="https://wa.me/2348000000000" target="_blank" rel="noreferrer">WhatsApp Duty Engineer</a></Button>
-          </div>
-
-          {listings.length > 0 && (
-            <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-              <p className="text-[11px] font-semibold text-zinc-500">ASSET UNDER COVERAGE</p>
-              <p className="mt-1 font-semibold text-zinc-900 dark:text-white">{listings[0].title}</p>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">{listings[0].address}</p>
-            </div>
-          )}
-        </aside>
-
-        {/* Main form */}
-        <div className="lg:col-span-8">
-          <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50">
-            <div className="flex items-center justify-between bg-zinc-50 dark:bg-white/[0.04] px-6 py-4">
-              <div>
-                <p className="text-[11px] font-bold text-primary dark:text-[#4edea3]">STEP {step} OF 2</p>
-                <h2 className="font-semibold text-zinc-900 dark:text-white">{step === 1 ? 'Issue Diagnostics & Location' : 'Photos & Access Protocol'}</h2>
-              </div>
-              <div className="h-2 w-24 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/[0.08]"><div className="h-full bg-primary transition-all" style={{ width: step === 1 ? '50%' : '100%' }} /></div>
-            </div>
-
-            <div className="space-y-6 p-6">
-              {step === 1 ? (
-                <>
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label>Property &amp; Unit <span className="text-red-500">*</span></Label>
-                      <Select value={listingId} onValueChange={setListingId}>
-                        <SelectTrigger><SelectValue placeholder="Select property" /></SelectTrigger>
-                        <SelectContent>
-                          {listings.map((l) => (
-                            <SelectItem key={l.id} value={l.id}>{l.title} — {l.address}</SelectItem>
-                          ))}
-                          {listings.length === 0 && <SelectItem value="" disabled>No covered units found</SelectItem>}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label>Specific Area / Room <span className="text-red-500">*</span></Label>
-                      <Select value={roomScope} onValueChange={setRoomScope}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="master-hvac">Master Bedroom HVAC Zone</SelectItem>
-                          <SelectItem value="penthouse-terrace">Penthouse Terrace &amp; Drainage</SelectItem>
-                          <SelectItem value="guest-cloakroom">Guest Cloakroom</SelectItem>
-                          <SelectItem value="kitchen-ro">Kitchen RO Filter &amp; Sump</SelectItem>
-                          <SelectItem value="main-db">Main Electrical DB &amp; Inverter</SelectItem>
-                          <SelectItem value="staff-quarters">Service Quarters Annex</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Technical Domain <span className="text-red-500">*</span></Label>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                      {CATEGORIES.map((c) => (
-                        <label key={c.value} className="cursor-pointer">
-                          <input type="radio" name="category" value={c.value} checked={category === c.value} onChange={() => setCategory(c.value)} className="peer sr-only" />
-                          <div className="flex h-full flex-col gap-2 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.04] p-4 peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:ring-1 peer-checked:ring-primary">
-                            <span className="text-sm font-semibold text-zinc-900 dark:text-white">{c.label.split(' — ')[0]}</span>
-                            <span className="text-[11px] text-zinc-600 dark:text-zinc-400">{c.label.split(' — ')[1] ?? ''}</span>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Urgency &amp; SLA <span className="text-red-500">*</span></Label>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                      {PRIORITIES.map((p) => (
-                        <label key={p.value} className="cursor-pointer">
-                          <input type="radio" name="priority" value={p.value} checked={priority === p.value} onChange={() => setPriority(p.value)} className="peer sr-only" />
-                          <div className={`flex h-24 flex-col justify-between rounded-xl border p-3 peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:ring-1 peer-checked:ring-primary ${p.value === 'urgent' ? 'border-red-200 dark:border-red-500/20 bg-red-50/50 dark:bg-red-500/5' : 'border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.04]'}`}>
-                            <div className="flex items-center justify-between"><span className={`text-sm font-semibold ${p.value === 'urgent' ? 'text-red-600 dark:text-red-400' : 'text-zinc-900 dark:text-white'}`}>{p.label}</span><span className="font-mono text-[11px] font-semibold text-zinc-500">{p.hint.split(' — ')[0]}</span></div>
-                            <span className="text-[11px] text-zinc-600 dark:text-zinc-400">{p.hint.split(' — ')[1] ?? p.hint}</span>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="req-title">Request Summary Title <span className="text-red-500">*</span></Label>
-                    <Input id="req-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Master Bedroom Inverter Chiller flashing E4" maxLength={200} />
-                    <p className="text-right font-mono text-xs text-zinc-500">{title.length}/200</p>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between"><Label htmlFor="req-desc">Detailed Diagnostic Symptoms <span className="text-red-500">*</span></Label><span className="text-xs text-zinc-500">Min 30 characters</span></div>
-                    <Textarea id="req-desc" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe symptoms, when it started, error codes, sounds, smells…" rows={4} maxLength={5000} />
-                    <p className="text-right font-mono text-xs text-zinc-500">{description.length}/5000</p>
-                  </div>
-
-                  <div className="flex items-center gap-2 rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3 text-xs text-zinc-600 dark:text-zinc-400">
-                    <AlertCircle className="h-4 w-4 shrink-0 text-primary" />
-                    <span><strong>Nigerian Tenancy Covenant Sec 14:</strong> Routine repairs require photographic evidence and symptom logs prior to dispatch.</span>
-                  </div>
-
-                  <div className="flex justify-end">
-                    <Button onClick={() => setStep(2)} disabled={!canContinueStep1}>Continue <ChevronRight className="ml-1 h-4 w-4" /></Button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="space-y-3">
-                    <Label>Preferred Inspection Date &amp; Slot</Label>
-                    <div className="grid gap-3 md:grid-cols-2">
-                      <Input type="date" value={preferredDate} onChange={(e) => setPreferredDate(e.target.value)} />
-                      <Select value={preferredSlot} onValueChange={setPreferredSlot}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="morning">Morning (8:00 AM – 12:00 PM)</SelectItem>
-                          <SelectItem value="afternoon">Afternoon (12:00 PM – 4:00 PM)</SelectItem>
-                          <SelectItem value="evening">Evening (4:00 PM – 7:00 PM)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <Label>Media Evidence &amp; Visuals</Label>
-                    <div className="rounded-xl border-2 border-dashed border-zinc-200 dark:border-white/[0.08] bg-zinc-50/50 dark:bg-white/[0.02] p-6 text-center">
-                      <p className="text-sm font-semibold text-zinc-900 dark:text-white">Add diagnostic photos (URLs)</p>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">Paste image URLs — Max 5 (server validates URLs)</p>
-                      <div className="mx-auto mt-3 flex max-w-lg gap-2">
-                        <Input value={photoInput} onChange={(e) => setPhotoInput(e.target.value)} placeholder="https://..." onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addPhotoUrl())} />
-                        <Button type="button" variant="outline" onClick={addPhotoUrl}>Add</Button>
-                      </div>
-                      {photoUrls.length > 0 && (
-                        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                          {photoUrls.map((url, idx) => (
-                            <div key={idx} className="flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 p-2 text-left">
-                              <img src={url} alt={`Evidence ${idx + 1}`} className="h-12 w-12 shrink-0 rounded object-cover" onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')} />
-                              <span className="min-w-0 flex-1 truncate font-mono text-xs text-zinc-600 dark:text-zinc-400">{url}</span>
-                              <Button type="button" variant="ghost" size="sm" onClick={() => setPhotoUrls((prev) => prev.filter((_, i) => i !== idx))}>Remove</Button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <Button variant="ghost" onClick={() => setStep(1)}>Back</Button>
-                    <Button onClick={handleSubmit} disabled={submitting || !canContinueStep1}>
-                      {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
-                      {submitting ? 'Submitting…' : 'Submit Request'}
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="flex flex-col items-center justify-between gap-3 bg-zinc-50 dark:bg-white/[0.04] px-6 py-4 text-xs text-zinc-600 dark:text-zinc-400 sm:flex-row">
-              <span>Technicians are LASRERA-certified with biometric digital passes.</span>
-              <div className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={() => router.push('/dashboard/tenant/maintenance')}>Cancel</Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div className="flex flex-col-reverse gap-2 border-t border-zinc-200 bg-zinc-50 px-5 py-4 dark:border-zinc-800 dark:bg-zinc-950/50 sm:flex-row sm:justify-between sm:px-6"><Button variant="outline" asChild={step === 0} onClick={step === 0 ? undefined : () => { setError(''); setStep((current) => current - 1); }}>{step === 0 ? <Link href="/dashboard/tenant/maintenance"><ArrowLeft className="mr-1 h-4 w-4" />Cancel</Link> : <><ArrowLeft className="mr-1 h-4 w-4" />Back</>}</Button>{step < STEPS.length - 1 ? <Button onClick={next} disabled={step === 0 && (loadingLocations || locations.length === 0)} className="min-h-10">Continue<ArrowRight className="ml-1 h-4 w-4" /></Button> : <Button onClick={() => void submit()} disabled={submitting || !confirmed || evidence.some((item) => item.status !== 'uploaded')} className="min-h-10">{submitting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Check className="mr-1 h-4 w-4" />}{submitting ? 'Submitting…' : 'Submit request'}</Button>}</div>
     </div>
-  );
+  </div>;
 }
+
+function Review({ label, value }: { label: string; value: string }) { return <div className="min-w-0"><dt className="text-xs text-zinc-600 dark:text-zinc-400">{label}</dt><dd className="mt-1 break-words font-medium text-zinc-900 dark:text-white">{value}</dd></div>; }

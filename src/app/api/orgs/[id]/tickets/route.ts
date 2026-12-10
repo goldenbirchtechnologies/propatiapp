@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
-import { createMaintenanceTicketSchema, updateMaintenanceTicketSchema } from '@/lib/validators';
+import { createMaintenanceTicketSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
+import { canAccessOrgMaintenance, orgMaintenanceListingScope } from '@/lib/facility/org-access';
 import { z } from 'zod';
 import { notificationService } from '@/lib/notification-service';
+import { randomBytes } from 'node:crypto';
 
 const ticketFilterSchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),
-  sort: z.string().optional(),
+  sort: z.enum(['createdAt', 'updatedAt', 'title', 'priority', 'status']).optional(),
   order: z.enum(['asc', 'desc']).default('desc'),
   status: z.enum(['open', 'assigned', 'in_progress', 'resolved', 'closed']).optional(),
   category: z.enum(['plumbing', 'electrical', 'structural', 'security', 'cleaning', 'other']).optional(),
@@ -29,28 +31,8 @@ export async function GET(
   const { id } = await params;
 
   try {
-    // Check membership
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true, id: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
-    const org = await prisma.organisation.findUnique({
-      where: { id },
-      select: { ownerId: true },
-    });
-
-    if (!org) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-    }
-
-    const isOwner = org.ownerId === user.id;
-    const allowedRoles = ['manager', 'maintenance'];
-    const canViewAll = isOwner || allowedRoles.includes(membership.role);
+    const scope = await orgMaintenanceListingScope(user.id, id, 'view');
+    if (!scope) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
 
     const searchParams = request.nextUrl.searchParams;
     const paramsObj = Object.fromEntries(searchParams.entries());
@@ -61,29 +43,21 @@ export async function GET(
     const take = limit;
 
     const where: Record<string, unknown> = { orgId: id };
-
-    // If not owner/manager/maintenance, only show tickets they raised or are assigned to
-    if (!canViewAll) {
-      where.OR = [
-        { raisedBy: user.id },
-        { assignedTo: user.id },
-        { tenantId: user.id },
-      ];
-    }
+    if (!scope.all) where.listingId = { in: scope.listingIds };
 
     if (filters.status) where.status = filters.status;
     if (filters.category) where.category = filters.category;
     if (filters.priority) where.priority = filters.priority;
-    if (filters.listingId) where.listingId = filters.listingId;
+    if (filters.listingId) {
+      if (!scope.all && !scope.listingIds.includes(filters.listingId)) {
+        return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+      }
+      where.listingId = filters.listingId;
+    }
     if (filters.buildingId) where.buildingId = filters.buildingId;
     if (filters.assignedTo) where.assignedTo = filters.assignedTo;
 
-    let orderBy: Record<string, string> = { createdAt: 'desc' };
-    if (sort) {
-      const sortField = sort.replace(/^[-+]/, '');
-      const sortOrder = sort.startsWith('-') ? 'desc' : 'asc';
-      orderBy = { [sortField]: sortOrder };
-    }
+    const orderBy: Record<string, string> = { [sort ?? 'createdAt']: order };
 
     const [tickets, total] = await Promise.all([
       prisma.maintenanceTicket.findMany({
@@ -127,16 +101,6 @@ export async function POST(
   const { id } = await params;
 
   try {
-    // Check membership
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
     const org = await prisma.organisation.findUnique({
       where: { id },
       select: { ownerId: true },
@@ -146,22 +110,10 @@ export async function POST(
       return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
     }
 
-    // Tenants can raise tickets, org members (manager/maintenance) can create on behalf
-    const isOwner = org.ownerId === user.id;
-    const allowedRoles = ['manager', 'maintenance'];
-    const canCreate = isOwner || allowedRoles.includes(membership.role);
-
     const body = await request.json();
     const validated = createMaintenanceTicketSchema.parse({ ...body, orgId: id, raisedBy: user.id });
-
-    // Verify listing belongs to org if provided
-    if (validated.listingId) {
-      const orgListing = await prisma.orgListing.findUnique({
-        where: { orgId_listingId: { orgId: id, listingId: validated.listingId } },
-      });
-      if (!orgListing) {
-        return NextResponse.json({ error: 'Listing not found in organization' }, { status: 404 });
-      }
+    if (validated.photoUrls?.length) {
+      return NextResponse.json({ error: 'Attach files through secure evidence upload, not external URLs' }, { status: 400 });
     }
 
     if (validated.buildingId) {
@@ -184,13 +136,36 @@ export async function POST(
       }
     }
 
+    // A building can supply its estate listing, so check the final listing after resolution.
+    if (validated.listingId) {
+      const orgListing = await prisma.orgListing.findUnique({
+        where: { orgId_listingId: { orgId: id, listingId: validated.listingId } },
+      });
+      if (!orgListing) {
+        return NextResponse.json({ error: 'Listing not found in organization' }, { status: 404 });
+      }
+    }
+
+    if (!await canAccessOrgMaintenance(user.id, id, validated.listingId ?? null, 'create')) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
+    if (validated.assignedTo && !await canAccessOrgMaintenance(user.id, id, validated.listingId ?? null, 'assign')) {
+      return NextResponse.json({ error: 'FORBIDDEN: Cannot assign tickets for this property' }, { status: 403 });
+    }
+
     // Verify tenant belongs to org's listings if provided (check agreements)
     if (validated.tenantId) {
+      if (!validated.listingId) return NextResponse.json({ error: 'Select a property for this tenant' }, { status: 400 });
       const agreement = await prisma.agreement.findFirst({
         where: {
           tenantId: validated.tenantId,
+          listingId: validated.listingId,
           listing: { orgListings: { some: { orgId: id } } },
-          status: { in: ['fully_signed', 'tenant_signed', 'landlord_signed'] },
+          status: 'fully_signed',
+          AND: [
+            { OR: [{ startDate: null }, { startDate: { lte: new Date() } }] },
+            { OR: [{ endDate: null }, { endDate: { gte: new Date() } }] },
+          ],
         },
       });
       if (!agreement) {
@@ -203,31 +178,40 @@ export async function POST(
       const assignee = await prisma.orgMember.findFirst({
         where: { orgId: id, userId: validated.assignedTo, status: 'active', role: 'maintenance' },
       });
-      if (!assignee && !isOwner) {
+      if (!assignee || !await canAccessOrgMaintenance(validated.assignedTo, id, validated.listingId ?? null, 'view')) {
         return NextResponse.json({ error: 'Assigned user must be an active maintenance member' }, { status: 400 });
       }
     }
 
-    const ticket = await prisma.maintenanceTicket.create({
-      data: {
-        ...validated,
-        raisedBy: user.id,
-      },
-      include: {
-        listing: { select: { id: true, title: true, address: true } },
-        building: { select: { id: true, name: true, reference: true } },
-        raisedByUser: { select: { id: true, fullName: true, email: true } },
-        assignedToUser: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
-      },
+    const createdAt = new Date();
+    const reference = `MNT-${createdAt.getUTCFullYear()}-${randomBytes(6).toString('hex').toUpperCase()}`;
+    const ticket = await prisma.$transaction(async (tx) => {
+      const saved = await tx.maintenanceTicket.create({
+        data: { ...validated, raisedBy: user.id, reference, status: 'open', photoUrls: validated.photoUrls ?? [], createdAt },
+        include: {
+          listing: { select: { id: true, title: true, address: true } },
+          building: { select: { id: true, name: true, reference: true } },
+          raisedByUser: { select: { id: true, fullName: true, email: true } },
+          assignedToUser: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
+        },
+      });
+      await tx.maintenanceActivity.create({ data: { ticketId: saved.id, actorId: user.id, kind: 'submitted' } });
+      if (validated.tenantId) await tx.notification.create({ data: {
+        userId: validated.tenantId, type: 'maintenance', title: 'Maintenance request received',
+        body: `${reference} was opened for your property.`, data: { ticketId: saved.id, reference },
+      } });
+      return saved;
     });
 
     // Notify assigned user and org managers
     const managerIds = await prisma.orgMember.findMany({
-      where: { orgId: id, role: { in: ['manager', 'maintenance'] } },
+      where: { orgId: id, status: 'active', role: { in: ['manager', 'maintenance'] } },
       select: { userId: true },
     });
-
-    const notifyUserIds = [validated.assignedTo, ...(managerIds || []).map((m) => m.userId)].filter(Boolean) as string[];
+    const visibleManagerIds = (await Promise.all(managerIds.map(async (member) =>
+      member.userId && await canAccessOrgMaintenance(member.userId, id, ticket.listingId, 'view') ? member.userId : null,
+    ))).filter((memberId): memberId is string => !!memberId);
+    const notifyUserIds = [...new Set([validated.assignedTo, ...visibleManagerIds].filter((value): value is string => !!value))];
 
     if (notifyUserIds.length > 0) {
       notificationService.notifyUsersForEvent({
@@ -235,7 +219,7 @@ export async function POST(
         type: 'maintenance',
         title: 'Maintenance Ticket Created',
         message: `A maintenance ticket has been raised for ${ticket.building?.name || ticket.listing?.title || 'a property'}. Priority: ${validated.priority}.`,
-        actionUrl: `/dashboard/orgs/${id}/tickets/${ticket.id}`,
+        actionUrl: `/dashboard/estate-manager/maintenance/${ticket.id}`,
         metadata: { ticketId: ticket.id, listingId: ticket.listingId, buildingId: ticket.buildingId },
         channels: ['inapp'],
       }).catch(() => undefined);

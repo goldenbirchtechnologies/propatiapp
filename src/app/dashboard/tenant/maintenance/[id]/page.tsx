@@ -1,54 +1,83 @@
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import TenantRailShell from '@/components/layout/TenantRailShell';
-import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { TENANT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
-import TenantMaintenanceTrackingClient from './TenantMaintenanceTrackingClient';
+import TenantMaintenanceTrackingClient, { type MaintenanceDetailTicket } from './TenantMaintenanceTrackingClient';
 
-export default async function Page(props: { params: Promise<{ id: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ back?: string | string[] }> }) {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'tenant') redirect('/dashboard');
-
-  const { id } = await props.params;
-
-  let ticket: any = null;
-  try {
-    ticket = await prisma.maintenanceTicket.findUnique({
-      where: { id },
-      include: {
-        listing: { select: { id: true, title: true, address: true, area: true, state: true } },
-        tenant: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
-        assignedToUser: { select: { id: true, fullName: true, avatarUrl: true } },
-        org: { select: { id: true, name: true } },
-      },
-    });
-  } catch (e) {
-    console.error('[tenant/maintenance/[id]] load failed', e);
-    redirect('/dashboard/tenant/maintenance');
+  const { id } = await params;
+  const { back } = await searchParams;
+  const backQuery = new URLSearchParams();
+  if (typeof back === 'string') {
+    const allowed = new Set(['q', 'property', 'unit', 'category', 'priority', 'status', 'date', 'contractor', 'target', 'sort', 'page']);
+    for (const [key, value] of new URLSearchParams(back)) {
+      if (allowed.has(key) && value.length <= 200) backQuery.set(key, value);
+    }
   }
+  const backHref = `/dashboard/tenant/maintenance${backQuery.size ? `?${backQuery}` : ''}`;
 
-  if (!ticket) redirect('/dashboard/tenant/maintenance');
-  const isParticipant = ticket.tenantId === user.id || ticket.raisedBy === user.id || ticket.assignedTo === user.id;
-  if (!isParticipant) redirect('/dashboard/tenant/maintenance');
+  const ticket = await prisma.maintenanceTicket.findFirst({
+    where: { id, tenantId: user.id },
+    include: {
+      listing: { select: { id: true, title: true, address: true } },
+      space: { select: { id: true, identifier: true, name: true, property: { select: { name: true, address: true } } } },
+      unit: { select: { id: true, unitNumber: true, building: { select: { name: true, streetAddress: true } }, organization: { select: { name: true, address: true } } } },
+      assignedToUser: { select: { id: true, fullName: true } },
+      org: { select: { id: true, name: true } },
+      evidence: { where: { deletedAt: null }, select: { id: true, fileName: true, mimeType: true, sizeBytes: true } },
+    },
+  });
+  if (!ticket) notFound();
 
-  const serialized = {
+  const metadata = ticket as typeof ticket & {
+    reference?: string | null;
+    subcategory?: string | null;
+    startedAt?: Date | null;
+    ongoing?: boolean | null;
+    affectsOthers?: boolean | null;
+    visibleDamage?: boolean | null;
+    preferredAppointmentAt?: Date | null;
+    additionalInstructions?: string | null;
+    acknowledgementDueAt?: Date | null;
+    assessmentDueAt?: Date | null;
+    dispatchDueAt?: Date | null;
+    arrivalDueAt?: Date | null;
+    resolutionDueAt?: Date | null;
+  };
+  const detail: MaintenanceDetailTicket = {
     id: ticket.id,
+    reference: metadata.reference ?? null,
     title: ticket.title,
     description: ticket.description ?? '',
-    category: ticket.category as string,
-    priority: ticket.priority as string,
-    status: ticket.status as string,
+    category: String(ticket.category),
+    subcategory: metadata.subcategory ?? null,
+    priority: String(ticket.priority),
+    status: String(ticket.status),
     createdAt: ticket.createdAt.toISOString(),
     updatedAt: ticket.updatedAt.toISOString(),
     resolvedAt: ticket.resolvedAt?.toISOString() ?? null,
     closedAt: ticket.closedAt?.toISOString() ?? null,
-    photoUrls: ticket.photoUrls ?? [],
+    startedAt: metadata.startedAt?.toISOString() ?? null,
+    ongoing: metadata.ongoing ?? null,
+    affectsOthers: metadata.affectsOthers ?? null,
+    visibleDamage: metadata.visibleDamage ?? null,
+    preferredAppointmentAt: metadata.preferredAppointmentAt?.toISOString() ?? null,
+    additionalInstructions: metadata.additionalInstructions ?? null,
+    acknowledgementDueAt: metadata.acknowledgementDueAt?.toISOString() ?? null,
+    assessmentDueAt: metadata.assessmentDueAt?.toISOString() ?? null,
+    dispatchDueAt: metadata.dispatchDueAt?.toISOString() ?? null,
+    arrivalDueAt: metadata.arrivalDueAt?.toISOString() ?? null,
+    resolutionDueAt: metadata.resolutionDueAt?.toISOString() ?? null,
     resolutionNote: ticket.resolutionNote ?? null,
-    listing: ticket.listing ? { id: ticket.listing.id, title: ticket.listing.title, address: ticket.listing.address, area: ticket.listing.area, state: ticket.listing.state } : null,
-    tenant: ticket.tenant ? { id: ticket.tenant.id, fullName: ticket.tenant.fullName, email: ticket.tenant.email, avatarUrl: ticket.tenant.avatarUrl } : null,
-    assignedTo: ticket.assignedToUser ? { id: ticket.assignedToUser.id, fullName: ticket.assignedToUser.fullName, avatarUrl: ticket.assignedToUser.avatarUrl } : null,
-    org: ticket.org ? { id: ticket.org.id, name: ticket.org.name } : null,
+    property: ticket.space?.property.name ?? ticket.listing?.title ?? ticket.unit?.building?.name ?? ticket.unit?.organization.name ?? null,
+    address: ticket.space?.property.address ?? ticket.listing?.address ?? ticket.unit?.building?.streetAddress ?? ticket.unit?.organization.address ?? null,
+    unit: ticket.space?.identifier ?? ticket.unit?.unitNumber ?? ticket.space?.name ?? null,
+    assignedTo: ticket.assignedToUser?.fullName ?? null,
+    organisation: ticket.org?.name ?? null,
+    evidence: ticket.evidence.map((file) => ({ id: file.id, name: file.fileName, mimeType: file.mimeType, sizeBytes: file.sizeBytes })),
   };
 
   return (
@@ -58,9 +87,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
       userName={user.fullName}
       userAvatar={user.avatarUrl || undefined}
     >
-      <ErrorBoundary>
-        <TenantMaintenanceTrackingClient ticket={serialized} />
-      </ErrorBoundary>
+      <TenantMaintenanceTrackingClient ticket={detail} backHref={backHref} />
     </TenantRailShell>
   );
 }

@@ -1,313 +1,270 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, Wrench, AlertCircle, Clock, CheckCircle2, Loader2, Phone, Download, ShieldCheck, Droplets, Zap, Lock, Building2, MoreVertical, Eye, Wind } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Download, FilterX, Plus, Search, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { StatusBadge } from '@/components/ui/status-badge';
-import { formatDateLong } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
-type Ticket = {
+export type MaintenanceListTicket = {
   id: string;
+  reference: string | null;
   title: string;
   description: string;
   status: string;
   priority: string;
   category: string;
+  subcategory: string | null;
   createdAt: string;
   updatedAt: string;
-  resolvedAt: string | null;
-  photoUrls: string[];
-  resolutionNote: string | null;
-  assignedTo: { id: string; fullName: string | null } | null;
-  listing: { id: string; title: string; address: string; area: string | null } | null;
+  resolutionDueAt: string | null;
+  slaState: 'not_recorded' | 'on_track' | 'overdue' | 'met' | 'missed';
+  assignedTo: string | null;
+  property: string | null;
+  address: string | null;
+  unit: string | null;
 };
 
-function shortId(id: string) { return `MNT-${id.slice(0,8).toUpperCase()}`; }
-function initials(name: string | null | undefined) { return (name ?? '—').split(' ').filter(Boolean).slice(0,2).map(s=>s[0]?.toUpperCase()).join('') || '—'; }
+type Filters = { q: string; property: string; unit: string; category: string; priority: string; status: string; date: string; contractor: string; target: string; sort: string; page: number };
+const EMPTY: Filters = { q: '', property: '', unit: '', category: '', priority: '', status: '', date: '', contractor: '', target: '', sort: 'newest', page: 1 };
+const PAGE_SIZE = 10;
+const STATUS_LABELS: Record<string, string> = { open: 'Submitted', assigned: 'Assigned', in_progress: 'In progress', resolved: 'Awaiting confirmation', closed: 'Closed', awaiting_information: 'Awaiting information', awaiting_approval: 'Awaiting approval', awaiting_tenant_confirmation: 'Awaiting confirmation' };
+const CATEGORY_LABELS: Record<string, string> = { plumbing: 'Plumbing', electrical: 'Electrical', structural: 'Structural', security: 'Security and access', cleaning: 'Cleaning', other: 'Other', hvac: 'HVAC / air conditioning', roofing: 'Roofing and ceiling', doors_windows: 'Doors and windows', appliances: 'Appliances', water_supply: 'Water supply', drainage: 'Drainage', pest_control: 'Pest control', common_area: 'Common area' };
+const PRIORITY_LABELS: Record<string, string> = { urgent: 'P1 · Critical', high: 'P2 · High', medium: 'P3 · Routine', low: 'P4 · Low' };
 
-const CATEGORY_META: Record<string, { label: string; icon: React.ElementType; color: string }> = {
-  plumbing: { label: 'Plumbing & RO Water', icon: Droplets, color: 'text-blue-600' },
-  electrical: { label: 'Microgrid & Power', icon: Zap, color: 'text-amber-600' },
-  structural: { label: 'Structural & Glazing', icon: Building2, color: 'text-indigo-600' },
-  security: { label: 'Access & Security', icon: Lock, color: 'text-purple-600' },
-  cleaning: { label: 'Cleaning & Upkeep', icon: Wrench, color: 'text-zinc-600' },
-  other: { label: 'General', icon: Wrench, color: 'text-zinc-600' },
-};
-
-const PRIORITY_META: Record<string, { label: string; dot: string; pill: string }> = {
-  urgent: { label: 'Emergency', dot: 'bg-red-600', pill: 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300' },
-  high: { label: 'High', dot: 'bg-amber-500', pill: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300' },
-  medium: { label: 'Medium', dot: 'bg-blue-500', pill: 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300' },
-  low: { label: 'Low', dot: 'bg-zinc-400', pill: 'bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400' },
-};
-
-function slaLabel(ticket: Ticket): string {
-  const ageHrs = (Date.now() - new Date(ticket.createdAt).getTime()) / 3600000;
-  if (ticket.status === 'resolved' || ticket.status === 'closed') return `Resolved`;
-  if (ticket.priority === 'urgent') return ageHrs < 2 ? `SLA: ${(2 - ageHrs).toFixed(1)} hrs remaining` : 'SLA breached';
-  if (ticket.priority === 'high') return ageHrs < 6 ? `SLA: ${(6 - ageHrs).toFixed(1)} hrs remaining` : 'SLA breached';
-  return `Scheduled`;
+function reference(ticket: MaintenanceListTicket) { return ticket.reference ?? 'MNT-' + ticket.id.toUpperCase(); }
+function label(map: Record<string, string>, key: string) { return map[key] ?? key.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase()); }
+function dateLabel(value: string) { return new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' }).format(new Date(value)); }
+function statusGroup(status: string) {
+  if (status === 'open') return 'open';
+  if (['assigned', 'in_progress', 'contractor_assigned', 'dispatched', 'appointment_scheduled', 'awaiting_parts'].includes(status)) return 'progress';
+  if (['awaiting_information', 'awaiting_approval', 'awaiting_tenant_confirmation', 'resolved'].includes(status)) return 'awaiting';
+  if (['closed', 'completed'].includes(status)) return 'resolved';
+  return 'other';
+}
+function statusClass(status: string) {
+  const group = statusGroup(status);
+  if (group === 'resolved') return 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300';
+  if (group === 'awaiting') return 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300';
+  if (group === 'progress') return 'bg-blue-50 text-blue-800 dark:bg-blue-500/10 dark:text-blue-300';
+  return 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200';
+}
+function priorityClass(priority: string) {
+  if (priority === 'urgent') return 'text-red-700 dark:text-red-300';
+  if (priority === 'high') return 'text-amber-800 dark:text-amber-300';
+  return 'text-zinc-700 dark:text-zinc-200';
+}
+function slaLabel(ticket: MaintenanceListTicket) {
+  if (!ticket.resolutionDueAt) return 'No target recorded';
+  if (ticket.slaState === 'overdue') return 'Overdue · ' + dateLabel(ticket.resolutionDueAt);
+  if (ticket.slaState === 'met') return 'Target met';
+  if (ticket.slaState === 'missed') return 'Target missed';
+  return 'Resolution target · ' + dateLabel(ticket.resolutionDueAt);
 }
 
-export default function TenantMaintenanceClient({ tickets }: { tickets: Ticket[] }) {
-  const [q, setQ] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [priorityFilter, setPriorityFilter] = useState<string>('all');
-  const [statusTab, setStatusTab] = useState<'all'|'open'|'in_progress'|'resolved'|'closed'>('all');
+type RawTicket = {
+  id: string; reference?: string | null; title: string; description?: string | null;
+  status: string; priority: string; category: string; subcategory?: string | null;
+  createdAt: string; updatedAt: string; resolvedAt?: string | null; resolutionDueAt?: string | null;
+  slaState?: MaintenanceListTicket['slaState'];
+  assignedToUser?: { fullName?: string | null } | null;
+  listing?: { title: string; address: string } | null;
+  space?: { identifier: string; property: { name: string; address: string } } | null;
+  unit?: { unitNumber: string; building?: { name: string; streetAddress: string | null } | null; organization?: { name: string; address: string | null } | null } | null;
+};
+type Summary = { all: number; open: number; progress: number; awaiting: number; resolved: number };
+type FilterOptions = { properties: string[]; units: string[]; categories: string[]; contractors: string[]; statuses: string[] };
+const EMPTY_SUMMARY: Summary = { all: 0, open: 0, progress: 0, awaiting: 0, resolved: 0 };
+const EMPTY_OPTIONS: FilterOptions = { properties: [], units: [], categories: [], contractors: [], statuses: [] };
 
-  const counts = useMemo(() => ({
-    open: tickets.filter(t=>t.status==='open').length,
-    inProgress: tickets.filter(t=>t.status==='in_progress' || t.status==='assigned').length,
-    resolved: tickets.filter(t=>t.status==='resolved').length,
-    closed: tickets.filter(t=>t.status==='closed').length,
-    total: tickets.length,
-  }), [tickets]);
+function searchQuery(filters: Filters, includePage: boolean) {
+  const search = new URLSearchParams();
+  (Object.entries(filters) as [keyof Filters, string | number][]).forEach(([key, value]) => {
+    if (key === 'page' && !includePage) return;
+    if (value && value !== EMPTY[key]) search.set(key, String(value));
+  });
+  if (includePage) search.set('limit', String(PAGE_SIZE));
+  return search.toString();
+}
 
-  const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return tickets.filter(t => {
-      const byStatus = statusTab==='all' ? true : statusTab==='resolved' ? (t.status==='resolved' || t.status==='closed') : t.status===statusTab;
-      if (!byStatus) return false;
-      if (categoryFilter!=='all' && t.category!==categoryFilter) return false;
-      if (priorityFilter!=='all' && t.priority!==priorityFilter) return false;
-      if (!term) return true;
-      const hay = [t.title, t.description, t.id, shortId(t.id), t.listing?.title ?? '', t.assignedTo?.fullName ?? ''].join(' ').toLowerCase();
-      return hay.includes(term);
+function mapTicket(ticket: RawTicket): MaintenanceListTicket {
+  return {
+    id: ticket.id, reference: ticket.reference ?? null, title: ticket.title,
+    description: ticket.description ?? '', status: ticket.status, priority: ticket.priority,
+    category: ticket.category, subcategory: ticket.subcategory ?? null,
+    createdAt: ticket.createdAt, updatedAt: ticket.updatedAt,
+    resolutionDueAt: ticket.resolutionDueAt ?? null, slaState: ticket.slaState ?? 'not_recorded',
+    assignedTo: ticket.assignedToUser?.fullName ?? null,
+    property: ticket.space?.property.name ?? ticket.listing?.title ?? ticket.unit?.building?.name ?? ticket.unit?.organization?.name ?? null,
+    address: ticket.space?.property.address ?? ticket.listing?.address ?? ticket.unit?.building?.streetAddress ?? ticket.unit?.organization?.address ?? null,
+    unit: ticket.space?.identifier ?? ticket.unit?.unitNumber ?? null,
+  };
+}
+
+export default function TenantMaintenanceClient() {
+  const [filters, setFilters] = useState<Filters>(EMPTY);
+  const [ready, setReady] = useState(false);
+  const [tickets, setTickets] = useState<MaintenanceListTicket[]>([]);
+  const [summary, setSummary] = useState<Summary>(EMPTY_SUMMARY);
+  const [filterOptions, setFilterOptions] = useState<FilterOptions>(EMPTY_OPTIONS);
+  const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 0 });
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [hasLoaded, setHasLoaded] = useState(false);
+
+  useEffect(() => {
+    const search = new URLSearchParams(window.location.search);
+    setFilters({
+      q: search.get('q') ?? '', property: search.get('property') ?? '', unit: search.get('unit') ?? '',
+      category: search.get('category') ?? '', priority: search.get('priority') ?? '', status: search.get('status') ?? '',
+      date: search.get('date') ?? '', contractor: search.get('contractor') ?? '', target: search.get('target') ?? '',
+      sort: search.get('sort') ?? 'newest', page: Math.max(1, Number(search.get('page')) || 1),
     });
-  }, [tickets, q, categoryFilter, priorityFilter, statusTab]);
+    setReady(true);
+  }, []);
 
-  const exportCsv = () => {
-    const rows = filtered.map(t => [shortId(t.id), `"${t.title.replace(/"/g,'""')}"`, t.category, t.priority, t.status, t.createdAt].join(','));
-    const csv = ['Ref,Title,Category,Priority,Status,Created', ...rows].join('\n');
-    const blob = new Blob([csv], { type:'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href=url; a.download='maintenance.csv'; a.click(); URL.revokeObjectURL(url);
+  const query = useMemo(() => searchQuery(filters, true), [filters]);
+  const exportQuery = useMemo(() => searchQuery(filters, false), [filters]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const urlQuery = searchQuery(filters, false);
+    const pageSuffix = filters.page > 1 ? (urlQuery ? '&' : '') + 'page=' + filters.page : '';
+    const visible = urlQuery + pageSuffix;
+    window.history.replaceState(window.history.state, '', window.location.pathname + (visible ? '?' + visible : ''));
+  }, [filters, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const controller = new AbortController();
+    setLoading(true); setLoadError('');
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch('/api/maintenance?' + query, { cache: 'no-store', signal: controller.signal });
+        const json = await response.json();
+        if (!response.ok) throw new Error(typeof json.error === 'string' ? json.error : 'Requests could not be loaded.');
+        if (json.pagination?.totalPages > 0 && filters.page > json.pagination.totalPages) {
+          setFilters((current) => ({ ...current, page: json.pagination.totalPages }));
+          return;
+        }
+        setTickets(Array.isArray(json.data) ? json.data.map(mapTicket) : []);
+        setSummary(json.summary ?? EMPTY_SUMMARY);
+        setFilterOptions(json.filterOptions ?? EMPTY_OPTIONS);
+        setPagination(json.pagination ?? { page: 1, total: 0, totalPages: 0 });
+        setHasLoaded(true);
+      } catch (cause) {
+        if (!controller.signal.aborted) setLoadError(cause instanceof Error ? cause.message : 'Requests could not be loaded.');
+      } finally { if (!controller.signal.aborted) setLoading(false); }
+    }, filters.q ? 250 : 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [query, ready, retry, filters.q, filters.page]);
+
+  const update = (key: keyof Filters, value: string | number) => setFilters((current) => ({ ...current, [key]: value, page: key === 'page' ? Number(value) : 1 }));
+  const clear = () => setFilters(EMPTY);
+  const counts = summary;
+  const properties = filterOptions.properties ?? [];
+  const units = filterOptions.units ?? [];
+  const categories = filterOptions.categories ?? [];
+  const contractors = filterOptions.contractors ?? [];
+  const pageCount = Math.max(1, pagination.totalPages);
+  const currentPage = pagination.page;
+  const pageTickets = tickets;
+  const activeFilters = Object.entries(filters).filter(([key, value]) => key !== 'page' && key !== 'sort' && Boolean(value)).length;
+  const detailHref = (ticketId: string) => {
+    const savedFilters = searchQuery(filters, false);
+    const backQuery = savedFilters + (filters.page > 1 ? `${savedFilters ? '&' : ''}page=${filters.page}` : '');
+    return `/dashboard/tenant/maintenance/${ticketId}${backQuery ? `?back=${encodeURIComponent(backQuery)}` : ''}`;
   };
 
   return (
-    <div className="space-y-6">
-      {/* Breadcrumb + badges */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-2 text-[11px] font-semibold text-zinc-500">
-          <span>Dashboard</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <span>Facility &amp; Services</span><span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <span className="text-primary dark:text-[#4edea3]">Maintenance Requests</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[var(--sovereign-hover)] dark:text-[#6ffbbe]"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4edea3] opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-primary" /></span> 24/7 Facility Response Desk</span>
-          <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-white/[0.06] px-3 py-1 text-zinc-600 dark:text-zinc-400"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> SLA Guaranteed</span>
-          <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-zinc-100 dark:bg-white/[0.06] px-3 py-1 text-zinc-600 dark:text-zinc-400">Service Charge Covered</span>
-        </div>
-      </div>
+    <div className="min-w-0 space-y-6 pb-8">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+        <Link href="/dashboard/tenant" className="hover:text-emerald-700 dark:hover:text-emerald-300">Dashboard</Link><span aria-hidden="true">/</span><span>Facility &amp; Services</span><span aria-hidden="true">/</span><span aria-current="page" className="font-medium text-zinc-900 dark:text-white">Maintenance Requests</span>
+      </nav>
 
-      {/* Title */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Maintenance Requests</h1>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">View, track, and manage all facility repairs and MEP engineering requests across your registered properties.</p>
+      <header className="flex flex-col gap-4 border-b border-zinc-200 pb-6 dark:border-zinc-800 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl">
+          <h1 className="text-[30px] font-semibold leading-tight tracking-tight text-zinc-950 dark:text-white">Maintenance Requests</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">Submit maintenance issues, track repairs, communicate about your requests and review completed work across your registered properties.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="outline" size="sm"><a href="tel:+23412908820"><Phone className="mr-1 h-4 w-4 text-primary" /> Call 24/7 Facility Desk</a></Button>
-          <Button asChild size="sm" className="bg-primary hover:bg-primary text-white"><Link href="/dashboard/tenant/maintenance/new">New Maintenance Request</Link></Button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button asChild variant="outline" className="min-h-10"><Link href="/dashboard/tenant/maintenance/emergency">Find facility support</Link></Button>
+          <Button asChild className="min-h-10"><Link href="/dashboard/tenant/maintenance/new"><Plus aria-hidden="true" className="mr-1 h-4 w-4" />New Maintenance Request</Link></Button>
         </div>
-      </div>
+      </header>
 
-      {/* Stat cards */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-          <div className="absolute inset-x-0 top-0 h-1 bg-amber-500" />
-          <div className="flex items-start justify-between">
-            <div><p className="text-[11px] font-semibold text-zinc-500">OPEN REQUESTS</p><p className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.open}</span><span className="text-sm font-medium text-amber-600 dark:text-amber-400">Active</span></p></div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300"><Clock className="h-5 w-5" /></span>
-          </div>
-          <p className="mt-4 flex items-center gap-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400"><Wrench className="h-4 w-4 text-amber-600" /> {counts.open + counts.inProgress} under engineering triage</p>
-        </div>
-        <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-          <div className="absolute inset-x-0 top-0 h-1 bg-blue-600" />
-          <div className="flex items-start justify-between">
-            <div><p className="text-[11px] font-semibold text-zinc-500">IN PROGRESS</p><p className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.inProgress}</span><span className="text-sm font-medium text-blue-600 dark:text-blue-400">Dispatched</span></p></div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300"><Wrench className="h-5 w-5" /></span>
-          </div>
-          <p className="mt-4 flex items-center gap-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400"><Building2 className="h-4 w-4 text-blue-600" /> Technicians on site / parts in procurement</p>
-        </div>
-        <div className="relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-          <div className="absolute inset-x-0 top-0 h-1 bg-primary" />
-          <div className="flex items-start justify-between">
-            <div><p className="text-[11px] font-semibold text-zinc-500">RESOLVED &amp; CLOSED</p><p className="mt-1 flex items-baseline gap-2"><span className="text-2xl font-bold text-zinc-900 dark:text-white">{counts.resolved + counts.closed}</span><span className="text-sm font-medium text-primary dark:text-[#4edea3]">Completed</span></p></div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-[#4edea3]"><CheckCircle2 className="h-5 w-5" /></span>
-          </div>
-          <p className="mt-4 flex items-center gap-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400"><ShieldCheck className="h-4 w-4 text-primary" /> Tenant satisfaction sign-off</p>
-        </div>
-      </div>
+      {loadError ? (
+        <section role="alert" className="rounded-xl border border-red-200 bg-white p-6 dark:border-red-900 dark:bg-zinc-900">
+          <AlertCircle className="h-6 w-6 text-red-700 dark:text-red-300" /><h2 className="mt-3 text-lg font-semibold text-zinc-900 dark:text-white">Requests could not be loaded</h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{loadError} Your request records have not been changed.</p>
+          <Button className="mt-4" onClick={() => setRetry((count) => count + 1)}>Retry</Button>
+        </section>
+      ) : !hasLoaded ? (
+        <div aria-label="Loading maintenance requests" className="space-y-4"><div className="h-28 animate-pulse rounded-xl bg-zinc-200 motion-reduce:animate-none dark:bg-zinc-800" /><div className="h-28 animate-pulse rounded-xl bg-zinc-200 motion-reduce:animate-none dark:bg-zinc-800" /></div>
+      ) : (
+        <>
+          <section aria-label="Request summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {([
+              { key: 'open', title: 'Open Requests', description: 'Submitted, awaiting review', icon: ClipboardList, count: counts.open },
+              { key: 'progress', title: 'In Progress', description: 'Assigned or work underway', icon: Wrench, count: counts.progress },
+              { key: 'awaiting', title: 'Awaiting Action', description: 'Needs a tenant response or confirmation', icon: AlertCircle, count: counts.awaiting },
+              { key: 'resolved', title: 'Resolved', description: 'Confirmed and closed', icon: CheckCircle2, count: counts.resolved },
+            ] as const).map((card) => {
+              const Icon = card.icon;
+              return <button key={card.key} type="button" onClick={() => update('status', filters.status === card.key ? '' : card.key)} aria-pressed={filters.status === card.key} className="min-h-28 rounded-xl border border-zinc-200 bg-white p-4 text-left transition-colors hover:border-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 aria-pressed:border-emerald-600 aria-pressed:bg-emerald-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-500 dark:aria-pressed:bg-emerald-500/10">
+                <span className="flex items-start justify-between gap-3"><span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">{card.title}</span><Icon aria-hidden="true" className="h-5 w-5 text-emerald-700 dark:text-emerald-400" /></span>
+                <span className="mt-2 block text-3xl font-semibold tabular-nums text-zinc-950 dark:text-white">{card.count}</span>
+                <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">{card.description}</span>
+              </button>;
+            })}
+          </section>
 
-      {/* Search + filters + tabs */}
-      <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="relative max-w-xl flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-            <Input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search by issue title, ticket ref (#MNT-…), or contractor…" className="h-10 pl-9 bg-white dark:bg-zinc-950 border-zinc-200 dark:border-white/[0.08]" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger className="h-10 w-[200px] bg-white dark:bg-zinc-950 border-zinc-200 dark:border-white/[0.08]"><SelectValue placeholder="Category" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Category: All</SelectItem>
-                <SelectItem value="plumbing">Plumbing &amp; RO Water</SelectItem>
-                <SelectItem value="electrical">Microgrid &amp; Power</SelectItem>
-                <SelectItem value="structural">Structural &amp; Glazing</SelectItem>
-                <SelectItem value="security">Biometric &amp; Access</SelectItem>
-                <SelectItem value="cleaning">Cleaning</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-              <SelectTrigger className="h-10 w-[180px] bg-white dark:bg-zinc-950 border-zinc-200 dark:border-white/[0.08]"><SelectValue placeholder="Priority" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Priority: All</SelectItem>
-                <SelectItem value="urgent">Emergency (P1)</SelectItem>
-                <SelectItem value="high">High (P2)</SelectItem>
-                <SelectItem value="medium">Medium (P3)</SelectItem>
-                <SelectItem value="low">Low (P4)</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="icon" className="h-10 w-10" onClick={exportCsv} aria-label="Export"><Download className="h-4 w-4" /></Button>
-          </div>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs font-medium">
-          {([
-            ['all', `All ${counts.total}`],
-            ['open', `Open ${counts.open}`],
-            ['in_progress', `In Progress ${counts.inProgress}`],
-            ['resolved', `Resolved ${counts.resolved}`],
-            ['closed', `Closed ${counts.closed}`],
-          ] as const).map(([k,label])=> (
-            <button key={k} onClick={()=>setStatusTab(k as any)} className={`rounded-lg px-3.5 py-1.5 ${statusTab===k ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900' : 'bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-white/[0.08]'}`}>{label}</button>
-          ))}
-        </div>
-      </div>
+          {summary.all === 0 ? (
+            <section className="rounded-xl border border-zinc-200 bg-white px-6 py-10 text-center dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"><Wrench aria-hidden="true" className="h-6 w-6" /></div>
+              <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">You haven&apos;t submitted any maintenance requests yet.</h2>
+              <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-zinc-600 dark:text-zinc-300">Report a repair or maintenance issue and track its progress directly from your Propatibox account.</p>
+              <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row"><Button asChild><Link href="/dashboard/tenant/maintenance/new">Submit Maintenance Request</Link></Button><Button asChild variant="outline"><Link href="/dashboard/tenant/maintenance/protocol">View Maintenance Guidelines</Link></Button></div>
+              <p className="mx-auto mt-6 max-w-xl border-t border-zinc-200 pt-5 text-xs leading-5 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">After you submit, your request is recorded with a reference. Updates and any assigned person appear on the ticket as they are recorded.</p>
+            </section>
+          ) : (
+            <>
+              <section aria-label="Search and filter requests" className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+                  <label className="block min-w-0 flex-1 text-xs font-medium text-zinc-700 dark:text-zinc-200"><span>Search requests</span><span className="relative mt-1.5 block"><Search aria-hidden="true" className="absolute left-3 top-3 h-4 w-4 text-zinc-500" /><Input value={filters.q} onChange={(event) => update('q', event.target.value)} placeholder="Reference, issue, property, unit or contractor" className="h-10 pl-9" /></span></label>
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-200"><span>Sort by</span><select value={filters.sort} onChange={(event) => update('sort', event.target.value)} className="mt-1.5 h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:w-44"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="priority">Priority</option><option value="title">Issue title</option><option value="status">Status</option></select></label>
+                  <Button asChild variant="outline" className="h-10"><a href={'/api/maintenance/export' + (exportQuery ? '?' + exportQuery : '')}><Download aria-hidden="true" className="mr-1 h-4 w-4" />Export CSV</a></Button>
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <Filter label="Property" value={filters.property} onChange={(value) => { setFilters((current) => ({ ...current, property: value, unit: '', page: 1 })); }} options={properties.map((value) => [value, value])} />
+                  <Filter label="Unit" value={filters.unit} onChange={(value) => update('unit', value)} options={units.map((value) => [value, value])} />
+                  <Filter label="Category" value={filters.category} onChange={(value) => update('category', value)} options={categories.map((value) => [value, label(CATEGORY_LABELS, value)])} />
+                  <Filter label="Priority" value={filters.priority} onChange={(value) => update('priority', value)} options={Object.entries(PRIORITY_LABELS)} />
+                  <Filter label="Status" value={filters.status} onChange={(value) => update('status', value)} options={[["open", "Submitted"], ["progress", "Assigned or in progress"], ["assigned", "Assigned"], ["in_progress", "In progress"], ["awaiting", "Awaiting confirmation"], ["resolved", "Closed"]]} />
+                  <Filter label="Submitted" value={filters.date} onChange={(value) => update('date', value)} options={[["7d", "Past 7 days"], ["30d", "Past 30 days"]]} />
+                  <Filter label="Assigned person" value={filters.contractor} onChange={(value) => update('contractor', value)} options={contractors.map((value) => [value, value])} />
+                  <Filter label="SLA status" value={filters.target} onChange={(value) => update('target', value)} options={[["on_track", "On track"], ["overdue", "Overdue"], ["met", "Met"], ["missed", "Missed"], ["not_recorded", "Not recorded"]]} />
+                </div>
+                {activeFilters > 0 && <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-300"><span>{activeFilters} active filter{activeFilters === 1 ? '' : 's'}</span><button type="button" onClick={clear} className="inline-flex items-center gap-1 font-medium text-emerald-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-300"><FilterX aria-hidden="true" className="h-4 w-4" />Clear all</button></div>}
+              </section>
 
-      {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] text-left text-sm">
-            <thead>
-              <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] font-semibold text-zinc-500">
-                <th className="px-4 py-3">Request &amp; Property</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Priority</th>
-                <th className="px-4 py-3">Reported &amp; SLA</th>
-                <th className="px-4 py-3">Assigned Partner</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
-              {filtered.length===0 ? (
-                <tr>
-                  <td colSpan={7} className="px-6 py-16 text-center">
-                    <Wrench className="mx-auto h-10 w-10 text-zinc-400" />
-                    <p className="mt-3 font-semibold text-zinc-900 dark:text-white">No maintenance requests found</p>
-                    <p className="mx-auto mt-1 max-w-md text-sm text-zinc-600 dark:text-zinc-400">No requests match your filters. Try clearing search or switching tabs.</p>
-                    <Button variant="outline" size="sm" className="mt-4" onClick={()=>{ setQ(''); setCategoryFilter('all'); setPriorityFilter('all'); setStatusTab('all'); }}>Clear filters</Button>
-                    <div className="mt-4">
-                      <Button asChild size="sm" className="bg-primary hover:bg-primary text-white"><Link href="/dashboard/tenant/maintenance/new">New Maintenance Request</Link></Button>
-                    </div>
-                  </td>
-                </tr>
-              ) : filtered.map(t => {
-                const cat = CATEGORY_META[t.category] ?? CATEGORY_META.other;
-                const pri = PRIORITY_META[t.priority] ?? PRIORITY_META.medium;
-                const CatIcon = cat.icon;
-                return (
-                  <tr key={t.id} className="hover:bg-zinc-50/70 dark:hover:bg-white/[0.03]">
-                    <td className="px-4 py-3.5">
-                      <Link href={`/dashboard/tenant/maintenance/${t.id}`} className="font-semibold text-zinc-900 dark:text-white hover:text-primary dark:hover:text-[#4edea3] hover:underline">{t.title}</Link>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-mono font-semibold text-primary dark:text-[#4edea3]">#{shortId(t.id)}</span>
-                        <span className="text-zinc-400">•</span>
-                        <span className="text-zinc-600 dark:text-zinc-400">{t.listing?.title ?? '—'}{t.listing?.area ? ` • ${t.listing.area}` : ''}</span>
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 dark:bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                        <CatIcon className={`h-4 w-4 ${cat.color}`} /> {cat.label}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3.5">
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${pri.pill}`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${pri.dot}`} /> {pri.label}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3.5">
-                      <p className="font-mono text-xs font-medium text-zinc-900 dark:text-white">{formatDateLong(t.createdAt)}</p>
-                      <p className={`text-xs ${t.priority==='urgent' || t.priority==='high' ? 'font-medium text-amber-600 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-400'}`}>{slaLabel(t)}</p>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3.5">
-                      {t.assignedTo ? (
-                        <span className="flex items-center gap-2">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-white/[0.08] text-xs font-bold text-zinc-700 dark:text-zinc-300">{initials(t.assignedTo.fullName)}</span>
-                          <span className="min-w-0"><span className="block text-xs font-semibold leading-none text-zinc-900 dark:text-white">{t.assignedTo.fullName}</span><span className="text-[11px] text-zinc-600 dark:text-zinc-400">Assigned partner</span></span>
-                        </span>
-                      ) : <span className="text-xs text-zinc-500">Unassigned</span>}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3.5"><StatusBadge status={t.status} /></td>
-                    <td className="whitespace-nowrap px-4 py-3.5">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button asChild variant="ghost" size="icon" className="h-8 w-8"><Link href={`/dashboard/tenant/maintenance/${t.id}`} aria-label="View"><Eye className="h-4 w-4" /></Link></Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="More"><MoreVertical className="h-4 w-4" /></Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white/[0.03] px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400 sm:flex-row">
-          <span>Showing {filtered.length} of {tickets.length} maintenance requests</span>
-          <span className="hidden sm:inline-flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> ISO-9001 Facility Standards</span>
-        </div>
-      </div>
-
-      {/* SLA + Hotline */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5 lg:col-span-7">
-          <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><ShieldCheck className="h-5 w-5 text-primary" /> Estate Service Level Agreement (SLA) &amp; Escalation Matrix</h2>
-          <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Pursuant to Tenant Covenant &amp; CAC Bylaws Section 14 — guaranteed resolution turnaround tiers.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between"><span className="text-[11px] font-bold text-red-700 dark:text-red-300">EMERGENCY (P1)</span><span className="h-2 w-2 rounded-full bg-red-600" /></div><p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">&lt; 2 Hours</p><p className="text-xs leading-tight text-zinc-600 dark:text-zinc-400">Total power blackout, gas alert, fire sensor, elevator stall.</p></div>
-            <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between"><span className="text-[11px] font-bold text-amber-700 dark:text-amber-300">HIGH (P2)</span><span className="h-2 w-2 rounded-full bg-amber-500" /></div><p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">&lt; 6 Hours</p><p className="text-xs leading-tight text-zinc-600 dark:text-zinc-400">HVAC failure, primary pump trip, water pressure loss.</p></div>
-            <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><div className="flex items-center justify-between"><span className="text-[11px] font-bold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">ROUTINE (P3/P4)</span><span className="h-2 w-2 rounded-full bg-primary" /></div><p className="mt-1 text-lg font-bold text-zinc-900 dark:text-white">&lt; 24 Hours</p><p className="text-xs leading-tight text-zinc-600 dark:text-zinc-400">General plumbing, carpentry, access card sync.</p></div>
-          </div>
-          <div className="mt-4 flex items-center justify-between border-t border-zinc-100 dark:border-white/[0.06] pt-4 text-xs">
-            <span className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400"><ShieldCheck className="h-4 w-4 text-primary" /> Verified under ISO-9001 Facility Standards</span>
-            <Link href="/dashboard/tenant/maintenance/protocol" className="font-medium text-primary hover:underline dark:text-[#4edea3]">Read Full Service Accord →</Link>
-          </div>
-        </div>
-        <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5 lg:col-span-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Phone className="h-5 w-5 text-primary" /> 24/7 Estate Control Room</h2>
-              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Direct emergency dispatch for security, power grid, or flooding response.</p>
-            </div>
-            <span className="rounded bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white">Priority Line</span>
-          </div>
-          <div className="mt-4 space-y-2">
-            <a href="tel:+23412908820" className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3 hover:bg-zinc-100 dark:hover:bg-white/[0.06]">
-              <span className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white dark:bg-zinc-900 shadow-sm text-primary dark:text-[#4edea3]"><Phone className="h-5 w-5" /></span><span><span className="block text-sm font-semibold text-zinc-900 dark:text-white">+234 1 290 8820 Ext. 1</span><span className="text-xs text-zinc-600 dark:text-zinc-400">Master Control Console (Lagos HQ)</span></span></span>
-              <span className="text-zinc-400">›</span>
-            </a>
-            <a href="https://wa.me/2348000000000" target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3 hover:bg-zinc-100 dark:hover:bg-white/[0.06]">
-              <span className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white dark:bg-zinc-900 shadow-sm text-primary dark:text-[#4edea3]"><Phone className="h-5 w-5" /></span><span><span className="block text-sm font-semibold text-zinc-900 dark:text-white">WhatsApp Facility Dispatch</span><span className="text-xs text-zinc-600 dark:text-zinc-400">Direct MEP Engineer on Duty</span></span></span>
-              <span className="text-zinc-400">›</span>
-            </a>
-          </div>
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400"><span className="h-2 w-2 rounded-full bg-primary" /> Average call pickup latency: <strong className="text-zinc-900 dark:text-white">8 seconds</strong></p>
-        </div>
-      </div>
+              {loading ? <div aria-label="Updating maintenance requests" className="space-y-3"><div className="h-16 animate-pulse rounded-xl bg-zinc-200 motion-reduce:animate-none dark:bg-zinc-800" /><div className="h-16 animate-pulse rounded-xl bg-zinc-200 motion-reduce:animate-none dark:bg-zinc-800" /></div> : tickets.length === 0 ? <section className="rounded-xl border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900"><Search aria-hidden="true" className="mx-auto h-7 w-7 text-zinc-500" /><h2 className="mt-3 text-base font-semibold text-zinc-900 dark:text-white">No matching requests</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Try another search or clear the filters.</p><Button variant="outline" className="mt-4" onClick={clear}>Clear filters</Button></section> : <>
+                <section aria-label="Maintenance requests" className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="hidden overflow-x-auto xl:block"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-zinc-50 text-xs text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-300"><tr><th scope="col" className="px-4 py-3 font-medium">Ticket / issue</th><th scope="col" className="px-4 py-3 font-medium">Property / unit</th><th scope="col" className="px-4 py-3 font-medium">Category</th><th scope="col" className="px-4 py-3 font-medium">Priority</th><th scope="col" className="px-4 py-3 font-medium">Submitted</th><th scope="col" className="px-4 py-3 font-medium">Assigned</th><th scope="col" className="px-4 py-3 font-medium">Status</th><th scope="col" className="px-4 py-3 font-medium">Open</th></tr></thead><tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">{pageTickets.map((ticket) => <tr key={ticket.id} className="align-top hover:bg-zinc-50 dark:hover:bg-zinc-800/30"><td className="max-w-56 px-4 py-4"><Link href={detailHref(ticket.id)} className="font-medium text-zinc-950 hover:text-emerald-700 hover:underline dark:text-white dark:hover:text-emerald-300">{ticket.title}</Link><span className="mt-1 block break-all text-xs text-zinc-600 dark:text-zinc-400">{reference(ticket)}</span></td><td className="max-w-44 px-4 py-4 text-zinc-700 dark:text-zinc-200">{ticket.property ?? 'Not recorded'}{ticket.unit && <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">Unit {ticket.unit}</span>}</td><td className="px-4 py-4 text-zinc-700 dark:text-zinc-200">{label(CATEGORY_LABELS, ticket.subcategory ?? ticket.category)}</td><td className="whitespace-nowrap px-4 py-4 font-medium"><span className={priorityClass(ticket.priority)}>{label(PRIORITY_LABELS, ticket.priority)}</span></td><td className="whitespace-nowrap px-4 py-4 text-zinc-700 dark:text-zinc-200">{dateLabel(ticket.createdAt)}<span className={"mt-1 block text-xs " + (ticket.slaState === "overdue" ? "font-medium text-red-700 dark:text-red-300" : "text-zinc-600 dark:text-zinc-400")}>{slaLabel(ticket)}</span></td><td className="px-4 py-4 text-zinc-700 dark:text-zinc-200">{ticket.assignedTo ?? 'Not assigned'}</td><td className="px-4 py-4"><span className={'inline-flex rounded-full px-2.5 py-1 text-xs font-medium ' + statusClass(ticket.status)}>{label(STATUS_LABELS, ticket.status)}</span></td><td className="px-4 py-4"><Button asChild variant="outline" size="sm"><Link href={detailHref(ticket.id)}>View</Link></Button></td></tr>)}</tbody></table></div>
+                  <div className="divide-y divide-zinc-200 xl:hidden dark:divide-zinc-800">{pageTickets.map((ticket) => <article key={ticket.id} className="p-4"><div className="flex flex-wrap items-start justify-between gap-2"><span className="break-all text-xs font-medium text-emerald-800 dark:text-emerald-300">{reference(ticket)}</span><span className={'inline-flex rounded-full px-2.5 py-1 text-xs font-medium ' + statusClass(ticket.status)}>{label(STATUS_LABELS, ticket.status)}</span></div><h2 className="mt-2 text-base font-semibold text-zinc-950 dark:text-white">{ticket.title}</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{ticket.property ?? 'Property not recorded'}{ticket.unit ? ' · Unit ' + ticket.unit : ''}</p><dl className="mt-3 grid grid-cols-2 gap-3 text-xs"><div><dt className="text-zinc-500 dark:text-zinc-400">Priority</dt><dd className={'mt-1 font-medium ' + priorityClass(ticket.priority)}>{label(PRIORITY_LABELS, ticket.priority)}</dd></div><div><dt className="text-zinc-500 dark:text-zinc-400">Submitted</dt><dd className="mt-1 text-zinc-700 dark:text-zinc-200">{dateLabel(ticket.createdAt)}<span className="mt-1 block">{slaLabel(ticket)}</span></dd></div><div><dt className="text-zinc-500 dark:text-zinc-400">Category</dt><dd className="mt-1 text-zinc-700 dark:text-zinc-200">{label(CATEGORY_LABELS, ticket.subcategory ?? ticket.category)}</dd></div><div><dt className="text-zinc-500 dark:text-zinc-400">Assigned person</dt><dd className="mt-1 text-zinc-700 dark:text-zinc-200">{ticket.assignedTo ?? 'Not assigned'}</dd></div></dl><Button asChild variant="outline" className="mt-4 w-full"><Link href={detailHref(ticket.id)}>View request</Link></Button></article>)}</div>
+                </section>
+                <nav aria-label="Request pages" className="flex flex-col gap-3 text-sm text-zinc-600 dark:text-zinc-300 sm:flex-row sm:items-center sm:justify-between"><span>Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, pagination.total)} of {pagination.total}</span><div className="flex items-center gap-2"><Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => update('page', currentPage - 1)}><ChevronLeft aria-hidden="true" className="h-4 w-4" />Previous</Button><span className="px-2 tabular-nums">{currentPage} / {pageCount}</span><Button variant="outline" size="sm" disabled={currentPage >= pageCount} onClick={() => update('page', currentPage + 1)}>Next<ChevronRight aria-hidden="true" className="h-4 w-4" /></Button></div></nav>
+              </>}
+            </>
+          )}
+        </>
+      )}
+      <p className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">Service targets and contractor details appear when they are recorded for your property and ticket. For immediate danger, use the <Link href="/dashboard/tenant/maintenance/emergency" className="font-medium text-emerald-800 underline dark:text-emerald-300">emergency support page</Link>.</p>
     </div>
   );
+}
+
+function Filter({ label: filterLabel, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: string[][] }) {
+  return <label className="block min-w-0 text-xs font-medium text-zinc-700 dark:text-zinc-200"><span>{filterLabel}</span><select value={value} onChange={(event) => onChange(event.target.value)} className="mt-1.5 h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"><option value="">All {filterLabel.toLowerCase()}</option>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select></label>;
 }

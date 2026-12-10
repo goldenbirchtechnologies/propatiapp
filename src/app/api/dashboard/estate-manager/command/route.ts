@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { orgMaintenanceListingScope } from '@/lib/facility/org-access';
 
 const OPEN_TICKET_STATUSES = ['open', 'assigned', 'in_progress'];
 
@@ -52,6 +53,10 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const maintenanceScope = user.role === 'admin'
+      ? { all: true, listingIds: [] as string[] }
+      : await orgMaintenanceListingScope(user.id, orgId, 'view');
+
     const [units, tickets, serviceCharges, utilityAllocations, turnoverTasks, listings] =
       await Promise.all([
         prisma.unit.findMany({
@@ -76,7 +81,9 @@ export async function GET(request: NextRequest) {
           orderBy: [{ buildingName: 'asc' }, { unitNumber: 'asc' }],
         }),
         prisma.maintenanceTicket.findMany({
-          where: { orgId },
+          where: maintenanceScope
+            ? { orgId, ...(maintenanceScope.all ? {} : { listingId: { in: maintenanceScope.listingIds } }) }
+            : { id: { in: [] } },
           select: {
             id: true,
             title: true,

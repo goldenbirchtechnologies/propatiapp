@@ -112,6 +112,7 @@ export default function MaintenanceTicketDetailPage() {
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [allowedTransitions, setAllowedTransitions] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     if (!orgId || !ticketId) return;
@@ -130,6 +131,7 @@ export default function MaintenanceTicketDetailPage() {
       if (!res.ok) throw new Error(`Failed to load ticket (${res.status})`);
       const json = await res.json();
       setTicket(json?.data ?? null);
+      setAllowedTransitions(Array.isArray(json?.allowedTransitions) ? json.allowedTransitions : []);
     } catch (e) {
       setError((e as Error).message ?? 'Could not load ticket');
     } finally {
@@ -304,7 +306,7 @@ export default function MaintenanceTicketDetailPage() {
                 <div className="relative">
                   <button
                     onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v); }}
-                    disabled={updating}
+                    disabled={updating || allowedTransitions.length === 0}
                     className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white shadow-sm transition-all hover:bg-[var(--sovereign-hover)] disabled:opacity-60"
                   >
                     {updating ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <Wrench className="h-[18px] w-[18px]" />}
@@ -314,7 +316,7 @@ export default function MaintenanceTicketDetailPage() {
                   {menuOpen && (
                     <div className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-zinc-200 bg-white p-2 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
                       <p className={`px-3 py-2 ${LABEL}`}>Change ticket state</p>
-                      {STATUSES.filter((s) => s !== ticket.status).map((s) => (
+                      {STATUSES.filter((s) => allowedTransitions.includes(s)).map((s) => (
                         <button
                           key={s}
                           onClick={(e) => { e.stopPropagation(); updateStatus(s); }}

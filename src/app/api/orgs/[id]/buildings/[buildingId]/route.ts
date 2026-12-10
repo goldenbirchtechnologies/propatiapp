@@ -4,6 +4,7 @@ import { withAuth } from '@/lib/api-auth';
 import { getOrgPropertyAccess } from '@/lib/org-property-access';
 import { prisma } from '@/lib/prisma';
 import { compareUnitNumbers, isUnitUnderMaintenance, monthlyRent } from '@/lib/building-workspace';
+import { orgMaintenanceListingScope } from '@/lib/facility/org-access';
 
 const assetUrl = z.string().refine((value) => /^https?:\/\//i.test(value) || /^\/uploads\/estate-manager\//.test(value), 'Invalid asset URL');
 const updateBuildingSchema = z.object({
@@ -95,6 +96,9 @@ export async function GET(
     select: { role: true, status: true },
   });
   const canViewFinancials = access.canManage || (membership?.status === 'active' && membership.role === 'accountant');
+  const maintenanceScope = auth.user.role === 'admin'
+    ? { all: true, listingIds: [] as string[] }
+    : await orgMaintenanceListingScope(auth.user.id, id, 'view');
   // A parent estate listing can contain multiple buildings. Only the explicit
   // Listing.unit relation is safe for attributing money or work to one building.
   const unitListingScope = { unit: { buildingId, organizationId: id } };
@@ -109,7 +113,13 @@ export async function GET(
       orderBy: { createdAt: 'asc' },
     }),
     prisma.maintenanceTicket.findMany({
-      where: { OR: [{ buildingId, building: { organizationId: id } }, { listing: unitListingScope }] },
+      where: maintenanceScope
+        ? {
+            orgId: id,
+            OR: [{ buildingId, building: { organizationId: id } }, { listing: unitListingScope }],
+            ...(maintenanceScope.all ? {} : { listingId: { in: maintenanceScope.listingIds } }),
+          }
+        : { id: { in: [] } },
       orderBy: { createdAt: 'desc' },
       include: {
         assignedToUser: { select: { id: true, fullName: true, email: true } },

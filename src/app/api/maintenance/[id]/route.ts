@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { getActiveAgentAssignment, hasAgentPermission } from '@/lib/agent-access';
+import { canViewMaintenanceTicket } from '@/lib/facility/tickets';
 
 export async function GET(
   request: NextRequest,
@@ -18,10 +18,13 @@ export async function GET(
       where: { id },
       include: {
         listing: { select: { id: true, title: true, address: true, area: true, state: true } },
+        space: { select: { id: true, identifier: true, property: { select: { id: true, name: true, address: true } } } },
+        unit: { select: { id: true, unitNumber: true } },
         tenant: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
         raisedByUser: { select: { id: true, fullName: true } },
         assignedToUser: { select: { id: true, fullName: true, avatarUrl: true } },
         org: { select: { id: true, name: true } },
+        evidence: { where: { deletedAt: null }, select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true } },
       },
     });
 
@@ -29,21 +32,11 @@ export async function GET(
       return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
     }
 
-    const agentAssignment = user.role === 'agent' && ticket.listingId ? await getActiveAgentAssignment(user.id, ticket.listingId) : null;
-    const isParticipant =
-      ticket.tenantId === user.id ||
-      ticket.raisedBy === user.id ||
-      ticket.assignedTo === user.id ||
-      user.role === 'admin' ||
-      user.role === 'estate_manager' ||
-      user.role === 'landlord' ||
-      (!!agentAssignment && hasAgentPermission(agentAssignment.permissions, 'manage_maintenance_tickets', 'manage_maintenance'));
-
-    if (!isParticipant) {
+    if (!await canViewMaintenanceTicket(user, ticket)) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
-    return NextResponse.json({ success: true, data: ticket });
+    return NextResponse.json({ success: true, data: ticket }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('[GET /api/maintenance/[id]] failed', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

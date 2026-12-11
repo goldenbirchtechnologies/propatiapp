@@ -3,19 +3,7 @@ import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
-
-function safeParseParticipants(raw: unknown): any[] {
-  if (Array.isArray(raw)) return raw;
-  if (typeof raw === 'string') {
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
-}
+import { canAccessConversation } from '@/lib/conversation-access';
 
 const querySchema = z.object({
   before: z.string().min(1).optional(),
@@ -27,26 +15,9 @@ const sendSchema = z.object({
   content: z.string().min(1).max(5000),
   attachmentUrl: z.string().url().optional(),
   attachmentType: z.enum(['image', 'document', 'video']).optional(),
-}).refine((d) => d.attachmentUrl ? d.attachmentType : true, { message: 'attachmentType required when attachmentUrl present', path: ['attachmentType'] });
-
-type Participant = { userId: string; role?: string };
-type ConversationSelect = {
-  id: string;
-  landlordId: string | null;
-  tenantId: string | null;
-  participants?: Prisma.JsonValue;
-  status: string;
-  listing?: { id: string; title: string } | null;
-};
-
-function isInParticipants(participants: Prisma.JsonValue, userId: string): boolean {
-  if (!Array.isArray(participants)) return false;
-  return participants.some((p) => (p as Participant).userId === userId);
-}
-
-function isAuthorized(conv: ConversationSelect, userId: string, role: string): boolean {
-  return conv.landlordId === userId || conv.tenantId === userId || isInParticipants(conv.participants ?? [], userId) || role === 'admin';
-}
+})
+  .refine((d) => d.attachmentUrl ? d.attachmentType : true, { message: 'attachmentType required when attachmentUrl present', path: ['attachmentType'] })
+  .refine((d) => !d.attachmentUrl && !d.attachmentType, { message: 'Use the secure attachment upload endpoint.', path: ['attachmentUrl'] });
 
 export async function GET(
   request: NextRequest,
@@ -62,10 +33,10 @@ export async function GET(
 
     const conversation = await prisma.conversation.findUnique({
       where: { id },
-      select: { id: true, landlordId: true, tenantId: true, participants: true, status: true },
+      select: { id: true, bookingId: true, listingId: true, propertyId: true, landlordId: true, tenantId: true, agentId: true, orgId: true, participants: true, status: true },
     });
     if (!conversation) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
-    if (!isAuthorized(conversation, user.id, user.role)) {
+    if (!await canAccessConversation(user, conversation)) {
       return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
     }
 
@@ -83,7 +54,9 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      data: messages,
+      data: messages.map((message) => message.attachmentUrl?.startsWith('private:cloudinary:')
+        ? { ...message, attachmentUrl: `/api/conversations/${id}/attachments/${message.id}` }
+        : message),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasNext: messages.length === limit, hasPrev: !!before, nextCursor: messages.length ? messages[messages.length - 1].id : null },
     });
   } catch (error) {
@@ -108,21 +81,23 @@ export async function POST(
 
     const conversation = await prisma.conversation.findUnique({
       where: { id },
-      select: { id: true, landlordId: true, tenantId: true, participants: true, status: true, listing: { select: { id: true, title: true } } },
+      select: { id: true, bookingId: true, listingId: true, propertyId: true, landlordId: true, tenantId: true, agentId: true, orgId: true, participants: true, unreadCounts: true, status: true, listing: { select: { id: true, title: true } } },
     });
     if (!conversation) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
-    if (!isAuthorized(conversation, user.id, user.role)) {
+    if (!await canAccessConversation(user, conversation)) {
       return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
     }
-    if (conversation.status === 'blocked') {
-      return NextResponse.json({ error: 'Conversation blocked' }, { status: 403 });
+    if (conversation.status !== 'active') {
+      return NextResponse.json({ error: conversation.status === 'blocked' ? 'Conversation blocked' : 'Reopen this conversation before sending a message.' }, { status: 409 });
     }
 
     const update: { lastMessage: string; lastMessageAt: Date; unreadCounts?: Prisma.InputJsonObject } = {
       lastMessage: content.substring(0, 200),
       lastMessageAt: new Date(),
     };
-    const unreadCounts = (conversation as { unreadCounts?: Prisma.JsonValue }).unreadCounts || {};
+    const unreadCounts = conversation.unreadCounts && typeof conversation.unreadCounts === 'object' && !Array.isArray(conversation.unreadCounts)
+      ? { ...(conversation.unreadCounts as Record<string, number>) }
+      : {};
     const participantsForUnread = Array.isArray(conversation.participants)
       ? conversation.participants
       : typeof conversation.participants === 'string'
@@ -132,8 +107,12 @@ export async function POST(
     const legacyOthers: string[] = [];
     if (conversation.landlordId && conversation.landlordId !== user.id) legacyOthers.push(conversation.landlordId);
     if (conversation.tenantId && conversation.tenantId !== user.id) legacyOthers.push(conversation.tenantId);
+    if (conversation.agentId && conversation.agentId !== user.id) legacyOthers.push(conversation.agentId);
 
     const recipients = Array.from(new Set([...otherParticipants.map((p: any) => p.userId).filter(Boolean), ...legacyOthers]));
+    recipients.forEach((recipientId) => {
+      unreadCounts[recipientId] = (unreadCounts[recipientId] ?? 0) + 1;
+    });
 
     const messageRecord = await prisma.message.create({
       data: { conversationId: id, senderId: user.id, content, attachmentUrl: attachmentUrl || null, attachmentType: (attachmentType as 'image' | 'document' | 'video' | null) || null },
@@ -142,7 +121,7 @@ export async function POST(
 
     await prisma.conversation.update({
       where: { id },
-      data: { lastMessage: content.substring(0, 200), lastMessageAt: new Date(), unreadCounts },
+      data: { lastMessage: content.substring(0, 200), lastMessageAt: new Date(), unreadCounts: unreadCounts as Prisma.InputJsonObject },
     });
 
     await Promise.all(

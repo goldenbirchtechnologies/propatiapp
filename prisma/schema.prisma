@@ -1618,6 +1618,7 @@ model RentSchedule {
 
 model Conversation {
   id            String             @id @default(cuid()) @map("id") // 'cnv_' + 12 chars
+  bookingId     String?            @unique(map: "idx_conversations_booking") @map("booking_id")
   listingId     String?            @map("listing_id")
   propertyId    String?            @map("property_id")
   orgId         String?            @map("org_id")
@@ -1634,6 +1635,7 @@ model Conversation {
   updatedAt     DateTime           @updatedAt @map("updated_at")
 
   listing  Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  booking  Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
   landlord User?     @relation("ConversationLandlord", fields: [landlordId], references: [id])
   tenant   User?     @relation("ConversationTenant", fields: [tenantId], references: [id])
   agent    User?     @relation("ConversationAgent", fields: [agentId], references: [id])
@@ -2663,11 +2665,12 @@ model Booking {
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
-  listing        Listing         @relation(fields: [listingId], references: [id])
-  guest          User            @relation("BookingGuest", fields: [guestId], references: [id])
-  transaction    Transaction?    @relation(fields: [transactionId], references: [id])
-  turnoverTasks  TurnoverTask[]
-  supportTickets SupportTicket[]
+  listing          Listing                  @relation(fields: [listingId], references: [id])
+  guest            User                     @relation("BookingGuest", fields: [guestId], references: [id])
+  conversation     Conversation?
+  transaction      Transaction?             @relation(fields: [transactionId], references: [id])
+  turnoverTasks    TurnoverTask[]
+  supportTickets   SupportTicket[]
   shortletExpenses ShortletExpense[]
   securityDeposit ShortletSecurityDeposit?
 

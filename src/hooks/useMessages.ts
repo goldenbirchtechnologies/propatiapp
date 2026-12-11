@@ -8,7 +8,7 @@ import { useCallback } from 'react';
 export const messagesKeys = {
   all: ['messages'] as const,
   conversations: () => [...messagesKeys.all, 'conversations'] as const,
-  conversationList: (params?: { page?: number; limit?: number }) => 
+  conversationList: (params?: { page?: number; limit?: number; search?: string }) =>
     [...messagesKeys.conversations(), 'list', params] as const,
   conversation: (id: string) => [...messagesKeys.conversations(), id] as const,
   messages: (filters: MessageFilters) => [...messagesKeys.all, 'messages', filters] as const,
@@ -17,7 +17,7 @@ export const messagesKeys = {
 /**
  * Get all conversations for the current user
  */
-export function useConversations(params?: { page?: number; limit?: number }) {
+export function useConversations(params?: { page?: number; limit?: number; search?: string }) {
   return useQuery({
     queryKey: messagesKeys.conversationList(params),
     queryFn: () => apiEndpoints.messages.getConversations(params),
@@ -57,12 +57,15 @@ export function useCreateConversation() {
 
   return useMutation({
     mutationFn: (data: CreateConversationInput) => apiEndpoints.messages.createConversation(data),
-    onSuccess: (conversation) => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: messagesKeys.conversations() });
-      queryClient.setQueryData(messagesKeys.conversation(conversation.id), {
-        data: [conversation],
-        pagination: { page: 1, limit: 50, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
-      });
+      const conversation = (result as { data?: { id?: string } }).data ?? result as { id?: string };
+      if (conversation?.id) {
+        queryClient.setQueryData(messagesKeys.conversation(conversation.id), {
+          data: [conversation],
+          pagination: { page: 1, limit: 50, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+        });
+      }
     },
   });
 }

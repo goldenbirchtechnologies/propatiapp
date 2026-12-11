@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { canAccessConversation } from '@/lib/conversation-access';
 
 export async function DELETE(
   request: NextRequest,
@@ -14,21 +15,11 @@ export async function DELETE(
   try {
     const conversation = await prisma.conversation.findUnique({
       where: { id },
-      select: { id: true, landlordId: true, tenantId: true, participants: true, status: true },
+      select: { id: true, bookingId: true, listingId: true, propertyId: true, landlordId: true, tenantId: true, agentId: true, orgId: true, participants: true, status: true },
     });
     if (!conversation) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
 
-    const participants = (() => {
-      try { return JSON.parse((conversation as any).participants || '[]'); }
-      catch { return []; }
-    })();
-    const isAuthorized =
-      conversation.landlordId === user.id ||
-      conversation.tenantId === user.id ||
-      participants.some((p: any) => p?.userId === user.id) ||
-      user.role === 'admin';
-
-    if (!isAuthorized) {
+    if (!await canAccessConversation(user, conversation)) {
       return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
     }
 
@@ -40,7 +31,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Message not found' }, { status: 404 });
     }
 
-    if (message.senderId !== user.id && user.role !== 'admin') {
+    if (message.senderId !== user.id) {
       return NextResponse.json({ error: 'You can only delete your own messages' }, { status: 403 });
     }
 

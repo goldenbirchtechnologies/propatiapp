@@ -9,6 +9,7 @@ export default async function MessagesPage({ params }: { params: Promise<{ role:
 
   const { role } = await params;
   if (user.role !== role) redirect('/dashboard');
+  if (user.role === 'admin') redirect('/dashboard/admin/support');
 
   return (
     <SidebarProvider>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { canAccessConversation } from '@/lib/conversation-access';
 
 /**
  * POST /api/conversations/[id]/typing
@@ -29,8 +30,14 @@ export async function POST(
       where: { id: conversationId },
       select: {
         id: true,
+        bookingId: true,
+        listingId: true,
+        propertyId: true,
         landlordId: true,
         tenantId: true,
+        agentId: true,
+        orgId: true,
+        participants: true,
         status: true,
       },
     });
@@ -40,9 +47,7 @@ export async function POST(
     }
 
     // Authorization: Must be a participant
-    const isParticipant =
-      conversation.landlordId === user.id || conversation.tenantId === user.id;
-    if (!isParticipant) {
+    if (!await canAccessConversation(user, conversation)) {
       return NextResponse.json(
         { error: 'You are not authorized to access this conversation' },
         { status: 403 }
@@ -107,8 +112,14 @@ export async function GET(
       where: { id: conversationId },
       select: {
         id: true,
+        bookingId: true,
+        listingId: true,
+        propertyId: true,
         landlordId: true,
         tenantId: true,
+        agentId: true,
+        orgId: true,
+        participants: true,
       },
     });
 
@@ -117,9 +128,7 @@ export async function GET(
     }
 
     // Authorization: Must be a participant
-    const isParticipant =
-      conversation.landlordId === user.id || conversation.tenantId === user.id;
-    if (!isParticipant) {
+    if (!await canAccessConversation(user, conversation)) {
       return NextResponse.json(
         { error: 'You are not authorized to access this conversation' },
         { status: 403 }

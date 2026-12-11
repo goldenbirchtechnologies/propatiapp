@@ -1,29 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { canAccessConversation } from '@/lib/conversation-access';
 
 type Params = Promise<{ id: string }>;
 
 export async function GET(request: NextRequest, { params }: { params: Params }) {
-  const authResult = await withAuth(request, ['estate_manager', 'admin']);
+  const authResult = await withAuth(request, ['estate_manager']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   const { id } = await params;
 
   try {
-    const conversation = await prisma.conversation.findFirst({
-      where: {
-        id,
-        OR: [
-          { landlordId: user.id },
-          { tenantId: user.id },
-          { agentId: user.id },
-        ],
-      },
+    const conversation = await prisma.conversation.findUnique({
+      where: { id },
+      select: { id: true, bookingId: true, listingId: true, propertyId: true, landlordId: true, tenantId: true, agentId: true, orgId: true, participants: true, status: true },
     });
 
-    if (!conversation) {
+    if (!conversation || !await canAccessConversation(user, conversation)) {
       return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
     }
 
@@ -42,7 +37,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
       senderId: m.senderId,
       senderName: m.sender.fullName ?? 'Unknown',
       content: m.content,
-      attachmentUrl: m.attachmentUrl,
+      attachmentUrl: m.attachmentUrl?.startsWith('private:cloudinary:') ? `/api/conversations/${id}/attachments/${m.id}` : m.attachmentUrl,
       attachmentType: m.attachmentType,
       isRead: m.isRead,
       createdAt: m.createdAt,
@@ -56,25 +51,19 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
 }
 
 export async function POST(request: NextRequest, { params }: { params: Params }) {
-  const authResult = await withAuth(request, ['estate_manager', 'admin']);
+  const authResult = await withAuth(request, ['estate_manager']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   const { id } = await params;
 
   try {
-    const conversation = await prisma.conversation.findFirst({
-      where: {
-        id,
-        OR: [
-          { landlordId: user.id },
-          { tenantId: user.id },
-          { agentId: user.id },
-        ],
-      },
+    const conversation = await prisma.conversation.findUnique({
+      where: { id },
+      select: { id: true, bookingId: true, listingId: true, propertyId: true, landlordId: true, tenantId: true, agentId: true, orgId: true, participants: true, status: true },
     });
 
-    if (!conversation) {
+    if (!conversation || !await canAccessConversation(user, conversation)) {
       return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
     }
 

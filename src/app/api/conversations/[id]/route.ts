@@ -3,6 +3,7 @@ import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
+import { canAccessConversation } from '@/lib/conversation-access';
 
 const querySchema = z.object({
   before: z.string().min(1).optional(),
@@ -14,26 +15,11 @@ const sendSchema = z.object({
   content: z.string().min(1).max(5000),
   attachmentUrl: z.string().url().optional(),
   attachmentType: z.enum(['image', 'document', 'video']).optional(),
-}).refine((d) => d.attachmentUrl ? d.attachmentType : true, { message: 'attachmentType required when attachmentUrl present', path: ['attachmentType'] });
+})
+  .refine((d) => d.attachmentUrl ? d.attachmentType : true, { message: 'attachmentType required when attachmentUrl present', path: ['attachmentType'] })
+  .refine((d) => !d.attachmentUrl && !d.attachmentType, { message: 'Use the secure attachment upload endpoint.', path: ['attachmentUrl'] });
 
 type Participant = { userId: string; role?: string };
-type ConversationSelect = {
-  id: string;
-  landlordId: string | null;
-  tenantId: string | null;
-  participants?: Prisma.JsonValue;
-  status: string;
-  listing?: { id: string; title: string } | null;
-};
-
-function isInParticipants(participants: Prisma.JsonValue, userId: string): boolean {
-  if (!Array.isArray(participants)) return false;
-  return participants.some((p) => (p as Participant).userId === userId);
-}
-
-function isAuthorized(conv: ConversationSelect, userId: string, role: string): boolean {
-  return conv.landlordId === userId || conv.tenantId === userId || isInParticipants(conv.participants ?? [], userId) || role === 'admin';
-}
 
 export async function GET(
   request: NextRequest,
@@ -49,10 +35,10 @@ export async function GET(
 
     const conversation = await prisma.conversation.findUnique({
       where: { id },
-      select: { id: true, landlordId: true, tenantId: true, participants: true, status: true },
+      select: { id: true, bookingId: true, listingId: true, propertyId: true, landlordId: true, tenantId: true, agentId: true, orgId: true, participants: true, status: true },
     });
     if (!conversation) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
-    if (!isAuthorized(conversation, user.id, user.role)) {
+    if (!await canAccessConversation(user, conversation)) {
       return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
     }
 
@@ -70,7 +56,9 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      data: messages,
+      data: messages.map((message) => message.attachmentUrl?.startsWith('private:cloudinary:')
+        ? { ...message, attachmentUrl: `/api/conversations/${id}/attachments/${message.id}` }
+        : message),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasNext: messages.length === limit, hasPrev: !!before, nextCursor: messages.length ? messages[messages.length - 1].id : null },
     });
   } catch (error) {
@@ -95,34 +83,37 @@ export async function POST(
 
     const conversation = await prisma.conversation.findUnique({
       where: { id },
-      select: { id: true, landlordId: true, tenantId: true, participants: true, status: true, listing: { select: { id: true, title: true } } },
+      select: { id: true, bookingId: true, listingId: true, propertyId: true, landlordId: true, tenantId: true, agentId: true, orgId: true, participants: true, unreadCounts: true, status: true, listing: { select: { id: true, title: true } } },
     });
     if (!conversation) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
-    if (!isAuthorized(conversation, user.id, user.role)) {
+    if (!await canAccessConversation(user, conversation)) {
       return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
     }
-    if (conversation.status === 'blocked') {
-      return NextResponse.json({ error: 'Conversation blocked' }, { status: 403 });
+    if (conversation.status !== 'active') {
+      return NextResponse.json({ error: conversation.status === 'blocked' ? 'Conversation blocked' : 'Reopen this conversation before sending a message.' }, { status: 409 });
     }
 
     const update: { lastMessage: string; lastMessageAt: Date; unreadCounts?: Prisma.InputJsonObject } = {
       lastMessage: content.substring(0, 200),
       lastMessageAt: new Date(),
     };
-    const counts: Record<string, { increment: number }> = {};
+    const counts: Record<string, number> = conversation.unreadCounts && typeof conversation.unreadCounts === 'object' && !Array.isArray(conversation.unreadCounts)
+      ? { ...(conversation.unreadCounts as Record<string, number>) }
+      : {};
     const otherParticipants = Array.isArray(conversation.participants)
       ? conversation.participants.filter((p): p is Prisma.JsonObject & Participant => typeof p === 'object' && p !== null && !Array.isArray(p) && typeof p.userId === 'string' && p.userId !== user.id)
       : [];
     const legacyOthers: string[] = [];
     if (conversation.landlordId && conversation.landlordId !== user.id) legacyOthers.push(conversation.landlordId);
     if (conversation.tenantId && conversation.tenantId !== user.id) legacyOthers.push(conversation.tenantId);
+    if (conversation.agentId && conversation.agentId !== user.id) legacyOthers.push(conversation.agentId);
 
     const recipients = Array.from(new Set([...otherParticipants.map((p) => p.userId), ...legacyOthers]));
 
     recipients.forEach((recipientId) => {
-      counts[recipientId] = { increment: 1 };
+      counts[recipientId] = (counts[recipientId] ?? 0) + 1;
     });
-    update.unreadCounts = ({ ...counts, ...(conversation as { unreadCounts?: Prisma.JsonValue }).unreadCounts } as Prisma.InputJsonObject);
+    update.unreadCounts = counts as Prisma.InputJsonObject;
 
     const [message] = await prisma.$transaction([
       prisma.message.create({
@@ -163,20 +154,11 @@ export async function DELETE(
   try {
     const conversation = await prisma.conversation.findUnique({
       where: { id },
-      select: { id: true, landlordId: true, tenantId: true, participants: true },
+      select: { id: true, bookingId: true, listingId: true, propertyId: true, landlordId: true, tenantId: true, agentId: true, orgId: true, participants: true },
     });
     if (!conversation) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
 
-    const participants = Array.isArray((conversation as any).participants)
-      ? ((conversation as any).participants as Array<{ userId?: string }>)
-      : [];
-    const isAuthorized =
-      conversation.landlordId === user.id ||
-      conversation.tenantId === user.id ||
-      participants.some((p: any) => p?.userId === user.id) ||
-      user.role === 'admin';
-
-    if (!isAuthorized) {
+    if (!await canAccessConversation(user, conversation)) {
       return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
     }
 
@@ -187,5 +169,38 @@ export async function DELETE(
   } catch (error) {
     console.error('DELETE conversation error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const authResult = await withAuth(request);
+  if (authResult instanceof NextResponse) return authResult;
+  const { user } = authResult;
+  const { id } = await params;
+
+  try {
+    const body = await request.json();
+    const nextStatus = body?.status;
+    if (nextStatus !== 'active' && nextStatus !== 'archived') {
+      return NextResponse.json({ error: 'Choose active or archived status.' }, { status: 400 });
+    }
+    const conversation = await prisma.conversation.findUnique({
+      where: { id },
+      select: { id: true, bookingId: true, listingId: true, propertyId: true, landlordId: true, tenantId: true, agentId: true, orgId: true, participants: true, status: true },
+    });
+    if (!conversation) return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
+    if (!await canAccessConversation(user, conversation)) return NextResponse.json({ error: 'Not authorized' }, { status: 403 });
+    if (conversation.status === 'blocked') return NextResponse.json({ error: 'Blocked conversations cannot be archived or reopened.' }, { status: 409 });
+
+    const updated = conversation.status === nextStatus
+      ? conversation
+      : await prisma.conversation.update({ where: { id }, data: { status: nextStatus }, select: { id: true, status: true } });
+    return NextResponse.json({ success: true, data: { id: updated.id, status: updated.status } });
+  } catch (error) {
+    console.error('PATCH conversation status error:', error);
+    return NextResponse.json({ error: 'Could not update this conversation.' }, { status: 500 });
   }
 }

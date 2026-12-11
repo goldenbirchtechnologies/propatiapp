@@ -1,19 +1,156 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { ArrowRight, ChevronRight, LifeBuoy } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { AlertTriangle, ArrowRight, Clock3, LifeBuoy, Search, ShieldCheck } from 'lucide-react';
 import { getDepartmentLabel } from '@/lib/support';
 import { cn } from '@/lib/utils';
 
-const statuses = ['open', 'awaiting_support', 'awaiting_user', 'in_progress', 'escalated', 'resolved', 'closed'];
-const labels: Record<string, string> = { open: 'Open', awaiting_support: 'Awaiting support', awaiting_user: 'Awaiting user', in_progress: 'In progress', escalated: 'Escalated', resolved: 'Resolved', closed: 'Closed' };
-const badge: Record<string, string> = { open: 'bg-blue-500/10 text-blue-700 dark:text-blue-300', awaiting_support: 'bg-amber-500/10 text-amber-700 dark:text-amber-300', awaiting_user: 'bg-violet-500/10 text-violet-700 dark:text-violet-300', in_progress: 'bg-primary/10 text-primary', escalated: 'bg-red-500/10 text-red-700 dark:text-red-300', resolved: 'bg-primary/10 text-primary', closed: 'bg-muted text-muted-foreground' };
+type SupportTicket = {
+  id: string;
+  reference: string;
+  subject: string;
+  department: string;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  status: string;
+  requester: { fullName: string | null; email?: string | null; role: string };
+  assignedTo: string | null;
+  updatedAt: string;
+  messageCount: number;
+};
 
-export default function SupportOperationsClient({ initialTickets }: { initialTickets: any[] }) {
+const STATUSES = ['open', 'awaiting_support', 'awaiting_user', 'in_progress', 'escalated', 'resolved', 'closed'];
+const STATUS_LABELS: Record<string, string> = { open: 'Open', awaiting_support: 'Awaiting support', awaiting_user: 'Awaiting user', in_progress: 'In progress', escalated: 'Escalated', resolved: 'Resolved', closed: 'Closed' };
+const STATUS_TONES: Record<string, string> = {
+  open: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  awaiting_support: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  awaiting_user: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  in_progress: 'bg-primary/10 text-primary',
+  escalated: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
+  resolved: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  closed: 'bg-muted text-muted-foreground',
+};
+const PRIORITY_TONES: Record<string, string> = {
+  low: 'text-muted-foreground',
+  normal: 'text-foreground/70',
+  high: 'text-amber-700 dark:text-amber-300',
+  urgent: 'text-rose-700 dark:text-rose-300',
+};
+
+export default function SupportOperationsClient({ initialTickets }: { initialTickets: SupportTicket[] }) {
   const [tickets, setTickets] = useState(initialTickets);
-  const [filter, setFilter] = useState('all');
-  const updateStatus = async (id: string, status: string) => { const response = await fetch(`/api/support/tickets/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status }) }); if (response.ok) setTickets((current) => current.map((ticket) => ticket.id === id ? { ...ticket, status } : ticket)); };
-  const filtered = filter === 'all' ? tickets : tickets.filter((ticket) => ticket.status === filter);
-  return <main className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 lg:px-8" id="main-content"><nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted-foreground"><Link href="/dashboard/admin" className="hover:text-foreground">Admin</Link><ChevronRight className="h-3.5 w-3.5" /><span>Support operations</span></nav><header><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><LifeBuoy className="h-5 w-5" /></span><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Support operations</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Ticket queue</h1></div></div><p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Admin-only queue for triage, status changes and conversation handoff. SLA metrics are not shown until operational targets are configured.</p></header><div className="flex flex-wrap gap-2">{['all', ...statuses].map((value) => <button key={value} type="button" onClick={() => setFilter(value)} className={cn('rounded-full border px-3 py-1.5 text-xs font-medium', filter === value ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted')}>{value === 'all' ? 'All' : labels[value]}</button>)}</div><section className="overflow-hidden rounded-xl border border-border bg-card"><div className="hidden overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground"><tr><th className="px-5 py-3 font-medium">Request</th><th className="px-5 py-3 font-medium">Requester</th><th className="px-5 py-3 font-medium">Department</th><th className="px-5 py-3 font-medium">Status</th><th className="px-5 py-3" /></tr></thead><tbody className="divide-y divide-border">{filtered.map((ticket) => <tr key={ticket.id}><td className="px-5 py-4"><Link href={`/support/tickets/${ticket.id}`} className="font-semibold hover:text-primary">{ticket.subject}</Link><p className="mt-1 text-xs text-muted-foreground">{ticket.reference} · {ticket.priority} priority</p></td><td className="px-5 py-4"><p className="font-medium">{ticket.requester.fullName}</p><p className="text-xs text-muted-foreground">{ticket.requester.role}</p></td><td className="px-5 py-4 text-muted-foreground">{getDepartmentLabel(ticket.department)}</td><td className="px-5 py-4"><select value={ticket.status} onChange={(event) => updateStatus(ticket.id, event.target.value)} className={cn('rounded-full border-0 px-2.5 py-1 text-xs font-medium outline-none', badge[ticket.status] ?? badge.closed)}>{statuses.map((status) => <option key={status} value={status}>{labels[status]}</option>)}</select></td><td className="px-5 py-4 text-right"><Link href={`/support/tickets/${ticket.id}`} aria-label={`Open ${ticket.reference}`}><ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link></td></tr>)}</tbody></table></div><div className="divide-y divide-border md:hidden">{filtered.map((ticket) => <div key={ticket.id} className="space-y-3 p-4"><div className="flex items-start justify-between gap-3"><div><Link href={`/support/tickets/${ticket.id}`} className="text-sm font-semibold">{ticket.subject}</Link><p className="mt-1 text-xs text-muted-foreground">{ticket.reference} · {ticket.requester.fullName}</p></div><span className={cn('rounded-full px-2 py-1 text-[11px] font-medium', badge[ticket.status] ?? badge.closed)}>{labels[ticket.status]}</span></div><select value={ticket.status} onChange={(event) => updateStatus(ticket.id, event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">{statuses.map((status) => <option key={status} value={status}>{labels[status]}</option>)}</select></div>)}</div>{!filtered.length && <div className="p-10 text-center text-sm text-muted-foreground">No tickets in this queue.</div>}</section></main>;
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const counts = useMemo(() => ({
+    open: tickets.filter((ticket) => ['open', 'awaiting_support', 'in_progress'].includes(ticket.status)).length,
+    awaiting: tickets.filter((ticket) => ticket.status === 'awaiting_support').length,
+    escalated: tickets.filter((ticket) => ticket.status === 'escalated').length,
+    urgent: tickets.filter((ticket) => ['high', 'urgent'].includes(ticket.priority) && !['resolved', 'closed'].includes(ticket.status)).length,
+  }), [tickets]);
+
+  const departments = useMemo(() => Array.from(new Set(tickets.map((ticket) => ticket.department))), [tickets]);
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return tickets.filter((ticket) => {
+      if (statusFilter !== 'all' && ticket.status !== statusFilter) return false;
+      if (departmentFilter !== 'all' && ticket.department !== departmentFilter) return false;
+      if (!search) return true;
+      return [ticket.reference, ticket.subject, ticket.requester.fullName, ticket.requester.email, ticket.requester.role, ticket.department].filter(Boolean).join(' ').toLowerCase().includes(search);
+    });
+  }, [departmentFilter, query, statusFilter, tickets]);
+
+  async function updateStatus(id: string, status: string) {
+    setUpdatingId(id);
+    setError(null);
+    try {
+      const response = await fetch(`/api/support/tickets/${id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload?.error || 'The support request could not be updated.');
+      setTickets((current) => current.map((ticket) => ticket.id === id ? { ...ticket, status } : ticket));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The support request could not be updated.');
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8" id="main-content">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted-foreground"><Link href="/dashboard/admin" className="hover:text-foreground">Admin</Link><span aria-hidden="true">/</span><span>Support</span></nav>
+      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-primary">Admin / Support</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Support inbox</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Triage customer requests, review their authorised records, and keep internal case notes inside the support workflow.</p>
+        </div>
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-primary" /> Support access is limited to support tickets</div>
+      </header>
+
+      <section aria-label="Support queue overview" className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-4">
+        <Metric label="Open cases" value={counts.open} icon={<LifeBuoy className="h-4 w-4" />} />
+        <Metric label="Awaiting support" value={counts.awaiting} icon={<Clock3 className="h-4 w-4" />} />
+        <Metric label="Escalated" value={counts.escalated} icon={<AlertTriangle className="h-4 w-4" />} />
+        <Metric label="High priority" value={counts.urgent} icon={<ShieldCheck className="h-4 w-4" />} />
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative w-full lg:max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search ticket, person, or reference" className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10" /></div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <label className="sr-only" htmlFor="support-status-filter">Filter by status</label>
+            <select id="support-status-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary"><option value="all">All statuses</option>{STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}</select>
+            <label className="sr-only" htmlFor="support-department-filter">Filter by category</label>
+            <select id="support-department-filter" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary"><option value="all">All categories</option>{departments.map((department) => <option key={department} value={department}>{getDepartmentLabel(department)}</option>)}</select>
+          </div>
+        </div>
+
+        {error && <div role="alert" className="border-b border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}
+
+        <div className="hidden overflow-x-auto lg:block">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-muted/35 text-xs text-muted-foreground"><tr><th className="px-5 py-3 font-medium">Request</th><th className="px-5 py-3 font-medium">Requester</th><th className="px-5 py-3 font-medium">Category</th><th className="px-5 py-3 font-medium">Priority</th><th className="px-5 py-3 font-medium">Status</th><th className="px-5 py-3 font-medium">Updated</th><th className="px-4 py-3" /></tr></thead>
+            <tbody className="divide-y divide-border">
+              {filtered.map((ticket) => <tr key={ticket.id} className="transition-colors hover:bg-muted/20">
+                <td className="max-w-[360px] px-5 py-4"><Link href={`/support/tickets/${ticket.id}`} className="block truncate font-semibold hover:text-primary">{ticket.subject}</Link><p className="mt-1 text-xs text-muted-foreground">{ticket.reference} <span className="mx-1">·</span> {ticket.messageCount} messages</p></td>
+                <td className="px-5 py-4"><p className="font-medium">{ticket.requester.fullName || 'Requester'}</p><p className="text-xs capitalize text-muted-foreground">{ticket.requester.role}{ticket.assignedTo ? ` · Assigned to ${ticket.assignedTo}` : ''}</p></td>
+                <td className="px-5 py-4 text-muted-foreground">{getDepartmentLabel(ticket.department)}</td>
+                <td className="px-5 py-4"><span className={cn('text-xs font-semibold capitalize', PRIORITY_TONES[ticket.priority])}>{ticket.priority}</span></td>
+                <td className="px-5 py-4"><StatusSelect ticket={ticket} disabled={updatingId === ticket.id} onChange={(status) => void updateStatus(ticket.id, status)} /></td>
+                <td className="px-5 py-4 text-xs tabular-nums text-muted-foreground">{new Date(ticket.updatedAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</td>
+                <td className="px-4 py-4 text-right"><Link href={`/support/tickets/${ticket.id}`} aria-label={`Open ${ticket.reference}`}><ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link></td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="divide-y divide-border lg:hidden">
+          {filtered.map((ticket) => <article key={ticket.id} className="space-y-3 p-4">
+            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><Link href={`/support/tickets/${ticket.id}`} className="line-clamp-2 text-sm font-semibold hover:text-primary">{ticket.subject}</Link><p className="mt-1 truncate text-xs text-muted-foreground">{ticket.reference} · {ticket.requester.fullName || 'Requester'}</p></div><span className={cn('shrink-0 rounded-md px-2 py-1 text-[10px] font-medium', STATUS_TONES[ticket.status] ?? STATUS_TONES.closed)}>{STATUS_LABELS[ticket.status] ?? ticket.status}</span></div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>{getDepartmentLabel(ticket.department)}</span><span className={cn('font-semibold capitalize', PRIORITY_TONES[ticket.priority])}>{ticket.priority} priority</span><span>{ticket.messageCount} messages</span></div>
+            <StatusSelect ticket={ticket} disabled={updatingId === ticket.id} onChange={(status) => void updateStatus(ticket.id, status)} fullWidth />
+          </article>)}
+        </div>
+
+        {!filtered.length && <div className="px-6 py-16 text-center"><LifeBuoy className="mx-auto h-6 w-6 text-muted-foreground/60" /><p className="mt-3 text-sm font-medium">No support cases match these filters</p><p className="mt-1 text-xs text-muted-foreground">Try a different status, category, or search phrase.</p></div>}
+      </section>
+    </main>
+  );
+}
+
+function Metric({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
+  return <div className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0 sm:px-5 lg:border-b-0 lg:border-r lg:last:border-r-0"><span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">{icon}</span><div><p className="text-lg font-semibold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div></div>;
+}
+
+function StatusSelect({ ticket, disabled, onChange, fullWidth }: { ticket: SupportTicket; disabled: boolean; onChange: (status: string) => void; fullWidth?: boolean }) {
+  return <select aria-label={`Update status for ${ticket.reference}`} disabled={disabled} value={ticket.status} onChange={(event) => onChange(event.target.value)} className={cn('rounded-md border-0 px-2.5 py-1.5 text-xs font-medium outline-none ring-1 ring-inset ring-border disabled:opacity-60', STATUS_TONES[ticket.status] ?? STATUS_TONES.closed, fullWidth && 'h-10 w-full border border-input bg-background px-3 text-sm')}>
+    {STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
+  </select>;
 }

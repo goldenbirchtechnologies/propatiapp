@@ -52,7 +52,7 @@ export function ContactLandlordButton({
       const conversationId = response.data?.id || response.id;
 
       if (conversationId) {
-        router.push(`/dashboard/${userRole}/messages?conversationId=${conversationId}`);
+        router.push(`/dashboard/${userRole}/messages?conversationId=${encodeURIComponent(conversationId)}`);
       } else {
         throw new Error('Failed to create conversation');
       }

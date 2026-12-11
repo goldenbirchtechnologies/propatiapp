@@ -6,9 +6,12 @@ import MessagePage from "@/components/ui/message-page";
 
 type Props = {
   conversationId: string;
+  userId: string;
+  userName: string;
+  userRole: string;
 };
 
-export default function ChatInitializer({ conversationId }: Props) {
+export default function ChatInitializer({ conversationId, userId, userName, userRole }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -22,5 +25,5 @@ export default function ChatInitializer({ conversationId }: Props) {
     }
   }, [conversationId, pathname, router, searchParams]);
 
-  return <MessagePage userId="" userName="" userRole="" />;
+  return <MessagePage userId={userId} userName={userName} userRole={userRole} />;
 }

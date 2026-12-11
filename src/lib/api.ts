@@ -525,7 +525,7 @@ export const apiEndpoints = {
     },
     sendMessage: (data: { conversationId: string; content: string; attachmentUrl?: string; attachmentType?: 'image' | 'document' | 'video' }) => api.post<any>(`/conversations/${data.conversationId}/messages`, data),
     markAsRead: (conversationId: string) => api.post<any>(`/conversations/${conversationId}/mark-read`, {}),
-    archiveConversation: (conversationId: string) => api.post<any>(`/conversations/${conversationId}/mark-read`, { action: 'archive' }),
+    archiveConversation: (conversationId: string) => api.patch<any>(`/conversations/${conversationId}`, { status: 'archived' }),
     blockConversation: (conversationId: string) => api.post<any>(`/conversations/${conversationId}/mark-read`, { action: 'block' }),
   },
   payments: {

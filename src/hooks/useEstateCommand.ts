@@ -11,40 +11,51 @@ export interface EstateCommandOrg {
 }
 
 export interface EstateCommandFleet {
-  totalUnits: number;
-  estateCount: number;
-  occupiedUnits: number;
-  vacantUnits: number;
-  noticeUnits: number;
-  maintenanceUnits: number;
-  activeTurnover: number;
-  occupancyRate: number;
-  monthlyRentRoll: number;
+  totalUnits: number | null;
+  buildingCount: number | null;
+  estateCount: number | null;
+  residentialUnits: number | null;
+  commercialUnits: number | null;
+  occupiedUnits: number | null;
+  vacantUnits: number | null;
+  noticeUnits: number | null;
+  maintenanceUnits: number | null;
+  unavailableUnits: number | null;
+  occupancyRate: number | null;
+  monthlyRentRoll: number | null;
 }
 
 export interface EstateCommandEscrow {
-  billed: number;
-  collected: number;
-  pending: number;
-  collectionRate: number;
-  collectionsYtd: number;
-  opexYtd: number;
-  overdueCount: number;
+  billed: number | null;
+  collected: number | null;
+  pending: number | null;
+  collectionRate: number | null;
+  collectionsYtd: number | null;
+  opexYtd: number | null;
+  overdueCount: number | null;
 }
 
 export interface EstateCommandWorkOrders {
   open: number;
+  new: number;
   urgent: number;
   high: number;
   dispatched: number;
   inProgress: number;
+  overdue: number;
   resolved: number;
   total: number;
 }
 
+export interface EstateCommandBuilding {
+  id: string;
+  name: string;
+  estateListingId: string | null;
+}
+
 export interface EstateCommandUtilities {
-  totalOpex: number;
-  paidOpex: number;
+  totalOpex: number | null;
+  paidOpex: number | null;
   breakdown: Array<{ type: string; amount: number }>;
 }
 
@@ -63,19 +74,22 @@ export interface EstateCommandEstate {
   propertyType: string | null;
   unitCount: number;
   occupiedCount: number;
-  billed: number;
-  collected: number;
-  paidRate: number;
-  openTickets: number;
+  billed: number | null;
+  collected: number | null;
+  paidRate: number | null;
+  openTickets: number | null;
 }
 
 export interface EstateCommandTicket {
   id: string;
+  buildingId?: string | null;
+  unitId?: string | null;
   title: string;
   category: string;
   priority: string;
   status: string;
   createdAt: string;
+  resolutionDueAt?: string | null;
   raisedBy: string | null;
   assignedTo: string | null;
   listing: { id: string; title: string; address: string | null } | null;
@@ -103,19 +117,21 @@ export interface EstateCommandOverdueCharge {
 
 export interface EstateCommandUnit {
   id: string;
+  buildingId: string | null;
   unitNumber: string;
   buildingName: string | null;
   type: string;
+  unitCategory: string;
   bedrooms: number;
   bathrooms: number;
-  rent: number;
+  rent: number | null;
   serviceCharge: number | null;
   status: string;
   occupancy: string;
   leaseStartDate: string | null;
   leaseEndDate: string | null;
   nextMaintenanceDate: string | null;
-  currentTenant: { id: string; fullName: string | null; email: string; avatarUrl?: string | null } | null;
+  currentTenant: { fullName: string | null } | null;
   listing: { id: string; title: string; address: string | null } | null;
 }
 
@@ -125,19 +141,67 @@ export interface EstateCommandData {
   fleet: EstateCommandFleet;
   escrow: EstateCommandEscrow;
   workOrders: EstateCommandWorkOrders;
+  inspections: {
+    overdue: number;
+    upcoming: number;
+    recent: Array<{
+      id: string;
+      title: string;
+      status: string;
+      scheduledFor: string | null;
+      completedAt: string | null;
+      building: { id: string; name: string };
+      unit: { id: string; unitNumber: string } | null;
+    }>;
+  };
+  incidents: {
+    open: number;
+    recent: Array<{
+      id: string;
+      reference: string;
+      category: string;
+      status: string;
+      occurredAt: string;
+      unit: { id: string; unitNumber: string; buildingName: string | null } | null;
+    }>;
+  };
+  activity: Array<{
+    id: string;
+    action: string;
+    summary: string;
+    actorName: string | null;
+    createdAt: string;
+    building: { id: string; name: string };
+  }>;
+  permissions: {
+    canViewFinance: boolean;
+    canViewTenants: boolean;
+    canViewLeases: boolean;
+    canViewPortfolio: boolean;
+    canViewOccupancy: boolean;
+    canViewMaintenance: boolean;
+    canViewInspections: boolean;
+    canViewIncidents: boolean;
+    canViewActivity: boolean;
+    canViewCommunications: boolean;
+    canCreateWorkOrders: boolean;
+    canViewMaintenanceDetails: boolean;
+    canManagePortfolio: boolean;
+    canViewBusinessVerification: boolean;
+  };
   utilities: EstateCommandUtilities;
+  buildings: EstateCommandBuilding[];
   months: EstateCommandMonth[];
   estates: EstateCommandEstate[];
   overdueCharges: EstateCommandOverdueCharge[];
   recentTickets: EstateCommandTicket[];
   recentCharges: EstateCommandCharge[];
   units: EstateCommandUnit[];
-  hasData: boolean;
 }
 
 export const estateCommandKeys = {
   all: ['estate-command'] as const,
-  detail: (orgId: string) => [...estateCommandKeys.all, orgId] as const,
+  detail: (orgId: string, propertyId?: string | null) => [...estateCommandKeys.all, orgId, propertyId ?? 'all'] as const,
 };
 
 /** Poll interval for the live operations feed (ms). */
@@ -147,11 +211,13 @@ const POLL_INTERVAL = 30_000;
  * Aggregated estate command centre payload for an organisation.
  * Polls so the live-sync badge and operational counts stay current.
  */
-export function useEstateCommand(orgId: string | null, enabled = true) {
+export function useEstateCommand(orgId: string | null, propertyId: string | null = null, enabled = true) {
   return useQuery({
-    queryKey: estateCommandKeys.detail(orgId ?? 'none'),
+    queryKey: estateCommandKeys.detail(orgId ?? 'none', propertyId),
     queryFn: async () => {
-      const res = await fetch(`/api/dashboard/estate-manager/command?orgId=${orgId}`);
+      const params = new URLSearchParams({ orgId: orgId! });
+      if (propertyId) params.set('propertyId', propertyId);
+      const res = await fetch(`/api/dashboard/estate-manager/command?${params.toString()}`);
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body?.error || `Request failed (${res.status})`);
@@ -181,7 +247,7 @@ export function useEstateCommandRefresh(orgId: string | null) {
 
   const refresh = useCallback(() => {
     if (!orgId) return;
-    queryClient.invalidateQueries({ queryKey: estateCommandKeys.detail(orgId) });
+    queryClient.invalidateQueries({ queryKey: [...estateCommandKeys.all, orgId] });
     setLastSyncedAt(new Date());
   }, [orgId, queryClient]);
 

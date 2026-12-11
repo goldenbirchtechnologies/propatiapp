@@ -1,10 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
   AlertTriangle,
+  Activity,
   Wrench,
   Receipt,
   RefreshCw,
@@ -14,18 +16,21 @@ import {
   ChevronRight,
   Plus,
   TrendingUp,
-  Radio,
   ShieldAlert,
   ArrowRight,
   Megaphone,
+  CalendarDays,
+  Clock3,
+  CircleCheck,
+  X,
 } from 'lucide-react';
 import {
   useEstateCommand,
-  useEstateCommandRefresh,
   formatRelativeAge,
   type EstateCommandUnit,
   type EstateCommandData,
 } from '@/hooks/useEstateCommand';
+import { useCreateOrganizationTicket } from '@/hooks/useOrganizationTickets';
 import { useActiveOrganization, useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
 import { DashboardShell } from '@/components/layout/DashboardShell';
@@ -33,6 +38,7 @@ import { NoOrgState } from '@/components/organizations/NoOrgState';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 // Estate-manager theme: Sovereign (#006c49 / --accent), elevated surfaces.
@@ -63,6 +69,48 @@ function formatDate(value: string | null | undefined): string {
     day: 'numeric',
     year: 'numeric',
   });
+}
+
+type RangePreset = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'custom';
+
+function dateInputValue(value: Date): string {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function periodForPreset(preset: RangePreset, customFrom: string, customTo: string) {
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let from = new Date(start);
+  let label = 'Today';
+
+  if (preset === 'week') {
+    from.setDate(from.getDate() - ((from.getDay() + 6) % 7));
+    label = 'This week';
+  } else if (preset === 'month') {
+    from = new Date(start.getFullYear(), start.getMonth(), 1);
+    label = 'This month';
+  } else if (preset === 'quarter') {
+    from = new Date(start.getFullYear(), Math.floor(start.getMonth() / 3) * 3, 1);
+    label = 'This quarter';
+  } else if (preset === 'year') {
+    from = new Date(start.getFullYear(), 0, 1);
+    label = 'This year';
+  } else if (preset === 'custom') {
+    from = customFrom ? new Date(`${customFrom}T00:00:00`) : new Date(start.getFullYear(), start.getMonth(), 1);
+    label = 'Custom range';
+  }
+
+  const to = preset === 'custom' && customTo ? new Date(`${customTo}T00:00:00`) : start;
+  return { from: dateInputValue(from), to: dateInputValue(to), label };
+}
+
+function formatPercentChange(value: number | null | undefined) {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  const rounded = Math.abs(value) < 10 ? value.toFixed(1) : Math.round(value).toString();
+  return `${value > 0 ? '+' : ''}${rounded}% vs prior period`;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -148,8 +196,8 @@ function EmptyPanel({ icon: Icon, title, description, action }: {
 // ─── Status pills ────────────────────────────────────────────────────────────
 function Pill({ label, tone }: { label: string; tone: 'success' | 'warn' | 'danger' | 'primary' | 'muted' }) {
   const tones: Record<string, string> = {
-    success: `bg-[${SUCCESS}]/15 text-[${SUCCESS}]`,
-    warn: `bg-[${WARN}]/15 text-[${WARN}]`,
+    success: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300',
+    warn: 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300',
     danger: 'bg-destructive/15 text-destructive',
     primary: 'bg-accent/15 text-accent',
     muted: 'bg-surface-container-high text-muted-foreground',
@@ -189,6 +237,9 @@ function KpiCard({
   footerLeft,
   footerRight,
   footerRightTone = 'primary',
+  href,
+  detailRows,
+  progress,
 }: {
   icon: typeof Building2;
   badge: string;
@@ -199,9 +250,13 @@ function KpiCard({
   footerLeft: string;
   footerRight: string;
   footerRightTone?: 'success' | 'warn' | 'danger' | 'primary';
+  href?: string;
+  detailRows?: Array<{ label: string; value: string }>;
+  progress?: number | null;
 }) {
-  return (
-    <div className={`${CARD} p-6 transition-all hover:bg-surface-container-low/90`}>
+  const safeProgress = progress === null || progress === undefined ? null : Math.max(0, Math.min(progress, 100));
+  const content = (
+    <>
       <div className="mb-4 flex items-center justify-between">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15" style={{ color: ACCENT }}>
           <Icon className="h-5 w-5" />
@@ -217,64 +272,34 @@ function KpiCard({
           <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{valueSuffix}</span>
         )}
       </div>
+      {safeProgress !== null && (
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-container-high" role="meter" aria-label="Occupancy rate" aria-valuemin={0} aria-valuemax={100} aria-valuenow={safeProgress}>
+          <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${safeProgress}%` }} />
+        </div>
+      )}
+      {detailRows && detailRows.length > 0 && (
+        <dl className="mt-4 space-y-2 border-t border-border/70 pt-3">
+          {detailRows.map((row) => (
+            <div key={row.label} className="flex items-center justify-between gap-3 text-xs">
+              <dt style={{ color: 'var(--muted-foreground)' }}>{row.label}</dt>
+              <dd className="text-right font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div className="mt-4 flex items-center justify-between rounded-lg bg-surface-container-lowest/40 px-2.5 py-1.5">
         <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{footerLeft}</span>
         <span className="text-xs font-bold" style={{ color: footerRightTone === 'success' ? SUCCESS : footerRightTone === 'warn' ? WARN : footerRightTone === 'danger' ? DANGER : ACCENT }}>
           {footerRight}
         </span>
       </div>
-    </div>
+      {href && <span className="mt-3 flex items-center justify-end gap-1 text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+        View details <ArrowRight className="h-3.5 w-3.5" />
+      </span>}
+    </>
   );
-}
-
-// ─── Escrow inflow chart ─────────────────────────────────────────────────────
-function EscrowInflowChart({ months }: { months: EstateCommandData['months'] }) {
-  const activeMonths = months.filter((m) => m.collections > 0 || m.opex > 0);
-  if (activeMonths.length === 0) {
-    return (
-      <EmptyPanel
-        icon={TrendingUp}
-        title="No escrow activity yet"
-        description="Collections and utility OpEx will chart here once service charge cycles are billed and paid."
-        action={{ label: 'Set up service charges', href: '/dashboard/estate-manager/service-charges' }}
-      />
-    );
-  }
-
-  const maxValue = Math.max(...activeMonths.map((m) => Math.max(m.collections, m.opex)), 1);
-
-  return (
-    <div className="w-full rounded-xl bg-surface-container-lowest/50 p-4">
-      <div className="flex items-end gap-2 pt-4 sm:gap-3" style={{ height: 180 }}>
-        {activeMonths.map((m) => {
-          const collectionsH = Math.max(2, (m.collections / maxValue) * 100);
-          const opexH = Math.max(2, (m.opex / maxValue) * 100);
-          return (
-            <div key={m.key} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
-              <div className="flex h-32 w-full items-end justify-center gap-1">
-                <div
-                  className={`w-1/2 rounded-t transition-all ${m.isCurrent ? 'bg-gradient-to-t from-primary-container to-primary shadow-md shadow-primary-container/30' : 'bg-primary-container/80 group-hover:bg-primary-container'}`}
-                  style={{ height: `${collectionsH}%` }}
-                  title={`${m.month} collections: ${ngn(m.collections)}`}
-                />
-                <div
-                  className={`w-1/2 rounded-t transition-all ${m.isCurrent ? 'bg-gradient-to-t from-secondary-container to-secondary' : 'bg-secondary/60 group-hover:bg-secondary'}`}
-                  style={{ height: `${opexH}%` }}
-                  title={`${m.month} OpEx: ${ngn(m.opex)}`}
-                />
-              </div>
-              <span
-                className="text-[10px] font-semibold"
-                style={{ color: m.isCurrent ? ACCENT : 'var(--muted-foreground)' }}
-              >
-                {m.month}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
+  const className = `${CARD} ${href ? 'group cursor-pointer transition-colors hover:bg-surface-container-low/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2' : ''} block p-5`;
+  return href ? <Link href={href} className={className}>{content}</Link> : <div className={className}>{content}</div>;
 }
 
 // ─── Units table ─────────────────────────────────────────────────────────────
@@ -282,10 +307,33 @@ type UnitFilter = 'all' | 'overdue' | 'maintenance' | 'vacant';
 
 const PAGE_SIZE = 10;
 
-function UnitsTable({ units, overdueUnitIds }: { units: EstateCommandUnit[]; overdueUnitIds: Set<string> }) {
+function UnitsTable({
+  units,
+  overdueUnitIds,
+  canViewFinance,
+  canViewTenants,
+  canViewOccupancy,
+  canViewMaintenance,
+  canViewMaintenanceDetails,
+}: {
+  units: EstateCommandUnit[];
+  overdueUnitIds: Set<string>;
+  canViewFinance: boolean;
+  canViewTenants: boolean;
+  canViewOccupancy: boolean;
+  canViewMaintenance: boolean;
+  canViewMaintenanceDetails: boolean;
+}) {
   const [filter, setFilter] = useState<UnitFilter>('all');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
+  const tabs: Array<{ key: UnitFilter; label: string }> = [
+    { key: 'all', label: `All Units (${units.length})` },
+    ...(canViewFinance ? [{ key: 'overdue' as const, label: `Overdue (${units.filter((u) => overdueUnitIds.has(u.id)).length})` }] : []),
+    ...(canViewMaintenance ? [{ key: 'maintenance' as const, label: `Maintenance (${units.filter((u) => u.status === 'MAINTENANCE').length})` }] : []),
+    ...(canViewOccupancy ? [{ key: 'vacant' as const, label: `Vacant (${units.filter((u) => u.occupancy === 'VACANT').length})` }] : []),
+  ];
+  const activeFilter = tabs.some((tab) => tab.key === filter) ? filter : 'all';
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -295,39 +343,21 @@ function UnitsTable({ units, overdueUnitIds }: { units: EstateCommandUnit[]; ove
         u.unitNumber.toLowerCase().includes(q) ||
         (u.buildingName ?? '').toLowerCase().includes(q) ||
         (u.listing?.title ?? '').toLowerCase().includes(q) ||
-        (u.currentTenant?.fullName ?? '').toLowerCase().includes(q) ||
-        (u.currentTenant?.email ?? '').toLowerCase().includes(q);
+        (u.currentTenant?.fullName ?? '').toLowerCase().includes(q);
 
       const matchesFilter =
-        filter === 'all' ? true
-        : filter === 'maintenance' ? u.status === 'MAINTENANCE'
-        : filter === 'vacant' ? u.occupancy === 'VACANT'
+        activeFilter === 'all' ? true
+        : activeFilter === 'maintenance' ? u.status === 'MAINTENANCE'
+        : activeFilter === 'vacant' ? u.occupancy === 'VACANT'
         : overdueUnitIds.has(u.id);
 
       return matchesQuery && matchesFilter;
     });
-  }, [units, query, filter, overdueUnitIds]);
+  }, [units, query, activeFilter, overdueUnitIds]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-
-  const counts = useMemo(
-    () => ({
-      all: units.length,
-      overdue: units.filter((u) => overdueUnitIds.has(u.id)).length,
-      maintenance: units.filter((u) => u.status === 'MAINTENANCE').length,
-      vacant: units.filter((u) => u.occupancy === 'VACANT').length,
-    }),
-    [units, overdueUnitIds]
-  );
-
-  const tabs: Array<{ key: UnitFilter; label: string }> = [
-    { key: 'all', label: `All Units (${counts.all})` },
-    { key: 'overdue', label: `Overdue (${counts.overdue})` },
-    { key: 'maintenance', label: `Maintenance (${counts.maintenance})` },
-    { key: 'vacant', label: `Vacant (${counts.vacant})` },
-  ];
 
   return (
     <div className="space-y-5">
@@ -335,10 +365,10 @@ function UnitsTable({ units, overdueUnitIds }: { units: EstateCommandUnit[]; ove
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <h2 className="text-lg font-bold tracking-tight" style={{ color: 'var(--text)' }}>
-            Estate Units, Service Charge Status &amp; Utility SLAs
+            Properties and units
           </h2>
           <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>
-            Occupancy, billing compliance and maintenance state across the managed portfolio.
+            Current unit records and the operational details available to your workspace role.
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -349,11 +379,11 @@ function UnitsTable({ units, overdueUnitIds }: { units: EstateCommandUnit[]; ove
                 type="button"
                 onClick={() => { setFilter(tab.key); setPage(1); }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  filter === tab.key
+                  activeFilter === tab.key
                     ? 'bg-surface-highlight'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
-                style={filter === tab.key ? { color: 'var(--text)' } : undefined}
+                style={activeFilter === tab.key ? { color: 'var(--text)' } : undefined}
               >
                 {tab.label}
               </button>
@@ -390,7 +420,7 @@ function UnitsTable({ units, overdueUnitIds }: { units: EstateCommandUnit[]; ove
               <tr className="bg-surface-elevated text-[11px] font-semibold " style={{ color: 'var(--muted-foreground)' }}>
                 <th className="px-4 py-3.5">Unit &amp; Resident</th>
                 <th className="px-4 py-3.5">Estate &amp; Typology</th>
-                <th className="px-4 py-3.5">Service Charge</th>
+                <th className="px-4 py-3.5">Rent / Charge</th>
                 <th className="px-4 py-3.5">Status</th>
                 <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
@@ -421,12 +451,10 @@ function UnitsTable({ units, overdueUnitIds }: { units: EstateCommandUnit[]; ove
                         </div>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold" style={{ color: 'var(--text)' }}>
-                            {u.currentTenant?.fullName ?? 'Unassigned'}
+                            {canViewTenants ? u.currentTenant?.fullName ?? 'No resident linked' : canViewOccupancy && u.occupancy === 'OCCUPIED' ? 'Resident details restricted' : 'Unit record'}
                           </p>
                           <p className="truncate text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-                            {u.occupancy === 'OCCUPIED'
-                              ? u.currentTenant?.email ?? 'Resident'
-                              : titleize(u.occupancy)}
+                            {canViewOccupancy ? titleize(u.occupancy) : 'Resident status restricted'}
                           </p>
                         </div>
                       </div>
@@ -444,31 +472,26 @@ function UnitsTable({ units, overdueUnitIds }: { units: EstateCommandUnit[]; ove
 
                     {/* Service charge */}
                     <td className="px-4 py-4">
-                      <p className="text-sm font-semibold font-mono" style={{ color: 'var(--text)' }}>
-                        {u.serviceCharge ? ngn(u.serviceCharge) : ngn(u.rent)}
-                        <span className="ml-1 text-[10px] font-normal" style={{ color: 'var(--muted-foreground)' }}>
-                          /cycle
-                        </span>
-                      </p>
-                      <p className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-                        Rent {ngn(u.rent)}
-                      </p>
+                      {canViewFinance ? <>
+                        <p className="text-sm font-semibold font-mono" style={{ color: 'var(--text)' }}>Rent {u.rent === null ? '—' : ngn(u.rent)}</p>
+                        <p className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>Service charge {u.serviceCharge === null ? '—' : ngn(u.serviceCharge)}</p>
+                      </> : <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Restricted</span>}
                     </td>
 
                     {/* Status */}
                     <td className="px-4 py-4">
                       <div className="flex flex-col gap-1">
-                        {isMaintenance ? (
+                        {canViewMaintenance && isMaintenance ? (
                           <Pill label="Maintenance" tone="warn" />
-                        ) : u.occupancy === 'VACANT' ? (
+                        ) : canViewOccupancy && u.occupancy === 'VACANT' ? (
                           <Pill label="Vacant" tone="muted" />
-                        ) : u.occupancy === 'NOTICE_GIVEN' ? (
+                        ) : canViewOccupancy && u.occupancy === 'NOTICE_GIVEN' ? (
                           <Pill label="Notice Given" tone="warn" />
-                        ) : (
+                        ) : canViewOccupancy && u.occupancy === 'OCCUPIED' ? (
                           <Pill label="Occupied" tone="success" />
-                        )}
-                        {isOverdue && <Pill label="Escrow Overdue" tone="danger" />}
-                        {u.nextMaintenanceDate && (
+                        ) : <Pill label="Restricted" tone="muted" />}
+                        {canViewFinance && isOverdue && <Pill label="Service charge overdue" tone="danger" />}
+                        {canViewMaintenance && u.nextMaintenanceDate && (
                           <span className="text-[10px]" style={{ color: 'var(--muted-foreground)' }}>
                             Next svc {formatDate(u.nextMaintenanceDate)}
                           </span>
@@ -484,7 +507,7 @@ function UnitsTable({ units, overdueUnitIds }: { units: EstateCommandUnit[]; ove
                             <Building2 className="h-3.5 w-3.5" />
                           </Link>
                         </Button>
-                        {isMaintenance || isOverdue ? (
+                        {canViewMaintenance && canViewMaintenanceDetails && (isMaintenance || isOverdue) ? (
                           <Button asChild size="sm" variant="ghost" className="h-8 w-8 p-0" title="Open maintenance">
                             <Link href="/dashboard/estate-manager/maintenance">
                               <Wrench className="h-3.5 w-3.5" />
@@ -542,6 +565,8 @@ function UnitsTable({ units, overdueUnitIds }: { units: EstateCommandUnit[]; ove
 // ─── Maintenance dispatch panel ──────────────────────────────────────────────
 function MaintenancePanel({ data }: { data: EstateCommandData }) {
   const { recentTickets, workOrders } = data;
+  const canViewMaintenance = data.permissions.canViewMaintenance;
+  const canViewDetails = data.permissions.canViewMaintenanceDetails;
 
   return (
     <div className={`${PANEL} flex flex-col justify-between p-6`}>
@@ -553,10 +578,17 @@ function MaintenancePanel({ data }: { data: EstateCommandData }) {
             </div>
             <h3 className="text-base font-bold" style={{ color: 'var(--text)' }}>Maintenance Dispatch</h3>
           </div>
-          <Pill label={`${workOrders.open} Open`} tone={workOrders.open > 0 ? 'primary' : 'muted'} />
+          <Pill label={canViewMaintenance ? `${workOrders.open} Open` : 'Restricted'} tone={canViewMaintenance && workOrders.open > 0 ? 'primary' : 'muted'} />
         </div>
 
-        {recentTickets.length === 0 ? (
+        {!canViewMaintenance ? (
+          <p className="rounded-md bg-surface-container-low p-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>Maintenance records are restricted for this workspace role.</p>
+        ) : !canViewDetails ? (
+          <div className="rounded-md bg-surface-container-low p-4">
+            <p className="text-sm font-medium" style={{ color: 'var(--text)' }}>{workOrders.open} open work orders</p>
+            <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>This role can view maintenance summaries. Work order details are restricted.</p>
+          </div>
+        ) : recentTickets.length === 0 ? (
           <EmptyPanel
             icon={Wrench}
             title="No work orders open"
@@ -597,99 +629,258 @@ function MaintenancePanel({ data }: { data: EstateCommandData }) {
         )}
       </div>
 
-      <div className="mt-4">
+      {canViewDetails && <div className="mt-4">
         <Button asChild variant="outline" size="sm" className="w-full gap-1">
           <Link href="/dashboard/estate-manager/maintenance">
             View all {workOrders.total} work orders <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </Button>
+      </div>}
+    </div>
+  );
+}
+
+interface EstateFinancials {
+  kpis: {
+    billed: number;
+    collected: number;
+    receivables: number;
+    expensesIncurred: number;
+    collectionRate: number | null;
+    change?: {
+      billed: number | null;
+      collected: number | null;
+      receivables: number | null;
+    };
+  };
+  revenueBreakdown: Array<{
+    label: string;
+    billed: number;
+    collected: number;
+    outstanding: number;
+  }>;
+  monthlyTrend: Array<{
+    month: string;
+    billed: number;
+    collected: number;
+    expensesIncurred: number;
+  }>;
+  attention: Array<{
+    id: string;
+    label: string;
+    count: number;
+    amount: number | null;
+    urgency: 'high' | 'medium' | 'low';
+    href: string;
+  }>;
+  hasActivity: boolean;
+}
+
+function FinancialTrendChart({ months }: { months: EstateFinancials['monthlyTrend'] }) {
+  const max = Math.max(0, ...months.map((month) => Math.max(month.billed, month.collected)));
+  if (max === 0) {
+    return (
+      <EmptyPanel
+        icon={TrendingUp}
+        title="No financial activity in this period"
+        description="Billed income and collections will appear here after a billing cycle or payment is recorded."
+        action={{ label: 'Open financial reports', href: '/dashboard/estate-manager/financials' }}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-4 text-xs" style={{ color: 'var(--muted-foreground)' }}>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary/35" /> Billed</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary" /> Collected</span>
+      </div>
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+        {months.map((month) => {
+          const billedHeight = Math.max(2, (month.billed / max) * 100);
+          const collectedHeight = Math.max(2, (month.collected / max) * 100);
+          return (
+            <div key={month.month} className="min-w-0 text-center">
+              <div className="flex h-28 items-end justify-center gap-1 rounded-md bg-surface-container-low/70 px-2 pt-2" aria-label={`${month.month}: ${ngn(month.billed)} billed, ${ngn(month.collected)} collected`}>
+                <div className="w-3 rounded-t bg-primary/35" style={{ height: `${billedHeight}%` }} title={`Billed ${ngn(month.billed)}`} />
+                <div className="w-3 rounded-t bg-primary" style={{ height: `${collectedHeight}%` }} title={`Collected ${ngn(month.collected)}`} />
+              </div>
+              <span className="mt-2 block truncate text-[10px] font-medium" style={{ color: 'var(--muted-foreground)' }}>{month.month}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-// ─── Compliance / SLA panel (derived from live records) ──────────────────────
-function CompliancePanel({ data }: { data: EstateCommandData }) {
-  const { escrow, fleet, utilities, workOrders } = data;
+function QuickWorkOrderForm({
+  orgId,
+  buildings,
+  units,
+  initialPriority,
+  onCancel,
+  onCreated,
+}: {
+  orgId: string;
+  buildings: EstateCommandData['buildings'];
+  units: EstateCommandUnit[];
+  initialPriority: 'medium' | 'urgent';
+  onCancel: () => void;
+  onCreated: () => void;
+}) {
+  const createTicket = useCreateOrganizationTicket();
+  const { toast } = useToast();
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [buildingId, setBuildingId] = useState(buildings[0]?.id ?? '');
+  const [unitId, setUnitId] = useState('');
+  const [category, setCategory] = useState('other');
+  const [priority, setPriority] = useState<'low' | 'medium' | 'high' | 'urgent'>(initialPriority);
+  const unitsInBuilding = units.filter((unit) => unit.buildingId === buildingId);
 
-  const checks: Array<{
-    label: string;
-    detail: string;
-    tone: 'success' | 'warn' | 'danger' | 'muted';
-  }> = [
-    {
-      label: 'Service charge collection',
-      detail: `${escrow.collectionRate}% of ${compactNgn(escrow.billed)} billed this portfolio lifetime`,
-      tone: escrow.collectionRate >= 90 ? 'success' : escrow.collectionRate >= 70 ? 'warn' : 'danger',
-    },
-    {
-      label: 'Overdue escrow reconciliations',
-      detail: escrow.overdueCount === 0
-        ? 'No invoices past their due date'
-        : `${escrow.overdueCount} invoice${escrow.overdueCount === 1 ? '' : 's'} outstanding (${compactNgn(escrow.pending)})`,
-      tone: escrow.overdueCount === 0 ? 'success' : 'warn',
-    },
-    {
-      label: 'Portfolio occupancy',
-      detail: `${fleet.occupancyRate}% of ${fleet.totalUnits} units occupied • ${fleet.vacantUnits} vacant`,
-      tone: fleet.occupancyRate >= 80 ? 'success' : fleet.occupancyRate >= 50 ? 'warn' : 'danger',
-    },
-    {
-      label: 'Utility OpEx settlement',
-      detail: utilities.totalOpex === 0
-        ? 'No utility allocations billed yet'
-        : `${compactNgn(utilities.paidOpex)} of ${compactNgn(utilities.totalOpex)} settled`,
-      tone: utilities.totalOpex === 0 ? 'muted' : utilities.paidOpex >= utilities.totalOpex * 0.9 ? 'success' : 'warn',
-    },
-    {
-      label: 'Open work orders',
-      detail: workOrders.total === 0
-        ? 'No maintenance tickets on record'
-        : `${workOrders.open} open • ${workOrders.urgent} urgent • ${workOrders.inProgress} in progress`,
-      tone: workOrders.urgent > 0 ? 'danger' : workOrders.open > 0 ? 'warn' : 'success',
-    },
-  ];
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const selectedBuilding = buildings.find((building) => building.id === buildingId);
+    if (!selectedBuilding) {
+      toast({ title: 'Choose a building', description: 'Select the location for this work order.', variant: 'destructive' });
+      return;
+    }
+    const selectedUnit = unitsInBuilding.find((unit) => unit.id === unitId);
+    try {
+      await createTicket.mutateAsync({
+        orgId,
+        buildingId,
+        listingId: selectedUnit?.listing?.id ?? selectedBuilding.estateListingId ?? undefined,
+        unitId: selectedUnit?.id,
+        title: title.trim(),
+        description: description.trim() || undefined,
+        category: category as 'plumbing' | 'electrical' | 'structural' | 'security' | 'cleaning' | 'other',
+        priority,
+      });
+      toast({ title: 'Work order created', description: 'The maintenance team can now review and assign it.' });
+      onCreated();
+    } catch (error) {
+      toast({
+        title: 'Work order could not be created',
+        description: error instanceof Error ? error.message : 'Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
 
-  const overallHealthy = checks.every((c) => c.tone === 'success' || c.tone === 'muted');
+  const fieldClass = 'mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
   return (
-    <div className={`${PANEL} flex flex-col justify-between p-6`}>
-      <div>
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15" style={{ color: ACCENT }}>
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-            <h3 className="text-base font-bold" style={{ color: 'var(--text)' }}>Operations Compliance</h3>
-          </div>
-          <Pill
-            label={overallHealthy ? 'Healthy' : 'Attention'}
-            tone={overallHealthy ? 'success' : 'warn'}
-          />
+    <form onSubmit={submit} className="glass-card space-y-4 p-5" aria-label="Create work order">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{priority === 'urgent' ? 'Report an urgent issue' : 'Create a work order'}</h2>
+          <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>This creates a maintenance ticket in the existing operations workflow.</p>
         </div>
+        <button type="button" onClick={onCancel} className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Close work order form">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-xs font-medium" style={{ color: 'var(--text)' }}>
+          Building <span className="text-destructive" aria-hidden="true">*</span>
+          <select className={fieldClass} required value={buildingId} onChange={(event) => { setBuildingId(event.target.value); setUnitId(''); }}>
+            <option value="">Select building</option>
+            {buildings.map((building) => <option key={building.id} value={building.id}>{building.name}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-medium" style={{ color: 'var(--text)' }}>
+          Unit <span className="font-normal text-muted-foreground">(optional)</span>
+          <select className={fieldClass} value={unitId} onChange={(event) => setUnitId(event.target.value)} disabled={unitsInBuilding.length === 0}>
+            <option value="">Building level</option>
+            {unitsInBuilding.map((unit) => <option key={unit.id} value={unit.id}>{unit.unitNumber}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-medium" style={{ color: 'var(--text)' }}>
+          Issue title
+          <Input className="mt-1" required minLength={5} maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Water leak in ground floor lobby" />
+        </label>
+        <label className="text-xs font-medium" style={{ color: 'var(--text)' }}>
+          Category
+          <select className={fieldClass} value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="other">Other</option>
+            <option value="plumbing">Plumbing</option>
+            <option value="electrical">Electrical</option>
+            <option value="structural">Structural</option>
+            <option value="security">Security</option>
+            <option value="cleaning">Cleaning</option>
+          </select>
+        </label>
+        <label className="text-xs font-medium" style={{ color: 'var(--text)' }}>
+          Priority
+          <select className={fieldClass} value={priority} onChange={(event) => setPriority(event.target.value as 'low' | 'medium' | 'high' | 'urgent')}>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </label>
+        <label className="text-xs font-medium sm:col-span-2" style={{ color: 'var(--text)' }}>
+          Description <span className="font-normal text-muted-foreground">(optional)</span>
+          <textarea className={`${fieldClass} h-auto min-h-20 py-2`} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Add details that will help the team assess the issue." />
+        </label>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={createTicket.isPending || !buildingId}>
+          {createTicket.isPending ? 'Creating…' : 'Create work order'}
+        </Button>
+      </div>
+    </form>
+  );
+}
 
-        <div className="space-y-2.5">
-          {checks.map((check) => (
-            <div key={check.label} className="rounded-lg bg-surface-container/60 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{check.label}</span>
-                <Pill
-                  label={check.tone === 'success' ? 'OK' : check.tone === 'warn' ? 'Review' : check.tone === 'danger' ? 'Action' : 'N/A'}
-                  tone={check.tone}
-                />
-              </div>
-              <p className="mt-1 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>{check.detail}</p>
-            </div>
-          ))}
+function BusinessVerificationBanner({ orgId, isVerified }: { orgId: string; isVerified: boolean }) {
+  const [dismissed, setDismissed] = useState(false);
+  const verificationQuery = useQuery({
+    queryKey: ['estate-business-verification', orgId],
+    queryFn: async () => {
+      const response = await fetch(`/api/dashboard/estate-manager/verifications?orgId=${encodeURIComponent(orgId)}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Could not load verification status');
+      return response.json() as Promise<{ business?: Array<{ status: string }> }>;
+    },
+    enabled: !!orgId && !isVerified,
+    staleTime: 60_000,
+  });
+  const status = verificationQuery.data?.business?.[0]?.status?.toLowerCase() ?? 'not_started';
+  const complete = isVerified || ['verified', 'approved'].includes(status);
+
+  if (complete || dismissed) return null;
+
+  const rejected = status === 'rejected';
+  const inReview = ['in_review', 'under_review', 'submitted'].includes(status);
+  const message = verificationQuery.isLoading
+    ? 'Checking your business verification status…'
+    : verificationQuery.isError
+      ? 'Business verification needs attention. Open the verification centre to check the latest status.'
+      : rejected
+        ? 'Your submission was rejected. Update the requested details and submit it again.'
+        : inReview
+          ? 'Your business documents are with the verification team.'
+          : 'Complete business verification to unlock the full estate management workflow.';
+
+  return (
+    <div className={`flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${rejected ? 'border-destructive/30 bg-destructive/5' : 'border-amber-300/70 bg-amber-50/70 dark:border-amber-500/20 dark:bg-amber-500/5'}`} role="status">
+      <div className="flex items-start gap-3">
+        <ShieldCheck className={`mt-0.5 h-4 w-4 shrink-0 ${rejected ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'}`} />
+        <div>
+          <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{rejected ? 'Verification needs a correction' : inReview ? 'Business verification in review' : 'Business verification incomplete'}</p>
+          <p className="mt-0.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>{message}</p>
         </div>
       </div>
-
-      <div className="mt-4">
-        <Button asChild variant="outline" size="sm" className="w-full gap-1">
-          <Link href="/dashboard/estate-manager/financials">
-            Open finance ledger <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+      <div className="flex shrink-0 items-center gap-2 pl-7 sm:pl-0">
+        <Button asChild size="sm" variant={rejected ? 'destructive' : 'default'}>
+          <Link href="/dashboard/estate-manager/verification">{inReview ? 'View status' : 'Continue verification'}</Link>
         </Button>
+        <button type="button" onClick={() => setDismissed(true)} className="rounded-md p-2 text-muted-foreground hover:bg-background/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Dismiss verification notice temporarily" title="Dismiss temporarily">
+          <X className="h-4 w-4" />
+        </button>
       </div>
     </div>
   );
@@ -699,18 +890,36 @@ function CompliancePanel({ data }: { data: EstateCommandData }) {
 export default function EstateCommandClient({ userName }: { userName: string }) {
   const { organization, organizations, loading: orgLoading, setOrganization } = useActiveOrganization();
   const { orgId } = useActiveOrganizationId();
-  const { data, isLoading, error, refetch, isFetching, dataUpdatedAt } = useEstateCommand(orgId);
-  const { refresh, lastSyncedAt } = useEstateCommandRefresh(orgId);
-
+  const [propertyId, setPropertyId] = useState('');
+  const [rangePreset, setRangePreset] = useState<RangePreset>('month');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
+  const [showWorkOrderForm, setShowWorkOrderForm] = useState(false);
+  const [workOrderPriority, setWorkOrderPriority] = useState<'medium' | 'urgent'>('medium');
   const [syncedAt, setSyncedAt] = useState<Date | null>(null);
-  const syncStamp = syncedAt ?? (dataUpdatedAt ? new Date(dataUpdatedAt) : null) ?? lastSyncedAt;
+  const period = useMemo(() => periodForPreset(rangePreset, customFrom, customTo), [rangePreset, customFrom, customTo]);
+  const rangeIsValid = period.from <= period.to;
+  const { data, isLoading, error, refetch, isFetching, dataUpdatedAt } = useEstateCommand(orgId, propertyId || null);
+  const financialQuery = useQuery({
+    queryKey: ['estate-manager-financials', orgId ?? 'none', propertyId || 'all', period.from, period.to],
+    queryFn: async () => {
+      const params = new URLSearchParams({ orgId: orgId!, from: period.from, to: period.to });
+      if (propertyId) params.set('propertyId', propertyId);
+      const response = await fetch(`/api/dashboard/estate-manager/financials?${params.toString()}`, { cache: 'no-store' });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json?.error || `Financial report failed (${response.status})`);
+      return json as EstateFinancials & { noOrg?: boolean };
+    },
+    enabled: !!orgId && !orgLoading && rangeIsValid && data?.permissions.canViewFinance === true,
+    staleTime: 30_000,
+  });
 
   if (orgLoading) {
     return (
       <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName={userName}>
         <div className="space-y-6">
           <Skeleton className="h-10 w-full max-w-2xl" />
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => <KpiSkeleton key={i} />)}
           </div>
           <PanelSkeleton tall />
@@ -723,327 +932,530 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
     return (
       <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName={userName}>
         <NoOrgState
-          title="No Organization"
-          description="You need an organization before the operations command centre can surface live data."
-          actionLabel="Create Organization"
+          title="No organization yet"
+          description="Create or link an organization to start managing an estate portfolio."
+          actionLabel="Create organization"
           actionHref="/dashboard/estate-manager/organizations/new"
-          secondaryLabel="Link Organization"
+          secondaryLabel="Link organization"
           secondaryHref="/dashboard/estate-manager/invite-property-manager"
         />
       </DashboardShell>
     );
   }
 
-  const handleRefresh = () => {
-    refresh();
-    refetch();
+  const financial = financialQuery.data;
+  const canSelectProperty = Boolean(data && (
+    data.permissions.canViewPortfolio || data.permissions.canViewOccupancy || data.permissions.canViewFinance ||
+    data.permissions.canViewMaintenance || data.permissions.canViewInspections || data.permissions.canViewIncidents ||
+    data.permissions.canViewActivity || data.permissions.canCreateWorkOrders
+  ));
+  const rentRow = financial?.revenueBreakdown.find((row) => row.label === 'Rental income');
+  const serviceChargeRow = financial?.revenueBreakdown.find((row) => row.label === 'Service charges');
+  const utilityRow = financial?.revenueBreakdown.find((row) => row.label === 'Utility recoveries');
+  const syncStamp = syncedAt ?? (dataUpdatedAt ? new Date(dataUpdatedAt) : data?.generatedAt ?? null);
+  const handleRefresh = async () => {
+    const refreshes: Promise<unknown>[] = [refetch()];
+    if (data?.permissions.canViewFinance && rangeIsValid) refreshes.push(financialQuery.refetch());
+    await Promise.all(refreshes);
     setSyncedAt(new Date());
   };
+  const occupancyRate = data?.fleet.occupancyRate ?? null;
+  const now = new Date();
+  const inSixtyDays = new Date(now.getTime() + 60 * 86400000);
+  const expiringLeases = (data?.permissions.canViewLeases ? data.units : []).filter((unit) => {
+    if (!unit.leaseEndDate || !['OCCUPIED', 'NOTICE_GIVEN'].includes(unit.occupancy)) return false;
+    const endDate = new Date(unit.leaseEndDate);
+    return endDate >= now && endDate <= inSixtyDays;
+  });
+  const alerts = [
+    ...(data?.permissions.canViewFinance ? financial?.attention ?? [] : []).map((item) => ({
+      id: `finance-${item.id}`,
+      label: item.label,
+      count: item.count,
+      amount: item.amount,
+      urgency: item.urgency,
+      href: item.href,
+    })),
+    ...(data?.permissions.canViewMaintenance && data.workOrders.urgent > 0 ? [{
+      id: 'urgent-work-orders', label: 'Urgent maintenance work orders', count: data.workOrders.urgent, amount: null, urgency: 'high' as const, href: data.permissions.canViewMaintenanceDetails ? '/dashboard/estate-manager/maintenance' : undefined,
+    }] : []),
+    ...(data?.permissions.canViewMaintenance && data.workOrders.overdue > 0 ? [{
+      id: 'overdue-work-orders', label: 'Overdue work orders', count: data.workOrders.overdue, amount: null, urgency: 'high' as const, href: data.permissions.canViewMaintenanceDetails ? '/dashboard/estate-manager/maintenance' : undefined,
+    }] : []),
+    ...(data?.permissions.canViewIncidents && data.incidents.open > 0 ? [{
+      id: 'open-incidents', label: 'Unresolved safety incidents', count: data.incidents.open, amount: null, urgency: 'high' as const, href: '/dashboard/estate-manager/portfolio',
+    }] : []),
+    ...(data?.permissions.canViewInspections && data.inspections.overdue > 0 ? [{
+      id: 'overdue-inspections', label: 'Overdue inspections', count: data.inspections.overdue, amount: null, urgency: 'medium' as const, href: '/dashboard/estate-manager/portfolio?tab=buildings',
+    }] : []),
+    ...(expiringLeases.length > 0 ? [{
+      id: 'ending-leases', label: 'Leases ending in the next 60 days', count: expiringLeases.length, amount: null, urgency: 'medium' as const, href: '/dashboard/estate-manager/agreements',
+    }] : []),
+  ].sort((a, b) => (a.urgency === 'high' ? 0 : a.urgency === 'medium' ? 1 : 2) - (b.urgency === 'high' ? 0 : b.urgency === 'medium' ? 1 : 2));
 
-  // Overdue service charges hang off Listing, not Unit — so key the overdue set
-  // by listing id and match units through their listing relation.
-  const overdueListingIds = new Set(
-    (data?.overdueCharges ?? [])
-      .map((c) => c.listing?.id)
-      .filter((id): id is string => !!id)
-  );
+  const upcomingItems = [
+    ...(data?.permissions.canViewInspections ? data.inspections.recent : []).flatMap((inspection) => inspection.scheduledFor && new Date(inspection.scheduledFor) >= now && !['completed', 'cancelled'].includes(inspection.status.toLowerCase())
+      ? [{ id: `inspection-${inspection.id}`, title: inspection.title, date: inspection.scheduledFor, location: inspection.unit ? `${inspection.building.name} · ${inspection.unit.unitNumber}` : inspection.building.name, href: `/dashboard/estate-manager/portfolio/buildings/${inspection.building.id}` }]
+      : []),
+    ...(data?.units ?? []).flatMap((unit) => {
+      const items: Array<{ id: string; title: string; date: string; location: string; href: string }> = [];
+      if (data?.permissions.canViewMaintenance && unit.nextMaintenanceDate && new Date(unit.nextMaintenanceDate) >= now) {
+        items.push({ id: `maintenance-${unit.id}`, title: 'Scheduled maintenance', date: unit.nextMaintenanceDate, location: `${unit.buildingName ?? unit.listing?.title ?? 'Property'} · ${unit.unitNumber}`, href: `/dashboard/estate-manager/units/${unit.id}` });
+      }
+      if (data?.permissions.canViewLeases && unit.leaseEndDate && new Date(unit.leaseEndDate) >= now && ['OCCUPIED', 'NOTICE_GIVEN'].includes(unit.occupancy)) {
+        items.push({ id: `lease-${unit.id}`, title: unit.occupancy === 'NOTICE_GIVEN' ? 'Move-out / lease end' : 'Lease end', date: unit.leaseEndDate, location: `${unit.buildingName ?? unit.listing?.title ?? 'Property'} · ${unit.unitNumber}`, href: `/dashboard/estate-manager/units/${unit.id}` });
+      }
+      return items;
+    }),
+  ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()).slice(0, 6);
+
+  const handleOrganizationChange = (nextId: string) => {
+    const next = organizations.find((item) => item.id === nextId);
+    if (next) {
+      setOrganization(next);
+      setPropertyId('');
+    }
+  };
 
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName={userName}>
       <div className="space-y-6">
-        {/* ── Live telemetry ribbon ── */}
-        <div className="flex flex-col items-start justify-between gap-3 rounded-xl bg-surface-container-high/60 p-4 backdrop-blur-xl md:flex-row md:items-center">
-          <div className="flex items-center gap-3">
-            <span className="relative flex h-3.5 w-3.5 shrink-0">
-              <span className={`absolute inline-flex h-full w-full rounded-full ${isFetching ? 'animate-ping' : ''}`} style={{ background: SUCCESS, opacity: 0.75 }} />
-              <span className="relative inline-flex h-3.5 w-3.5 rounded-full" style={{ background: SUCCESS }} />
-            </span>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Pill label="Operations Live" tone="success" />
-              <span className="text-sm" style={{ color: 'var(--text)' }}>
-                {data && data.hasData
-                  ? `${data.org.name} — ${data.fleet.totalUnits} units across ${data.fleet.estateCount} estate${data.fleet.estateCount === 1 ? '' : 's'}, ${data.workOrders.open} open work order${data.workOrders.open === 1 ? '' : 's'}.`
-                  : `${data?.org.name ?? organization.name} is connected. Add units or service charges to populate operations.`}
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-              Last sync: {formatRelativeAge(syncStamp)}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={handleRefresh}
-              disabled={isFetching}
-              className="h-7 gap-1.5 text-[11px]"
-            >
-              <RefreshCw className={`h-3 w-3 ${isFetching ? 'animate-spin' : ''}`} /> Refresh
-            </Button>
-          </div>
-        </div>
-
-        {/* ── Command header ── */}
-        <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
-          <div className="max-w-3xl space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/20 px-3 py-1 text-[11px] font-semibold " style={{ color: ACCENT }}>
-                <Radio className="h-3.5 w-3.5" />
-                Estate Operations Protocol • {organization.name}
-              </span>
-              {organizations.length > 1 && (
-                <select
-                  value={orgId}
-                  onChange={(e) => {
-                    const next = organizations.find((o) => o.id === e.target.value);
-                    if (next) setOrganization(next);
-                  }}
-                  className="rounded-full bg-surface-container-high px-3 py-1 text-[11px] font-medium outline-none"
-                  style={{ color: 'var(--text)' }}
-                >
-                  {organizations.map((o) => (
-                    <option key={o.id} value={o.id}>{o.name}</option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>
-              Estate Operations &amp; Facility Command
-            </h1>
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>
-              Service charge escrow reconciliation, work orders, occupancy and maintenance state across
-              {' '}
-              {(organization.address as string | null) || organization.name}.
+        <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+          <div className="max-w-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Estate Management Overview</h1>
+            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>
+              Monitor portfolio performance, financial activity, maintenance operations and resident services across your managed estates.
             </p>
           </div>
-
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="outline" size="sm" className="gap-2">
-              <Link href="/dashboard/estate-manager/messages">
-                <Megaphone className="h-4 w-4" /> Broadcast Resident Notice
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="sm" className="gap-2 text-destructive">
-              <Link href="/dashboard/estate-manager/maintenance">
-                <AlertTriangle className="h-4 w-4" /> Log Urgent Incident
-              </Link>
-            </Button>
-            <Button asChild size="sm" className="gap-2 bg-gradient-to-r from-primary-container to-secondary-container text-white shadow-lg shadow-primary-container/25">
-              <Link href="/dashboard/estate-manager/maintenance">
-                <Plus className="h-4 w-4" /> Create Work Order
-              </Link>
-            </Button>
+            {data?.permissions.canCreateWorkOrders && <>
+              <Button type="button" onClick={() => { setWorkOrderPriority('medium'); setShowWorkOrderForm((open) => !open); }} className="gap-2">
+                <Plus className="h-4 w-4" /> Create work order
+              </Button>
+              <Button type="button" variant="outline" onClick={() => { setWorkOrderPriority('urgent'); setShowWorkOrderForm(true); }} className="gap-2">
+                <AlertTriangle className="h-4 w-4" /> Log urgent issue
+              </Button>
+            </>}
+            {data?.permissions.canViewCommunications && <Button asChild variant="outline" className="gap-2">
+              <Link href="/dashboard/estate-manager/messages"><Megaphone className="h-4 w-4" /> Resident messages</Link>
+            </Button>}
+            {data?.permissions.canManagePortfolio && <>
+              <Button asChild variant="ghost" className="gap-2">
+                <Link href="/dashboard/estate-manager/portfolio/buildings/new"><Building2 className="h-4 w-4" /> Add property</Link>
+              </Button>
+              <Button asChild variant="ghost" className="gap-2">
+                <Link href="/dashboard/estate-manager/units/new"><Plus className="h-4 w-4" /> Add unit</Link>
+              </Button>
+            </>}
           </div>
         </header>
 
-        {/* ── Error / loading states ── */}
-        {error ? (
-          <ErrorState
-            message={(error as Error).message ?? 'Unknown error'}
-            onRetry={() => refetch()}
+        <section className="glass-card flex flex-col gap-4 p-4 xl:flex-row xl:items-end xl:justify-between" aria-label="Dashboard filters">
+          <div className="grid flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
+              Workspace
+              <select className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={orgId} onChange={(event) => handleOrganizationChange(event.target.value)} disabled={organizations.length < 2}>
+                {organizations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+            {canSelectProperty && <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
+                Property / building
+                <select className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={propertyId} onChange={(event) => setPropertyId(event.target.value)}>
+                  <option value="">All properties</option>
+                  {(data?.buildings ?? []).map((building) => <option key={building.id} value={building.id}>{building.name}</option>)}
+                </select>
+              </label>}
+            {data?.permissions.canViewFinance && <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
+              Reporting period
+              <select className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={rangePreset} onChange={(event) => setRangePreset(event.target.value as RangePreset)}>
+                <option value="today">Today</option>
+                <option value="week">This week</option>
+                <option value="month">This month</option>
+                <option value="quarter">This quarter</option>
+                <option value="year">This year</option>
+                <option value="custom">Custom range</option>
+              </select>
+            </label>}
+            {data?.permissions.canViewFinance && rangePreset === 'custom' ? (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
+                  From
+                  <input type="date" className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} aria-label="Custom date range start" />
+                </label>
+                <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
+                  To
+                  <input type="date" className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={customTo} onChange={(event) => setCustomTo(event.target.value)} aria-label="Custom date range end" />
+                </label>
+              </div>
+            ) : (
+              <div className="flex items-end justify-between gap-3 pb-1 text-xs">
+                <span style={{ color: 'var(--muted-foreground)' }}>Updated {formatRelativeAge(syncStamp)}</span>
+                <Button type="button" variant="outline" size="sm" onClick={handleRefresh} disabled={!rangeIsValid || isFetching || financialQuery.isFetching} className="gap-1.5">
+                  <RefreshCw className={`h-3.5 w-3.5 ${isFetching || financialQuery.isFetching ? 'animate-spin' : ''}`} /> Refresh
+                </Button>
+              </div>
+            )}
+          </div>
+          {data?.permissions.canViewFinance && rangePreset === 'custom' && (
+            <div className="flex items-center justify-between gap-3 text-xs xl:min-w-52">
+              <span style={{ color: 'var(--muted-foreground)' }}>Updated {formatRelativeAge(syncStamp)}</span>
+              <Button type="button" variant="outline" size="sm" onClick={handleRefresh} disabled={!rangeIsValid || isFetching || financialQuery.isFetching} className="gap-1.5">
+                <RefreshCw className={`h-3.5 w-3.5 ${isFetching || financialQuery.isFetching ? 'animate-spin' : ''}`} /> Refresh
+              </Button>
+            </div>
+          )}
+          {!rangeIsValid && <p className="text-xs text-destructive" role="alert">Choose a start date on or before the end date.</p>}
+        </section>
+
+        {showWorkOrderForm && data?.permissions.canCreateWorkOrders && (
+          <QuickWorkOrderForm
+            key={`${orgId}-${workOrderPriority}`}
+            orgId={orgId}
+            buildings={propertyId ? data.buildings.filter((building) => building.id === propertyId) : data.buildings}
+            units={data.units}
+            initialPriority={workOrderPriority}
+            onCancel={() => setShowWorkOrderForm(false)}
+            onCreated={() => { setShowWorkOrderForm(false); void refetch(); }}
           />
+        )}
+
+        {error ? (
+          <ErrorState message={(error as Error).message ?? 'Unknown error'} onRetry={() => refetch()} />
         ) : isLoading || !data ? (
           <>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => <KpiSkeleton key={i} />)}
             </div>
             <PanelSkeleton tall />
           </>
         ) : (
           <>
-            {/* ── KPI grid ── */}
-            <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {data.permissions.canViewBusinessVerification && <BusinessVerificationBanner orgId={orgId} isVerified={Boolean(organization.verified)} />}
+
+            <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Portfolio summary">
               <KpiCard
                 icon={Building2}
-                badge={`${data.fleet.occupancyRate}% Occupied`}
-                badgeTone={data.fleet.occupancyRate >= 80 ? 'success' : 'warn'}
-                label="Managed Fleet Capacity"
-                value={String(data.fleet.totalUnits)}
-                valueSuffix={`Units / ${data.fleet.estateCount} Estate${data.fleet.estateCount === 1 ? '' : 's'}`}
-                footerLeft="Vacant / notice given"
-                footerRight={`${data.fleet.vacantUnits} / ${data.fleet.noticeUnits}`}
-                footerRightTone="warn"
+                badge={!data.permissions.canViewPortfolio ? 'Restricted' : (data.fleet.totalUnits ?? 0) > 0 ? 'Portfolio active' : 'Setup needed'}
+                badgeTone={!data.permissions.canViewPortfolio ? 'muted' : (data.fleet.totalUnits ?? 0) > 0 ? 'success' : 'muted'}
+                label="Portfolio overview"
+                value={!data.permissions.canViewPortfolio ? 'Restricted' : String(data.fleet.totalUnits ?? 0)}
+                valueSuffix={!data.permissions.canViewPortfolio ? 'Ask the workspace owner' : 'managed units'}
+                footerLeft="Estates / buildings"
+                footerRight={data.permissions.canViewPortfolio ? `${data.fleet.estateCount ?? 0} / ${data.fleet.buildingCount ?? 0}` : 'Restricted'}
+                href={data.permissions.canViewPortfolio ? '/dashboard/estate-manager/portfolio' : undefined}
+                detailRows={data.permissions.canViewPortfolio ? [
+                  { label: 'Residential units', value: String(data.fleet.residentialUnits ?? 0) },
+                  { label: 'Commercial units', value: String(data.fleet.commercialUnits ?? 0) },
+                ] : []}
+              />
+              <KpiCard
+                icon={Building2}
+                badge={!data.permissions.canViewOccupancy ? 'Restricted' : occupancyRate === null ? 'No units registered' : 'Current occupancy'}
+                badgeTone={!data.permissions.canViewOccupancy || occupancyRate === null ? 'muted' : occupancyRate >= 80 ? 'success' : 'warn'}
+                label="Occupancy performance"
+                value={!data.permissions.canViewOccupancy ? 'Restricted' : occupancyRate === null ? 'N/A' : `${occupancyRate}%`}
+                valueSuffix={!data.permissions.canViewOccupancy ? 'Ask the workspace owner' : occupancyRate === null ? 'Add units to calculate' : `${data.fleet.occupiedUnits ?? 0} occupied`}
+                footerLeft="Vacant / unavailable"
+                footerRight={data.permissions.canViewOccupancy ? `${data.fleet.vacantUnits ?? 0} / ${data.fleet.unavailableUnits ?? 0}` : 'Restricted'}
+                footerRightTone={data.permissions.canViewOccupancy && (data.fleet.vacantUnits ?? 0) > 0 ? 'warn' : 'success'}
+                href={data.permissions.canViewOccupancy ? '/dashboard/estate-manager/portfolio/analytics' : undefined}
+                progress={data.permissions.canViewOccupancy ? occupancyRate : null}
+                detailRows={data.permissions.canViewOccupancy ? [
+                  { label: 'Under maintenance', value: data.permissions.canViewMaintenance ? String(data.fleet.maintenanceUnits ?? 0) : 'Restricted' },
+                  { label: 'Notice given', value: String(data.fleet.noticeUnits ?? 0) },
+                ] : []}
               />
               <KpiCard
                 icon={Receipt}
-                badge={`${data.escrow.collectionRate}% Collected`}
-                badgeTone={data.escrow.collectionRate >= 90 ? 'success' : 'warn'}
-                label="Service Charge Escrow Pool"
-                value={compactNgn(data.escrow.collected)}
-                valueSuffix={data.escrow.billed > 0 ? 'Collected' : 'No cycles billed'}
-                footerLeft={data.escrow.overdueCount > 0 ? `${data.escrow.overdueCount} overdue invoice${data.escrow.overdueCount === 1 ? '' : 's'}` : 'No overdue invoices'}
-                footerRight={compactNgn(data.escrow.pending)}
-                footerRightTone={data.escrow.pending > 0 ? 'warn' : 'success'}
-              />
-              <KpiCard
-                icon={TrendingUp}
-                badge={data.utilities.totalOpex > 0 ? 'Utility OpEx' : 'No OpEx Billed'}
-                badgeTone="primary"
-                label="Facility Expenditure"
-                value={compactNgn(data.utilities.totalOpex)}
-                valueSuffix={data.utilities.totalOpex > 0 ? 'Allocated' : undefined}
-                footerLeft="Settled"
-                footerRight={compactNgn(data.utilities.paidOpex)}
-                footerRightTone="success"
+                badge={!data.permissions.canViewFinance ? 'Restricted' : financialQuery.isLoading ? 'Loading report' : financial?.hasActivity ? formatPercentChange(financial.kpis.change?.collected) ?? period.label : 'No records in range'}
+                badgeTone={!data.permissions.canViewFinance || !financial?.hasActivity ? 'muted' : (financial.kpis.change?.collected ?? 0) < 0 ? 'warn' : 'primary'}
+                label="Financial performance"
+                value={!data.permissions.canViewFinance ? 'Restricted' : financial?.hasActivity ? compactNgn(financial.kpis.collected) : 'N/A'}
+                valueSuffix={!data.permissions.canViewFinance ? 'Ask the workspace owner' : financial?.hasActivity ? 'collected' : 'No financial records'}
+                footerLeft={data.permissions.canViewFinance ? 'Collection rate' : 'Financial access'}
+                footerRight={!data.permissions.canViewFinance ? 'Restricted' : financial?.kpis.collectionRate === null || financial?.kpis.collectionRate === undefined ? 'N/A' : `${financial.kpis.collectionRate}%`}
+                footerRightTone={data.permissions.canViewFinance && financial?.kpis.collectionRate !== null && financial?.kpis.collectionRate !== undefined && financial.kpis.collectionRate >= 90 ? 'success' : 'warn'}
+                href={data.permissions.canViewFinance ? '/dashboard/estate-manager/financials' : undefined}
+                detailRows={data.permissions.canViewFinance ? [
+                  { label: 'Rent collected', value: rentRow ? compactNgn(rentRow.collected) : financial?.hasActivity ? '₦0' : 'N/A' },
+                  { label: 'Outstanding rent', value: rentRow ? compactNgn(rentRow.outstanding) : financial?.hasActivity ? '₦0' : 'N/A' },
+                  { label: 'Service charges collected', value: serviceChargeRow ? compactNgn(serviceChargeRow.collected) : financial?.hasActivity ? '₦0' : 'N/A' },
+                  { label: 'Outstanding service charges', value: serviceChargeRow ? compactNgn(serviceChargeRow.outstanding) : financial?.hasActivity ? '₦0' : 'N/A' },
+                ] : []}
               />
               <KpiCard
                 icon={Wrench}
-                badge={data.workOrders.urgent > 0 ? `${data.workOrders.urgent} Urgent` : `${data.workOrders.inProgress} In Progress`}
-                badgeTone={data.workOrders.urgent > 0 ? 'danger' : data.workOrders.open > 0 ? 'warn' : 'muted'}
-                label="Open Facility Work Orders"
-                value={String(data.workOrders.open)}
-                valueSuffix="Tickets"
-                footerLeft={`${data.workOrders.dispatched} assigned • ${data.workOrders.resolved} resolved`}
-                footerRight={`${data.fleet.maintenanceUnits} Units Down`}
-                footerRightTone={data.fleet.maintenanceUnits > 0 ? 'warn' : 'success'}
+                badge={!data.permissions.canViewMaintenance ? 'Restricted' : data.workOrders.urgent > 0 ? `${data.workOrders.urgent} urgent` : data.workOrders.open > 0 ? 'Open requests' : 'No open work orders'}
+                badgeTone={!data.permissions.canViewMaintenance ? 'muted' : data.workOrders.urgent > 0 ? 'danger' : data.workOrders.open > 0 ? 'warn' : 'muted'}
+                label="Maintenance operations"
+                value={data.permissions.canViewMaintenance ? String(data.workOrders.open) : 'Restricted'}
+                valueSuffix={data.permissions.canViewMaintenance ? 'open work orders' : 'Ask the workspace owner'}
+                footerLeft="Overdue / critical"
+                footerRight={data.permissions.canViewMaintenance ? `${data.workOrders.overdue} / ${data.workOrders.urgent}` : 'Restricted'}
+                footerRightTone={data.permissions.canViewMaintenance && data.workOrders.overdue + data.workOrders.urgent > 0 ? 'danger' : 'success'}
+                href={data.permissions.canViewMaintenance ? '/dashboard/estate-manager/maintenance' : undefined}
+                detailRows={data.permissions.canViewMaintenance ? [
+                  { label: 'New requests', value: String(data.workOrders.new) },
+                  { label: 'In progress', value: String(data.workOrders.inProgress) },
+                ] : []}
               />
             </section>
 
-            {/* ── Escrow inflow + estate breakdown ── */}
-            <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className={`${PANEL} flex flex-col justify-between p-6 lg:col-span-7`}>
+            <section className={`${PANEL} p-5`} aria-labelledby="attention-title">
+              <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
-                  <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                    <div>
-                      <span className="text-[11px] font-bold " style={{ color: ACCENT }}>
-                        Escrow Inflow Telemetry
-                      </span>
-                      <h2 className="text-lg font-bold" style={{ color: 'var(--text)' }}>
-                        Service Charge Inflow vs Facility Expenditure
-                      </h2>
-                      <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                        Paid service charges reconciled against allocated utility OpEx per month.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <span className="inline-flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-                        <span className="h-2.5 w-2.5 rounded-full bg-primary-container" /> Collections
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-                        <span className="h-2.5 w-2.5 rounded-full bg-secondary" /> Operational OpEx
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container-lowest/40 px-3 py-2 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-                    <span>
-                      Collections YTD: <strong style={{ color: 'var(--text)' }}>{compactNgn(data.escrow.collectionsYtd)}</strong>
-                    </span>
-                    <span>
-                      OpEx YTD: <strong style={{ color: 'var(--text)' }}>{compactNgn(data.escrow.opexYtd)}</strong>
-                    </span>
-                    <span>
-                      Monthly rent roll: <strong style={{ color: 'var(--text)' }}>{compactNgn(data.fleet.monthlyRentRoll)}</strong>
-                    </span>
-                  </div>
-
-                  <EscrowInflowChart months={data.months} />
+                  <h2 id="attention-title" className="text-lg font-semibold" style={{ color: 'var(--text)' }}>Attention required</h2>
+                  <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Operational and financial exceptions from the selected workspace and property.</p>
                 </div>
+                {alerts.length > 0 && <Pill label={`${alerts.length} items`} tone="warn" />}
+              </div>
+              {financialQuery.isError && <p className="mb-3 rounded-md bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">Financial alerts could not be loaded. Retry the financial report to refresh receivables and payment issues.</p>}
+              {alerts.length === 0 ? (
+                <div className="flex items-center gap-2 rounded-md bg-emerald-50/70 px-3 py-3 text-sm text-emerald-900 dark:bg-emerald-500/5 dark:text-emerald-200">
+                  <CircleCheck className="h-4 w-4 shrink-0" />
+                  {data.permissions.canViewFinance || data.permissions.canViewMaintenance || data.permissions.canViewInspections || data.permissions.canViewIncidents || data.permissions.canViewLeases
+                    ? 'No open exceptions were found in the records available to your role.'
+                    : 'Exception details are restricted for this workspace role.'}
+                </div>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {alerts.slice(0, 9).map((alert) => {
+                    const content = <>
+                      <span className="flex min-w-0 items-start gap-2.5">
+                        <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${alert.urgency === 'high' ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'}`} />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium" style={{ color: 'var(--text)' }}>{alert.label}</span>
+                          <span className="mt-1 block text-xs" style={{ color: 'var(--muted-foreground)' }}>{alert.count} record{alert.count === 1 ? '' : 's'}{alert.amount !== null ? ` · ${ngn(alert.amount)}` : ''}</span>
+                        </span>
+                      </span>
+                      {alert.href && <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />}
+                    </>;
+                    const className = `flex items-start justify-between gap-3 rounded-md border border-border/70 bg-background p-3 ${alert.href ? 'transition-colors hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary' : ''}`;
+                    return alert.href
+                      ? <Link key={alert.id} href={alert.href} className={className}>{content}</Link>
+                      : <div key={alert.id} className={className}>{content}</div>;
+                  })}
+                </div>
+              )}
+            </section>
 
-                {/* Per-estate breakdown */}
-                <div className="mt-4 grid grid-cols-1 gap-2.5 rounded-xl bg-surface-container-lowest/30 p-2.5 sm:grid-cols-2">
-                  {data.estates.length === 0 ? (
-                    <p className="col-span-2 py-4 text-center text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                      No estates linked to this organization yet.
-                    </p>
-                  ) : (
-                    data.estates.map((estate) => (
-                      <div key={estate.id} className="flex items-start justify-between rounded-lg bg-surface-container/60 p-3 transition-colors hover:bg-surface-container">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate text-sm font-bold" style={{ color: 'var(--text)' }}>{estate.name}</span>
-                            <span
-                              className="h-1.5 w-1.5 shrink-0 rounded-full"
-                              style={{ background: estate.openTickets > 0 ? WARN : SUCCESS }}
-                            />
+            <section className="grid gap-4 xl:grid-cols-12" aria-label="Portfolio and financial performance">
+              <div className={`${PANEL} p-5 xl:col-span-5`}>
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Occupancy by estate</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Current unit status across the selected property scope.</p>
+                  </div>
+                  {data.permissions.canViewPortfolio && <Button asChild variant="ghost" size="sm" className="gap-1">
+                    <Link href="/dashboard/estate-manager/portfolio">Portfolio <ArrowRight className="h-3.5 w-3.5" /></Link>
+                  </Button>}
+                </div>
+                {!data.permissions.canViewOccupancy ? (
+                  <p className="rounded-md bg-surface-container-low p-3 text-sm" style={{ color: 'var(--muted-foreground)' }}>Occupancy details are restricted for this workspace role.</p>
+                ) : data.estates.length === 0 ? (
+                  <EmptyPanel icon={Building2} title="Your portfolio is not configured yet" description="Add properties and units to start tracking occupancy and tenancy." action={{ label: 'Add a property', href: '/dashboard/estate-manager/portfolio/buildings/new' }} />
+                ) : (
+                  <div className="divide-y divide-border/70">
+                    {data.estates.map((estate) => {
+                      const rate = estate.unitCount > 0 ? Math.round((estate.occupiedCount / estate.unitCount) * 100) : null;
+                      return (
+                        <div key={estate.id} className="py-3 first:pt-0 last:pb-0">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold" style={{ color: 'var(--text)' }}>{estate.name}</p>
+                              <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--muted-foreground)' }}>{estate.address ?? 'Address not recorded'}</p>
+                            </div>
+                            <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{rate === null ? 'N/A' : `${rate}%`}</span>
                           </div>
-                          <span className="block text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-                            {estate.address ?? '—'} • {estate.unitCount} unit{estate.unitCount === 1 ? '' : 's'} • {estate.occupiedCount} occupied
-                          </span>
-                          <span className="text-[11px] font-medium" style={{ color: ACCENT }}>
-                            {compactNgn(estate.collected)} of {compactNgn(estate.billed)} billed
-                          </span>
+                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-container-high" role="meter" aria-label={`${estate.name} occupancy`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={rate ?? 0}>
+                            {rate !== null && <div className="h-full rounded-full bg-primary" style={{ width: `${rate}%` }} />}
+                          </div>
+                          <p className="mt-1.5 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>{estate.occupiedCount} of {estate.unitCount} units occupied · {data.permissions.canViewMaintenance ? `${estate.openTickets ?? 0} open work orders` : 'Maintenance details restricted'}</p>
                         </div>
-                        <Pill
-                          label={`${estate.paidRate}% Paid`}
-                          tone={estate.paidRate >= 90 ? 'success' : estate.paidRate >= 70 ? 'warn' : 'danger'}
-                        />
-                      </div>
-                    ))
-                  )}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              {/* Maintenance + compliance column */}
-              <div className="space-y-6 lg:col-span-5">
-                <MaintenancePanel data={data} />
-                <CompliancePanel data={data} />
+              <div className={`${PANEL} p-5 xl:col-span-7`}>
+                <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Financial performance</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{period.label} · Billed income and collected payments from recorded invoices and transactions.</p>
+                  </div>
+                  <Button asChild variant="ghost" size="sm" className="gap-1">
+                    <Link href="/dashboard/estate-manager/financials">Open financial reports <ArrowRight className="h-3.5 w-3.5" /></Link>
+                  </Button>
+                </div>
+                {!data.permissions.canViewFinance ? (
+                  <p className="rounded-md bg-surface-container-low p-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>Financial reporting is restricted for this workspace role. Ask the organization owner to grant financial visibility.</p>
+                ) : financialQuery.isError ? (
+                  <ErrorState message={financialQuery.error instanceof Error ? financialQuery.error.message : 'Could not load financial data.'} onRetry={() => financialQuery.refetch()} />
+                ) : financialQuery.isLoading || !financial ? (
+                  <div className="space-y-4" aria-busy="true"><Skeleton className="h-4 w-36" /><Skeleton className="h-36 w-full" /></div>
+                ) : (
+                  <>
+                    <FinancialTrendChart months={financial.monthlyTrend} />
+                    <div className="mt-5 grid gap-2 sm:grid-cols-3">
+                      {[
+                        { label: 'Rental income', row: rentRow },
+                        { label: 'Service charges', row: serviceChargeRow },
+                        { label: 'Utility recoveries', row: utilityRow },
+                      ].map(({ label, row }) => (
+                        <div key={label} className="rounded-md bg-surface-container-low/70 p-3">
+                          <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{label}</p>
+                          <p className="mt-1 text-sm font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{row ? compactNgn(row.collected) : financial.hasActivity ? '₦0' : 'N/A'}</p>
+                          <p className="mt-1 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>of {row ? compactNgn(row.billed) : financial.hasActivity ? '₦0 billed' : 'no records'}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-border/70 pt-3 text-xs">
+                      <span style={{ color: 'var(--muted-foreground)' }}>Outstanding receivables <strong className="ml-1 tabular-nums" style={{ color: 'var(--text)' }}>{financial.hasActivity ? compactNgn(financial.kpis.receivables) : 'N/A'}</strong></span>
+                      <span style={{ color: 'var(--muted-foreground)' }}>Operating expense detail is not available in this dashboard feed.</span>
+                    </div>
+                  </>
+                )}
               </div>
             </section>
 
-            {/* ── Units table ── */}
-            <section className={`${PANEL} p-6`}>
+            <section className="grid gap-4 xl:grid-cols-12" aria-label="Estate operations">
+              <div className="xl:col-span-5"><MaintenancePanel data={data} /></div>
+              <div className={`${PANEL} p-5 xl:col-span-4`}>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Safety and inspections</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Open incidents and recorded building inspections.</p>
+                  </div>
+                  <ShieldCheck className="h-5 w-5 text-primary" />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-md bg-surface-container-low p-3"><p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Open incidents</p><p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.permissions.canViewIncidents ? data.incidents.open : '—'}</p></div>
+                  <div className="rounded-md bg-surface-container-low p-3"><p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Inspections overdue</p><p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.permissions.canViewInspections ? data.inspections.overdue : '—'}</p></div>
+                  <div className="rounded-md bg-surface-container-low p-3"><p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Due in 30 days</p><p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.permissions.canViewInspections ? data.inspections.upcoming : '—'}</p></div>
+                </div>
+                {data.permissions.canViewIncidents && data.incidents.recent.length > 0 ? (
+                  <ul className="mt-4 divide-y divide-border/70">
+                    {data.incidents.recent.slice(0, 3).map((incident) => (
+                      <li key={incident.id} className="flex items-center justify-between gap-3 py-2.5">
+                        <div className="min-w-0"><p className="truncate text-sm font-medium" style={{ color: 'var(--text)' }}>{titleize(incident.category)} incident</p><p className="mt-0.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>{incident.reference}{incident.unit ? ` · ${incident.unit.buildingName ?? ''} ${incident.unit.unitNumber}` : ''}</p></div>
+                        <Pill label={titleize(incident.status)} tone={['resolved', 'closed'].includes(incident.status.toLowerCase()) ? 'success' : 'warn'} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : data.permissions.canViewIncidents ? (
+                  <p className="mt-4 rounded-md bg-surface-container-low p-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>No facility incident records are linked to this portfolio.</p>
+                ) : (
+                  <p className="mt-4 rounded-md bg-surface-container-low p-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>Incident records are restricted for this workspace role.</p>
+                )}
+                {data.permissions.canViewInspections && <Button asChild variant="outline" size="sm" className="mt-4 w-full gap-1">
+                  <Link href="/dashboard/estate-manager/portfolio?tab=buildings">Review inspections <ArrowRight className="h-3.5 w-3.5" /></Link>
+                </Button>}
+              </div>
+              <div className={`${PANEL} p-5 xl:col-span-3`}>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Resident services</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Tenancy and resident records currently linked to units.</p>
+                  </div>
+                  {data.permissions.canViewTenants && <Button asChild variant="ghost" size="sm"><Link href="/dashboard/estate-manager/tenants" aria-label="View tenants"><ArrowRight className="h-4 w-4" /></Link></Button>}
+                </div>
+                {data.permissions.canViewTenants ? <>
+                  <p className="text-3xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.units.filter((unit) => unit.currentTenant).length}</p>
+                  <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Active tenant assignments</p>
+                </> : <p className="rounded-md bg-surface-container-low p-3 text-sm" style={{ color: 'var(--muted-foreground)' }}>Resident records are restricted for this workspace role.</p>}
+                {data.permissions.canViewLeases && <div className="mt-4 rounded-md bg-surface-container-low p-3">
+                  <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Leases ending in 60 days</p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{expiringLeases.length}</p>
+                </div>}
+                {data.permissions.canViewTenants && <Button asChild variant="outline" size="sm" className="mt-4 w-full gap-1"><Link href="/dashboard/estate-manager/tenants">Open resident directory <ArrowRight className="h-3.5 w-3.5" /></Link></Button>}
+              </div>
+            </section>
+
+            <section className="grid gap-4 lg:grid-cols-2" aria-label="Upcoming operations and activity">
+              <div className={`${PANEL} p-5`}>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div><h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Upcoming operations</h2><p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Recorded inspections, maintenance dates and tenancy deadlines.</p></div>
+                  <CalendarDays className="h-5 w-5 text-primary" />
+                </div>
+                {upcomingItems.length === 0 ? (
+                  <EmptyPanel icon={CalendarDays} title={data.permissions.canViewInspections || data.permissions.canViewMaintenance || data.permissions.canViewLeases ? 'No scheduled operations' : 'Schedule details restricted'} description={data.permissions.canViewInspections || data.permissions.canViewMaintenance || data.permissions.canViewLeases ? 'Recorded inspection, maintenance and tenancy dates will appear here.' : 'Your workspace role does not include access to schedule records.'} />
+                ) : (
+                  <ul className="divide-y divide-border/70">
+                    {upcomingItems.map((item) => (
+                      <li key={item.id}>
+                        <Link href={item.href} className="flex items-center justify-between gap-3 py-3 transition-colors hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                          <span className="flex min-w-0 items-start gap-2.5"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span className="min-w-0"><span className="block truncate text-sm font-medium" style={{ color: 'var(--text)' }}>{item.title}</span><span className="mt-0.5 block truncate text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.location}</span></span></span>
+                          <time className="shrink-0 text-xs tabular-nums" dateTime={item.date} style={{ color: 'var(--muted-foreground)' }}>{formatDate(item.date)}</time>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className={`${PANEL} p-5`}>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div><h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Recent building activity</h2><p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Latest activity recorded against managed buildings.</p></div>
+                  <Activity className="h-5 w-5 text-primary" />
+                </div>
+                {!data.permissions.canViewActivity ? (
+                  <p className="rounded-md bg-surface-container-low p-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>Activity details are restricted for this workspace role.</p>
+                ) : data.activity.length === 0 ? (
+                  <EmptyPanel icon={Activity} title="No activity has been logged" description="Building updates recorded by the operations workflow will appear here." />
+                ) : (
+                  <ol className="divide-y divide-border/70">
+                    {data.activity.slice(0, 8).map((event) => (
+                      <li key={event.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                        <div className="min-w-0 flex-1">
+                          <Link href={`/dashboard/estate-manager/portfolio/buildings/${event.building.id}`} className="text-sm font-medium hover:underline" style={{ color: 'var(--text)' }}>{event.summary}</Link>
+                          <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--muted-foreground)' }}>{event.building.name} · {event.actorName ?? 'Team member'} · {formatDate(event.createdAt)}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            </section>
+
+            {(data.permissions.canViewPortfolio || data.permissions.canViewTenants || data.permissions.canViewLeases || data.permissions.canViewMaintenanceDetails || data.permissions.canCreateWorkOrders) && <section className={`${PANEL} p-5`}>
               <UnitsTable
                 units={data.units}
-                overdueUnitIds={new Set(data.units.filter((u) => u.listing?.title && overdueListingIds.has(u.listing.title)).map((u) => u.id))}
+                overdueUnitIds={new Set(data.units.filter((unit) => unit.listing?.id && data.overdueCharges.some((charge) => charge.listing?.id === unit.listing?.id)).map((unit) => unit.id))}
+                canViewFinance={data.permissions.canViewFinance}
+                canViewTenants={data.permissions.canViewTenants}
+                canViewOccupancy={data.permissions.canViewOccupancy}
+                canViewMaintenance={data.permissions.canViewMaintenance}
+                canViewMaintenanceDetails={data.permissions.canViewMaintenanceDetails}
               />
-            </section>
+            </section>}
 
-            {/* ── Recent service charge cycles ── */}
-            <section className={`${PANEL} p-6`}>
-              <div className="mb-4 flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <h3 className="text-base font-bold" style={{ color: 'var(--text)' }}>Recent Service Charge Cycles</h3>
-                  <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                    Latest billing periods issued across the portfolio.
-                  </p>
-                </div>
-                <Button asChild variant="ghost" size="sm" className="gap-1">
-                  <Link href="/dashboard/estate-manager/service-charges">
-                    Billing dashboard <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </Button>
+            {data.permissions.canViewFinance && <section className={`${PANEL} p-5`}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div><h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Latest service charge cycles</h2><p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Recorded billing and payment status. These are service charges, not escrow balances.</p></div>
+                <Button asChild variant="ghost" size="sm" className="gap-1"><Link href="/dashboard/estate-manager/service-charges">Open service charges <ArrowRight className="h-3.5 w-3.5" /></Link></Button>
               </div>
-
               {data.recentCharges.length === 0 ? (
-                <EmptyPanel
-                  icon={Receipt}
-                  title="No service charge cycles yet"
-                  description="Create a billing cycle to start reconciling escrow collections."
-                  action={{ label: 'Set up cycles', href: '/dashboard/estate-manager/service-charges' }}
-                />
+                <EmptyPanel icon={Receipt} title="No service charge records yet" description="Service charge cycles will appear once a billing record is created." action={{ label: 'Open service charges', href: '/dashboard/estate-manager/service-charges' }} />
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left">
-                    <thead>
-                      <tr className="bg-surface-elevated text-[11px] font-semibold " style={{ color: 'var(--muted-foreground)' }}>
-                        <th className="px-4 py-3">Cycle</th>
-                        <th className="px-4 py-3">Estate</th>
-                        <th className="px-4 py-3">Amount</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Due</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.recentCharges.map((c) => (
-                        <tr key={c.id} className="transition-colors hover:bg-surface-container-high/40">
-                          <td className="px-4 py-3 text-xs font-mono font-semibold" style={{ color: 'var(--text)' }}>{c.period}</td>
-                          <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{c.listing?.title ?? '—'}</td>
-                          <td className="px-4 py-3 text-xs font-mono font-semibold" style={{ color: 'var(--text)' }}>{ngn(c.amount)}</td>
-                          <td className="px-4 py-3">
-                            <Pill label={titleize(c.status)} tone={CHARGE_STATUS_TONE[c.status] ?? 'muted'} />
-                          </td>
-                          <td className="px-4 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                            {formatDate(c.dueDate)}
-                            {c.paidAt ? ` • Paid ${formatDate(c.paidAt)}` : ''}
-                          </td>
+                  <table className="w-full text-left text-sm">
+                    <thead><tr className="border-b border-border bg-surface-container-low text-xs" style={{ color: 'var(--muted-foreground)' }}><th scope="col" className="px-3 py-3 font-medium">Cycle</th><th scope="col" className="px-3 py-3 font-medium">Property</th><th scope="col" className="px-3 py-3 font-medium">Amount</th><th scope="col" className="px-3 py-3 font-medium">Status</th><th scope="col" className="px-3 py-3 font-medium">Due date</th></tr></thead>
+                    <tbody className="divide-y divide-border/70">
+                      {data.recentCharges.map((charge) => (
+                        <tr key={charge.id} className="hover:bg-surface-container-low/60">
+                          <td className="whitespace-nowrap px-3 py-3 text-xs font-medium" style={{ color: 'var(--text)' }}>{charge.period}</td>
+                          <td className="px-3 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{charge.listing?.title ?? '—'}</td>
+                          <td className="whitespace-nowrap px-3 py-3 text-xs font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{ngn(charge.amount)}</td>
+                          <td className="px-3 py-3"><Pill label={titleize(charge.status)} tone={CHARGE_STATUS_TONE[charge.status] ?? 'muted'} /></td>
+                          <td className="whitespace-nowrap px-3 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{formatDate(charge.dueDate)}{charge.paidAt ? ` · Paid ${formatDate(charge.paidAt)}` : ''}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               )}
-            </section>
+            </section>}
           </>
         )}
       </div>

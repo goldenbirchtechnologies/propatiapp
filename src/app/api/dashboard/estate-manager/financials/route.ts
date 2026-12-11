@@ -104,21 +104,58 @@ export async function GET(request: NextRequest) {
       where: requestedOrgId ? { id: requestedOrgId, ownerId: user.id } : { ownerId: user.id },
       select: { id: true, name: true },
     });
+    const adminRequestedOrg = user.role === 'admin' && requestedOrgId
+      ? await prisma.organisation.findUnique({ where: { id: requestedOrgId }, select: { id: true, name: true } })
+      : null;
     const membership = ownedOrg
       ? null
       : await prisma.orgMember.findFirst({
           where: { userId: user.id, status: 'active', ...(requestedOrgId ? { orgId: requestedOrgId } : {}) },
-          select: { orgId: true, org: { select: { id: true, name: true } } },
+          select: {
+            orgId: true,
+            role: true,
+            permissions: true,
+            scope: true,
+            propertyIds: true,
+            includeFutureProperties: true,
+            org: { select: { id: true, name: true } },
+          },
         });
-    const org = ownedOrg ?? membership?.org ?? null;
+    const org = ownedOrg ?? membership?.org ?? adminRequestedOrg ?? null;
 
     if (!org) {
       return NextResponse.json({ noOrg: true, data: null });
     }
 
+    const isOrgOwner = ownedOrg?.id === org.id;
+    const memberPermissions = Array.isArray(membership?.permissions)
+      ? membership.permissions.filter((permission): permission is string => typeof permission === 'string')
+      : [];
+    const hasFinancePermission = memberPermissions.some((permission) => [
+      'view_payments', 'view_financial_reports', 'view_financial_summaries',
+      'view_rent_collection_summaries', 'view_payment_history', 'view_financial_statements',
+      'view_expenditure_records',
+    ].includes(permission));
+    if (user.role === 'estate_manager' && !isOrgOwner && !hasFinancePermission) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
+    const allowedListingIds = Array.isArray(membership?.propertyIds)
+      ? membership.propertyIds.filter((propertyId): propertyId is string => typeof propertyId === 'string')
+      : [];
+    const hasAllPropertyAccess = user.role === 'admin' || isOrgOwner || membership?.scope === 'future' || Boolean(membership?.includeFutureProperties);
+
     const [units, buildings, serviceCharges, utilityAllocations, orgListings] = await Promise.all([
       prisma.unit.findMany({
-        where: { organizationId: org.id },
+        where: {
+          organizationId: org.id,
+          ...(requestedBuildingId ? { buildingId: requestedBuildingId } : {}),
+          ...(!hasAllPropertyAccess ? {
+            OR: [
+              { listingId: { in: allowedListingIds } },
+              { building: { estateListingId: { in: allowedListingIds } } },
+            ],
+          } : {}),
+        },
         select: {
           id: true,
           unitNumber: true,
@@ -129,12 +166,21 @@ export async function GET(request: NextRequest) {
         },
       }),
       prisma.building.findMany({
-        where: { organizationId: org.id, isArchived: false },
+        where: {
+          organizationId: org.id,
+          isArchived: false,
+          ...(requestedBuildingId ? { id: requestedBuildingId } : {}),
+          ...(!hasAllPropertyAccess ? { estateListingId: { in: allowedListingIds } } : {}),
+        },
         select: { id: true, name: true },
         orderBy: { name: 'asc' },
       }),
       prisma.serviceCharge.findMany({
-        where: { organizationId: org.id },
+        where: {
+          organizationId: org.id,
+          ...(!hasAllPropertyAccess ? { listingId: { in: allowedListingIds } } : {}),
+          ...(requestedBuildingId ? { listing: { units: { some: { buildingId: requestedBuildingId } } } } : {}),
+        },
         select: {
           id: true,
           listingId: true,
@@ -155,7 +201,18 @@ export async function GET(request: NextRequest) {
         },
       }),
       prisma.utilityAllocation.findMany({
-        where: { unit: { organizationId: org.id } },
+        where: {
+          unit: {
+            organizationId: org.id,
+            ...(requestedBuildingId ? { buildingId: requestedBuildingId } : {}),
+            ...(!hasAllPropertyAccess ? {
+              OR: [
+                { listingId: { in: allowedListingIds } },
+                { building: { estateListingId: { in: allowedListingIds } } },
+              ],
+            } : {}),
+          },
+        },
         select: {
           id: true,
           amount: true,
@@ -177,7 +234,10 @@ export async function GET(request: NextRequest) {
           },
         },
       }),
-      prisma.orgListing.findMany({ where: { orgId: org.id }, select: { listingId: true } }),
+      prisma.orgListing.findMany({
+        where: { orgId: org.id, ...(!hasAllPropertyAccess ? { listingId: { in: allowedListingIds } } : {}) },
+        select: { listingId: true },
+      }),
     ]);
 
     const scopedUnits = requestedBuildingId
@@ -192,7 +252,7 @@ export async function GET(request: NextRequest) {
     );
     const scopedUtilities = utilityAllocations.filter((allocation) => scopedUnitIds.has(allocation.unit.id));
     const scopedListingIds = new Set<string>([
-      ...orgListings.map((item) => item.listingId),
+      ...(!requestedBuildingId ? orgListings.map((item) => item.listingId) : []),
       ...scopedUnits.flatMap((unit) => (unit.listingId ? [unit.listingId] : [])),
       ...scopedServiceCharges.map((charge) => charge.listingId),
     ]);

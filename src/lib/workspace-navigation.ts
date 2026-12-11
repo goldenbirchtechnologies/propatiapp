@@ -154,6 +154,23 @@ const ESTATE_MANAGER_WORKSPACE: WorkspaceDefinition = {
   label: 'Estate management workspace',
   groups: [
     {
+      label: 'Shortlets',
+      match: ['/dashboard/estate-manager/shortlets'],
+      tabs: [
+        { label: 'Overview', href: '/dashboard/estate-manager/shortlets' },
+        { label: 'Properties & units', href: '/dashboard/estate-manager/shortlets/properties' },
+        { label: 'Reservations', href: '/dashboard/estate-manager/shortlets/reservations' },
+        { label: 'Availability', href: '/dashboard/estate-manager/shortlets/calendar' },
+        { label: 'Guests', href: '/dashboard/estate-manager/shortlets/guests' },
+        { label: 'Daily operations', href: '/dashboard/estate-manager/shortlets/operations' },
+        { label: 'Housekeeping', href: '/dashboard/estate-manager/shortlets/housekeeping' },
+        { label: 'Pricing & policies', href: '/dashboard/estate-manager/shortlets/pricing' },
+        { label: 'Payments', href: '/dashboard/estate-manager/shortlets/payments' },
+        { label: 'Reports', href: '/dashboard/estate-manager/shortlets/reports' },
+        { label: 'Settings', href: '/dashboard/estate-manager/shortlets/settings' },
+      ],
+    },
+    {
       label: 'My Estates',
       match: [
         '/dashboard/estate-manager/portfolio',

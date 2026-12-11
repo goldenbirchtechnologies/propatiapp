@@ -289,6 +289,23 @@ export const ESTATE_MANAGER_NAVIGATION: Array<NavItem | NavSection> = [
     title: 'Main',
     items: [
       { label: 'Dashboard', href: '/dashboard/estate-manager', icon: <Home className="h-5 w-5" /> },
+      { label: 'Shortlets', href: '/dashboard/estate-manager/shortlets', icon: <CalendarDays className="h-5 w-5" />,
+        children: [
+          { label: 'Shortlet overview', href: '/dashboard/estate-manager/shortlets' },
+          { label: 'Properties & units', href: '/dashboard/estate-manager/shortlets/properties' },
+          { label: 'Reservations', href: '/dashboard/estate-manager/shortlets/reservations' },
+          { label: 'Availability calendar', href: '/dashboard/estate-manager/shortlets/calendar' },
+          { label: 'Guests', href: '/dashboard/estate-manager/shortlets/guests' },
+          { label: 'Daily operations', href: '/dashboard/estate-manager/shortlets/operations' },
+          { label: 'Housekeeping', href: '/dashboard/estate-manager/shortlets/housekeeping' },
+          { label: 'Inspections', href: '/dashboard/estate-manager/shortlets/inspections' },
+          { label: 'Pricing & policies', href: '/dashboard/estate-manager/shortlets/pricing' },
+          { label: 'Payments & transactions', href: '/dashboard/estate-manager/shortlets/payments' },
+          { label: 'Expenses', href: '/dashboard/estate-manager/shortlets/expenses' },
+          { label: 'Reports', href: '/dashboard/estate-manager/shortlets/reports' },
+          { label: 'Settings', href: '/dashboard/estate-manager/shortlets/settings' },
+        ],
+      },
       { label: 'Portfolio', href: '/dashboard/estate-manager/portfolio', icon: <Building2 className="h-5 w-5" />,
         children: [
           { label: 'Buildings', href: '/dashboard/estate-manager/portfolio?tab=buildings' },

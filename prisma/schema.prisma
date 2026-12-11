@@ -755,6 +755,17 @@ model User {
   supportArticleFeedback           SupportArticleFeedback[]
   supportAttachments               SupportAttachment[]
   supportTicketActivities          SupportTicketActivity[]
+  submittedShortletExpenses        ShortletExpense[]         @relation("ShortletExpenseSubmittedBy")
+  approvedShortletExpenses         ShortletExpense[]         @relation("ShortletExpenseApprovedBy")
+  reconciledShortletExpenses       ShortletExpense[]         @relation("ShortletExpenseReconciledBy")
+  shortletSecurityDeposits         ShortletSecurityDeposit[] @relation("ShortletDepositGuest")
+  reviewedShortletDeposits         ShortletSecurityDeposit[] @relation("ShortletDepositReviewer")
+  createdShortletCommissionRules   ShortletCommissionRule[]  @relation("ShortletCommissionRuleCreator")
+  ownedShortletCommissionRules     ShortletCommissionRule[]  @relation("ShortletCommissionRuleOwner")
+  ownedShortletSettlements         ShortletOwnerSettlement[] @relation("ShortletSettlementOwner")
+  paidShortletSettlements          ShortletOwnerSettlement[] @relation("ShortletSettlementPaidBy")
+  reconciledShortletSettlements    ShortletOwnerSettlement[] @relation("ShortletSettlementReconciledBy")
+  createdShortletSettlements       ShortletOwnerSettlement[] @relation("ShortletSettlementCreator")
 
   @@index([email], map: "idx_users_email")
   @@index([ninHash], map: "idx_users_nin_hash")
@@ -1164,6 +1175,10 @@ model Listing {
   ownerInvites         OwnerInvite[]
   supportTickets       SupportTicket[]
   agentReviews         AgentReview[]
+  shortletExpenses         ShortletExpense[]
+  shortletSecurityDeposits ShortletSecurityDeposit[]
+  shortletCommissionRules  ShortletCommissionRule[]
+  shortletSettlements      ShortletOwnerSettlement[]
   unit                 Unit?                 @relation("UnitListing", fields: [unitId], references: [id], onDelete: SetNull)
   unitId               String?               @map("unit_id")
   propertyId           String?               @map("property_id")
@@ -1217,6 +1232,9 @@ model Property {
   facilityDocuments     FacilityDocument[]
   facilityIncidents     FacilityIncident[]
   supportTickets        SupportTicket[]
+  shortletExpenses      ShortletExpense[]
+  shortletSecurityDeposits ShortletSecurityDeposit[]
+  shortletSettlements    ShortletOwnerSettlement[]
 
   @@index([ownerId], map: "idx_properties_owner")
   @@index([category], map: "idx_properties_category")
@@ -1475,6 +1493,7 @@ model Transaction {
   taxAssessment         CollectionTaxAssessment?
   utilityAllocations    UtilityAllocation[]
   supportTickets        SupportTicket[]
+  shortletSecurityDeposit ShortletSecurityDeposit?
 
   @@map("transactions")
 }
@@ -1681,6 +1700,9 @@ model Organisation {
   country            Country?            @relation(fields: [countryId], references: [code])
   ownerInvites       OwnerInvite[]
   supportTickets     SupportTicket[]
+  shortletExpenses   ShortletExpense[]
+  shortletCommissionRules ShortletCommissionRule[]
+  shortletSettlements ShortletOwnerSettlement[]
 
   @@map("organisations")
 }
@@ -2290,6 +2312,8 @@ model Unit {
   childUnits         Unit[]              @relation("UnitHierarchy")
   maintenanceTickets MaintenanceTicket[]
   facilityIncidents  FacilityIncident[]
+  shortletExpenses   ShortletExpense[]
+  shortletSecurityDeposits ShortletSecurityDeposit[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -2609,6 +2633,8 @@ model Booking {
   transaction    Transaction?    @relation(fields: [transactionId], references: [id])
   turnoverTasks  TurnoverTask[]
   supportTickets SupportTicket[]
+  shortletExpenses ShortletExpense[]
+  securityDeposit ShortletSecurityDeposit?
 
   @@index([listingId], map: "idx_bookings_listing")
   @@index([guestId], map: "idx_bookings_guest")
@@ -4232,4 +4258,166 @@ model PaymentMethod {
 
   @@index([userId, status], map: "idx_payment_methods_user_status")
   @@map("payment_methods")
+}
+
+// ===========================================================================
+// SHORTLET FINANCIAL CONTROLS
+// ===========================================================================
+
+/// A property operating cost. Approval and reconciliation are separate from
+/// the record status so a submitted cost can be audited before settlement.
+model ShortletExpense {
+  id                   String    @id @default(cuid()) @map("id")
+  organisationId       String?   @map("organisation_id")
+  listingId            String    @map("listing_id")
+  propertyId           String?   @map("property_id")
+  unitId               String?   @map("unit_id")
+  bookingId            String?   @map("booking_id")
+  settlementId         String?   @map("settlement_id")
+  category             String    @db.VarChar(60)
+  description          String    @db.Text
+  amount               Decimal   @db.Decimal(15, 2)
+  currency             String    @default("NGN") @db.VarChar(3)
+  incurredAt           DateTime  @default(now()) @map("incurred_at")
+  evidence             Json?
+  notes                String?   @db.Text
+  status               String    @default("submitted") @db.VarChar(20)
+  approvalStatus       String    @default("pending") @map("approval_status") @db.VarChar(20)
+  reconciliationStatus String    @default("unreconciled") @map("reconciliation_status") @db.VarChar(20)
+  submittedById        String    @map("submitted_by_id")
+  approvedById         String?   @map("approved_by_id")
+  approvedAt           DateTime? @map("approved_at")
+  reconciledById       String?   @map("reconciled_by_id")
+  reconciledAt         DateTime? @map("reconciled_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  organisation Organisation?            @relation(fields: [organisationId], references: [id], onDelete: SetNull)
+  listing      Listing                  @relation(fields: [listingId], references: [id])
+  property     Property?                @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  unit         Unit?                    @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  booking      Booking?                 @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  settlement   ShortletOwnerSettlement? @relation(fields: [settlementId], references: [id], onDelete: SetNull)
+  submittedBy  User                     @relation("ShortletExpenseSubmittedBy", fields: [submittedById], references: [id])
+  approvedBy   User?                    @relation("ShortletExpenseApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  reconciledBy User?                    @relation("ShortletExpenseReconciledBy", fields: [reconciledById], references: [id], onDelete: SetNull)
+
+  @@index([listingId, incurredAt], map: "idx_shortlet_expenses_listing_date")
+  @@index([organisationId], map: "idx_shortlet_expenses_org")
+  @@index([unitId], map: "idx_shortlet_expenses_unit")
+  @@index([bookingId], map: "idx_shortlet_expenses_booking")
+  @@index([approvalStatus, reconciliationStatus], map: "idx_shortlet_expenses_review")
+  @@map("shortlet_expenses")
+}
+
+/// The deposit ledger for one reservation. The deduction fields are retained
+/// after release so the owner statement can explain every held naira.
+model ShortletSecurityDeposit {
+  id                   String    @id @default(cuid()) @map("id")
+  bookingId            String    @unique @map("booking_id")
+  listingId            String    @map("listing_id")
+  propertyId           String?   @map("property_id")
+  unitId               String?   @map("unit_id")
+  guestId              String    @map("guest_id")
+  transactionId        String?   @unique @map("transaction_id")
+  settlementId         String?   @map("settlement_id")
+  amount               Decimal   @db.Decimal(15, 2)
+  releasedAmount       Decimal   @default(0) @map("released_amount") @db.Decimal(15, 2)
+  deductionAmount      Decimal   @default(0) @map("deduction_amount") @db.Decimal(15, 2)
+  currency             String    @default("NGN") @db.VarChar(3)
+  status               String    @default("pending") @db.VarChar(24)
+  deductionReason      String?   @map("deduction_reason") @db.Text
+  evidence             Json?
+  reconciliationStatus String    @default("unreconciled") @map("reconciliation_status") @db.VarChar(20)
+  receivedAt           DateTime? @map("received_at")
+  heldAt               DateTime? @map("held_at")
+  releasedAt           DateTime? @map("released_at")
+  reviewedById         String?   @map("reviewed_by_id")
+  reviewedAt           DateTime? @map("reviewed_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  booking     Booking                  @relation(fields: [bookingId], references: [id])
+  listing     Listing                  @relation(fields: [listingId], references: [id])
+  property    Property?                @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  unit        Unit?                    @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  guest       User                     @relation("ShortletDepositGuest", fields: [guestId], references: [id])
+  transaction Transaction?             @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  settlement  ShortletOwnerSettlement? @relation(fields: [settlementId], references: [id], onDelete: SetNull)
+  reviewedBy  User?                    @relation("ShortletDepositReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([listingId, status], map: "idx_shortlet_deposits_listing_status")
+  @@index([guestId], map: "idx_shortlet_deposits_guest")
+  @@index([settlementId], map: "idx_shortlet_deposits_settlement")
+  @@map("shortlet_security_deposits")
+}
+
+/// Effective-dated owner commission configuration. The applied amount is
+/// copied to the settlement, so later rule edits cannot rewrite history.
+model ShortletCommissionRule {
+  id             String    @id @default(cuid()) @map("id")
+  organisationId String?   @map("organisation_id")
+  listingId      String?   @map("listing_id")
+  ownerId        String?   @map("owner_id")
+  createdById    String    @map("created_by_id")
+  name           String    @db.VarChar(120)
+  basis          String    @default("gross_revenue") @db.VarChar(30)
+  commissionType String    @default("percentage") @map("commission_type") @db.VarChar(20)
+  rate           Decimal   @db.Decimal(12, 4)
+  currency       String    @default("NGN") @db.VarChar(3)
+  effectiveFrom  DateTime  @default(now()) @map("effective_from")
+  effectiveTo    DateTime? @map("effective_to")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: SetNull)
+  listing      Listing?      @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  owner        User?         @relation("ShortletCommissionRuleOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdBy    User          @relation("ShortletCommissionRuleCreator", fields: [createdById], references: [id])
+
+  @@index([listingId, isActive, effectiveFrom], map: "idx_shortlet_commission_rules_listing")
+  @@index([organisationId, isActive], map: "idx_shortlet_commission_rules_org")
+  @@map("shortlet_commission_rules")
+}
+
+/// Immutable-ish calculation record for an owner payout period. A draft can
+/// be recalculated before approval; paid/reconciled rows are never rewritten.
+model ShortletOwnerSettlement {
+  id                   String    @id @default(cuid()) @map("id")
+  organisationId       String?   @map("organisation_id")
+  listingId            String    @map("listing_id")
+  ownerId              String    @map("owner_id")
+  createdById          String    @map("created_by_id")
+  paidById             String?   @map("paid_by_id")
+  reconciledById       String?   @map("reconciled_by_id")
+  periodStart          DateTime  @map("period_start")
+  periodEnd            DateTime  @map("period_end")
+  grossRevenue         Decimal   @default(0) @map("gross_revenue") @db.Decimal(15, 2)
+  approvedExpenses     Decimal   @default(0) @map("approved_expenses") @db.Decimal(15, 2)
+  commissionAmount     Decimal   @default(0) @map("commission_amount") @db.Decimal(15, 2)
+  depositDeductions    Decimal   @default(0) @map("deposit_deductions") @db.Decimal(15, 2)
+  netOwnerPayable      Decimal   @default(0) @map("net_owner_payable") @db.Decimal(15, 2)
+  currency             String    @default("NGN") @db.VarChar(3)
+  status               String    @default("draft") @db.VarChar(20)
+  reconciliationStatus String    @default("unreconciled") @map("reconciliation_status") @db.VarChar(20)
+  calculationSnapshot  Json?     @map("calculation_snapshot")
+  paidAt               DateTime? @map("paid_at")
+  reconciledAt         DateTime? @map("reconciled_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  organisation Organisation?             @relation(fields: [organisationId], references: [id], onDelete: SetNull)
+  listing      Listing                   @relation(fields: [listingId], references: [id])
+  owner        User                      @relation("ShortletSettlementOwner", fields: [ownerId], references: [id])
+  createdBy    User                      @relation("ShortletSettlementCreator", fields: [createdById], references: [id])
+  paidBy       User?                     @relation("ShortletSettlementPaidBy", fields: [paidById], references: [id], onDelete: SetNull)
+  reconciledBy User?                     @relation("ShortletSettlementReconciledBy", fields: [reconciledById], references: [id], onDelete: SetNull)
+  expenses     ShortletExpense[]
+  deposits     ShortletSecurityDeposit[]
+
+  @@unique([listingId, periodStart, periodEnd], map: "uq_shortlet_settlement_period")
+  @@index([ownerId, status], map: "idx_shortlet_settlements_owner_status")
+  @@index([organisationId], map: "idx_shortlet_settlements_org")
+  @@map("shortlet_owner_settlements")
 }

@@ -110,6 +110,70 @@ export interface ShortletPricingRuleRecord {
   listingTitle: string;
 }
 
+export interface ShortletExpenseRecord {
+  id: string;
+  listingId: string;
+  propertyId: string | null;
+  unitId: string | null;
+  bookingId: string | null;
+  category: string;
+  description: string;
+  amount: number;
+  currency: string;
+  incurredAt: string;
+  status: string;
+  approvalStatus: string;
+  reconciliationStatus: string;
+  evidenceCount: number;
+  listingTitle: string;
+  unitLabel: string | null;
+  submittedByName: string;
+}
+
+export interface ShortletDepositRecord {
+  id: string;
+  bookingId: string;
+  listingId: string;
+  amount: number;
+  releasedAmount: number;
+  deductionAmount: number;
+  currency: string;
+  status: string;
+  reconciliationStatus: string;
+  guestName: string;
+  listingTitle: string;
+}
+
+export interface ShortletCommissionRuleRecord {
+  id: string;
+  listingId: string | null;
+  listingTitle: string;
+  name: string;
+  basis: string;
+  commissionType: string;
+  rate: number;
+  currency: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  isActive: boolean;
+}
+
+export interface ShortletSettlementRecord {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  periodStart: string;
+  periodEnd: string;
+  grossRevenue: number;
+  approvedExpenses: number;
+  commissionAmount: number;
+  depositDeductions: number;
+  netOwnerPayable: number;
+  currency: string;
+  status: string;
+  reconciliationStatus: string;
+}
+
 export interface ShortletWorkspaceData {
   organizationNames: string[];
   listings: ShortletListingRecord[];
@@ -120,6 +184,10 @@ export interface ShortletWorkspaceData {
   maintenanceTickets: ShortletMaintenanceRecord[];
   transactions: ShortletTransactionRecord[];
   pricingRules: ShortletPricingRuleRecord[];
+  expenses: ShortletExpenseRecord[];
+  deposits: ShortletDepositRecord[];
+  commissionRules: ShortletCommissionRuleRecord[];
+  settlements: ShortletSettlementRecord[];
 }
 
 export const emptyShortletWorkspaceData: ShortletWorkspaceData = {
@@ -132,6 +200,10 @@ export const emptyShortletWorkspaceData: ShortletWorkspaceData = {
   maintenanceTickets: [],
   transactions: [],
   pricingRules: [],
+  expenses: [],
+  deposits: [],
+  commissionRules: [],
+  settlements: [],
 };
 
 export async function getEstateManagerOrganizationIds(userId: string) {
@@ -194,7 +266,7 @@ export async function getShortletWorkspaceData(userId: string): Promise<Shortlet
     });
     const listingIds = listings.map((listing) => listing.id);
 
-    const [units, bookings, calendarSlots, turnoverTasks, maintenanceTickets, transactions, pricingRules] = await Promise.all([
+    const [units, bookings, calendarSlots, turnoverTasks, maintenanceTickets, transactions, pricingRules, expenses, deposits, commissionRules, settlements] = await Promise.all([
       prisma.unit.findMany({
         where: {
           listingType: 'short_let',
@@ -289,6 +361,91 @@ export async function getShortletWorkspaceData(userId: string): Promise<Shortlet
         where: { listingId: { in: listingIds } },
         orderBy: [{ listingId: 'asc' }, { priority: 'desc' }],
         select: { id: true, listingId: true, name: true, ruleType: true, priority: true, multiplier: true, fixedPrice: true, startDate: true, endDate: true, isActive: true, listing: { select: { title: true } } },
+      }),
+      prisma.shortletExpense.findMany({
+        where: { listingId: { in: listingIds } },
+        orderBy: [{ incurredAt: 'desc' }, { createdAt: 'desc' }],
+        take: 250,
+        select: {
+          id: true,
+          listingId: true,
+          propertyId: true,
+          unitId: true,
+          bookingId: true,
+          category: true,
+          description: true,
+          amount: true,
+          currency: true,
+          incurredAt: true,
+          status: true,
+          approvalStatus: true,
+          reconciliationStatus: true,
+          evidence: true,
+          listing: { select: { title: true } },
+          unit: { select: { unitNumber: true, buildingName: true } },
+          submittedBy: { select: { fullName: true } },
+        },
+      }),
+      prisma.shortletSecurityDeposit.findMany({
+        where: { listingId: { in: listingIds } },
+        orderBy: { createdAt: 'desc' },
+        take: 250,
+        select: {
+          id: true,
+          bookingId: true,
+          listingId: true,
+          amount: true,
+          releasedAmount: true,
+          deductionAmount: true,
+          currency: true,
+          status: true,
+          reconciliationStatus: true,
+          guest: { select: { fullName: true } },
+          listing: { select: { title: true } },
+        },
+      }),
+      prisma.shortletCommissionRule.findMany({
+        where: {
+          OR: [
+            { listingId: { in: listingIds } },
+            { organisationId: { in: organizationIds } },
+          ],
+        },
+        orderBy: [{ isActive: 'desc' }, { effectiveFrom: 'desc' }],
+        take: 250,
+        select: {
+          id: true,
+          listingId: true,
+          name: true,
+          basis: true,
+          commissionType: true,
+          rate: true,
+          currency: true,
+          effectiveFrom: true,
+          effectiveTo: true,
+          isActive: true,
+          listing: { select: { title: true } },
+        },
+      }),
+      prisma.shortletOwnerSettlement.findMany({
+        where: { listingId: { in: listingIds } },
+        orderBy: [{ periodEnd: 'desc' }, { createdAt: 'desc' }],
+        take: 100,
+        select: {
+          id: true,
+          listingId: true,
+          periodStart: true,
+          periodEnd: true,
+          grossRevenue: true,
+          approvedExpenses: true,
+          commissionAmount: true,
+          depositDeductions: true,
+          netOwnerPayable: true,
+          currency: true,
+          status: true,
+          reconciliationStatus: true,
+          listing: { select: { title: true } },
+        },
       }),
     ]);
 
@@ -387,6 +544,66 @@ export async function getShortletWorkspaceData(userId: string): Promise<Shortlet
         endDate: rule.endDate,
         isActive: rule.isActive,
         listingTitle: rule.listing.title,
+      })),
+      expenses: expenses.map((expense) => ({
+        id: expense.id,
+        listingId: expense.listingId,
+        propertyId: expense.propertyId,
+        unitId: expense.unitId,
+        bookingId: expense.bookingId,
+        category: expense.category,
+        description: expense.description,
+        amount: asNumber(expense.amount),
+        currency: expense.currency,
+        incurredAt: expense.incurredAt.toISOString(),
+        status: expense.status,
+        approvalStatus: expense.approvalStatus,
+        reconciliationStatus: expense.reconciliationStatus,
+        evidenceCount: Array.isArray(expense.evidence) ? expense.evidence.length : expense.evidence ? 1 : 0,
+        listingTitle: expense.listing.title,
+        unitLabel: expense.unit ? `${expense.unit.buildingName ? `${expense.unit.buildingName} · ` : ''}${expense.unit.unitNumber}` : null,
+        submittedByName: expense.submittedBy.fullName,
+      })),
+      deposits: deposits.map((deposit) => ({
+        id: deposit.id,
+        bookingId: deposit.bookingId,
+        listingId: deposit.listingId,
+        amount: asNumber(deposit.amount),
+        releasedAmount: asNumber(deposit.releasedAmount),
+        deductionAmount: asNumber(deposit.deductionAmount),
+        currency: deposit.currency,
+        status: deposit.status,
+        reconciliationStatus: deposit.reconciliationStatus,
+        guestName: deposit.guest.fullName,
+        listingTitle: deposit.listing.title,
+      })),
+      commissionRules: commissionRules.map((rule) => ({
+        id: rule.id,
+        listingId: rule.listingId,
+        listingTitle: rule.listing?.title ?? 'Organisation default',
+        name: rule.name,
+        basis: rule.basis,
+        commissionType: rule.commissionType,
+        rate: asNumber(rule.rate),
+        currency: rule.currency,
+        effectiveFrom: rule.effectiveFrom.toISOString(),
+        effectiveTo: asIso(rule.effectiveTo),
+        isActive: rule.isActive,
+      })),
+      settlements: settlements.map((settlement) => ({
+        id: settlement.id,
+        listingId: settlement.listingId,
+        listingTitle: settlement.listing.title,
+        periodStart: settlement.periodStart.toISOString(),
+        periodEnd: settlement.periodEnd.toISOString(),
+        grossRevenue: asNumber(settlement.grossRevenue),
+        approvedExpenses: asNumber(settlement.approvedExpenses),
+        commissionAmount: asNumber(settlement.commissionAmount),
+        depositDeductions: asNumber(settlement.depositDeductions),
+        netOwnerPayable: asNumber(settlement.netOwnerPayable),
+        currency: settlement.currency,
+        status: settlement.status,
+        reconciliationStatus: settlement.reconciliationStatus,
       })),
     };
   } catch (error) {

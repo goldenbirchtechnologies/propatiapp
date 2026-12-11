@@ -113,6 +113,7 @@ export type UnitRecord = {
   unitNumber: string;
   floor?: number | null;
   type: string;
+  listingType?: string;
   unitCategory?: string;
   bedrooms: number;
   bathrooms: number;
@@ -126,7 +127,8 @@ export type UnitRecord = {
   occupancyState: string;
   isListed: boolean;
   listing?: { id: string; title: string; address?: string | null; status?: string } | null;
-  building?: { id: string; name: string; reference: string; estateListingId?: string | null } | null;
+  images?: Array<{ id: string; url: string; isCover: boolean; sortOrder: number }>;
+  building?: { id: string; name: string; reference: string; estateListingId?: string | null; coverImageUrl?: string | null; streetAddress?: string | null; city?: string | null; state?: string | null } | null;
   currentTenant?: {
     id: string;
     fullName?: string | null;

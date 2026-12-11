@@ -152,12 +152,21 @@ export async function GET(
               area: true,
             },
           },
+          images: {
+            orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }],
+            take: 6,
+            select: { id: true, url: true, isCover: true, sortOrder: true },
+          },
           building: {
             select: {
               id: true,
               name: true,
               reference: true,
               estateListingId: true,
+              coverImageUrl: true,
+              streetAddress: true,
+              city: true,
+              state: true,
             },
           },
         },

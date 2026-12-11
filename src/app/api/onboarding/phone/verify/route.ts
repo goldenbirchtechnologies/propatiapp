@@ -46,13 +46,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await prisma.$transaction([
+    const operations = [
       prisma.phoneOtp.deleteMany({ where: { userId: user.id } }),
       prisma.user.update({
         where: { id: user.id },
         data: { phoneVerified: true, onboardingStatus: 'in_progress' },
       }),
-    ]);
+      ...(user.role === 'tenant' ? [prisma.userSecurityEvent.create({
+        data: {
+          userId: user.id,
+          eventType: 'phone_verified',
+          status: 'success',
+          userAgent: request.headers.get('user-agent')?.slice(0, 500) ?? null,
+        },
+      })] : []),
+    ];
+    await prisma.$transaction(operations);
 
     await markStepDone(user.id, user.role, 'contact', 'identity');
 

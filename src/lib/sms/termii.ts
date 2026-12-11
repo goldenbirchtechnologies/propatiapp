@@ -66,3 +66,23 @@ export async function sendSMS(params: SendSMSParams): Promise<void> {
     throw new Error(`Failed to send SMS: ${error}`);
   }
 }
+
+/** Sends an authentication code without mock logs or plaintext echo fallbacks. */
+export async function sendSecuritySMS(params: SendSMSParams): Promise<void> {
+  if (!TERMII_API_KEY) throw new Error('SECURITY_SMS_UNAVAILABLE');
+
+  const response = await fetch(TERMII_API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      to: params.to,
+      from: TERMII_SENDER_ID,
+      sms: params.message,
+      type: 'plain',
+      channel: 'generic',
+      api_key: TERMII_API_KEY,
+    }),
+  });
+
+  if (!response.ok) throw new Error('SECURITY_SMS_SEND_FAILED');
+}

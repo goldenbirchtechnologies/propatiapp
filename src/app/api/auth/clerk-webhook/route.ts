@@ -69,6 +69,10 @@ export async function POST(request: NextRequest) {
         await handleUserDeleted(data);
         break;
       }
+      case 'session.created': {
+        await handleSessionCreated(data);
+        break;
+      }
       default:
         console.log(`Unhandled Clerk event type: ${type}`);
     }
@@ -78,6 +82,21 @@ export async function POST(request: NextRequest) {
     console.error('Error processing Clerk webhook:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500, headers: rateLimitHeaders });
   }
+}
+
+async function handleSessionCreated(data: Record<string, unknown>) {
+  const clerkId = typeof data.user_id === 'string' ? data.user_id : null;
+  if (!clerkId) return;
+  const user = await prisma.user.findUnique({ where: { clerkId }, select: { id: true } });
+  if (!user) return;
+  await prisma.userSecurityEvent.create({
+    data: {
+      userId: user.id,
+      eventType: 'sign_in',
+      status: 'success',
+      metadata: typeof data.id === 'string' ? { sessionId: data.id } : undefined,
+    },
+  });
 }
 
 async function handleUserCreated(data: Record<string, unknown>) {
@@ -135,13 +154,14 @@ async function handleUserUpdated(data: Record<string, unknown>) {
   const lastName = data.last_name as string;
   const phoneNumber = (data.phone_numbers as Array<{ phone_number: string }>)?.[0]?.phone_number;
   const imageUrl = data.image_url as string;
+  const passwordEnabled = data.password_enabled === true;
 
   // Role is intentionally NOT synced on update. Clerk metadata is not the source
   // of truth for authorization; the Prisma `role` column is. Writing role here
   // would (a) let a user self-assign via client-writable unsafeMetadata and
   // (b) clobber a legitimate admin promotion whenever the user edits a profile
   // field. Role changes belong to /api/onboarding/role and the admin route.
-  await prisma.user.update({
+  const updatedUser = await prisma.user.update({
     where: { clerkId },
     data: {
       email: email ?? undefined,
@@ -151,7 +171,36 @@ async function handleUserUpdated(data: Record<string, unknown>) {
     },
   });
 
+  // Clerk's user.updated webhook can include the provider's password update
+  // timestamp. Record only that provider-confirmed timestamp, once, so profile
+  // edits and webhook retries never appear as password changes.
+  const passwordUpdatedAt = parseProviderDate(data.password_last_updated_at);
+  if (passwordEnabled && passwordUpdatedAt) {
+    const previous = await prisma.userSecurityEvent.findFirst({
+      where: { userId: updatedUser.id, eventType: 'password_changed' },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+    if (!previous || passwordUpdatedAt > previous.createdAt) {
+      await prisma.userSecurityEvent.create({
+        data: {
+          userId: updatedUser.id,
+          eventType: 'password_changed',
+          status: 'success',
+          createdAt: passwordUpdatedAt,
+          metadata: { source: 'clerk' },
+        },
+      });
+    }
+  }
+
   console.log(`Synced user updated: ${clerkId}`);
+}
+
+function parseProviderDate(value: unknown): Date | null {
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 async function handleUserDeleted(data: Record<string, unknown>) {

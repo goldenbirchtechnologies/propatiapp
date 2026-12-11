@@ -263,14 +263,14 @@ export default function TenantRailShell({
                 <MessageSquare className="h-[18px] w-[18px]" />
               </Link>
             ) : null}
-            <a
-              href="mailto:support@propati.ng"
+            <Link
+              href="/support"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
               aria-label="Contact help and support"
               title="Help and support"
             >
               <LifeBuoy className="h-[18px] w-[18px]" />
-            </a>
+            </Link>
             <button
               onClick={toggleTheme}
               className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"

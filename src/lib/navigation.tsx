@@ -58,6 +58,7 @@ export const LANDLORD_NAVIGATION: Array<NavItem | NavSection> = [
     title: 'Account',
     items: [
       { label: 'Account / Profile', href: '/dashboard/landlord/profile', icon: <User className="h-5 w-5" /> },
+      { label: 'Help & support', href: '/support', icon: <LifeBuoy className="h-5 w-5" /> },
     ],
   },
 ];
@@ -111,7 +112,7 @@ export const TENANT_NAVIGATION: Array<NavItem | NavSection> = [
       { label: 'My documents', href: '/dashboard/tenant/documents', icon: <FileCheck2 className="h-5 w-5" /> },
       { label: 'Notifications', href: '/dashboard/tenant/notifications', icon: <Bell className="h-5 w-5" /> },
       { label: 'Settings', href: '/dashboard/tenant/settings', icon: <Cog className="h-5 w-5" /> },
-      { label: 'Help & support', href: '/dashboard/tenant/support', icon: <LifeBuoy className="h-5 w-5" /> },
+      { label: 'Help & support', href: '/support', icon: <LifeBuoy className="h-5 w-5" /> },
     ],
   },
   {
@@ -253,6 +254,7 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
           { label: 'Onboarding', href: '/dashboard/agent/onboarding' },
         ],
       },
+      { label: 'Help & support', href: '/support', icon: <LifeBuoy className="h-5 w-5" /> },
     ],
   },
 ];
@@ -269,6 +271,7 @@ export const ADMIN_NAVIGATION: NavItem[] = [
   { label: 'Revenue', href: '/dashboard/admin/revenue', icon: <DollarSign className="h-5 w-5" /> },
   { label: 'Settings', href: '/dashboard/admin/settings', icon: <Cog className="h-5 w-5" /> },
   { label: 'MFA Settings', href: '/dashboard/admin/settings/mfa', icon: <ShieldCheck className="h-5 w-5" /> },
+  { label: 'Support operations', href: '/dashboard/admin/support', icon: <LifeBuoy className="h-5 w-5" /> },
   { label: 'Withdrawals', href: '/dashboard/admin/transactions/withdrawals', icon: <CircleDollarSign className="h-5 w-5" /> },
   { label: 'My Profile', href: '/dashboard/admin/profile', icon: <User className="h-5 w-5" /> },
 ];
@@ -328,6 +331,7 @@ export const ESTATE_MANAGER_NAVIGATION: Array<NavItem | NavSection> = [
     items: [
       { label: 'Account & Settings', href: '/dashboard/estate-manager/profile', icon: <Cog className="h-5 w-5" /> },
       { label: 'Business verification', href: '/dashboard/estate-manager/onboarding', icon: <ShieldCheck className="h-5 w-5" /> },
+      { label: 'Help & support', href: '/support', icon: <LifeBuoy className="h-5 w-5" /> },
     ],
   },
 ];

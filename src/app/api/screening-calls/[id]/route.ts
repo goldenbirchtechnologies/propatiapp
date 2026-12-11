@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { ScreeningCallStatus } from '@prisma/client';
+import { z } from 'zod';
+
+const patchSchema = z.object({
+  status: z.nativeEnum(ScreeningCallStatus).optional(),
+  notes: z.string().max(5000).nullable().optional(),
+  scheduledAt: z.string().datetime().optional(),
+  meetingMethod: z.string().max(80).optional(),
+  meetingLink: z.string().url().nullable().optional(),
+});
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -47,25 +57,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
-    const body = await request.json();
-    const allowedFields = ['status', 'notes', 'scheduledAt'] as const;
-    const patch: Record<string, unknown> = {};
-    for (const key of allowedFields) {
-      if (body[key] !== undefined) {
-        if (key === 'scheduledAt') {
-          patch[key] = new Date(body[key]);
-        } else {
-          patch[key] = body[key];
-        }
-      }
+    const parsed = patchSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten().fieldErrors }, { status: 400 });
+    if (parsed.data.status && user.role === 'tenant' && !['scheduled', 'cancelled', 'rescheduled'].includes(parsed.data.status)) {
+      return NextResponse.json({ error: 'Tenants can only confirm, reschedule or cancel their appointment.' }, { status: 403 });
     }
-
-    if (patch.status) {
-      const valid = ['scheduled', 'completed', 'cancelled', 'no_show'] as const;
-      if (!valid.includes(patch.status as (typeof valid)[number])) {
-        return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
-      }
-    }
+    const patch = {
+      ...(parsed.data.status ? { status: parsed.data.status } : {}),
+      ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes } : {}),
+      ...(parsed.data.scheduledAt ? { scheduledAt: new Date(parsed.data.scheduledAt) } : {}),
+      ...(parsed.data.meetingMethod !== undefined ? { meetingMethod: parsed.data.meetingMethod } : {}),
+      ...(parsed.data.meetingLink !== undefined ? { meetingLink: parsed.data.meetingLink } : {}),
+    };
 
     const updated = await prisma.screeningCall.update({
       where: { id: id },
@@ -88,7 +91,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const { id } = await params;
   const authResult = await withAuth(request, ['admin']);
   if (authResult instanceof NextResponse) return authResult;
-  const { user } = authResult;
 
   try {
     const existing = await prisma.screeningCall.findUnique({ where: { id: id }, select: { id: true } });

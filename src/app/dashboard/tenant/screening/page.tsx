@@ -18,6 +18,7 @@ export default async function TenantScreeningPage() {
     include: {
       listing: { select: { id: true, title: true, address: true } },
       landlord: { select: { id: true, fullName: true } },
+      tenant: { select: { id: true, fullName: true } },
     },
     orderBy: { createdAt: 'desc' },
     take: 100,
@@ -27,9 +28,16 @@ export default async function TenantScreeningPage() {
     id: s.id,
     landlord: s.landlord.fullName,
     property: s.listing.title,
+    propertyAddress: s.listing.address,
     date: s.scheduledAt.toISOString(),
     status: s.status,
     notes: s.notes || '—',
+    meetingMethod: s.meetingMethod || 'Platform appointment',
+    meetingLink: s.meetingLink,
+    timeZone: s.timeZone,
+    consentStatus: s.consentStatus,
+    createdAt: s.createdAt.toISOString(),
+    updatedAt: s.updatedAt.toISOString(),
   }));
 
   return (

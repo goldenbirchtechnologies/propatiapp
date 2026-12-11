@@ -3,6 +3,7 @@
 import AppIcon from '@/components/icons/app-icon';
 
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { format } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -157,6 +158,9 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">
                     The payment could not be processed
                   </p>
+                  <Link href={`/support/tickets/new?department=payments_finance&relatedTransactionId=${encodeURIComponent(transaction.id)}`} className="mt-2 inline-flex text-sm font-semibold text-primary hover:underline">
+                    Get help with this payment
+                  </Link>
                 </div>
               </div>
             )}

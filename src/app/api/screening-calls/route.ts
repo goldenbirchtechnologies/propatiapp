@@ -13,6 +13,10 @@ const createSchema = z.object({
   tenantId: z.string(),
   scheduledAt: z.string().datetime(),
   notes: z.string().optional(),
+  meetingMethod: z.string().max(80).optional(),
+  meetingLink: z.string().url().optional(),
+  timeZone: z.string().max(80).optional(),
+  consentStatus: z.string().max(40).optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -23,37 +27,23 @@ export async function GET(request: NextRequest) {
   const { page, limit } = listQuerySchema.parse(Object.fromEntries(request.nextUrl.searchParams.entries()));
   const skip = (page - 1) * limit;
 
-  const [asTenant, asLandlord] = await Promise.all([
-    prisma.screeningCall.findMany({
-      where: { tenantId: user.id },
-      orderBy: { scheduledAt: 'desc' },
-      skip,
-      take: limit,
-      include: {
-        listing: {
-          select: { id: true, title: true, area: true, state: true, price: true, listingType: true, images: { where: { isCover: true }, take: 1, select: { url: true } } },
-        },
-      },
-    }),
-    prisma.screeningCall.findMany({
-      where: { landlordId: user.id },
-      orderBy: { scheduledAt: 'desc' },
-      skip,
-      take: limit,
-      include: {
-        listing: {
-          select: { id: true, title: true, area: true, state: true, price: true, listingType: true, images: { where: { isCover: true }, take: 1, select: { url: true } } },
-        },
-      },
-    }),
-  ]);
-
-  const combined = [...asTenant, ...asLandlord].sort((a, b) => (a.scheduledAt > b.scheduledAt ? -1 : 1));
-  return NextResponse.json({ success: true, data: combined });
+  const where = user.role === 'admin' ? {} : user.role === 'landlord' ? { landlordId: user.id } : { tenantId: user.id };
+  const screenings = await prisma.screeningCall.findMany({
+    where,
+    orderBy: { scheduledAt: 'desc' },
+    skip,
+    take: limit,
+    include: {
+      listing: { select: { id: true, title: true, address: true, area: true, state: true, price: true, listingType: true, images: { where: { isCover: true }, take: 1, select: { url: true } } } },
+      landlord: { select: { id: true, fullName: true } },
+      tenant: { select: { id: true, fullName: true } },
+    },
+  });
+  return NextResponse.json({ success: true, data: screenings });
 }
 
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['landlord', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
@@ -65,11 +55,11 @@ export async function POST(request: NextRequest) {
 
   const { listingId, tenantId, scheduledAt, notes } = parsed.data;
   const [listing, tenant] = await Promise.all([
-    prisma.listing.findUnique({ where: { id: listingId } }),
-    prisma.user.findUnique({ where: { id: tenantId } }),
+    prisma.listing.findFirst({ where: { id: listingId, ...(user.role === 'admin' ? {} : { ownerId: user.id }) } }),
+    prisma.user.findUnique({ where: { id: tenantId }, select: { id: true, role: true } }),
   ]);
 
-  if (!listing || !tenant) {
+  if (!listing || !tenant || tenant.role !== 'tenant') {
     return NextResponse.json({ error: 'Listing or tenant not found' }, { status: 404 });
   }
 
@@ -80,6 +70,10 @@ export async function POST(request: NextRequest) {
       tenantId,
       scheduledAt: new Date(scheduledAt),
       notes: notes || null,
+      meetingMethod: parsed.data.meetingMethod || 'Platform appointment',
+      meetingLink: parsed.data.meetingLink || null,
+      timeZone: parsed.data.timeZone || 'Africa/Lagos',
+      consentStatus: parsed.data.consentStatus || 'not_requested',
     },
     include: {
       listing: {

@@ -1,93 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { CalendarDays, CheckCircle2, ChevronRight, Clock3, ExternalLink, Search, ShieldCheck, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { Phone, CheckCircle, XCircle, Clock, User, Shield } from 'lucide-react';
 
-type Screening = {
-  id: string;
-  landlord: string;
-  property: string;
-  date: string;
-  status: string;
-  notes: string;
-};
+type Screening = { id: string; landlord: string; property: string; propertyAddress: string; date: string; status: string; notes: string; meetingMethod: string; meetingLink: string | null; timeZone: string; consentStatus: string; createdAt: string; updatedAt: string };
 
-const statusConfig: Record<string, { class: string; label: string }> = {
-  scheduled: { class: 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-white/[0.08]', label: 'Scheduled' },
-  completed: { class: 'bg-[#006c49]/10 text-[#006c49] border-[#006c49]/20', label: 'Completed' },
-  cancelled: { class: 'bg-red-500/10 text-red-500 border-red-500/20', label: 'Cancelled' },
-};
+const tabs = [['all', 'All'], ['scheduled', 'Scheduled'], ['awaiting_confirmation', 'Awaiting confirmation'], ['in_progress', 'In progress'], ['completed', 'Completed'], ['cancelled', 'Cancelled'], ['rescheduled', 'Rescheduled']] as const;
+const statusLabel: Record<string, string> = { scheduled: 'Scheduled', awaiting_confirmation: 'Awaiting confirmation', in_progress: 'In progress', awaiting_results: 'Pending results', completed: 'Completed', cancelled: 'Cancelled', rescheduled: 'Rescheduled', no_show: 'No show' };
+const statusClass: Record<string, string> = { scheduled: 'bg-primary/10 text-primary', awaiting_confirmation: 'bg-amber-500/10 text-amber-700 dark:text-amber-300', in_progress: 'bg-blue-500/10 text-blue-700 dark:text-blue-300', awaiting_results: 'bg-violet-500/10 text-violet-700 dark:text-violet-300', completed: 'bg-primary/10 text-primary', cancelled: 'bg-red-500/10 text-red-700 dark:text-red-300', rescheduled: 'bg-amber-500/10 text-amber-700 dark:text-amber-300', no_show: 'bg-muted text-muted-foreground' };
+function formatDate(value: string) { return new Date(value).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' }); }
+function formatTime(value: string, timeZone: string) { return new Date(value).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', timeZone }); }
 
 export default function TenantScreeningClient({ initialScreenings }: { initialScreenings: Screening[] }) {
+  const [screenings, setScreenings] = useState(initialScreenings);
   const [filter, setFilter] = useState('all');
-  const filtered = filter === 'all' ? initialScreenings : initialScreenings.filter((s) => s.status === filter);
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-heading font-semibold" style={{ fontSize: 'var(--text-page-title)' }}>Screening Calls</h1>
-        <p className="text-zinc-600 dark:text-zinc-400" style={{ marginTop: 'var(--space-vs)' }}>View landlord and tenant screening results</p>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        {['scheduled', 'completed', 'cancelled'].map((key) => (
-          <div key={key} className="glass-card p-4">
-            <p className="text-xs font-medium capitalize text-zinc-600 dark:text-zinc-400">{key}</p>
-            <p className="text-2xl font-bold mt-1 text-zinc-900 dark:text-white">{initialScreenings.filter((s) => s.status === key).length}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="glass-card overflow-hidden">
-        <div className="p-4 flex flex-wrap gap-2 border-b border-zinc-200 dark:border-white/[0.08]">
-          {['all', 'scheduled', 'completed', 'cancelled'].map((f) => (
-            <button key={f} onClick={() => setFilter(f)} className={`px-3 py-1.5 rounded-md text-sm font-medium capitalize border transition-colors ${filter === f ? 'bg-accent/10 text-accent border-accent/30' : 'hover:bg-muted/50'}`}>{f}</button>
-          ))}
-        </div>
-        {filtered.length === 0 ? (
-          <div className="card-body text-center py-16">
-            <Phone className="w-12 h-12 text-zinc-600 dark:text-zinc-400" style={{ opacity: 0.5 }} />
-            <h3 className="font-headline-sm text-zinc-900 dark:text-white mb-2 text-zinc-900 dark:text-white">No screenings yet</h3>
-            <p className="text-zinc-600 dark:text-zinc-400">Screening requests will appear here.</p>
-            <Button variant="default" className="mt-4">Schedule a Screening</Button>
-          </div>
-        ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-zinc-200 dark:border-white/[0.08]">
-                <th className="text-left p-4 text-sm font-medium text-zinc-600 dark:text-zinc-400">Landlord</th>
-                <th className="text-left p-4 text-sm font-medium text-zinc-600 dark:text-zinc-400">Property</th>
-                <th className="text-left p-4 text-sm font-medium text-zinc-600 dark:text-zinc-400">Status</th>
-                <th className="text-left p-4 text-sm font-medium text-zinc-600 dark:text-zinc-400">Notes</th>
-                <th className="text-left p-4 text-sm font-medium text-zinc-600 dark:text-zinc-400">Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((s) => {
-                const sc = statusConfig[s.status] || statusConfig.scheduled;
-                return (
-                  <tr key={s.id} className="border-b transition-colors hover:bg-muted/30 border-zinc-200 dark:border-white/[0.08]">
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-accent/10 text-accent" style={{ flexShrink: 0 }}>
-                          <User className="w-4 h-4" />
-                        </div>
-                        <span className="font-medium text-sm text-zinc-900 dark:text-white">{s.landlord}</span>
-                      </div>
-                    </td>
-                    <td className="p-4 text-sm text-zinc-900 dark:text-white">{s.property}</td>
-                    <td className="p-4"><span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border', sc.class)}>{sc.label}</span></td>
-                    <td className="p-4 text-sm text-zinc-600 dark:text-zinc-400">{s.notes}</td>
-                    <td className="p-4 text-sm text-zinc-900 dark:text-white">{new Date(s.date).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </div>
-  );
+  const [query, setQuery] = useState('');
+  const now = Date.now();
+  const counts = useMemo(() => Object.fromEntries(tabs.map(([key]) => [key, key === 'all' ? screenings.length : screenings.filter((screening) => screening.status === key).length])), [screenings]);
+  const upcoming = screenings.filter((screening) => new Date(screening.date).getTime() >= now && ['scheduled', 'awaiting_confirmation', 'in_progress', 'rescheduled'].includes(screening.status)).length;
+  const filtered = screenings.filter((screening) => { const matchesTab = filter === 'all' || screening.status === filter; const haystack = `${screening.id} ${screening.property} ${screening.propertyAddress} ${screening.landlord}`.toLowerCase(); return matchesTab && (!query.trim() || haystack.includes(query.trim().toLowerCase())); });
+  const updateStatus = async (id: string, status: string) => { const response = await fetch(`/api/screening-calls/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status }) }); if (response.ok) setScreenings((current) => current.map((screening) => screening.id === id ? { ...screening, status } : screening)); };
+  const stats = [{ label: 'Total screening requests', value: screenings.length, icon: ShieldCheck }, { label: 'Upcoming screenings', value: upcoming, icon: CalendarDays }, { label: 'Completed screenings', value: screenings.filter((screening) => screening.status === 'completed').length, icon: CheckCircle2 }, { label: 'Pending results', value: screenings.filter((screening) => screening.status === 'awaiting_results').length, icon: Clock3 }];
+  return <main className="space-y-6" id="main-content"><header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Property workflow</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Screening</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Manage your screening appointments, review screening activity and access relevant screening information.</p></div><Link href="/support/knowledge-base?department=privacy_compliance" className="inline-flex items-center text-sm font-medium text-primary hover:underline">Screening information <ExternalLink className="ml-1.5 h-4 w-4" /></Link></header><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{stats.map(({ label, value, icon: Icon }) => <div key={label} className="rounded-xl border border-border bg-card p-4"><div className="flex items-center justify-between"><p className="text-xs font-medium text-muted-foreground">{label}</p><Icon className="h-4 w-4 text-primary" /></div><p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p></div>)}</div><section className="overflow-hidden rounded-xl border border-border bg-card"><div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between"><div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Screening status"><div className="flex min-w-max gap-1.5">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)} className={cn('rounded-full border px-3 py-1.5 text-xs font-medium transition-colors', filter === key ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted')}>{label} <span className="ml-1 tabular-nums">{counts[key]}</span></button>)}</div></div><div className="relative w-full lg:max-w-xs"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search reference or property" className="pl-10" /></div></div>{filtered.length ? <><div className="hidden overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground"><tr><th className="px-5 py-3 font-medium">Screening</th><th className="px-5 py-3 font-medium">Participant</th><th className="px-5 py-3 font-medium">Appointment</th><th className="px-5 py-3 font-medium">Method</th><th className="px-5 py-3 font-medium">Status</th><th className="px-5 py-3" /></tr></thead><tbody className="divide-y divide-border">{filtered.map((screening) => <tr key={screening.id} className="hover:bg-muted/20"><td className="px-5 py-4"><Link href={`/dashboard/tenant/screening/${screening.id}`} className="font-semibold hover:text-primary">SCR-{screening.id.slice(-8).toUpperCase()}</Link><p className="mt-1 max-w-[240px] truncate text-xs text-muted-foreground">{screening.property}</p></td><td className="px-5 py-4 text-muted-foreground">{screening.landlord}</td><td className="px-5 py-4"><p className="font-medium">{formatDate(screening.date)}</p><p className="mt-1 text-xs text-muted-foreground">{formatTime(screening.date, screening.timeZone)} · {screening.timeZone}</p></td><td className="px-5 py-4 text-muted-foreground">{screening.meetingMethod}</td><td className="px-5 py-4"><span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', statusClass[screening.status] ?? statusClass.no_show)}>{statusLabel[screening.status] ?? screening.status}</span></td><td className="px-5 py-4 text-right"><Link href={`/dashboard/tenant/screening/${screening.id}`} aria-label={`View screening SCR-${screening.id.slice(-8).toUpperCase()}`}><ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link></td></tr>)}</tbody></table></div><div className="divide-y divide-border md:hidden">{filtered.map((screening) => <article key={screening.id} className="space-y-4 p-4"><div className="flex items-start justify-between gap-3"><div><Link href={`/dashboard/tenant/screening/${screening.id}`} className="text-sm font-semibold hover:text-primary">{screening.property}</Link><p className="mt-1 text-xs text-muted-foreground">SCR-{screening.id.slice(-8).toUpperCase()} · {screening.landlord}</p></div><span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium', statusClass[screening.status] ?? statusClass.no_show)}>{statusLabel[screening.status] ?? screening.status}</span></div><div className="grid grid-cols-2 gap-3 text-xs"><div><p className="text-muted-foreground">Appointment</p><p className="mt-1 font-medium">{formatDate(screening.date)}</p><p className="mt-1 text-muted-foreground">{formatTime(screening.date, screening.timeZone)}</p></div><div><p className="text-muted-foreground">Method</p><p className="mt-1 font-medium">{screening.meetingMethod}</p></div></div><div className="flex gap-2">{screening.status === 'awaiting_confirmation' && <Button size="sm" onClick={() => updateStatus(screening.id, 'scheduled')}>Confirm</Button>}{['scheduled', 'awaiting_confirmation', 'rescheduled'].includes(screening.status) && <Button size="sm" variant="outline" onClick={() => updateStatus(screening.id, 'cancelled')}><XCircle className="mr-1.5 h-3.5 w-3.5" />Cancel</Button>}<Button asChild size="sm" variant="ghost"><Link href={`/dashboard/tenant/screening/${screening.id}`}>View details <ChevronRight className="ml-1 h-3.5 w-3.5" /></Link></Button></div></article>)}</div></> : <div className="px-5 py-16 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary"><CalendarDays className="h-6 w-6" /></div><h2 className="mt-4 text-base font-semibold">No screening activities yet</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">You don&apos;t have any screening appointments at the moment. When a landlord, agent or authorised property manager initiates a screening request, your appointments and screening history will appear here.</p><div className="mt-5 flex flex-wrap justify-center gap-3"><Button asChild><Link href="/support/knowledge-base?department=privacy_compliance">Learn about screening</Link></Button><Button asChild variant="outline"><Link href="/support/contact">Contact support</Link></Button></div></div>}</section><div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-4"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><p className="text-sm leading-6 text-muted-foreground">Screening information is only visible to authorised participants and approved platform staff. PropatiBox support can explain the workflow, but it cannot provide legal advice.</p></div></main>;
 }

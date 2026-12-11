@@ -12,10 +12,13 @@ import {
   Compass,
   Handshake,
   House,
+  Moon,
   Search,
   ShieldCheck,
   ShoppingBag,
+  Sun,
 } from 'lucide-react';
+import { useTheme } from '@/components/providers/ThemeProvider';
 
 export const AUTH_ROLES = [
   {
@@ -46,39 +49,57 @@ export const AUTH_ROLES = [
 
 export type AuthRole = (typeof AUTH_ROLES)[number]['id'];
 
-export const AUTH_CLERK_APPEARANCE = {
-  elements: {
-    rootBox: 'w-full',
-    card: 'w-full max-w-none bg-transparent shadow-none border-none p-0',
-    cardBox: 'w-full max-w-none rounded-xl border-none bg-transparent p-0 shadow-none',
-    headerTitle: 'hidden',
-    headerSubtitle: 'hidden',
-    socialButtonsBlockButton: 'h-12 w-full rounded-lg border border-[#d7e2dc] bg-white text-sm font-semibold text-[#183127] shadow-none transition-colors hover:bg-[#f5f8f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2',
-    socialButtonsBlockButtonText: 'font-semibold text-sm',
-    dividerLine: 'bg-[#d7e2dc]',
-    dividerText: 'bg-white px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#607168]',
-    formFieldInput: 'h-12 w-full rounded-lg border border-[#cbd9d1] bg-white px-4 text-base text-[#183127] placeholder:text-[#74857b] focus:border-[#08784f] focus:outline-none focus:ring-2 focus:ring-[#08784f]/20',
-    formFieldLabel: 'mb-2 block text-sm font-medium text-[#263c31]',
-    formButtonPrimary: 'mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#08784f] text-sm font-semibold text-white shadow-none transition-colors hover:bg-[#066343] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55',
-    formFieldAction: 'text-sm font-semibold text-[#08784f] hover:text-[#05583d] hover:underline',
-    footer: 'hidden',
-    footerActionLink: 'font-semibold text-[#08784f] hover:underline',
-    footerActionText: 'text-sm text-[#607168]',
-    formFieldInputShowPasswordButton: 'text-[#607168] hover:text-[#183127]',
-    identityPreviewText: 'text-[#607168]',
-    identityPreviewEditButton: 'text-[#08784f]',
-    alert: 'text-sm text-[#a12626]',
-    formFieldWarningText: 'text-xs text-[#8b5a05]',
-    formFieldErrorText: 'mt-1 text-xs text-[#a12626]',
-  },
-  variables: {
-    colorPrimary: '#08784f',
-    colorTextOnPrimaryBackground: '#ffffff',
-    colorText: '#183127',
-    colorTextSecondary: '#607168',
-    colorBackground: '#ffffff',
-  },
-};
+export function getAuthClerkAppearance(isDark: boolean) {
+  const text = isDark ? '#ededed' : '#183127';
+  const muted = isDark ? '#a1a1aa' : '#607168';
+  const surface = isDark ? '#121215' : '#ffffff';
+  const input = isDark ? '#18181b' : '#ffffff';
+  const linkTextClasses = isDark ? 'text-[#4edea3]' : 'text-[#08784f]';
+  const mutedTextClasses = isDark ? 'text-[#a1a1aa]' : 'text-[#607168]';
+  const inputFocusClasses = isDark
+    ? 'focus:border-[#4edea3] focus:ring-[#4edea3]/20'
+    : 'focus:border-[#08784f] focus:ring-[#08784f]/20';
+  const focusRingClasses = isDark ? 'focus-visible:ring-[#4edea3]' : 'focus-visible:ring-[#08784f]';
+
+  return {
+    elements: {
+      rootBox: 'w-full',
+      card: 'w-full max-w-none bg-transparent shadow-none border-none p-0',
+      cardBox: 'w-full max-w-none rounded-xl border-none bg-transparent p-0 shadow-none',
+      headerTitle: 'hidden',
+      headerSubtitle: 'hidden',
+      socialButtonsBlockButton: `h-12 w-full rounded-lg border text-sm font-semibold shadow-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${isDark ? 'border-[#3f3f46] bg-[#18181b] text-[#ededed] hover:bg-[#27272a] focus-visible:ring-[#4edea3]' : 'border-[#d7e2dc] bg-white text-[#183127] hover:bg-[#f5f8f6] focus-visible:ring-[#08784f]'}`,
+      socialButtonsBlockButtonText: 'font-semibold text-sm',
+      dividerLine: isDark ? 'bg-[#3f3f46]' : 'bg-[#d7e2dc]',
+      dividerText: `px-3 text-[11px] font-semibold uppercase tracking-[0.12em] ${isDark ? 'bg-[#121215] text-[#a1a1aa]' : 'bg-white text-[#607168]'}`,
+      formFieldInput: `h-12 w-full rounded-lg border px-4 text-base focus:outline-none focus:ring-2 ${isDark ? 'border-[#3f3f46] bg-[#18181b] text-[#ededed] placeholder:text-[#71717a]' : 'border-[#cbd9d1] bg-white text-[#183127] placeholder:text-[#74857b]'} ${inputFocusClasses}`,
+      formFieldLabel: `mb-2 block text-sm font-medium ${isDark ? 'text-[#d4d4d8]' : 'text-[#263c31]'}`,
+      formButtonPrimary: `mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#08784f] text-sm font-semibold text-white shadow-none transition-colors hover:bg-[#066343] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55 ${focusRingClasses}`,
+      formFieldAction: `text-sm font-semibold hover:underline ${isDark ? 'text-[#4edea3] hover:text-[#71fbc0]' : 'text-[#08784f] hover:text-[#05583d]'}`,
+      footer: 'hidden',
+      footerActionLink: `font-semibold hover:underline ${linkTextClasses}`,
+      footerActionText: `text-sm ${mutedTextClasses}`,
+      formFieldInputShowPasswordButton: isDark
+        ? 'text-[#a1a1aa] hover:text-[#ededed]'
+        : 'text-[#607168] hover:text-[#183127]',
+      identityPreviewText: mutedTextClasses,
+      identityPreviewEditButton: linkTextClasses,
+      alert: 'text-sm text-[#a12626]',
+      formFieldWarningText: 'text-xs text-[#8b5a05]',
+      formFieldErrorText: `mt-1 text-xs ${isDark ? 'text-[#fca5a5]' : 'text-[#a12626]'}`,
+    },
+    variables: {
+      colorPrimary: '#08784f',
+      colorTextOnPrimaryBackground: '#ffffff',
+      colorText: text,
+      colorTextSecondary: muted,
+      colorBackground: surface,
+      colorInputBackground: input,
+      colorInputText: text,
+      borderRadius: '0.75rem',
+    },
+  };
+}
 
 const panelFeatures = [
   { label: 'Discover properties', icon: Compass },
@@ -175,36 +196,49 @@ export function AuthFrame({
   signInHref?: string;
   signUpHref?: string;
 }) {
+  const { resolvedTheme, toggleTheme } = useTheme();
+
   return (
-    <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#f6f8f6] text-[#183127]">
+    <div className="auth-experience min-h-[100dvh] w-full overflow-x-hidden bg-[var(--auth-canvas)] text-[var(--auth-ink)]">
       <div className="grid min-h-[100dvh] w-full md:grid-cols-[68fr_32fr] lg:grid-cols-[62fr_38fr]">
         <section className="flex min-h-[100dvh] min-w-0 flex-col px-5 py-4 sm:px-8 sm:py-5 md:px-6 md:py-1 lg:px-8 xl:px-12">
           <header className="mx-auto flex w-full max-w-[760px] shrink-0 items-center justify-between gap-4">
-            <Link href="/" aria-label="PropatiBox home" className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-4">
+            <Link href="/" aria-label="PropatiBox home" className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--auth-focus)] focus-visible:ring-offset-4">
               <AuthLogo />
             </Link>
-            <p className="text-right text-[13px] leading-5 text-[#596b61] sm:text-sm">
-              {signUp ? 'Already have an account?' : "Don't have an account?"}{' '}
-              <Link
-                href={signUp ? signInHref : signUpHref}
-                className="font-semibold text-[#08784f] transition-colors hover:text-[#05583d] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2"
+            <div className="flex items-center gap-3 sm:gap-4">
+              <p className="text-right text-[13px] leading-5 text-[var(--auth-muted)] sm:text-sm">
+                {signUp ? 'Already have an account?' : "Don't have an account?"}{' '}
+                <Link
+                  href={signUp ? signInHref : signUpHref}
+                  className="font-semibold text-[var(--auth-link)] transition-colors hover:text-[var(--auth-link-hover)] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--auth-focus)] focus-visible:ring-offset-2"
+                >
+                  {signUp ? 'Sign in' : 'Sign up'}
+                </Link>
+              </p>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
+                title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[var(--auth-border)] bg-[var(--auth-card)] text-[var(--auth-muted)] transition-colors hover:bg-[var(--auth-card-hover)] hover:text-[var(--auth-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--auth-focus)] focus-visible:ring-offset-2"
               >
-                {signUp ? 'Sign in' : 'Sign up'}
-              </Link>
-            </p>
+                {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            </div>
           </header>
 
           <div id="auth-content" className="mx-auto flex w-full max-w-[620px] flex-1 flex-col justify-center py-5 sm:py-6 md:py-2">
             {children}
           </div>
 
-          <footer className="mx-auto flex w-full max-w-[760px] shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[#dce5df] pt-3 text-[11px] leading-5 text-[#718078] sm:text-xs">
+          <footer className="mx-auto flex w-full max-w-[760px] shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--auth-border)] pt-3 text-[11px] leading-5 text-[var(--auth-muted-soft)] sm:text-xs">
             <span>© 2026 PropatiBox</span>
             {!signUp && (
               <nav aria-label="Legal" className="flex items-center gap-3">
-                <Link href="/terms-of-agreement" className="hover:text-[#08784f] hover:underline">Terms</Link>
-                <Link href="/privacy-policy" className="hover:text-[#08784f] hover:underline">Privacy</Link>
-                <Link href="/cookies" className="hover:text-[#08784f] hover:underline">Cookies</Link>
+                <Link href="/terms-of-agreement" className="hover:text-[var(--auth-link)] hover:underline">Terms</Link>
+                <Link href="/privacy-policy" className="hover:text-[var(--auth-link)] hover:underline">Privacy</Link>
+                <Link href="/cookies" className="hover:text-[var(--auth-link)] hover:underline">Cookies</Link>
               </nav>
             )}
           </footer>
@@ -218,7 +252,7 @@ export function AuthFrame({
 
 export function AuthCard({ children }: { children: ReactNode }) {
   return (
-    <div className="w-full rounded-xl border border-[#d8e2dc] bg-white p-5 shadow-[0_4px_8px_rgba(15,54,37,.05)] sm:p-7">
+    <div className="w-full rounded-xl border border-[var(--auth-card-border)] bg-[var(--auth-card)] p-5 shadow-[0_4px_8px_rgba(15,54,37,.05)] dark:shadow-[0_4px_12px_rgba(0,0,0,.24)] sm:p-7">
       {children}
     </div>
   );
@@ -231,19 +265,19 @@ export function AuthProgress({ step, onStepOne }: { step: 1 | 2; onStepOne: () =
         type="button"
         onClick={onStepOne}
         aria-current={step === 1 ? 'step' : undefined}
-        className={`flex min-w-0 items-center gap-2 text-left text-xs focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2 sm:text-[13px] ${step === 1 ? 'font-semibold text-[#08784f]' : 'text-[#64746b] hover:text-[#08784f]'}`}
+        className={`flex min-w-0 items-center gap-2 text-left text-xs focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--auth-focus)] focus-visible:ring-offset-2 sm:text-[13px] ${step === 1 ? 'font-semibold text-[var(--auth-link)]' : 'text-[var(--auth-muted)] hover:text-[var(--auth-link)]'}`}
       >
-        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] ${step === 1 ? 'border-[#08784f] bg-[#08784f] text-white' : 'border-[#08784f] bg-[#e5f3eb] text-[#08784f]'}`}>
+        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] ${step === 1 ? 'border-[#08784f] bg-[#08784f] text-white' : 'border-[var(--auth-link)] bg-[var(--auth-selected)] text-[var(--auth-link)]'}`}>
           {step === 1 ? '1' : <Check className="h-3.5 w-3.5" aria-hidden="true" />}
         </span>
         <span className="truncate">Choose account type</span>
       </button>
-      <span className={`h-px min-w-4 flex-1 ${step === 2 ? 'bg-[#08784f]' : 'bg-[#d5e0d9]'}`} aria-hidden="true" />
+      <span className={`h-px min-w-4 flex-1 ${step === 2 ? 'bg-[#08784f]' : 'bg-[var(--auth-border)]'}`} aria-hidden="true" />
       <span
         aria-current={step === 2 ? 'step' : undefined}
-        className={`flex shrink-0 items-center gap-2 text-xs sm:text-[13px] ${step === 2 ? 'font-semibold text-[#08784f]' : 'text-[#64746b]'}`}
+        className={`flex shrink-0 items-center gap-2 text-xs sm:text-[13px] ${step === 2 ? 'font-semibold text-[var(--auth-link)]' : 'text-[var(--auth-muted)]'}`}
       >
-        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] ${step === 2 ? 'border-[#08784f] bg-[#08784f] text-white' : 'border-[#ccd8d1] bg-white text-[#64746b]'}`}>2</span>
+        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[11px] ${step === 2 ? 'border-[#08784f] bg-[#08784f] text-white' : 'border-[var(--auth-check-border)] bg-[var(--auth-card)] text-[var(--auth-muted)]'}`}>2</span>
         <span>Create your account</span>
       </span>
     </nav>
@@ -273,14 +307,14 @@ export function RoleCard({
       tabIndex={tabIndex}
       onClick={onSelect}
       onKeyDown={onKeyDown}
-      className={`group relative flex min-h-[122px] min-w-0 flex-col items-start rounded-lg border p-3 text-left transition-[border-color,background-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2 sm:min-h-[122px] sm:p-3 ${selected ? 'border-[#08784f] bg-[#eaf5ee] shadow-[inset_0_0_0_1px_#08784f]' : 'border-[#d5e0d9] bg-white hover:-translate-y-0.5 hover:border-[#87aa97] hover:bg-[#fbfdfb]'} active:translate-y-0`}
+      className={`group relative flex min-h-[122px] min-w-0 flex-col items-start rounded-lg border p-3 text-left transition-[border-color,background-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--auth-focus)] focus-visible:ring-offset-2 sm:min-h-[122px] sm:p-3 ${selected ? 'border-[var(--auth-link)] bg-[var(--auth-selected)] shadow-[inset_0_0_0_1px_var(--auth-link)]' : 'border-[var(--auth-border)] bg-[var(--auth-card)] hover:-translate-y-0.5 hover:border-[var(--auth-link)] hover:bg-[var(--auth-card-hover)]'} active:translate-y-0`}
     >
-      <span className={`mb-2.5 grid h-7 w-7 place-items-center rounded-md transition-colors ${selected ? 'bg-[#08784f] text-white' : 'bg-[#edf4ef] text-[#08784f] group-hover:bg-[#e4f1e8]'}`}>
+      <span className={`mb-2.5 grid h-7 w-7 place-items-center rounded-md transition-colors ${selected ? 'bg-[#08784f] text-white' : 'bg-[var(--auth-icon-bg)] text-[var(--auth-link)] group-hover:bg-[var(--auth-icon-hover)]'}`}>
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
-      <span className="pr-7 text-[13px] font-semibold leading-5 text-[#1b3025] sm:text-sm">{role.title}</span>
-      <span className="mt-0.5 text-[11.5px] leading-[1.35] text-[#5e7066] sm:text-xs">{role.description}</span>
-      <span className={`absolute right-3 top-3 grid h-5 w-5 place-items-center rounded-full border ${selected ? 'border-[#08784f] bg-[#08784f] text-white' : 'border-[#c9d7cf] bg-white text-transparent group-hover:border-[#87aa97]'}`}>
+      <span className="pr-7 text-[13px] font-semibold leading-5 text-[var(--auth-ink)] sm:text-sm">{role.title}</span>
+      <span className="mt-0.5 text-[11.5px] leading-[1.35] text-[var(--auth-muted-strong)] sm:text-xs">{role.description}</span>
+      <span className={`absolute right-3 top-3 grid h-5 w-5 place-items-center rounded-full border ${selected ? 'border-[#08784f] bg-[#08784f] text-white' : 'border-[var(--auth-check-border)] bg-[var(--auth-check-bg)] text-transparent group-hover:border-[var(--auth-link)]'}`}>
         <Check className="h-3 w-3" aria-hidden="true" />
       </span>
     </button>
@@ -301,7 +335,7 @@ export function ContinueButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#08784f] px-5 text-sm font-semibold text-white transition-[background-color,transform,opacity] hover:bg-[#066343] active:scale-[.99] disabled:cursor-not-allowed disabled:bg-[#9bb8a8] disabled:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2"
+      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#08784f] px-5 text-sm font-semibold text-white transition-[background-color,transform,opacity] hover:bg-[#066343] active:scale-[.99] disabled:cursor-not-allowed disabled:bg-[var(--auth-disabled-bg)] disabled:text-[var(--auth-disabled-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--auth-focus)] focus-visible:ring-offset-2"
     >
       {children}
       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -314,7 +348,7 @@ export function BackButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-[#607168] transition-colors hover:text-[#08784f] focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08784f] focus-visible:ring-offset-2"
+      className="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-[var(--auth-muted)] transition-colors hover:text-[var(--auth-link)] focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--auth-focus)] focus-visible:ring-offset-2"
     >
       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
       Back to account type

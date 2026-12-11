@@ -1650,3 +1650,58 @@ html.dark .listing-detail-page {
   --popover: #111c16;
   --popover-foreground: #edf7ef;
 }
+
+/* Shared auth surfaces follow the same persisted light/dark switch as the app. */
+.auth-experience {
+  color-scheme: light;
+  --auth-canvas: #f6f8f6;
+  --auth-card: #ffffff;
+  --auth-card-border: #d8e2dc;
+  --auth-ink: #183127;
+  --auth-muted: #596b61;
+  --auth-muted-strong: #5e7066;
+  --auth-muted-soft: #687a70;
+  --auth-link: #08784f;
+  --auth-link-hover: #05583d;
+  --auth-border: #dce5df;
+  --auth-card-hover: #fbfdfb;
+  --auth-selected: #eaf5ee;
+  --auth-icon-bg: #edf4ef;
+  --auth-icon-hover: #e4f1e8;
+  --auth-check-border: #c9d7cf;
+  --auth-check-bg: #ffffff;
+  --auth-note: #7a5640;
+  --auth-panel-bg: #eef5f0;
+  --auth-panel-ink: #234434;
+  --auth-panel-muted: #5c7065;
+  --auth-focus: #08784f;
+  --auth-disabled-bg: #9bb8a8;
+  --auth-disabled-ink: #ffffff;
+}
+
+html.dark .auth-experience {
+  color-scheme: dark;
+  --auth-canvas: #09090b;
+  --auth-card: #121215;
+  --auth-card-border: #27272a;
+  --auth-ink: #ededed;
+  --auth-muted: #a1a1aa;
+  --auth-muted-strong: #b4b4bc;
+  --auth-muted-soft: #92929c;
+  --auth-link: #4edea3;
+  --auth-link-hover: #71fbc0;
+  --auth-border: #27272a;
+  --auth-card-hover: #18181b;
+  --auth-selected: #0c2b20;
+  --auth-icon-bg: #18181b;
+  --auth-icon-hover: #27272a;
+  --auth-check-border: #52525b;
+  --auth-check-bg: #18181b;
+  --auth-note: #d6aa71;
+  --auth-panel-bg: #111d18;
+  --auth-panel-ink: #c6f1d9;
+  --auth-panel-muted: #a1a1aa;
+  --auth-focus: #4edea3;
+  --auth-disabled-bg: #27272a;
+  --auth-disabled-ink: #71717a;
+}

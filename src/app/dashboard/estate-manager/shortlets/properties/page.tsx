@@ -11,6 +11,6 @@ export default async function ShortletPropertiesPage() {
   if (!user) redirect('/sign-in');
   if (user.role !== 'estate_manager' && user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
   const data = await getShortletWorkspaceData(user.id);
-  return <ShortletPageShell active="properties" title="Properties & units" description="Connect eligible portfolio properties, then keep each rentable unit’s readiness and commercial configuration visible." ><ShortletPropertiesClient listings={data.listings} units={data.units} /></ShortletPageShell>;
+  return <ShortletPageShell title="Properties & units" description="Connect eligible portfolio properties, then keep each rentable unit’s readiness and commercial configuration visible." ><ShortletPropertiesClient listings={data.listings} units={data.units} /></ShortletPageShell>;
 }
 

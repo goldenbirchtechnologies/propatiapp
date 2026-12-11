@@ -11,6 +11,6 @@ export default async function ShortletHousekeepingPage() {
   if (!user) redirect('/sign-in');
   if (user.role !== 'estate_manager' && user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
   const data = await getShortletWorkspaceData(user.id);
-  return <ShortletPageShell active="housekeeping" title="Housekeeping" description="Coordinate turnover work without confusing cleaning completion with inspection approval or guest-ready status." ><ShortletHousekeepingClient tasks={data.turnoverTasks} /></ShortletPageShell>;
+  return <ShortletPageShell title="Housekeeping" description="Coordinate turnover work without confusing cleaning completion with inspection approval or guest-ready status." ><ShortletHousekeepingClient tasks={data.turnoverTasks} /></ShortletPageShell>;
 }
 

@@ -11,6 +11,6 @@ export default async function ShortletReportsPage() {
   if (!user) redirect('/sign-in');
   if (user.role !== 'estate_manager' && user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
   const data = await getShortletWorkspaceData(user.id);
-  return <ShortletPageShell active="reports" title="Shortlet reports" description="Use consistent operating definitions for occupancy, ADR, RevPAR, reservation status and verified payments." ><ShortletReportsClient data={data} /></ShortletPageShell>;
+  return <ShortletPageShell title="Shortlet reports" description="Use consistent operating definitions for occupancy, ADR, RevPAR, reservation status and verified payments." ><ShortletReportsClient data={data} /></ShortletPageShell>;
 }
 

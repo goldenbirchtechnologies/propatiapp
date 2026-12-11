@@ -15,7 +15,6 @@ export default async function ShortletsOverviewPage() {
 
   return (
     <ShortletPageShell
-      active="overview"
       title="Shortlet management"
       description="Run the accommodation operation from inventory and pricing through arrivals, turnovers, guest service and settlement."
       actions={

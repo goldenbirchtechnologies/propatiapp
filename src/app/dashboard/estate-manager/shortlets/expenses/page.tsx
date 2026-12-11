@@ -11,6 +11,6 @@ export default async function ShortletExpensesPage() {
   if (!user) redirect('/sign-in');
   if (user.role !== 'estate_manager' && user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
   const data = await getShortletWorkspaceData(user.id);
-  return <ShortletPageShell active="expenses" title="Expenses" description="Record, review and reconcile shortlet operating costs before they enter an owner settlement." ><ShortletExpenseClient expenses={data.expenses} listings={data.listings} units={data.units} /></ShortletPageShell>;
+  return <ShortletPageShell title="Expenses" description="Record, review and reconcile shortlet operating costs before they enter an owner settlement." ><ShortletExpenseClient expenses={data.expenses} listings={data.listings} units={data.units} /></ShortletPageShell>;
 }
 

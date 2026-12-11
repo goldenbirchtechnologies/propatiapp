@@ -11,6 +11,6 @@ export default async function ShortletCalendarPage() {
   if (!user) redirect('/sign-in');
   if (user.role !== 'estate_manager' && user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
   const data = await getShortletWorkspaceData(user.id);
-  return <ShortletPageShell active="calendar" title="Availability calendar" description="See reservations, pending requests and explicit inventory blocks together. Check-out is exclusive when calculating reserved nights." ><ShortletCalendarClient listings={data.listings} bookings={data.bookings} slots={data.calendarSlots} /></ShortletPageShell>;
+  return <ShortletPageShell title="Availability calendar" description="See reservations, pending requests and explicit inventory blocks together. Check-out is exclusive when calculating reserved nights." ><ShortletCalendarClient listings={data.listings} bookings={data.bookings} slots={data.calendarSlots} /></ShortletPageShell>;
 }
 

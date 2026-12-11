@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -19,6 +19,7 @@ import {
   LockKeyhole,
   Save,
   ShieldCheck,
+  Upload,
   UserCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -135,6 +136,7 @@ export type EstateAgreementOptions = {
 };
 
 type FormState = {
+  creationMethod: 'template' | 'upload';
   agreementTypeId: string;
   category: AgreementCategoryId;
   classification: 'contractual' | 'transaction' | 'supporting';
@@ -159,10 +161,27 @@ type FormState = {
   details: Record<string, string>;
 };
 
+type UploadedDocument = {
+  id: string;
+  name: string;
+  url: string;
+  mimeType: string | null;
+  sizeBytes: number | null;
+  version: number;
+};
+
+type ExtractionResult = {
+  mode: 'ocr' | 'manual' | 'fallback';
+  fields: Record<string, string>;
+  confidence: Record<string, number>;
+  warnings: string[];
+  providerMessage?: string;
+};
+
 const STORAGE_KEY = 'propati:estate-manager:new-agreement';
 
 const STEPS = [
-  { label: 'Type and template', note: 'Choose an approved legal source' },
+  { label: 'Type and source', note: 'Choose a template or upload' },
   { label: 'Property and parties', note: 'Link the managed records' },
   { label: 'Financial terms', note: 'Set dates and obligations' },
   { label: 'Clauses', note: 'Confirm responsibilities' },
@@ -188,6 +207,7 @@ const CLAUSE_GROUPS = [
 ] as const;
 
 const EMPTY_FORM: FormState = {
+  creationMethod: 'template',
   agreementTypeId: 'tenancy_agreement',
   category: 'tenancy',
   classification: 'contractual',
@@ -272,6 +292,7 @@ function typeFieldValue(field: AgreementDetailField, form: FormState) {
 export default function NewEstateAgreementClient({ options }: { options: EstateAgreementOptions }) {
   const router = useRouter();
   const { toast } = useToast();
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormState>(() => ({
     ...EMPTY_FORM,
@@ -286,6 +307,9 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
   const [tenantQuery, setTenantQuery] = useState('');
   const [propertyQuery, setPropertyQuery] = useState('');
   const [localSaveLabel, setLocalSaveLabel] = useState('Changes are stored in this browser');
+  const [uploadedDocument, setUploadedDocument] = useState<UploadedDocument | null>(null);
+  const [extraction, setExtraction] = useState<ExtractionResult | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const selectedType = useMemo<AgreementTypeDefinition>(() => {
     return AGREEMENT_TYPES.find((type) => type.id === form.agreementTypeId) ?? AGREEMENT_TYPES[0];
@@ -320,10 +344,18 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved) as { form?: Partial<FormState>; step?: number; agreementId?: string };
+        const parsed = JSON.parse(saved) as {
+          form?: Partial<FormState>;
+          step?: number;
+          agreementId?: string;
+          uploadedDocument?: UploadedDocument;
+          extraction?: ExtractionResult | null;
+        };
         if (parsed.form) setForm((current) => ({ ...current, ...parsed.form, clauses: { ...current.clauses, ...(parsed.form?.clauses ?? {}) }, details: { ...current.details, ...(parsed.form?.details ?? {}) } }));
         if (parsed.step && parsed.step >= 1 && parsed.step <= STEPS.length) setStep(parsed.step);
         if (parsed.agreementId) setCreatedAgreementId(parsed.agreementId);
+        if (parsed.uploadedDocument) setUploadedDocument(parsed.uploadedDocument);
+        if (parsed.extraction) setExtraction(parsed.extraction);
       }
     } catch {
       // A local draft is a convenience only. The server remains the source of truth.
@@ -336,14 +368,14 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
     if (!loadedDraft) return;
     const timeout = window.setTimeout(() => {
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ form, step, agreementId: createdAgreementId }));
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ form, step, agreementId: createdAgreementId, uploadedDocument, extraction }));
         setLocalSaveLabel(`Saved locally at ${new Date().toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}`);
       } catch {
         setLocalSaveLabel('Local save is unavailable in this browser');
       }
     }, 250);
     return () => window.clearTimeout(timeout);
-  }, [createdAgreementId, form, loadedDraft, step]);
+  }, [createdAgreementId, extraction, form, loadedDraft, step, uploadedDocument]);
 
   useEffect(() => {
     if (!form.agreementTypeId) return;
@@ -393,6 +425,91 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
     setForm((current) => ({ ...current, clauses: { ...current.clauses, [key]: value } }));
   };
 
+  const uploadAgreement = async (file: File) => {
+    const accepted = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ];
+    if (!accepted.includes(file.type) && !/\.(pdf|docx?)$/i.test(file.name)) {
+      toast({
+        title: 'Unsupported agreement file',
+        description: 'Upload a PDF, DOC, or DOCX file.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      toast({
+        title: 'File is too large',
+        description: 'Agreement files must be 20 MB or smaller.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('kind', 'agreement');
+      const response = await fetch('/api/agreements/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const result = (await response.json()) as {
+        document?: UploadedDocument;
+        extraction?: ExtractionResult;
+        error?: string;
+      };
+      if (!response.ok || !result.document) {
+        throw new Error(result.error || 'The agreement could not be uploaded.');
+      }
+
+      setUploadedDocument(result.document);
+      setExtraction(result.extraction ?? null);
+      if (result.extraction) {
+        const detectedType = AGREEMENT_TYPES.find(
+          (type) => type.label.toLowerCase() === result.extraction?.fields.agreementType?.toLowerCase()
+        );
+        if (detectedType) {
+          setForm((current) => ({
+            ...current,
+            agreementTypeId: detectedType.id,
+            category: detectedType.category,
+            classification: detectedType.classification,
+            type: detectedType.baseType,
+          }));
+        }
+        setForm((current) => ({
+          ...current,
+          startDate: current.startDate || result.extraction?.fields.commencementDate || '',
+          endDate: current.endDate || result.extraction?.fields.expirationDate || '',
+          rentAmount: current.rentAmount || result.extraction?.fields.amount || '',
+          cautionDeposit: current.cautionDeposit || result.extraction?.fields.securityDeposit || '',
+          details: {
+            ...current.details,
+            paymentTerms: result.extraction?.fields.paymentTerms || current.details.paymentTerms || '',
+            terminationTerms: result.extraction?.fields.terminationTerms || current.details.terminationTerms || '',
+            specialClauses: result.extraction?.fields.specialClauses || current.details.specialClauses || '',
+          },
+        }));
+      }
+      toast({
+        title: 'Agreement uploaded',
+        description: 'Review the extracted fields against the original before submitting.',
+      });
+    } catch (error) {
+      toast({
+        title: 'Upload failed',
+        description: error instanceof Error ? error.message : 'Try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const chooseType = (type: AgreementTypeDefinition) => {
     setForm((current) => ({
       ...current,
@@ -423,7 +540,8 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
     const errors: string[] = [];
     const warnings: string[] = [];
     if (!form.agreementTypeId) errors.push('Choose an agreement type.');
-    if (!form.templateId) errors.push('Choose an approved template.');
+    if (form.creationMethod === 'template' && !form.templateId) errors.push('Choose an approved template.');
+    if (form.creationMethod === 'upload' && !uploadedDocument) errors.push('Upload the existing agreement.');
     if (!form.listingId) errors.push('Select a managed property.');
     if (!form.tenantId) errors.push('Select a tenant or booking guest.');
     if (!form.startDate || !form.endDate) errors.push('Set the agreement dates.');
@@ -437,10 +555,10 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
     if (selectedType.fields.some((field) => field.required && !fieldUsesCoreValue(field.id) && !typeFieldValue(field, form))) errors.push('Complete all required type-specific fields.');
     if (selectedType.id === 'guarantor_agreement' && !form.guarantorName) errors.push('Add the required guarantor details.');
     return { errors, warnings };
-  }, [form, selectedListing, selectedType]);
+  }, [form, selectedListing, selectedType, uploadedDocument]);
 
   const stepErrors = (stepNumber: number) => {
-    if (stepNumber === 1) return [!form.agreementTypeId && 'Choose an agreement type.', !form.templateId && 'Choose an approved template.'].filter(Boolean) as string[];
+    if (stepNumber === 1) return [!form.agreementTypeId && 'Choose an agreement type.', form.creationMethod === 'template' && !form.templateId && 'Choose an approved template.', form.creationMethod === 'upload' && !uploadedDocument && 'Upload the existing agreement.'].filter(Boolean) as string[];
     if (stepNumber === 2) return [!form.listingId && 'Select a property.', !form.tenantId && 'Select a tenant or booking guest.', selectedType.baseType === 'short_let' && !form.bookingId && 'Select a shortlet booking.'].filter(Boolean) as string[];
     if (stepNumber === 3) return [!form.startDate && 'Set a commencement date.', !form.endDate && 'Set an expiry date.', form.startDate && form.endDate && new Date(form.endDate) <= new Date(form.startDate) && 'Expiry must be after commencement.', !form.rentAmount && 'Enter the financial consideration.'].filter(Boolean) as string[];
     if (stepNumber === 4) return selectedType.fields.filter((field) => field.required && !fieldUsesCoreValue(field.id) && !typeFieldValue(field, form)).map((field) => `${field.label} is required.`);
@@ -468,19 +586,24 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
     category: form.category,
     classification: form.classification,
     transactionType: selectedType.transactionType,
-    creationMethod: 'template' as const,
+    creationMethod: form.creationMethod,
+    sourceDocumentId: form.creationMethod === 'upload' ? uploadedDocument?.id : undefined,
+    sourceDocumentUrl: form.creationMethod === 'upload' ? uploadedDocument?.url : undefined,
+    sourceDocumentName: form.creationMethod === 'upload' ? uploadedDocument?.name : undefined,
+    extraction: form.creationMethod === 'upload' ? extraction ?? undefined : undefined,
     submitForReview,
     signatureMode: form.signatureMode,
     additionalSignatories: form.guarantorName
       ? [{ name: form.guarantorName, email: form.guarantorEmail, role: form.guarantorRole }]
       : [],
     templateVars: {
-      templateId: form.templateId,
+      templateId: form.creationMethod === 'template' ? form.templateId : null,
       templateVersion: selectedTemplate?.version ?? null,
       organizationId: selectedListing?.organization.id ?? null,
       bookingId: form.bookingId || null,
       clauses: form.clauses,
       details: form.details,
+      sourceDocument: form.creationMethod === 'upload' ? uploadedDocument : null,
       parties: {
         guarantor: form.guarantorName
           ? { name: form.guarantorName, email: form.guarantorEmail, role: form.guarantorRole }
@@ -513,7 +636,7 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'The agreement could not be saved.');
       setCreatedAgreementId(result.data.id);
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ form, step, agreementId: result.data.id }));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ form, step, agreementId: result.data.id, uploadedDocument, extraction }));
       toast({
         title: submitForReview ? 'Draft sent for internal review' : 'Agreement draft saved',
         description: 'The property and parties are linked to this agreement record.',
@@ -612,7 +735,7 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
           <section className="min-w-0 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
             {step === 1 && (
               <div className="space-y-7 p-5 sm:p-7">
-                <SectionIntro title="Agreement type and template" description="Use an approved, versioned source. The selected template controls the legal sections available later in this workflow." />
+                <SectionIntro title="Agreement type and document source" description="Choose the agreement type, then start from an approved template or upload an existing document for extraction and review." />
                 <div className="flex flex-wrap gap-2 border-b border-zinc-200 pb-4 dark:border-zinc-800">
                   {AGREEMENT_CATEGORIES.filter((category) => category.id !== 'supporting').map((category) => (
                     <button type="button" key={category.id} onClick={() => setSelectedCategory(category.id)} className={cn('rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500', selectedCategory === category.id ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'border-zinc-200 text-zinc-600 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-400')}>
@@ -634,6 +757,44 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
                   ))}
                 </div>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">Only agreement types with an active estate-manager creation workflow are shown. Renewals, amendments and supporting documents must be started from an existing agreement record.</p>
+                <div className="space-y-4 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">Document source</h3>
+                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Start from an approved template or upload an agreement prepared outside PropatiBox for extraction and review.</p>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <button type="button" onClick={() => setFormValue('creationMethod', 'template')} className={cn('rounded-lg border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500', form.creationMethod === 'template' ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10' : 'border-zinc-200 hover:border-emerald-300 dark:border-zinc-800 dark:hover:border-emerald-700')}>
+                      <FileCheck2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+                      <span className="mt-3 block text-sm font-semibold text-zinc-950 dark:text-white">Use approved template</span>
+                      <span className="mt-1 block text-xs leading-5 text-zinc-500">Populate a versioned PropatiBox legal source.</span>
+                    </button>
+                    <button type="button" onClick={() => setFormValue('creationMethod', 'upload')} className={cn('rounded-lg border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500', form.creationMethod === 'upload' ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10' : 'border-zinc-200 hover:border-emerald-300 dark:border-zinc-800 dark:hover:border-emerald-700')}>
+                      <Upload className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+                      <span className="mt-3 block text-sm font-semibold text-zinc-950 dark:text-white">Upload existing agreement</span>
+                      <span className="mt-1 block text-xs leading-5 text-zinc-500">Preserve the original and review extracted fields.</span>
+                    </button>
+                  </div>
+                  {form.creationMethod === 'upload' && (
+                    <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+                      {!uploadedDocument ? (
+                        <button type="button" disabled={uploading} onClick={() => uploadInputRef.current?.click()} className="flex w-full flex-col items-center justify-center rounded-lg border border-dashed border-zinc-300 px-5 py-8 text-center transition-colors hover:border-emerald-400 hover:bg-emerald-50/40 disabled:cursor-wait disabled:opacity-60 dark:border-zinc-700 dark:hover:border-emerald-700 dark:hover:bg-emerald-500/5">
+                          <Upload className="h-6 w-6 text-zinc-500" aria-hidden="true" />
+                          <span className="mt-3 text-sm font-semibold text-zinc-950 dark:text-white">{uploading ? 'Uploading and extracting…' : 'Choose an agreement file'}</span>
+                          <span className="mt-1 text-xs text-zinc-500">PDF, DOC or DOCX · maximum 20 MB</span>
+                        </button>
+                      ) : (
+                        <div className="flex items-start gap-3">
+                          <FileText className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-zinc-950 dark:text-white">{uploadedDocument.name}</p><p className="mt-1 text-xs text-zinc-500">Original preserved · {extraction?.mode === 'ocr' ? 'OCR extraction completed' : 'Manual verification required'}</p></div>
+                          <button type="button" onClick={() => { setUploadedDocument(null); setExtraction(null); }} className="text-xs font-medium text-rose-600 hover:underline">Remove</button>
+                        </div>
+                      )}
+                      <input ref={uploadInputRef} type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadAgreement(file); event.target.value = ''; }} />
+                      {extraction?.warnings.length ? <p className="mt-3 text-xs leading-5 text-amber-700 dark:text-amber-300">{extraction.warnings[0]} Confirm all extracted values against the original.</p> : null}
+                    </div>
+                  )}
+                </div>
+                {form.creationMethod === 'template' && (
                 <div className="space-y-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                     <div><h3 className="text-sm font-semibold text-zinc-950 dark:text-white">Approved template library</h3><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Active templates are the only document sources available for creation.</p></div>
@@ -653,6 +814,7 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
                   )}
                   {form.templateId && <p className="text-xs text-emerald-700 dark:text-emerald-300">Selected source: {selectedTemplate?.name ?? 'Template'} version {selectedTemplate?.version ?? ''}.</p>}
                 </div>
+                )}
               </div>
             )}
 
@@ -701,10 +863,10 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
 
             {step === 5 && (
               <div className="space-y-7 p-5 sm:p-7">
-                <SectionIntro title="Review and document record" description="Verify the linked records and terms before creating the draft. The executable document is generated from the approved template after the draft record exists." />
-                <div className="grid gap-3 md:grid-cols-2"><ReviewRow label="Agreement type" value={selectedType.label} /><ReviewRow label="Template" value={selectedTemplate ? `${selectedTemplate.name} v${selectedTemplate.version}` : 'Not selected'} /><ReviewRow label="Property" value={selectedListing ? `${selectedListing.title} · ${selectedListing.unit?.unitNumber ?? 'Listing'}` : 'Not selected'} /><ReviewRow label="Registered owner" value={selectedListing?.owner.fullName ?? 'Not selected'} /><ReviewRow label="Tenant or guest" value={selectedTenant?.fullName ?? selectedBooking?.guestName ?? 'Not selected'} /><ReviewRow label="Agreement term" value={`${dateLabel(form.startDate)} to ${dateLabel(form.endDate)}`} /><ReviewRow label="Financial commitment" value={money(totalCommitment)} /><ReviewRow label="Jurisdiction" value={form.jurisdictionState || 'Not set'} /></div>
+                <SectionIntro title="Review and document record" description={form.creationMethod === 'upload' ? 'Verify the linked records and extracted terms against the uploaded original before creating the draft.' : 'Verify the linked records and terms before creating the draft. The executable document is generated from the approved template after the draft record exists.'} />
+                <div className="grid gap-3 md:grid-cols-2"><ReviewRow label="Agreement type" value={selectedType.label} /><ReviewRow label={form.creationMethod === 'upload' ? 'Uploaded document' : 'Template'} value={form.creationMethod === 'upload' ? uploadedDocument?.name ?? 'Not uploaded' : selectedTemplate ? `${selectedTemplate.name} v${selectedTemplate.version}` : 'Not selected'} /><ReviewRow label="Property" value={selectedListing ? `${selectedListing.title} · ${selectedListing.unit?.unitNumber ?? 'Listing'}` : 'Not selected'} /><ReviewRow label="Registered owner" value={selectedListing?.owner.fullName ?? 'Not selected'} /><ReviewRow label="Tenant or guest" value={selectedTenant?.fullName ?? selectedBooking?.guestName ?? 'Not selected'} /><ReviewRow label="Agreement term" value={`${dateLabel(form.startDate)} to ${dateLabel(form.endDate)}`} /><ReviewRow label="Financial commitment" value={money(totalCommitment)} /><ReviewRow label="Jurisdiction" value={form.jurisdictionState || 'Not set'} /></div>
                 <div className="rounded-xl border border-zinc-200 p-5 dark:border-zinc-800"><div className="flex items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-zinc-950 dark:text-white">Draft document preview</h3><p className="mt-1 text-xs text-zinc-500">Preview content is based on the current inputs. Final PDF generation and signing remain separate lifecycle steps.</p></div><FileText className="h-5 w-5 text-zinc-400" aria-hidden="true" /></div><div className="mt-5 rounded-lg bg-zinc-50 p-5 text-sm dark:bg-zinc-950"><p className="text-center text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500">{selectedType.label}</p><h3 className="mt-3 text-center text-lg font-semibold text-zinc-950 dark:text-white">{selectedListing?.title ?? 'Property agreement'}</h3><p className="mt-2 text-center text-xs text-zinc-500">Between {selectedListing?.owner.fullName ?? 'registered owner'} and {selectedTenant?.fullName ?? selectedBooking?.guestName ?? 'selected tenant'}</p><div className="mx-auto mt-6 grid max-w-2xl gap-4 border-t border-zinc-200 pt-4 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400 sm:grid-cols-3"><span><strong className="block text-zinc-900 dark:text-white">Commencement</strong>{dateLabel(form.startDate)}</span><span><strong className="block text-zinc-900 dark:text-white">Expiry</strong>{dateLabel(form.endDate)}</span><span><strong className="block text-zinc-900 dark:text-white">Consideration</strong>{money(form.rentAmount)} / {form.rentPeriod}</span></div></div></div>
-                <div className="space-y-3"><h3 className="text-sm font-semibold text-zinc-950 dark:text-white">Validation checklist</h3>{['Approved type and template', 'Managed property and owner authority', 'Tenant or booking guest', 'Agreement dates and financial terms', 'No unresolved mandatory fields'].map((label, index) => <div key={label} className="flex items-center gap-3 text-sm"><span className={cn('flex h-5 w-5 items-center justify-center rounded-full', index === 4 && validation.errors.length ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300')}>{index === 4 && validation.errors.length ? <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> : <Check className="h-3.5 w-3.5" aria-hidden="true" />}</span><span className="text-zinc-700 dark:text-zinc-300">{label}</span></div>)}</div>
+                <div className="space-y-3"><h3 className="text-sm font-semibold text-zinc-950 dark:text-white">Validation checklist</h3>{[form.creationMethod === 'upload' ? 'Uploaded source document' : 'Approved type and template', 'Managed property and owner authority', 'Tenant or booking guest', 'Agreement dates and financial terms', 'No unresolved mandatory fields'].map((label, index) => <div key={label} className="flex items-center gap-3 text-sm"><span className={cn('flex h-5 w-5 items-center justify-center rounded-full', index === 4 && validation.errors.length ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300')}>{index === 4 && validation.errors.length ? <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> : <Check className="h-3.5 w-3.5" aria-hidden="true" />}</span><span className="text-zinc-700 dark:text-zinc-300">{label}</span></div>)}</div>
               </div>
             )}
 
@@ -725,7 +887,7 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
           </section>
 
           <aside className="h-fit space-y-4 lg:sticky lg:top-20">
-            <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold text-zinc-950 dark:text-white">Agreement context</h2><Building2 className="h-4 w-4 text-zinc-400" aria-hidden="true" /></div>{selectedListing?.coverImage ? <img src={selectedListing.coverImage} alt="" className="mt-4 h-36 w-full rounded-lg object-cover" /> : <div className="mt-4 flex h-36 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800"><Home className="h-8 w-8 text-zinc-400" aria-hidden="true" /></div>}<ContextRow label="Property" value={selectedListing?.title ?? 'Not selected'} /><ContextRow label="Estate / building" value={selectedListing ? `${selectedListing.organization.name} · ${selectedListing.unit?.building?.name ?? 'Listing record'}` : 'Not selected'} /><ContextRow label="Unit" value={selectedListing?.unit?.unitNumber ?? 'Not selected'} /><ContextRow label="Owner" value={selectedListing?.owner.fullName ?? 'Not selected'} /><ContextRow label="Tenant" value={selectedTenant?.fullName ?? selectedBooking?.guestName ?? 'Not selected'} /><ContextRow label="Agreement" value={selectedType.label} /><ContextRow label="Template" value={selectedTemplate ? `v${selectedTemplate.version} · ${selectedTemplate.jurisdiction?.name ?? 'Jurisdiction pending'}` : 'Not selected'} /><div className="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800"><div className="flex items-center justify-between text-xs"><span className="text-zinc-500">Completion</span><span className="font-semibold text-zinc-950 dark:text-white">{Math.round(((step - 1) / (STEPS.length - 1)) * 100)}%</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full rounded-full bg-emerald-500 transition-all duration-200" style={{ width: `${Math.max(8, ((step - 1) / (STEPS.length - 1)) * 100)}%` }} /></div><p className="mt-3 text-xs text-zinc-500">{validation.errors.length ? `${validation.errors.length} item${validation.errors.length === 1 ? '' : 's'} need attention` : 'Ready for the next workflow action'}</p></div></div>
+            <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold text-zinc-950 dark:text-white">Agreement context</h2><Building2 className="h-4 w-4 text-zinc-400" aria-hidden="true" /></div>{selectedListing?.coverImage ? <img src={selectedListing.coverImage} alt="" className="mt-4 h-36 w-full rounded-lg object-cover" /> : <div className="mt-4 flex h-36 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800"><Home className="h-8 w-8 text-zinc-400" aria-hidden="true" /></div>}<ContextRow label="Property" value={selectedListing?.title ?? 'Not selected'} /><ContextRow label="Estate / building" value={selectedListing ? `${selectedListing.organization.name} · ${selectedListing.unit?.building?.name ?? 'Listing record'}` : 'Not selected'} /><ContextRow label="Unit" value={selectedListing?.unit?.unitNumber ?? 'Not selected'} /><ContextRow label="Owner" value={selectedListing?.owner.fullName ?? 'Not selected'} /><ContextRow label="Tenant" value={selectedTenant?.fullName ?? selectedBooking?.guestName ?? 'Not selected'} /><ContextRow label="Agreement" value={selectedType.label} /><ContextRow label={form.creationMethod === 'upload' ? 'Source document' : 'Template'} value={form.creationMethod === 'upload' ? uploadedDocument?.name ?? 'Not uploaded' : selectedTemplate ? `v${selectedTemplate.version} · ${selectedTemplate.jurisdiction?.name ?? 'Jurisdiction pending'}` : 'Not selected'} /><div className="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800"><div className="flex items-center justify-between text-xs"><span className="text-zinc-500">Completion</span><span className="font-semibold text-zinc-950 dark:text-white">{Math.round(((step - 1) / (STEPS.length - 1)) * 100)}%</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full rounded-full bg-emerald-500 transition-all duration-200" style={{ width: `${Math.max(8, ((step - 1) / (STEPS.length - 1)) * 100)}%` }} /></div><p className="mt-3 text-xs text-zinc-500">{validation.errors.length ? `${validation.errors.length} item${validation.errors.length === 1 ? '' : 's'} need attention` : 'Ready for the next workflow action'}</p></div></div>
             {validation.warnings.length > 0 && <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-500/30 dark:bg-amber-500/10"><div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" /><div><h2 className="text-sm font-semibold text-amber-950 dark:text-amber-100">Review warnings</h2><ul className="mt-2 space-y-2 text-xs leading-5 text-amber-900/80 dark:text-amber-100/80">{validation.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div></div></div>}
             <div className="rounded-xl border border-zinc-200 p-5 dark:border-zinc-800"><div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" /><p className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">Drafts preserve the selected records and terms. A unit becomes active only after the existing approval, signature and effective-date workflows complete.</p></div></div>
           </aside>

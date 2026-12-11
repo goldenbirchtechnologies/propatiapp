@@ -20,7 +20,7 @@ function hasAcceptedExtension(name: string, supporting: boolean) {
 }
 
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request, ['agent', 'admin']);
+  const authResult = await withAuth(request, ['agent', 'estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 

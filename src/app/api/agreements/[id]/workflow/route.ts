@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { notificationService } from '@/lib/notification-service';
 import { getActiveAgentAssignment, hasAgentPermission } from '@/lib/agent-access';
+import { userManagesListing } from '@/lib/org-scope';
 import {
   approvalStatusForRoute,
   createTimelineEvent,
@@ -61,7 +62,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await withAuth(request, ['agent', 'landlord', 'admin']);
+  const authResult = await withAuth(request, ['agent', 'landlord', 'estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
   const { id } = await params;
@@ -99,7 +100,8 @@ export async function POST(
       agreement.agentId === user.id ||
       agreement.landlordId === user.id ||
       agreement.tenantId === user.id ||
-      user.role === 'admin';
+      user.role === 'admin' ||
+      (user.role === 'estate_manager' && (await userManagesListing(user.id, agreement.listingId)));
 
     if (!isParticipant) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });

@@ -6,6 +6,7 @@ import { AgreementStatus, Prisma } from '@prisma/client';
 import { notificationService } from '@/lib/notification-service';
 import { z } from 'zod';
 import { hasAgentAccessToListing } from '@/lib/agent-access';
+import { userManagesListing } from '@/lib/org-scope';
 import {
   AGREEMENT_STATUS_LABELS,
   findAgreementType,
@@ -91,7 +92,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request, ['landlord', 'agent', 'admin']);
+  const authResult = await withAuth(request, ['landlord', 'agent', 'estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
@@ -112,7 +113,22 @@ export async function POST(request: NextRequest) {
         ownerId: true,
         agentId: true,
         status: true,
+        listingType: true,
         owner: { select: { id: true, fullName: true, email: true } },
+        unit: {
+          select: {
+            id: true,
+            status: true,
+            occupancy: true,
+            occupancyState: true,
+            building: { select: { operationalStatus: true, isArchived: true } },
+            maintenanceTickets: {
+              where: { status: { in: ['open', 'assigned', 'in_progress'] } },
+              select: { id: true },
+              take: 1,
+            },
+          },
+        },
       },
     });
 
@@ -151,6 +167,61 @@ export async function POST(request: NextRequest) {
           },
           { status: 403 }
         );
+      }
+    }
+
+    if (user.role === 'estate_manager') {
+      if (!(await userManagesListing(user.id, listing.id))) {
+        return NextResponse.json({ error: 'FORBIDDEN: This property is outside your managed portfolio' }, { status: 403 });
+      }
+
+      if (listing.unit?.building?.isArchived || listing.unit?.building?.operationalStatus !== 'operational') {
+        return NextResponse.json({ error: 'This building is not operational and cannot receive a new agreement.' }, { status: 409 });
+      }
+
+      if (listing.unit?.status === 'MAINTENANCE' || ['under_maintenance', 'out_of_service'].includes(listing.unit?.occupancyState ?? '') || listing.unit?.maintenanceTickets.length) {
+        return NextResponse.json({ error: 'This unit has a maintenance restriction. Resolve it before creating an agreement.' }, { status: 409 });
+      }
+
+      if (validated.type === 'short_let' && listing.listingType !== 'short_let') {
+        return NextResponse.json({ error: 'Shortlet agreements must use a shortlet listing.' }, { status: 400 });
+      }
+
+      const startDate = new Date(validated.startDate);
+      const endDate = new Date(validated.endDate);
+      const conflictingAgreement = await prisma.agreement.findFirst({
+        where: {
+          listingId: listing.id,
+          status: { in: ['draft', 'pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed', 'fully_signed'] },
+          AND: [
+            { OR: [{ startDate: null }, { startDate: { lt: endDate } }] },
+            { OR: [{ endDate: null }, { endDate: { gt: startDate } }] },
+          ],
+        },
+        select: { id: true },
+      });
+      if (conflictingAgreement) {
+        return NextResponse.json({ error: 'An active or pending agreement overlaps the selected dates. Review the existing agreement before creating another one.' }, { status: 409 });
+      }
+
+      const details = validated.templateVars?.details;
+      const bookingId = details && typeof details === 'object' && !Array.isArray(details)
+        ? (details as { bookingId?: unknown }).bookingId
+        : undefined;
+      if (validated.type === 'short_let' && typeof bookingId !== 'string') {
+        return NextResponse.json({ error: 'Select a shortlet booking before creating this agreement.' }, { status: 400 });
+      }
+      if (typeof bookingId === 'string') {
+        const booking = await prisma.booking.findFirst({
+          where: { id: bookingId, listingId: listing.id, status: { in: ['pending', 'confirmed'] } },
+          select: { id: true, guestId: true, checkIn: true, checkOut: true },
+        });
+        if (!booking || booking.guestId !== validated.tenantId) {
+          return NextResponse.json({ error: 'The selected booking is not linked to this property and guest.' }, { status: 400 });
+        }
+        if (booking.checkIn >= validated.endDate.slice(0, 10) || booking.checkOut <= validated.startDate.slice(0, 10)) {
+          return NextResponse.json({ error: 'The agreement dates do not cover the selected booking.' }, { status: 409 });
+        }
       }
     }
 

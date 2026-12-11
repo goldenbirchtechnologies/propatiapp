@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 
 /** Approved, active templates visible to agreement creators. */
 export async function GET(request: NextRequest) {
-  const authResult = await withAuth(request, ['landlord', 'agent', 'admin']);
+  const authResult = await withAuth(request, ['landlord', 'agent', 'estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
 
   const templates = await prisma.documentTemplate.findMany({

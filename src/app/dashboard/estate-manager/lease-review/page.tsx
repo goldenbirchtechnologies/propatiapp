@@ -5,8 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
-import { FileText, CheckCircle2, AlertTriangle, XCircle, Download, Copy, RefreshCw } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, XCircle, Download, Copy, RefreshCw } from 'lucide-react';
 import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
+import { useToast } from '@/hooks/use-toast';
 
 // ─── Real AgreementStatus enum from prisma/schema.prisma ───
 type AgreementStatus = 
@@ -124,6 +125,8 @@ export default function EstateManagerLeaseReviewPage() {
   const [agreement, setAgreement] = useState<Agreement | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!agreementId) {
@@ -202,6 +205,51 @@ export default function EstateManagerLeaseReviewPage() {
   const handleCopyLink = () => {
     if (agreement.documentUrl) {
       navigator.clipboard.writeText(agreement.documentUrl);
+      toast({ title: 'Document link copied' });
+    }
+  };
+
+  const handleWorkflowAction = async (
+    action: 'approve' | 'request_correction' | 'cancel'
+  ) => {
+    if (!agreementId) return;
+
+    const note = action === 'request_correction'
+      ? window.prompt('Describe the correction required:')?.trim()
+      : undefined;
+
+    if (action === 'request_correction' && !note) return;
+
+    setActionLoading(action);
+    try {
+      const response = await fetch(`/api/agreements/${agreementId}/workflow`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, note }),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || 'Workflow action failed');
+
+      const nextStatus = json.data?.status as AgreementStatus | undefined;
+      if (nextStatus) {
+        setAgreement((current) => current ? { ...current, status: nextStatus } : current);
+      }
+      toast({
+        title: action === 'approve'
+          ? 'Agreement approved'
+          : action === 'cancel'
+            ? 'Agreement cancelled'
+            : 'Correction requested',
+        description: 'The agreement workflow has been updated.',
+      });
+    } catch (e) {
+      toast({
+        title: 'Workflow action failed',
+        description: e instanceof Error ? e.message : 'Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setActionLoading(null);
     }
   };
 
@@ -230,19 +278,26 @@ export default function EstateManagerLeaseReviewPage() {
                   Download PDF
                 </a>
               )}
-              <button className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-red-500/20 text-red-500 hover:bg-red-500/10 transition-colors text-sm font-medium">
-                <XCircle className="w-4 h-4" /> Reject
+              <button
+                onClick={() => handleWorkflowAction('cancel')}
+                disabled={actionLoading !== null || agreement.status !== 'draft'}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-red-500/20 text-red-500 hover:bg-red-500/10 transition-colors text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <XCircle className="w-4 h-4" /> {actionLoading === 'cancel' ? 'Cancelling…' : 'Cancel Draft'}
               </button>
-              <button className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-secondary bg-secondary/10 text-secondary hover:bg-secondary/20 transition-colors text-sm font-medium">
-                <AlertTriangle className="w-4 h-4" /> Request Changes
+              <button
+                onClick={() => handleWorkflowAction('request_correction')}
+                disabled={actionLoading !== null || agreement.status !== 'draft'}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-secondary bg-secondary/10 text-secondary hover:bg-secondary/20 transition-colors text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <AlertTriangle className="w-4 h-4" /> {actionLoading === 'request_correction' ? 'Requesting…' : 'Request Changes'}
               </button>
               <button 
-                onClick={() => {
-                  alert('Agreement approved - this would trigger the webhook');
-                }}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-success text-[#006c49]-foreground hover:bg-success/90 transition-colors text-sm font-medium"
+                onClick={() => handleWorkflowAction('approve')}
+                disabled={actionLoading !== null || agreement.status !== 'draft'}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-success text-[#006c49]-foreground hover:bg-success/90 transition-colors text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <CheckCircle2 className="w-4 h-4" /> Approve Agreement
+                <CheckCircle2 className="w-4 h-4" /> {actionLoading === 'approve' ? 'Approving…' : 'Approve Agreement'}
               </button>
             </div>
           </div>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { generateAndSaveAgreementPDF } from '@/lib/pdf-generator';
+import { userManagesListing } from '@/lib/org-scope';
 
 export async function GET(
   request: NextRequest,
@@ -21,6 +22,7 @@ export async function GET(
         landlordId: true,
         tenantId: true,
         agentId: true,
+        listingId: true,
         status: true,
         templateVars: true,
       },
@@ -35,7 +37,8 @@ export async function GET(
       agreement.landlordId === user.id ||
       agreement.tenantId === user.id ||
       agreement.agentId === user.id ||
-      user.role === 'admin';
+      user.role === 'admin' ||
+      (user.role === 'estate_manager' && (await userManagesListing(user.id, agreement.listingId)));
 
     if (!isParticipant) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });

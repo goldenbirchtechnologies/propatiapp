@@ -224,7 +224,7 @@ export default function EstateManagerAgreementsClient({ initialAgreements }: { i
             <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">CSV</span>
           </button>
           <Link
-            href="/dashboard/estate-manager/units"
+            href="/dashboard/estate-manager/agreements/new"
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[var(--sovereign-hover)]"
           >
             <Plus className="h-[18px] w-[18px]" />
@@ -282,10 +282,10 @@ export default function EstateManagerAgreementsClient({ initialAgreements }: { i
               and agreements are drafted.
             </p>
             <Link
-              href="/dashboard/estate-manager/units"
+              href="/dashboard/estate-manager/agreements/new"
               className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-[var(--sovereign-hover)]"
             >
-              <Plus className="h-[18px] w-[18px]" /> Add your first unit
+              <Plus className="h-[18px] w-[18px]" /> Create your first agreement
             </Link>
           </div>
         ) : (

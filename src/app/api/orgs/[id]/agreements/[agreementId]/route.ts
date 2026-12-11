@@ -16,11 +16,14 @@ export async function GET(
 
   try {
     // Verify user is an active member of the org
-    const membership = await prisma.orgMember.findFirst({
+    const [membership, organisation] = await Promise.all([
+      prisma.orgMember.findFirst({
       where: { userId: user.id, orgId, status: 'active' },
-    });
+      }),
+      prisma.organisation.findUnique({ where: { id: orgId }, select: { ownerId: true } }),
+    ]);
 
-    if (!membership) {
+    if (!membership && organisation?.ownerId !== user.id && user.role !== 'admin') {
       return NextResponse.json({ error: 'Not a member of this organization' }, { status: 403 });
     }
 

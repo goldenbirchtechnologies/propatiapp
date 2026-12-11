@@ -8,6 +8,7 @@ import {
   getTemplateVars,
 } from '@/lib/agreements/workflow';
 import { hasAgentAccessToListing } from '@/lib/agent-access';
+import { userManagesListing } from '@/lib/org-scope';
 
 export async function GET(
   request: NextRequest,
@@ -62,7 +63,8 @@ export async function GET(
       agreement.tenantId === user.id ||
       agreement.agentId === user.id ||
       agentCanView ||
-      user.role === 'admin';
+      user.role === 'admin' ||
+      (user.role === 'estate_manager' && (await userManagesListing(user.id, agreement.listingId)));
 
     if (!isParticipant) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
@@ -79,7 +81,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await withAuth(request, ['landlord', 'agent', 'admin']);
+  const authResult = await withAuth(request, ['landlord', 'agent', 'estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
@@ -114,11 +116,14 @@ export async function PATCH(
         'manage_tenancy',
         'negotiate_terms',
       ));
+    const estateManagerCanUpdate =
+      user.role === 'estate_manager' && (await userManagesListing(user.id, agreement.listingId));
     const canUpdate =
       user.role === 'admin' ||
       (user.role === 'landlord' && agreement.landlordId === user.id) ||
       (user.role === 'agent' && agreement.agentId === user.id) ||
-      agentCanUpdate;
+      agentCanUpdate ||
+      estateManagerCanUpdate;
 
     if (!canUpdate) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });

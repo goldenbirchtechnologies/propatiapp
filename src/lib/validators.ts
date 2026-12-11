@@ -581,6 +581,7 @@ export const acceptInviteSchema = z.object({
 
 export const createMaintenanceTicketSchema = z.object({
   orgId: z.string().min(1),
+  unitId: z.string().min(1).optional(),
   listingId: z.string().min(1).optional(),
   buildingId: z.string().min(1).optional(),
   tenantId: z.string().min(1).optional(),

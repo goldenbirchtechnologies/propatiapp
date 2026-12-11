@@ -1,5 +1,5 @@
 export type Amount = number | string | null;
-export type UnitPhoto = { id: string; url: string; isCover: boolean; sortOrder: number };
+export type UnitPhoto = { id: string; url: string; isCover: boolean; sortOrder: number; caption: string | null; category: string; publishApproved: boolean };
 export type Tenant = { id: string; fullName: string; email?: string; phone?: string | null; avatarUrl?: string | null };
 export type UnitDetail = {
   id: string; unitNumber: string; buildingId: string | null; buildingName: string | null;
@@ -9,11 +9,25 @@ export type UnitDetail = {
   occupancy: string; occupancyState: string; status: string; rentalArrangement: string;
   leaseStartDate: string | null; leaseEndDate: string | null;
   lastMaintenanceDate: string | null; nextMaintenanceDate: string | null;
-  currentTenant: Tenant | null; currentTenantId: string | null; canManage: boolean;
-  building: { id: string; name: string; reference: string; streetAddress: string | null; houseNumber: string | null; city: string | null; state: string | null } | null;
+  currentTenant: Tenant | null; currentTenantId: string | null; canManage: boolean; canViewFinancials: boolean;
+  createdAt: string; updatedAt: string; isListed: boolean;
+  building: { id: string; name: string; reference: string; category: string; country: string; lga: string | null; landmark: string | null; postalCode: string | null; streetAddress: string | null; houseNumber: string | null; city: string | null; state: string | null; isArchived: boolean; operationalStatus: string; assignedManagerId: string | null; responsibleStaff: unknown; utilities: unknown; sharedAmenities: unknown; facilities: unknown; coordinates: unknown; estate: { id: string; title: string } | null } | null;
   listing: { id: string; title: string; address: string; area: string; state: string } | null;
-  listings: { id: string; title: string; status: string; listingType: string }[];
+  listings: { id: string; unitId: string | null; title: string; description: string | null; status: string; listingType: string; price: Amount; pricePeriod: string | null; availableFrom: string | null; publishedAt: string | null; expiresAt: string | null; address: string; area: string; state: string; city: string | null; amenities: unknown; viewsCount: number; imageCount: number; images: { id: string; url: string; isCover: boolean; sortOrder: number }[]; verification: { overallStatus: string } | null; readinessIssues: string[]; readinessTotal: number; readinessPercent: number }[];
   images: UnitPhoto[];
+  workspace: {
+    tickets: { id: string; reference: string | null; title: string; category: string; priority: string; status: string; createdAt: string; resolvedAt: string | null; preferredAppointmentAt: string | null; assignedToUser: { fullName: string } | null }[];
+    transactions: { id: string; reference: string | null; amount: string; currency: string | null; type: string; status: string; paidAt: string | null; createdAt: string; description: string | null }[];
+    schedules: { id: string; agreementId: string; dueDate: string; amount: Amount; status: string }[];
+    currentAgreement: { id: string; status: string; rentAmount: Amount; rentPeriod: string | null; cautionDeposit: Amount; startDate: string | null; endDate: string | null } | null;
+    viewings: { id: string; title: string | null; appointmentType: string; startAt: string; endAt: string; status: string; meetingType: string; agent: { fullName: string } }[];
+    documents: { id: string; name: string; type: string; mimeType: string | null; createdAt: string; uploadedByName: string | null }[];
+    inspections: { id: string; title: string; inspectionType: string; conditionRating: string | null; scheduledFor: string | null; completedAt: string | null; status: string; inspectorName: string | null; notes: string | null }[];
+    inventory: { id: string; name: string; category: string; quantity: number; condition: string; serialNumber: string | null; acquiredAt: string | null; replacementNotes: string | null }[];
+    shortlet: { currentStays: number; upcomingReservations: number; pendingRequests: number; nextCheckIn: string | null; openTurnovers: number } | null;
+    activity: { id: string; action: string; summary: string; createdAt: string; actorName: string | null }[];
+    managerName: string | null;
+  };
 };
 export type TenancyRecord = {
   id: string; listingId: string; type: string; status: string; tenancyStatus: string;

@@ -184,7 +184,7 @@ export async function GET(
         units: building.units.sort((a, b) => compareUnitNumbers(a.unitNumber, b.unitNumber)).map(({ listings, ...unit }) => ({ ...unit, listing: listings.find((listing) => listing.status === 'active') || listings[0] || (unit.listing?.unitId === unit.id ? unit.listing : null) })),
         maintenanceTickets,
         activity: building.activity.map((event) => ({ ...event, actorName: event.actorId ? names.get(event.actorId) || null : null })),
-        documents: building.documents.map((document) => ({ ...document, uploadedByName: names.get(document.uploadedById) || null, sizeBytes: document.sizeBytes?.toString() ?? null })),
+        documents: building.documents.filter((document) => access.canManage || document.accessLevel === 'org_view').map((document) => ({ ...document, uploadedByName: names.get(document.uploadedById) || null, sizeBytes: document.sizeBytes?.toString() ?? null })),
       },
       permissions: { canManage: access.canManage, canViewFinancials },
       financials,

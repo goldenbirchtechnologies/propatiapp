@@ -127,7 +127,7 @@ export type UnitRecord = {
   occupancyState: string;
   isListed: boolean;
   listing?: { id: string; title: string; address?: string | null; status?: string } | null;
-  images?: Array<{ id: string; url: string; isCover: boolean; sortOrder: number }>;
+  images?: Array<{ id: string; url: string; isCover: boolean; sortOrder: number; publishApproved?: boolean; category?: string }>;
   building?: { id: string; name: string; reference: string; estateListingId?: string | null; coverImageUrl?: string | null; streetAddress?: string | null; city?: string | null; state?: string | null } | null;
   currentTenant?: {
     id: string;

@@ -88,11 +88,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const building = unit.building!;
       if (!building.streetAddress || !building.city || !building.state) throw new Error('Complete the building address, city and state before creating a listing.');
 
-      const photos = unit.images.length
-        ? unit.images.map((image) => ({ url: image.url, publicId: image.publicId, isCover: image.isCover, sortOrder: image.sortOrder }))
-        : building.coverImageUrl
-          ? [{ url: building.coverImageUrl, isCover: true, sortOrder: 0 }]
-          : [];
+      // The unit gallery is an internal record. Only approved photographs
+      // are copied into a new public listing.
+      const approvedPhotos = unit.images.filter((image) => image.publishApproved && image.category !== 'floor_plan');
+      const approvedCoverId = approvedPhotos.find((image) => image.isCover)?.id || approvedPhotos[0]?.id;
+      const photos = approvedPhotos.map((image, sortOrder) => ({ url: image.url, publicId: image.publicId, isCover: image.id === approvedCoverId, sortOrder }));
 
       const listing = await tx.listing.create({
         data: {
@@ -136,6 +136,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           orgListings: { create: { orgId: id } },
         },
       });
+      if (unit.buildingId) await tx.buildingActivity.create({ data: { buildingId: unit.buildingId, actorId: auth.user.id, action: 'unit.listing.created', summary: `A draft listing was created for Unit ${unit.unitNumber}.`, metadata: { unitId: unit.id, listingId: listing.id } } });
       return listing.id;
     });
     return NextResponse.json({ success: true, id: result }, { status: 201 });
@@ -159,7 +160,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     await prisma.$transaction(async (tx) => {
       const record = await tx.listing.findFirst({
         where: { id: input.listingId, orgListings: { some: { orgId: id } } },
-        include: { unit: { include: { building: true } }, owner: { select: { fullName: true, email: true, phone: true } }, verification: { select: { overallStatus: true } } },
+        include: { unit: { include: { building: true } }, owner: { select: { fullName: true, email: true, phone: true } }, verification: { select: { overallStatus: true } }, images: { select: { id: true }, take: 1 } },
       });
       if (!record || (record.unit && record.unit.organizationId !== id)) throw new Error('Listing not found in this organisation.');
       if (!record.unit && auth.user.role !== 'admin' && record.ownerId !== auth.user.id) throw new Error('Only the listing owner can change this legacy record.');
@@ -178,6 +179,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           if (count >= subscription.plan.maxListings) throw new Error(`Active listing limit reached for the ${subscription.plan.name} plan.`);
         }
         const issues = publicationIssues(record);
+        if (!record.images.length) issues.push('Add at least one listing photograph.');
         if (issues.length) throw new Error(issues.join(' '));
         await tx.listing.update({ where: { id: record.id }, data: { status: 'active', publishedAt: new Date() } });
         await tx.unit.update({ where: { id: unit.id }, data: { isListed: true } });
@@ -222,6 +224,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           await tx.unit.update({ where: { id: record.unit.id }, data: { isListed: other > 0 } });
         }
       }
+      if (record.unit?.buildingId) await tx.buildingActivity.create({ data: { buildingId: record.unit.buildingId, actorId: auth.user.id, action: `unit.listing.${input.action}`, summary: `Listing ${record.title} was ${input.action === 'publish' ? 'published' : input.action === 'edit' ? 'updated' : input.action === 'unpublish' ? 'unpublished' : 'archived'}.`, metadata: { unitId: record.unit.id, listingId: record.id } } });
     });
     return NextResponse.json({ success: true });
   } catch (error) {

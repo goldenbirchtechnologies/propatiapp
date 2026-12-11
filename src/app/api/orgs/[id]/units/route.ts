@@ -154,8 +154,8 @@ export async function GET(
           },
           images: {
             orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }],
-            take: 6,
-            select: { id: true, url: true, isCover: true, sortOrder: true },
+            take: 20,
+            select: { id: true, url: true, isCover: true, sortOrder: true, publishApproved: true, category: true },
           },
           building: {
             select: {

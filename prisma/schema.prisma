@@ -1234,7 +1234,6 @@ model Property {
   supportTickets        SupportTicket[]
   shortletExpenses      ShortletExpense[]
   shortletSecurityDeposits ShortletSecurityDeposit[]
-  shortletSettlements    ShortletOwnerSettlement[]
 
   @@index([ownerId], map: "idx_properties_owner")
   @@index([category], map: "idx_properties_category")
@@ -1326,11 +1325,33 @@ model UnitImage {
   publicId  String?  @map("public_id")
   isCover   Boolean  @default(false) @map("is_cover")
   sortOrder Int      @default(0) @map("sort_order")
+  caption   String?  @map("caption")
+  category  String   @default("other") @map("category")
+  publishApproved Boolean @default(false) @map("publish_approved")
   createdAt DateTime @default(now()) @map("created_at")
 
   unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
 
   @@map("unit_images")
+}
+
+model UnitInventoryItem {
+  id               String    @id @default(cuid())
+  unitId           String    @map("unit_id")
+  name             String
+  category         String    @default("other")
+  quantity         Int       @default(1)
+  condition        String    @default("not_assessed")
+  serialNumber     String?   @map("serial_number")
+  acquiredAt       DateTime? @map("acquired_at")
+  replacementNotes String?   @map("replacement_notes")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId, category], map: "idx_unit_inventory_unit_category")
+  @@map("unit_inventory_items")
 }
 
 model ListingImage {
@@ -2314,6 +2335,9 @@ model Unit {
   facilityIncidents  FacilityIncident[]
   shortletExpenses   ShortletExpense[]
   shortletSecurityDeposits ShortletSecurityDeposit[]
+  documents          BuildingDocument[]
+  inspections        BuildingInspection[]
+  inventoryItems     UnitInventoryItem[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -2404,8 +2428,10 @@ model Building {
 model BuildingDocument {
   id           String   @id @default(cuid())
   buildingId   String   @map("building_id")
+  unitId       String?  @map("unit_id")
   name         String
   type         String   @default("other")
+  accessLevel  String   @default("org_view") @map("access_level")
   url          String
   publicId     String?  @map("public_id")
   mimeType     String?  @map("mime_type")
@@ -2414,15 +2440,20 @@ model BuildingDocument {
   createdAt    DateTime @default(now()) @map("created_at")
 
   building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  unit     Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
 
   @@index([buildingId], map: "idx_building_documents_building")
+  @@index([unitId], map: "idx_building_documents_unit")
   @@map("building_documents")
 }
 
 model BuildingInspection {
   id            String    @id @default(cuid())
   buildingId    String    @map("building_id")
+  unitId        String?   @map("unit_id")
   title         String
+  inspectionType String  @default("routine") @map("inspection_type")
+  conditionRating String? @map("condition_rating")
   scheduledFor  DateTime? @map("scheduled_for")
   completedAt   DateTime? @map("completed_at")
   status        String    @default("scheduled")
@@ -2433,8 +2464,10 @@ model BuildingInspection {
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
   building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  unit     Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
 
   @@index([buildingId, scheduledFor], map: "idx_building_inspections_building_date")
+  @@index([unitId, scheduledFor], map: "idx_building_inspections_unit_date")
   @@map("building_inspections")
 }
 

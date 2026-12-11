@@ -116,6 +116,16 @@ export async function POST(
       return NextResponse.json({ error: 'Attach files through secure evidence upload, not external URLs' }, { status: 400 });
     }
 
+    if (validated.unitId) {
+      const unit = await prisma.unit.findFirst({ where: { id: validated.unitId, organizationId: id }, select: { id: true, buildingId: true } });
+      if (!unit) return NextResponse.json({ error: 'Unit not found in organisation.' }, { status: 404 });
+      if (validated.buildingId && validated.buildingId !== unit.buildingId) return NextResponse.json({ error: 'The selected building does not contain this unit.' }, { status: 400 });
+      const unitListing = await prisma.listing.findFirst({ where: { unitId: unit.id, orgListings: { some: { orgId: id } } }, select: { id: true }, orderBy: { createdAt: 'desc' } });
+      if (validated.listingId && validated.listingId !== unitListing?.id) return NextResponse.json({ error: 'The selected listing does not belong to this unit.' }, { status: 400 });
+      validated.buildingId = unit.buildingId || undefined;
+      validated.listingId = unitListing?.id || undefined;
+    }
+
     if (validated.buildingId) {
       const building = await prisma.building.findFirst({
         where: {
@@ -128,7 +138,7 @@ export async function POST(
       if (!building) {
         return NextResponse.json({ error: 'Building not found in organization' }, { status: 404 });
       }
-      if (building.estateListingId && validated.listingId && building.estateListingId !== validated.listingId) {
+      if (building.estateListingId && validated.listingId && building.estateListingId !== validated.listingId && !validated.unitId) {
         return NextResponse.json({ error: 'The building does not belong to the selected estate.' }, { status: 400 });
       }
       if (!validated.listingId && building.estateListingId) {
@@ -196,6 +206,7 @@ export async function POST(
         },
       });
       await tx.maintenanceActivity.create({ data: { ticketId: saved.id, actorId: user.id, kind: 'submitted' } });
+      if (saved.unitId && saved.buildingId) await tx.buildingActivity.create({ data: { buildingId: saved.buildingId, actorId: user.id, action: 'unit.maintenance.created', summary: `${reference} was opened for the unit.`, metadata: { unitId: saved.unitId, ticketId: saved.id } } });
       if (validated.tenantId) await tx.notification.create({ data: {
         userId: validated.tenantId, type: 'maintenance', title: 'Maintenance request received',
         body: `${reference} was opened for your property.`, data: { ticketId: saved.id, reference },

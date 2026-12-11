@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const documentSchema = z.object({
+  unitId: z.string().min(1).optional(),
   name: z.string().trim().min(1).max(180),
   type: z.string().trim().min(1).max(80).default('other'),
   url: z.string().refine((value) => value === 'private:cloudinary' || /^private:local:[0-9a-f-]+\.(pdf|jpg|png|webp)$/i.test(value), 'Invalid private document reference'),
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const documentId = request.nextUrl.searchParams.get('documentId');
   const document = documentId && await prisma.buildingDocument.findFirst({ where: { id: documentId, buildingId, building: { organizationId: id } } });
   if (!document) return NextResponse.json({ error: 'Document not found.' }, { status: 404 });
+  if (document.accessLevel === 'managers' && !access.canManage) return NextResponse.json({ error: 'This document is restricted to organisation managers.' }, { status: 403 });
   if (document.url === 'private:cloudinary' && document.publicId?.startsWith(`propati/estate-manager/${id}/private-documents/`)) {
     const signed = cloudinary.utils.private_download_url(document.publicId, '', { resource_type: 'raw', type: 'authenticated', expires_at: Math.floor(Date.now() / 1000) + 60 });
     return NextResponse.redirect(signed, { status: 302, headers: { 'Cache-Control': 'private, no-store' } });
@@ -68,14 +70,17 @@ export async function POST(
     }
 
     if (parsed.data.url === 'private:cloudinary' && !parsed.data.publicId?.startsWith(`propati/estate-manager/${id}/private-documents/`)) return NextResponse.json({ error: 'Invalid document reference.' }, { status: 400 });
+    if (parsed.data.unitId && !await prisma.unit.findFirst({ where: { id: parsed.data.unitId, buildingId, organizationId: id }, select: { id: true } })) return NextResponse.json({ error: 'Unit not found in this building.' }, { status: 400 });
 
     const document = await prisma.$transaction(async (tx) => {
       const created = await tx.buildingDocument.create({
         data: {
           buildingId,
+          unitId: parsed.data.unitId,
           uploadedById: auth.user.id,
           name: parsed.data.name,
           type: parsed.data.type,
+          accessLevel: parsed.data.unitId ? 'managers' : 'org_view',
           url: parsed.data.url,
           publicId: parsed.data.publicId,
           mimeType: parsed.data.mimeType,
@@ -88,7 +93,7 @@ export async function POST(
           actorId: auth.user.id,
           action: 'document.uploaded',
           summary: `${created.name} was added to ${building.name}.`,
-          metadata: { documentId: created.id, documentType: created.type },
+          metadata: { documentId: created.id, documentType: created.type, ...(created.unitId ? { unitId: created.unitId } : {}) },
         },
       });
       return created;
@@ -119,7 +124,7 @@ export async function DELETE(
 
   const document = await prisma.buildingDocument.findFirst({
     where: { id: documentId, buildingId, building: { organizationId: id } },
-    select: { id: true, name: true },
+    select: { id: true, name: true, unitId: true },
   });
   if (!document) {
     return NextResponse.json({ error: 'Document not found' }, { status: 404 });
@@ -133,7 +138,7 @@ export async function DELETE(
         actorId: auth.user.id,
         action: 'document.removed',
         summary: `${document.name} was removed from the building record.`,
-        metadata: { documentId },
+        metadata: { documentId, ...(document.unitId ? { unitId: document.unitId } : {}) },
       },
     }),
   ]);

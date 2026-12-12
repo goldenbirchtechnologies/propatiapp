@@ -81,7 +81,7 @@ export default async function VerificationStep1DocumentsPage({
           <PageHeader
             title="Step 1: Documents"
             description={`Upload required documents for ${listing.title}`}
-            breadcrumb={['Verification', 'Step 1']}
+
           />
           <VerificationStep1DocumentsClient
             listingId={listingId}

@@ -176,15 +176,8 @@ export default function EstateManagerMoveInPage() {
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager">
       <main className="mx-auto w-full max-w-[1240px] space-y-6 p-6 lg:p-10">
-        {/* Breadcrumb */}
         <div className="flex items-center justify-between">
-          <nav className={`flex items-center gap-2 text-[11px] font-semibold ${MUTED}`}>
-            <Link href="/dashboard/estate-manager" className="transition-colors hover:text-primary">Home</Link>
-            <span className="text-zinc-300 dark:text-zinc-600">/</span>
-            <Link href="/dashboard/estate-manager/units" className="transition-colors hover:text-primary">Onboarding</Link>
-            <span className="text-zinc-300 dark:text-zinc-600">/</span>
-            <span className="text-zinc-900 dark:text-white">Move-in Coordination</span>
-          </nav>
+
           {units.length > 1 && (
             <select
               value={selected.id}

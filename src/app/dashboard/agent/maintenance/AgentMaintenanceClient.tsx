@@ -22,7 +22,6 @@ import {
 } from 'lucide-react';
 import {
   OpsBadge,
-  OpsBreadcrumb,
   OpsButton,
   OpsCard,
   OpsCardHeader,
@@ -166,16 +165,9 @@ export default function AgentMaintenanceClient({
 
   return (
     <OpsPage>
-      {/* Breadcrumb + telemetry */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <OpsBreadcrumb
-            items={[
-              { label: 'Agent Portal' },
-              { label: 'Operations' },
-              { label: 'Maintenance & Facility Operations' },
-            ]}
-          />
+
           <div className="flex flex-wrap items-center gap-2">
             <OpsBadge tone="success" icon={<span className="w-1.5 h-1.5 rounded-full bg-primary" />}>
               FM-SLA Active

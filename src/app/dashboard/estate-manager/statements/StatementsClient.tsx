@@ -177,12 +177,7 @@ export default function EstateManagerStatementsClient() {
       <header className="flex flex-col justify-between gap-6 border-b border-zinc-200 pb-6 dark:border-white/[0.08] lg:flex-row lg:items-end">
         <div className="flex max-w-2xl flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-500">
-            <span className="transition-colors hover:text-primary">Home</span>
-            <span>/</span>
-            <span className="transition-colors hover:text-primary">Payments</span>
-            <span>/</span>
-            <span className="text-zinc-900 dark:text-white">Monthly Statements</span>
-            <span className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 normal-case tracking-normal dark:bg-zinc-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 normal-case tracking-normal dark:bg-zinc-800">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
               <span className="font-mono text-[11px]">Engine Active • Audited via NIBSS/Secure Payment</span>
             </span>

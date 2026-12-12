@@ -54,7 +54,7 @@ export default async function VerificationSubmittedPage({
           <PageHeader
             title="Verification Submitted"
             description="Your submission has been received."
-            breadcrumb={['Verification']}
+
           />
           <VerificationSubmittedClient listingId={listingId || null} layer={layer || '1'} />
         </div>

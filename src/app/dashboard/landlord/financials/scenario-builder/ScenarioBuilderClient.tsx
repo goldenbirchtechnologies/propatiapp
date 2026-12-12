@@ -20,7 +20,6 @@ import {
   Copy,
   Settings2,
   Info,
-  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -116,22 +115,7 @@ export default function ScenarioBuilderClient({
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex flex-wrap items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-        <Link href="/dashboard/landlord" className="hover:text-primary transition-colors">
-          Home
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5 opacity-40" />
-        <Link href="/dashboard/landlord/financials" className="hover:text-primary transition-colors">
-          Financials &amp; Payouts
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5 opacity-40" />
-        <Link href="/dashboard/landlord/revenue-forecast" className="hover:text-primary transition-colors">
-          Revenue Forecasting
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5 opacity-40" />
-        <span className="text-primary dark:text-[#4edea3] font-semibold">Scenario Builder</span>
-      </nav>
+
 
       <div className="flex items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:text-[#4edea3]">

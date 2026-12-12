@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertCircle, ArrowLeft, Banknote, Check, CheckCircle2, ChevronDown, CreditCard, ExternalLink, Info, Landmark, Loader2, LockKeyhole, Search, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Banknote, Check, CheckCircle2, ChevronDown, CreditCard, ExternalLink, Info, Landmark, Loader2, LockKeyhole, Search, ShieldCheck } from 'lucide-react';
 import { useUser } from '@clerk/nextjs';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -129,7 +129,7 @@ export default function AddPaymentMethodNewPage() {
     <TenantRailShell navigation={TENANT_NAVIGATION} userRole="tenant" userName={user?.fullName || user?.firstName || 'Tenant'} userAvatar={user?.imageUrl}>
       <ErrorBoundary>
         <main className="mx-auto w-full max-w-6xl space-y-7 pb-8">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400"><Link href="/dashboard/tenant/payments" className="inline-flex items-center gap-2 transition-colors hover:text-zinc-950 dark:hover:text-white"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Payments</Link><span aria-hidden="true">/</span><span className="text-zinc-900 dark:text-white">Add payment method</span></nav>
+
           <header className="max-w-2xl space-y-2"><h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Add a payment method</h1><p className="max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Add a payment method for rent and tenancy payments.</p></header>
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(280px,0.9fr)]">

@@ -671,13 +671,6 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
       <div className="mx-auto max-w-[1480px] space-y-6">
         <header className="flex flex-col justify-between gap-5 border-b border-zinc-200 pb-5 dark:border-zinc-800 lg:flex-row lg:items-end">
           <div>
-            <div className="mb-3 flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-              <Link href="/dashboard/estate-manager/agreements" className="hover:text-emerald-600">My Estates</Link>
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              <Link href="/dashboard/estate-manager/agreements" className="hover:text-emerald-600">Agreements</Link>
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="text-zinc-700 dark:text-zinc-200">Create new agreement</span>
-            </div>
             <div className="flex items-start gap-3">
               <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
                 <FileCheck2 className="h-5 w-5" aria-hidden="true" />

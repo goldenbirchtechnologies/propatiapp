@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
   Check,
-  ChevronRight,
   Clock3,
   ShieldCheck,
   Sparkles,
@@ -515,35 +514,7 @@ export default async function NewAgentListingPage({
     >
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-5">
         <header>
-          <nav aria-label="Breadcrumb">
-            <ol className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-              <li>
-                <Link
-                  href="/dashboard/agent"
-                  className="rounded-sm hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:hover:text-emerald-300"
-                >
-                  Agent Workspace
-                </Link>
-              </li>
-              <li aria-hidden="true">
-                <ChevronRight className="h-3.5 w-3.5" />
-              </li>
-              <li>
-                <Link
-                  href="/dashboard/agent/listings"
-                  className="rounded-sm hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:hover:text-emerald-300"
-                >
-                  Marketing
-                </Link>
-              </li>
-              <li aria-hidden="true">
-                <ChevronRight className="h-3.5 w-3.5" />
-              </li>
-              <li aria-current="page" className="font-medium text-zinc-700 dark:text-zinc-200">
-                Create Listing
-              </li>
-            </ol>
-          </nav>
+
           <div className="mt-3">
             <h1 className="text-balance text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight">
               Create a marketplace listing

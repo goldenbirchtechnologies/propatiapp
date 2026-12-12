@@ -87,7 +87,7 @@ export default async function VerificationChecklistPage({
           <PageHeader
             title="Verification Checklist"
             description={`Overall progress for ${listing.title}`}
-            breadcrumb={['Verification', 'Checklist']}
+
           />
           <VerificationChecklistClient
             listingId={listingId}

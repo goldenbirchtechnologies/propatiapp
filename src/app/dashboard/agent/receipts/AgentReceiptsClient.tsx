@@ -257,7 +257,7 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
   return (
     <FinancePage>
       <FinanceHeader
-        breadcrumb={['Agent Dashboard', 'Finance', 'Payment Records Ledger']}
+
         title="Payment Records & Audit Trail"
         description="Review receipts and reconciled payments."
         badges={

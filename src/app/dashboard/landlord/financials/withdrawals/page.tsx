@@ -223,9 +223,7 @@ export default function LandlordWithdrawalsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <nav className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-1">
-                <span>Home</span><span>/</span><span>Financials &amp; Payouts</span><span>/</span><span className="text-primary font-semibold">Withdrawals</span>
-              </nav>
+
               <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Withdrawals &amp; Fund Management</h1>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">Disburse rental yields, manage payout nodes, and monitor payouts.</p>
             </div>

@@ -371,11 +371,6 @@ export default function LandlordFinancialsPage() {
               {/* Header */}
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <div className="flex items-center gap-2 text-[11px] font-semibold text-zinc-500">
-                    <span>Finances &amp; Analytics</span>
-                    <span className="text-zinc-300 dark:text-zinc-700">/</span>
-                    <span className="text-primary dark:text-[#4edea3]">Financials &amp; Payouts</span>
-                  </div>
                   <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Financials</h1>
                   <p className="mt-1 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">Review your balance, payouts, vacancies, and overdue payments.</p>
                 </div>

@@ -282,7 +282,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
   return (
     <FinancePage>
       <FinanceHeader
-        breadcrumb={['Agent Portal', 'Finance', 'Rent & Payments Ledger']}
+
         title="Payments & Financial Records Hub"
         description="Track balances, payments and disbursements."
         badges={

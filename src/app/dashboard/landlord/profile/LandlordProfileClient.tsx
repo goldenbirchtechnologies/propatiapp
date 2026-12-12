@@ -7,7 +7,6 @@ import {
   ArrowRight,
   BadgeCheck,
   Building2,
-  ChevronRight,
   CircleCheck,
   FileCheck2,
   Landmark,
@@ -415,11 +414,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
   return (
     <div className="mx-auto min-w-0 max-w-[1240px]">
       <header className="mb-6">
-        <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-          <Link href="/dashboard/landlord" className="transition-colors hover:text-primary">Workspace</Link>
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-          <span className="text-zinc-700 dark:text-zinc-200">Profile & compliance</span>
-        </nav>
+
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-primary">

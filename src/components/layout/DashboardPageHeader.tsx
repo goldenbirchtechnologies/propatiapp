@@ -14,8 +14,8 @@ export function DashboardPageHeader({ eyebrow, title, description, actions, clas
     <PageHeader
       title={title}
       description={description}
+      eyebrow={eyebrow}
       actions={actions}
-      breadcrumb={eyebrow ? [eyebrow] : undefined}
       className={className}
     />
   );

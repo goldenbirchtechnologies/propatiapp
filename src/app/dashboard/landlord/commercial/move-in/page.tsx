@@ -68,16 +68,7 @@ export default async function CommercialMoveInPage() {
     <DashboardShell navigation={LANDLORD_NAVIGATION} userRole="landlord" userName={user.fullName} userAvatar={user.avatarUrl || undefined}>
       <ErrorBoundary>
         <div className="max-w-7xl mx-auto py-6 space-y-6">
-          {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 ">
-            <span>Home</span>
-            <span>/</span>
-            <span>Portfolio</span>
-            <span>/</span>
-            <span>Commercial Leases</span>
-            <span>/</span>
-            <span className="font-bold text-zinc-900 dark:text-white">Move-In Coordination</span>
-          </nav>
+
 
           {/* Title row */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

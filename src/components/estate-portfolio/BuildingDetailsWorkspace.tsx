@@ -87,7 +87,7 @@ export function BuildingDetailsWorkspace({ orgId, buildingId }: { orgId: string;
     { label: 'Occupancy rate', value: `${m.occupancyRate}%`, detail: `${m.occupiedUnits} of ${m.totalUnits} units occupied`, Icon: ChartNoAxesCombined, filter: 'OCCUPIED' },
   ];
   return <div className="building-workspace mx-auto w-full max-w-[1440px] space-y-6 pb-4 text-foreground">
-    <nav aria-label="Building breadcrumb"><ol className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><li><Link href="/dashboard/estate-manager/portfolio" className="hover:text-primary">Portfolio</Link></li><li><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></li><li><Link href="/dashboard/estate-manager/portfolio?tab=buildings" className="hover:text-primary">Buildings</Link></li><li><ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></li><li className="font-medium text-foreground" aria-current="page">{b.name}</li></ol></nav>
+
     <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
       <div className="flex min-w-0 items-center gap-4 sm:gap-5">
         {b.coverImageUrl ? <div className="relative hidden h-24 w-32 shrink-0 overflow-hidden rounded-btn bg-muted sm:block"><Image fill unoptimized sizes="128px" src={b.coverImageUrl} alt={b.name} className="object-cover" priority /></div> : <div className="hidden h-24 w-24 shrink-0 place-items-center rounded-btn border border-border bg-card text-primary sm:grid"><Building2 className="h-9 w-9" strokeWidth={1.4} /></div>}

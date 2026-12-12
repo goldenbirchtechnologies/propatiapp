@@ -97,7 +97,7 @@ export default function TenantMaintenanceTrackingClient({ ticket, backHref }: { 
   const showCompletionActions = ticket.status === 'resolved';
 
   return <div className="min-w-0 space-y-6 pb-8">
-    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300"><Link href={backHref} className="hover:text-emerald-700 dark:hover:text-emerald-300">Maintenance Requests</Link><span aria-hidden="true">/</span><span aria-current="page" className="font-medium text-zinc-900 dark:text-white">{reference}</span></nav>
+
     <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 dark:border-zinc-800 lg:flex-row lg:items-end lg:justify-between"><div className="min-w-0"><p className="break-all text-xs font-medium text-emerald-800 dark:text-emerald-300">{reference}</p><h1 className="mt-1 text-[30px] font-semibold leading-tight tracking-tight text-zinc-950 dark:text-white">{ticket.title}</h1><p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">Submitted {dateLabel(ticket.createdAt)}</p></div><div className="flex flex-wrap gap-2"><span className={'inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ' + statusClass(ticket.status)}>{label(STATUS_LABELS, ticket.status)}</span><Button variant="outline" onClick={() => window.print()}><Download aria-hidden="true" className="mr-1 h-4 w-4" />Print ticket</Button></div></header>
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,1fr)]">
       <div className="min-w-0 space-y-5">

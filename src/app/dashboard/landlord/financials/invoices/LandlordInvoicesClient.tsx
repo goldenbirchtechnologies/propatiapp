@@ -186,11 +186,7 @@ export default function LandlordInvoicesClient() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400 mb-1">
-            <span>Financials &amp; Payouts</span>
-            <span className="text-zinc-300 dark:text-zinc-600">/</span>
-            <span className="text-primary font-semibold">Invoices &amp; Billings</span>
-          </nav>
+
           <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Institutional Invoices</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
             Create and track rent, service charge, and other property invoices.

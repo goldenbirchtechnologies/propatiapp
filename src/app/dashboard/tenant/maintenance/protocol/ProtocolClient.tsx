@@ -701,31 +701,7 @@ export default function ProtocolClient() {
 
   return (
     <div className="mx-auto max-w-[1240px] space-y-6 pb-28 sm:pb-12">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-300"
-      >
-        <Link
-          href="/dashboard/tenant"
-          className="hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:hover:text-emerald-300"
-        >
-          Dashboard
-        </Link>
-        <ChevronRight aria-hidden="true" className="h-4 w-4" />
-        <Link
-          href="/dashboard/tenant/maintenance"
-          className="hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:hover:text-emerald-300"
-        >
-          Maintenance
-        </Link>
-        <ChevronRight aria-hidden="true" className="h-4 w-4" />
-        <span
-          aria-current="page"
-          className="font-medium text-zinc-900 dark:text-white"
-        >
-          Protocol
-        </span>
-      </nav>
+
       <header className="flex flex-col gap-5 rounded-xl border border-zinc-200 bg-white p-5 sm:p-7 lg:flex-row lg:items-start lg:justify-between dark:border-zinc-800 dark:bg-zinc-900">
         <div className="max-w-2xl">
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-zinc-900 sm:text-[32px] dark:text-white">

@@ -27,7 +27,6 @@ import {
 } from 'lucide-react';
 import {
   OpsBadge,
-  OpsBreadcrumb,
   OpsButton,
   OpsCard,
   OpsCardHeader,
@@ -270,10 +269,7 @@ export default function AgentApplicationsClient({
       <OpsPageHeader
         title="Applications"
         description="Review applicant submissions, manage verification and track approval progress."
-        breadcrumb={[
-          { label: 'Clients & deals', href: '/dashboard/agent' },
-          { label: 'Applications' },
-        ]}
+
         action={
           <OpsButton variant="primary" onClick={() => setShowInvite(true)}>
             <Plus className="h-4 w-4" />

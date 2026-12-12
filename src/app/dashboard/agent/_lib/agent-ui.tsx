@@ -279,16 +279,14 @@ export function AgentEmptyState({
 export function AgentPageHeader({
   title,
   description,
-  breadcrumb,
   actions,
 }: {
   title: string;
   description?: string;
-  breadcrumb?: { label: string; href?: string; current?: boolean }[];
   actions?: ReactNode;
 }) {
   return (
-    <PageHeader title={title} description={description} breadcrumb={breadcrumb} actions={actions} />
+    <PageHeader title={title} description={description} actions={actions} />
   );
 }
 
@@ -411,38 +409,5 @@ export function SecondaryAction({
       {icon}
       <span>{children}</span>
     </button>
-  );
-}
-
-// ─── Breadcrumb ───────────────────────────────────────────────────────────────
-
-export function AgentBreadcrumb({
-  items,
-}: {
-  items: { label: string; href?: string; current?: boolean }[];
-}) {
-  return (
-    <nav
-      aria-label="Breadcrumb"
-      className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400"
-    >
-      {items.map((item, i) => (
-        <span key={`${item.label}-${i}`} className="flex items-center gap-1.5">
-          {i > 0 ? <span className="text-zinc-400">/</span> : null}
-          {item.href && !item.current ? (
-            <a
-              href={item.href}
-              className="transition-colors hover:text-primary dark:hover:text-[#4edea3]"
-            >
-              {item.label}
-            </a>
-          ) : (
-            <span className={item.current ? 'text-primary dark:text-[#4edea3]' : undefined}>
-              {item.label}
-            </span>
-          )}
-        </span>
-      ))}
-    </nav>
   );
 }

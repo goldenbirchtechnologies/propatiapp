@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+
 import { useRouter } from 'next/navigation';
 import { CreditCard, Lock, Eye, EyeOff, Shield, HelpCircle, Loader2, CheckCircle2, AlertCircle, Building2, Banknote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -105,14 +105,7 @@ export default function AddPaymentMethodClient({ methodType }: { methodType: str
 
   return (
     <div className="max-w-4xl space-y-6">
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-xs font-mono text-zinc-500">
-        <Link href="/dashboard/tenant/payments" className="hover:text-zinc-900 dark:hover:text-white">PAYMENTS</Link>
-        <span className="text-zinc-300 dark:text-zinc-700">›</span>
-        <Link href="/dashboard/tenant/payments" className="hover:text-zinc-900 dark:hover:text-white">SAVED METHODS</Link>
-        <span className="text-zinc-300 dark:text-zinc-700">›</span>
-        <span className="font-semibold text-zinc-900 dark:text-white">ADD PAYMENT METHOD</span>
-      </nav>
+
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">

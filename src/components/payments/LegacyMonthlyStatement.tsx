@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ChevronRight, Download, FileText, Printer } from 'lucide-react';
+
+import { Download, FileText, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -77,12 +77,7 @@ export default function AutomatedMonthlyStatementClient() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-sm">
-        <Link href="/dashboard/tenant/payments" className="text-zinc-600 dark:text-zinc-400 hover:text-primary">Payments</Link>
-        <ChevronRight className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
-        <span className="font-semibold text-zinc-900 dark:text-white">Statement Details</span>
-      </nav>
+
 
       {/* Top Toolbar */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-zinc-200 dark:border-white/[0.08] pb-4">

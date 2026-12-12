@@ -13,7 +13,6 @@ import {
   Wallet,
   Zap,
   AlertTriangle,
-  ChevronRight,
   FileDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -214,11 +213,7 @@ export default function LandlordReceiptsClient() {
   if (rows.length === 0) {
     return (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400 mb-6">
-          <span>Financials &amp; Payouts</span>
-          <ChevronRight className="h-3.5 w-3.5 opacity-40" />
-          <span className="text-zinc-900 dark:text-white font-semibold">Receipts</span>
-        </nav>
+
         <EmptyState
           size="lg"
           variant="bordered"
@@ -237,12 +232,7 @@ export default function LandlordReceiptsClient() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-        <span>Financials &amp; Payouts</span>
-        <ChevronRight className="h-3.5 w-3.5 opacity-40" />
-        <span className="text-primary dark:text-[#4edea3] font-semibold">Receipts</span>
-      </nav>
+
 
       {/* Header */}
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">

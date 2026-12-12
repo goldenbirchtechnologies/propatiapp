@@ -284,20 +284,9 @@ export default function ShortLetClient({ initialBookings, listings }: ShortLetCl
         <span className="text-sm font-medium">{toast}</span>
       </div>
 
-      {/* Breadcrumb + header */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="space-y-1">
-          <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
-            <Link href="/dashboard" className="hover:text-primary dark:hover:text-[#4edea3]">
-              Home
-            </Link>
-            <span className="text-zinc-300 dark:text-zinc-600">›</span>
-            <Link href="/dashboard/landlord/portfolio" className="hover:text-primary dark:hover:text-[#4edea3]">
-              Portfolio
-            </Link>
-            <span className="text-zinc-300 dark:text-zinc-600">›</span>
-            <span className="text-zinc-900 dark:text-white">Short-let Bookings</span>
-          </nav>
+
           <h1 className="text-2xl text-[28px] font-semibold tracking-tight text-zinc-900 dark:text-white leading-none">Short-let Bookings</h1>
           <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400 max-w-3xl">
             Manage high-yield luxury serviced apartments, guest reservations, check-ins, and escrow payouts across prime Lagos properties.

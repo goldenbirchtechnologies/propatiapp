@@ -449,10 +449,7 @@ export default function AgentAgreementsClient({
       <AgentPageHeader
         title="Agreements"
         description="Create, approve, issue and track every contractual document across your property transactions."
-        breadcrumb={[
-          { label: 'Clients & deals', href: '/dashboard/agent/clients' },
-          { label: 'Agreements', current: true },
-        ]}
+
         actions={
           <PrimaryAction
             icon={<FilePlus2 className="h-4 w-4" />}

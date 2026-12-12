@@ -594,13 +594,6 @@ export default function AddListingClient({
     <div className="min-h-full pb-28 text-zinc-900 dark:text-white">
       <header className="border-b border-zinc-200 bg-white px-4 py-5 dark:border-white/[0.08] dark:bg-zinc-950 sm:px-6">
         <div className="mx-auto max-w-[1320px]">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-            <Link href={basePath} className="hover:text-emerald-600">
-              Landlord dashboard
-            </Link>
-            <ChevronRight className="h-3 w-3" />
-            <span>List to Marketplace</span>
-          </div>
           <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h1 className="text-2xl font-semibold tracking-tight">

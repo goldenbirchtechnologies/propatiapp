@@ -167,11 +167,7 @@ export default function AgentSellClient({
       <AgentPageHeader
         title="Sell pipeline"
         description="Manage vendor mandates, buyer interest and disposal milestones."
-        breadcrumb={[
-          { label: 'Clients & deals', href: '/dashboard/agent' },
-          { label: 'Pipelines' },
-          { label: 'Sell pipeline', current: true },
-        ]}
+
         actions={
           <>
             <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportLedger}>

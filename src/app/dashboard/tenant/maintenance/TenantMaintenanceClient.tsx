@@ -179,9 +179,7 @@ export default function TenantMaintenanceClient() {
 
   return (
     <div className="min-w-0 space-y-6 pb-8">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-        <Link href="/dashboard/tenant" className="hover:text-emerald-700 dark:hover:text-emerald-300">Dashboard</Link><span aria-hidden="true">/</span><span>Facility &amp; Services</span><span aria-hidden="true">/</span><span aria-current="page" className="font-medium text-zinc-900 dark:text-white">Maintenance Requests</span>
-      </nav>
+
 
       <header className="flex flex-col gap-4 border-b border-zinc-200 pb-6 dark:border-zinc-800 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">

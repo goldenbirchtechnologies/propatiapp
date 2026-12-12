@@ -111,11 +111,7 @@ export default function AgentDealDetailClient({
       <AgentPageHeader
         title="Deal details"
         description={`${deal.reference} · ${status.label} · ${type.label}`}
-        breadcrumb={[
-          { label: 'Clients & deals', href: '/dashboard/agent' },
-          { label: 'All deals', href: '/dashboard/agent/deals' },
-          { label: deal.reference, current: true },
-        ]}
+
         actions={
           <>
             {deal.pdfUrl ? (

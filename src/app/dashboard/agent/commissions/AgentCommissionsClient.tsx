@@ -193,7 +193,7 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
   return (
     <FinancePage className="max-w-[1440px] space-y-5 bg-[#f7faf8] px-4 py-5 sm:px-6 lg:px-10 dark:bg-zinc-950">
       <FinanceHeader
-        breadcrumb={['Finance', 'Rent & Payments', 'Brokerage Commissions Ledger']}
+
         title="Brokerage Commissions & Retainers"
         description="Track commission earnings, retainer deals and payout status across your active mandates."
         badges={

@@ -84,7 +84,7 @@ export default function SupportOperationsClient({ initialTickets }: { initialTic
 
   return (
     <main className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8" id="main-content">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted-foreground"><Link href="/dashboard/admin" className="hover:text-foreground">Admin</Link><span aria-hidden="true">/</span><span>Support</span></nav>
+
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-primary">Admin / Support</p>

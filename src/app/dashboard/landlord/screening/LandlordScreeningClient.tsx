@@ -79,7 +79,7 @@ export default function LandlordScreeningClient({
       <PageHeader
         title="Screening Calls"
         description="Manage tenant screening and compliance checks."
-        breadcrumb={['Home', 'Portfolio', 'Screening', 'Calls']}
+
         actions={
           <div className="flex items-center gap-2">
             <button

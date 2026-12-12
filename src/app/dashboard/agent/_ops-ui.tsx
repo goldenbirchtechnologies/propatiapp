@@ -256,28 +256,6 @@ export function OpsPage({ children, className }: { children: ReactNode; classNam
   return <div className={cn('space-y-6', className)}>{children}</div>;
 }
 
-export function OpsBreadcrumb({ items }: { items: { label: string; href?: string }[] }) {
-  return (
-    <nav className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
-      {items.map((item, i) => (
-        <span key={`${item.label}-${i}`} className="flex items-center gap-1.5">
-          {i > 0 ? <span className="text-zinc-400 dark:text-zinc-600">/</span> : null}
-          {item.href ? (
-            <a
-              href={item.href}
-              className="hover:text-primary dark:hover:text-[#4edea3] transition-colors"
-            >
-              {item.label}
-            </a>
-          ) : (
-            <span className="text-primary dark:text-[#4edea3]">{item.label}</span>
-          )}
-        </span>
-      ))}
-    </nav>
-  );
-}
-
 export function OpsStatCard({
   label,
   value,
@@ -365,19 +343,16 @@ export function OpsEmptyState({
 export function OpsPageHeader({
   title,
   description,
-  breadcrumb,
   action,
 }: {
   title: string;
   description?: string;
-  breadcrumb?: { label: string; href?: string }[];
   action?: ReactNode;
 }) {
   return (
     <AgentPageHeader
       title={title}
       description={description}
-      breadcrumb={breadcrumb}
       actions={action}
     />
   );

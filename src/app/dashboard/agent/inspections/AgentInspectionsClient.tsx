@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import {
   OpsBadge,
-  OpsBreadcrumb,
   OpsButton,
   OpsCard,
   OpsEmptyState,
@@ -120,13 +119,7 @@ export default function AgentInspectionsClient({ initialInspections }: { initial
       <div className="flex flex-col gap-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2 min-w-0">
-            <OpsBreadcrumb
-              items={[
-                { label: 'Agent Dashboard' },
-                { label: 'Verifications & Compliance' },
-                { label: 'On-Site Physical Inspections' },
-              ]}
-            />
+
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                 Property Inspections &amp; Physical Verifications

@@ -24,7 +24,6 @@ import {
 } from 'lucide-react';
 import {
   OpsBadge,
-  OpsBreadcrumb,
   OpsButton,
   OpsCard,
   OpsEmptyState,
@@ -118,7 +117,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
         userName="Agent"
       >
         <OpsPage
-          breadcrumb={<OpsBreadcrumb items={[{ label: 'Agent', href: '/dashboard/agent' }, { label: 'Inspections', href: '/dashboard/agent/inspections' }, { label: 'Report' }]} />}
+
           title="Inspection Report"
           subtitle="Lagos State Property Inspection Audit"
         >

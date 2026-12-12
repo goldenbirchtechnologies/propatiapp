@@ -98,18 +98,8 @@ export default async function CommercialLeaseNegotiationPage() {
     >
       <ErrorBoundary>
         <div className="space-y-6">
-          {/* Breadcrumbs & header */}
           <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-              <span className="hover:text-primary cursor-pointer transition-colors">Home</span>
-              <span>/</span>
-              <span className="hover:text-primary cursor-pointer transition-colors">Portfolio</span>
-              <span>/</span>
-              <span className="hover:text-primary cursor-pointer transition-colors">Commercial Leases</span>
-              <span>/</span>
-              <span className="font-semibold text-primary">Negotiation</span>
-            </div>
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mt-2">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
                 <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                   Commercial Lease Negotiation

@@ -423,13 +423,6 @@ export default function LandlordApplicationsClient({ applications: initial }: { 
     <div className="space-y-6 bg-white dark:bg-zinc-950 min-h-screen p-4 sm:p-6">
       {/* Page header */}
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-1 text-[11px] font-semibold text-zinc-400">
-          <span>Home</span>
-          <span>/</span>
-          <span>Portfolio</span>
-          <span>/</span>
-          <span className="text-primary dark:text-[#4edea3]">Applications</span>
-        </div>
         <div className="flex flex-col sm:flex-row sm:items-baseline gap-2">
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Applications</h1>
           <span className="text-sm text-zinc-500 dark:text-zinc-400">

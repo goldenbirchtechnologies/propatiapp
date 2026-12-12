@@ -93,20 +93,6 @@ export default function TenantApplicationDetailClient({ application: initial }: 
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb & meta */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-        <nav className="flex items-center gap-2 font-mono text-zinc-500" aria-label="Breadcrumb">
-          <Link href="/dashboard/tenant" className="hover:text-zinc-900 dark:hover:text-white">Home</Link>
-          <span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <Link href="/dashboard/tenant/applications" className="hover:text-zinc-900 dark:hover:text-white">Applications</Link>
-          <span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <span className="font-semibold text-zinc-900 dark:text-white">{deedRef(initial.id)}</span>
-          <span className="hidden sm:inline text-zinc-400">• Submitted {formatDateLong(initial.createdAt)}</span>
-        </nav>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold ">
-        </div>
-      </div>
-
       {/* Hero */}
       <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">

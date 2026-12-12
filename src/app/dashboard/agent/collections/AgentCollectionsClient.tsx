@@ -227,7 +227,7 @@ export default function AgentCollectionsClient({
   return (
     <FinancePage>
       <FinanceHeader
-        breadcrumb={['Finance', 'Rent & Payments', 'Wallet & Financial Clearing']}
+
         title="Rent & Payments Clearing Hub"
         description="Manage payouts and payment clearing."
         badges={

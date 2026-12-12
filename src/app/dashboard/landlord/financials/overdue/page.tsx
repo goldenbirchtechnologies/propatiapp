@@ -89,12 +89,7 @@ export default async function LandlordOverduePaymentsPage() {
     <DashboardShell navigation={LANDLORD_NAVIGATION} userRole="landlord" userName={user.fullName} userAvatar={user.avatarUrl || undefined}>
       <ErrorBoundary>
         <div className="space-y-6">
-          {/* Breadcrumb */}
-          <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-            <span>Financials &amp; Payouts</span>
-            <span className="text-zinc-300 dark:text-zinc-600">/</span>
-            <span className="text-zinc-900 dark:text-white font-semibold">Overdue Balances &amp; Statutory Recovery</span>
-          </nav>
+
 
           {/* Header */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">

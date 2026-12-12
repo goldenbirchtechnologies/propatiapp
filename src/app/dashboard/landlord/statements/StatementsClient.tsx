@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   Wallet,
   Clock,
-  ChevronRight,
   FileDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -160,14 +159,7 @@ export default function StatementsClient() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-        <span className="hover:text-primary cursor-pointer transition-colors">Home</span>
-        <ChevronRight className="h-3.5 w-3.5 opacity-40" />
-        <span className="hover:text-primary cursor-pointer transition-colors">Financials &amp; Payouts</span>
-        <ChevronRight className="h-3.5 w-3.5 opacity-40" />
-        <span className="text-zinc-900 dark:text-white font-semibold">Statements</span>
-      </nav>
+
 
       {/* Header */}
       <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">

@@ -26,7 +26,6 @@ import {
   Inbox,
 } from 'lucide-react';
 import {
-  AgentBreadcrumb,
   AgentCard,
   AgentCardHeader,
   AgentEmptyState,
@@ -227,7 +226,6 @@ export default function AgentPipelineClient({
 
   return (
     <div className="space-y-6">
-      {/* ── Breadcrumb + header ─────────────────────────────────────────── */}
       <AgentPageHeader
         title={
           allDealsMode
@@ -243,12 +241,7 @@ export default function AgentPipelineClient({
               ? 'Track deal progress across rent, sale, share and short-let workflows.'
               : `Track ${PIPELINE_TYPE_LABELS[typeFilter].toLowerCase()} enquiries, agreements and completed transactions.`
         }
-        breadcrumb={[
-          { label: 'Clients & deals', href: '/dashboard/agent' },
-          ...(allDealsMode
-            ? [{ label: 'All deals', current: true }]
-            : [{ label: 'Transactions', current: true }]),
-        ]}
+
         actions={
           <>
             <SegmentedControl<View>

@@ -84,7 +84,7 @@ export default async function VerificationStep3VideoPage({
           <PageHeader
             title="Step 3: Video"
             description={`Video walkthrough for ${listing.title}`}
-            breadcrumb={['Verification', 'Step 3']}
+
           />
           <VerificationStep3VideoClient
             listingId={listingId}

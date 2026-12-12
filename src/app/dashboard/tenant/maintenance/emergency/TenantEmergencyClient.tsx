@@ -431,21 +431,7 @@ export default function TenantEmergencyClient() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 pb-16 text-zinc-900 dark:text-zinc-100">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400"
-      >
-        <Link
-          className="rounded-sm hover:text-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 dark:hover:text-emerald-400"
-          href="/dashboard/tenant/maintenance"
-        >
-          Facility &amp; Services
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page" className="font-medium text-zinc-900 dark:text-white">
-          Emergency support
-        </span>
-      </nav>
+
 
       <header className="flex flex-col gap-5 border-b border-zinc-200 pb-6 dark:border-zinc-800 md:flex-row md:items-start md:justify-between">
         <div className="max-w-3xl">

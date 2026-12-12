@@ -66,14 +66,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb + badges */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-zinc-500">
-          <Link href="/dashboard/tenant/agreements" className="hover:text-zinc-900 dark:hover:text-white">Agreements</Link>
-          <span className="text-zinc-300 dark:text-zinc-700">›</span>
-          <span className="rounded bg-zinc-100 dark:bg-white/[0.06] px-2 py-0.5 font-semibold text-zinc-700 dark:text-zinc-300">{deedRef(agreement.id)}</span>
-          <span className="hidden sm:inline truncate text-zinc-600 dark:text-zinc-400">{agreement.listing?.title ?? 'Tenancy'}</span>
-        </div>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-end">
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold ">
           <StatusBadge status={label} />
         </div>

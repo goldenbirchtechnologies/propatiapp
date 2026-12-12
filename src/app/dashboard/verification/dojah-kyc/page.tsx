@@ -45,7 +45,7 @@ export default async function VerificationDojahKycPage() {
         <PageHeader
           title="KYC Verification"
           description="Complete your KYC verification with Dojah to access all platform features."
-          breadcrumb={['Verification', 'Dojah KYC']}
+
         />
         <ErrorBoundary>
           <VerificationDojahPadClient _userId={user.id} />

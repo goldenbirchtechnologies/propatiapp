@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
-  CheckCircle2, ChevronRight, Copy, CreditCard, Download, FileText, Printer, Clock, Tag,
+  CheckCircle2, Copy, CreditCard, Download, FileText, Printer, Clock, Tag,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -76,14 +76,7 @@ export default function PaymentSuccessClient() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-sm">
-        <span className="font-mono text-zinc-600 dark:text-zinc-400">PAYMENTS</span>
-        <ChevronRight className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
-        <span className="font-mono text-zinc-600 dark:text-zinc-400">PROPERTY</span>
-        <ChevronRight className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
-        <span className="font-mono text-zinc-900 dark:text-white font-semibold">SUCCESS</span>
-      </nav>
+
 
       {/* Success Hero */}
       <section className="text-center mb-8">

@@ -207,15 +207,7 @@ export default function LandlordMaintenanceClient() {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb + badges */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-2 text-[11px] font-semibold text-zinc-500">
-          <span>Dashboard</span>
-          <span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <span>Operations</span>
-          <span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <span className="text-primary dark:text-[#4edea3]">Maintenance Requests</span>
-        </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[var(--sovereign-hover)] dark:text-[#6ffbbe] border border-primary/20">
             <span className="relative flex h-2 w-2">

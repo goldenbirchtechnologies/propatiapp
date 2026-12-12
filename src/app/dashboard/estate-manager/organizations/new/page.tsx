@@ -155,7 +155,6 @@ export default function CreateOrganizationPage() {
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager">
       <div className="mx-auto w-full max-w-4xl pb-10">
-        {/* Breadcrumb / progress */}
         <div className="mb-6 flex items-center justify-between">
           <Link
             href="/dashboard/estate-manager"

@@ -139,11 +139,7 @@ export default function AgentClientDetailClient({
       <AgentPageHeader
         title={client.name}
         description={`${humanise(client.role)} · ${client.type}`}
-        breadcrumb={[
-          { label: 'Clients & deals', href: '/dashboard/agent' },
-          { label: 'Clients', href: '/dashboard/agent/clients' },
-          { label: client.name, current: true },
-        ]}
+
         actions={
           <>
             <Link

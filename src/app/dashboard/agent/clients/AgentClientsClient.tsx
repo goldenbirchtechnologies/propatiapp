@@ -162,10 +162,7 @@ export default function AgentClientsClient({
       <AgentPageHeader
         title="Clients"
         description="Search client records, review relationship activity and open active deals."
-        breadcrumb={[
-          { label: 'Clients & deals', href: '/dashboard/agent' },
-          { label: 'Clients', current: true },
-        ]}
+
         actions={
           <>
             <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportClientBook}>

@@ -20,7 +20,6 @@ import {
   Inbox,
 } from 'lucide-react';
 import {
-  AgentBreadcrumb,
   AgentCard,
   AgentCardHeader,
   AgentEmptyState,
@@ -154,13 +153,7 @@ export default function AgentDealsClient({
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-2">
-          <AgentBreadcrumb
-            items={[
-              { label: 'Agent Dashboard', href: '/dashboard/agent' },
-              { label: 'Pipelines & Deals' },
-              { label: 'All Deals & Conveyancing Agreements', current: true },
-            ]}
-          />
+
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
               Deals &amp; Agreements Ledger

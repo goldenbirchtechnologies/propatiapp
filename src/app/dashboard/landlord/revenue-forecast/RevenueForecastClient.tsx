@@ -110,12 +110,7 @@ export default function RevenueForecastClient({ userId }: { userId: string }) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-        <span>Financials &amp; Payouts</span>
-        <ChevronRight className="h-3.5 w-3.5 opacity-40" />
-        <span className="text-zinc-900 dark:text-white font-semibold">Revenue Forecasting</span>
-      </nav>
+
 
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">

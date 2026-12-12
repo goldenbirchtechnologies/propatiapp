@@ -409,16 +409,7 @@ export default function AgentAgreementDetailClient({
   return (
     <main className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-4 sm:px-6 lg:px-8">
       <header className="border-b border-zinc-200 pb-5 dark:border-white/[0.08]">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400"
-        >
-          <Link href="/dashboard/agent/agreements" className="hover:text-zinc-950 dark:hover:text-white">
-            Agreements
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span className="font-mono text-zinc-700 dark:text-zinc-200">{reference}</span>
-        </nav>
+
         <div className="mt-2 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">

@@ -28,7 +28,6 @@ import {
   Mail,
   Users,
   ShieldCheck,
-  Home,
   MapPin,
   Shield,
   Fingerprint,
@@ -257,19 +256,7 @@ export default function TenantProfileClient({
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 text-sm text-zinc-500 dark:text-zinc-400">
-        <Link href="/dashboard/landlord" className="hover:text-primary transition-colors flex items-center gap-1">
-          <Home className="w-4 h-4" />
-          <span>Home</span>
-        </Link>
-        <span className="text-zinc-300 dark:text-zinc-600">/</span>
-        <Link href="/dashboard/landlord/tenants" className="hover:text-primary transition-colors font-medium">
-          Tenants
-        </Link>
-        <span className="text-zinc-300 dark:text-zinc-600">/</span>
-        <span className="text-zinc-900 dark:text-white font-semibold truncate max-w-xs">{tenant.fullName}</span>
-      </nav>
+
 
       {/* Header Card */}
       <section className="relative overflow-hidden rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] shadow-sm p-6">

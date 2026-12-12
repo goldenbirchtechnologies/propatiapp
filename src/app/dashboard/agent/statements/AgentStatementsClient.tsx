@@ -233,7 +233,7 @@ export default function AgentStatementsClient({
   return (
     <FinancePage>
       <FinanceHeader
-        breadcrumb={['Agent Portal', 'Finance', 'Statements']}
+
         title="Statements & Financial Accounting"
         description="Review account movements, balances and settlement status."
         badges={

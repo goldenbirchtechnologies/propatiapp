@@ -5,7 +5,6 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  ArrowLeft,
   Building2,
   Users,
   Phone,
@@ -190,14 +189,7 @@ export default function EstateManagerApplicationDetailClient({
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
-        <Link href="/dashboard/estate-manager" className="hover:underline">Dashboard</Link>
-        <span>/</span>
-        <Link href="/dashboard/estate-manager/applications" className="hover:underline">Applications</Link>
-        <span>/</span>
-        <span className="font-medium text-zinc-900 dark:text-white">{application.listing.title}</span>
-      </nav>
+
 
       {/* Header */}
       <PageHeader

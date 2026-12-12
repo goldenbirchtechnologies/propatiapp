@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -772,18 +772,7 @@ export default function AgentAgreementNewClient({
     <main className="mx-auto w-full max-w-[1500px] px-4 pb-10 pt-4 sm:px-6 lg:px-8">
       <header className="mb-5 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-start sm:justify-between dark:border-white/[0.08]">
         <div>
-          <nav
-            aria-label="Breadcrumb"
-            className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400"
-          >
-            <Link href="/dashboard/agent/agreements" className="hover:text-zinc-950 dark:hover:text-white">
-              Agreements
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="text-zinc-700 dark:text-zinc-200">
-              {mode === 'edit' ? 'Edit draft' : mode === 'renew' ? 'Renew agreement' : 'New agreement'}
-            </span>
-          </nav>
+
           <h1 className="mt-1.5 text-balance text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
             {mode === 'edit'
               ? 'Edit agreement draft'

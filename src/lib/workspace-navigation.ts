@@ -24,11 +24,6 @@ export interface WorkspaceContext {
   tab: WorkspaceTab | null;
 }
 
-export interface WorkspaceBreadcrumb {
-  label: string;
-  href?: string;
-}
-
 export interface WorkspaceCommand extends WorkspaceTab {
   group: string;
 }
@@ -370,34 +365,6 @@ function routeScore(pathname: string, route: string) {
   return route.split('?')[0].length;
 }
 
-function detailLabel(pathname: string, tabHref?: string) {
-  if (!tabHref) return null;
-  const tabPath = tabHref.split('?')[0];
-  if (!pathname.startsWith(`${tabPath}/`)) return null;
-  const remainder = pathname.slice(tabPath.length + 1);
-  if (!remainder) return null;
-  if (remainder.startsWith('new')) return 'New record';
-  if (/^[^/]+\/edit$/.test(remainder)) return 'Edit details';
-  if (/^[^/]+\/publish$/.test(remainder)) return 'Publish';
-  if (remainder.split('/').includes('sign')) return 'Sign agreement';
-
-  const detailLabels: Array<[RegExp, string]> = [
-    [/\/properties\/[^/]+/, 'Property details'],
-    [/\/properties\/[^/]+\/units\/[^/]+/, 'Unit details'],
-    [/\/tenants\/[^/]+/, 'Tenant profile'],
-    [/\/applications\/[^/]+/, 'Application details'],
-    [/\/maintenance\/[^/]+/, 'Request details'],
-    [/\/units\/[^/]+/, 'Unit details'],
-    [/\/portfolio\/buildings\/new$/, 'Add building'],
-    [/\/portfolio\/buildings\/[^/]+/, 'Building details'],
-    [/\/portfolio\/[^/]+/, 'Unit details'],
-    [/\/agreements\/[^/]+/, 'Agreement details'],
-    [/\/messages\/[^/]+/, 'Conversation'],
-  ];
-
-  return detailLabels.find(([pattern]) => pattern.test(pathname))?.[1] ?? 'Details';
-}
-
 export function getWorkspaceContext(
   role: string | null | undefined,
   pathname: string
@@ -436,34 +403,6 @@ export function getWorkspaceContext(
     group: bestGroup,
     tab: bestTab,
   };
-}
-
-export function getWorkspaceBreadcrumbs(
-  role: string | null | undefined,
-  pathname: string
-): WorkspaceBreadcrumb[] {
-  const context = getWorkspaceContext(role, pathname);
-  if (!context) return [];
-
-  const { workspace, group, tab } = context;
-  if (!group) {
-    return [{ label: workspace.label }];
-  }
-
-  const crumbs: WorkspaceBreadcrumb[] = [
-    { label: group.label, href: group.tabs[0]?.href },
-  ];
-  const isPrimaryTab = !tab || tab.href === group.tabs[0]?.href;
-  const detail = detailLabel(pathname, tab?.href ?? group.tabs[0]?.href);
-
-  if (tab && tab.label !== group.label && !(detail && isPrimaryTab)) {
-    crumbs.push({ label: tab.label, href: detail ? tab.href : undefined });
-  }
-  if (detail) {
-    crumbs.push({ label: detail });
-  }
-
-  return crumbs;
 }
 
 export function getWorkspaceTabs(

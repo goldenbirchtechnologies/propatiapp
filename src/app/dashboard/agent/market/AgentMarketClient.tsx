@@ -534,15 +534,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-        <Link href="/dashboard/agent" className="hover:text-emerald-700 dark:hover:text-emerald-300">
-          Dashboard
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Market &amp; leads</span>
-        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="font-medium text-zinc-800 dark:text-zinc-200">Market overview</span>
-      </nav>
+
 
       <header className="flex flex-col gap-5 border-b border-zinc-200 pb-6 dark:border-zinc-800 xl:flex-row xl:items-end xl:justify-between">
         <div className="max-w-3xl">

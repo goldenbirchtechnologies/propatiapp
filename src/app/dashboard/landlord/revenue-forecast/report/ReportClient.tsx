@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import Link from 'next/link';
-import { Download, Table as TableIcon, CheckCircle2, ChevronRight, FileDown, TrendingUp, BarChart3 } from 'lucide-react';
+
+import { Download, Table as TableIcon, CheckCircle2, FileDown, TrendingUp, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { formatNairaFull, parseKoboToNaira } from '@/lib/utils';
@@ -121,14 +121,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-        <Link href="/dashboard/landlord/revenue-forecast" className="hover:text-primary transition-colors">
-          Revenue Forecasting
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5 opacity-40" />
-        <span className="text-zinc-900 dark:text-white font-semibold">Annual Report</span>
-      </nav>
+
 
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">

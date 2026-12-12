@@ -648,16 +648,7 @@ export default function AgentProfileClient({
     <main className="min-h-full bg-[#f6f8f7] px-4 py-6 text-zinc-950 dark:bg-black sm:px-6 lg:px-8">
       <div className="mx-auto max-w-[1280px]">
         <header className="mb-5">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400"
-          >
-            <Link href="/dashboard/agent" className="hover:text-zinc-950 dark:hover:text-white">
-              Dashboard
-            </Link>
-            <ChevronRight className="size-3" aria-hidden="true" />
-            <span aria-current="page">Profile</span>
-          </nav>
+
           <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <h1 className="text-2xl font-semibold tracking-[-0.025em] text-zinc-950 dark:text-white">

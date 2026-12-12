@@ -158,11 +158,7 @@ export default function FinancialReportsClient({ userId }: { userId: string }) {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400 mb-1">
-            <span>Financials &amp; Payouts</span>
-            <span className="text-zinc-300 dark:text-zinc-600">/</span>
-            <span className="text-primary font-semibold">Financial Reports</span>
-          </nav>
+
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Financial Reports</h1>
             <span className="bg-primary text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold ">IFRS &amp; LASRERA Ready</span>

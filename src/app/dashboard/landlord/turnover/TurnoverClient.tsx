@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import Link from 'next/link';
+
 import {
   Search,
   Download,
@@ -177,16 +177,9 @@ export default function TurnoverClient({ initialTasks }: TurnoverClientProps) {
         <span className="text-sm font-medium">{toast}</span>
       </div>
 
-      {/* Breadcrumb + header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <nav className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
-            <Link href="/dashboard" className="hover:text-primary dark:hover:text-[#4edea3]">Home</Link>
-            <span className="text-zinc-300 dark:text-zinc-600">›</span>
-            <span>Operations</span>
-            <span className="text-zinc-300 dark:text-zinc-600">›</span>
-            <span className="text-primary">Turnover Tasks</span>
-          </nav>
+
           <div className="flex items-center gap-3">
             <h1 className="text-2xl text-[28px] font-semibold tracking-tight text-zinc-900 dark:text-white leading-none">Turnover Tasks</h1>
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--sovereign-container-bg)] dark:bg-primary/10 border border-primary dark:border-primary/20 text-[var(--sovereign-hover)] dark:text-[#4edea3] text-[11px] font-bold">

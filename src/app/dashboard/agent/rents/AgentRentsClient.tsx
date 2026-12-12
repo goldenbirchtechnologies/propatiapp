@@ -142,7 +142,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
   return (
     <FinancePage>
       <FinanceHeader
-        breadcrumb={['Clients & deals', 'Pipelines', 'Rent pipeline']}
+
         title="Rent pipeline"
         description="Monitor rent collection, arrears and remittances across your managed properties."
         actions={

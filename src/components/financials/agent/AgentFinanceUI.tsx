@@ -49,43 +49,20 @@ export function FinancePage({
   );
 }
 
-/* ─── Breadcrumb ──────────────────────────────────────────────────────────── */
-
-export function FinanceBreadcrumb({ items }: { items: string[] }) {
-  return (
-    <nav
-      aria-label="Breadcrumb"
-      className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400"
-    >
-      {items.map((item, i) => {
-        const last = i === items.length - 1;
-        return (
-          <span key={`${item}-${i}`} className="flex items-center gap-1.5">
-            {i > 0 && <span className="text-zinc-300 dark:text-zinc-700">/</span>}
-            <span className={last ? 'text-primary dark:text-[#4edea3]' : undefined}>{item}</span>
-          </span>
-        );
-      })}
-    </nav>
-  );
-}
-
 /* ─── Page header ─────────────────────────────────────────────────────────── */
 
 export function FinanceHeader({
-  breadcrumb,
   title,
   description,
   actions,
 }: {
-  breadcrumb: string[];
   title: string;
   description?: string;
   badges?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
-    <PageHeader title={title} description={description} breadcrumb={breadcrumb} actions={actions} />
+    <PageHeader title={title} description={description} actions={actions} />
   );
 }
 

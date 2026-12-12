@@ -279,11 +279,7 @@ export default function TenantAgreementsClient({
 
   return (
     <main className="mx-auto w-full max-w-[1400px] space-y-6 pb-8">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400" aria-label="Breadcrumb">
-        <Link href="/dashboard/tenant" className="hover:text-zinc-900 dark:hover:text-white">Dashboard</Link>
-        <span aria-hidden="true">/</span>
-        <span className="text-zinc-700 dark:text-zinc-200">My Agreements</span>
-      </div>
+
 
       <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-3xl">

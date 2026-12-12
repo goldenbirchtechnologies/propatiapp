@@ -267,7 +267,7 @@ export default function InvitePropertyManagerPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1240px]">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400"><Link href="/dashboard/estate-manager" className="hover:text-zinc-900 dark:hover:text-white">Estate Management</Link><ChevronRight className="h-3.5 w-3.5" /><Link href="/dashboard/estate-manager/invite-property-manager" className="hover:text-zinc-900 dark:hover:text-white">Staff &amp; Vendors</Link><ChevronRight className="h-3.5 w-3.5" /><span className="font-medium text-zinc-800 dark:text-zinc-200">Invite Member</span></nav>
+
       <header className="mt-5 flex flex-col gap-4 border-b border-zinc-200 pb-6 dark:border-zinc-800 sm:flex-row sm:items-end sm:justify-between"><div><Link href="/dashboard/estate-manager/team" className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"><ArrowLeft className="h-4 w-4" />Back to team</Link><h1 className="mt-4 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-[28px]">Invite team member</h1><p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Invite a property manager or property owner to your estate management workspace and configure their access.</p></div><div className="hidden items-center gap-2 text-xs text-zinc-500 sm:flex"><ShieldCheck className="h-4 w-4 text-emerald-600" />Access is recorded and reviewable</div></header>
 
       <form onSubmit={submit} className="mt-8 grid gap-6 pb-8 xl:grid-cols-[minmax(0,1fr)_320px]">

@@ -84,15 +84,7 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-2">
-          <nav className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-            <Link href="/dashboard/landlord" className="hover:text-primary">Portfolio</Link>
-            <span>/</span>
-            <Link href="/dashboard/landlord/properties" className="hover:text-primary">Properties</Link>
-            <span>/</span>
-            <span className="text-zinc-900 dark:text-white font-semibold">{listing.title}</span>
-            <span>/</span>
-            <span className="text-primary dark:text-[#4edea3] font-bold">Edit</span>
-          </nav>
+
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400 px-2 py-0.5 rounded">Asset Ref: {listing.id.slice(0, 8).toUpperCase()}</span>
             <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3] font-semibold">{listing.status}</span>

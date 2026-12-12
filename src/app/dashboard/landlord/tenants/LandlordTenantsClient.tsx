@@ -235,13 +235,7 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex flex-col">
-          <nav className="flex items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400 mb-1">
-            <span className="hover:text-primary transition-colors cursor-pointer">Home</span>
-            <span className="text-zinc-300 dark:text-zinc-600">/</span>
-            <span className="hover:text-primary transition-colors cursor-pointer">Portfolio</span>
-            <span className="text-zinc-300 dark:text-zinc-600">/</span>
-            <span className="text-zinc-900 dark:text-white font-semibold">Tenants</span>
-          </nav>
+
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Tenants</h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary">

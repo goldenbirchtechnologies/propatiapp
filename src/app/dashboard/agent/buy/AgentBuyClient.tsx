@@ -146,11 +146,7 @@ export default function AgentBuyClient({
       <AgentPageHeader
         title="Buy pipeline"
         description="Track acquisitions, offers and conveyancing progress for sale transactions."
-        breadcrumb={[
-          { label: 'Clients & deals', href: '/dashboard/agent' },
-          { label: 'Pipelines' },
-          { label: 'Buy pipeline', current: true },
-        ]}
+
         actions={
           <>
             <SecondaryAction icon={<Table2 className="h-4 w-4" />} onClick={exportLedger}>

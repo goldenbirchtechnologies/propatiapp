@@ -233,17 +233,7 @@ export default function VacanciesClient({ userId: _userId }: { userId: string })
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <nav className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-          <Link href="/dashboard" className="inline-flex items-center gap-1 hover:text-primary dark:hover:text-[#4edea3]">
-            <Building2 className="w-3.5 h-3.5" /> Home
-          </Link>
-          <span className="text-zinc-300 dark:text-zinc-600">/</span>
-          <Link href="/dashboard/landlord/portfolio" className="hover:text-primary dark:hover:text-[#4edea3]">
-            Portfolio
-          </Link>
-          <span className="text-zinc-300 dark:text-zinc-600">/</span>
-          <span className="font-semibold text-zinc-900 dark:text-white">Vacancies</span>
-        </nav>
+
         <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] text-[11px] font-mono text-zinc-600 dark:text-zinc-400">
           <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
           LASRERA ID: LAG-VR-2024-918 • Real-time Vacancy Index Active

@@ -175,7 +175,7 @@ export default function AgentInvoicesClient({ summary, invoices }: Props) {
   return (
     <FinancePage>
       <FinanceHeader
-        breadcrumb={['Agent Portal', 'Finance', 'Invoices & Billing Demands']}
+
         title="Invoices & Billing Demands"
         description="Escrow-backed demand ledger across every mandate — each invoice issues against a registered property and settles through the platform trust account."
         badges={

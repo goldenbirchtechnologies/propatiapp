@@ -54,15 +54,7 @@ export default async function CommercialAgreementsReviewPage() {
           {/* Header */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <nav className="flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-                <span>Home</span>
-                <span>/</span>
-                <span>Commercial</span>
-                <span>/</span>
-                <span>Agreements</span>
-                <span>/</span>
-                <span className="text-primary font-bold">Agreement Review</span>
-              </nav>
+
               <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">
                 Commercial Lease Agreement Review
               </h1>

@@ -88,7 +88,7 @@ export default async function VerificationStep4InspectionPage({
           <PageHeader
             title="Step 4: Inspection"
             description={`Physical inspection for ${listing.title}`}
-            breadcrumb={['Verification', 'Step 4']}
+
           />
           <VerificationStep4InspectionClient
             listingId={listingId}

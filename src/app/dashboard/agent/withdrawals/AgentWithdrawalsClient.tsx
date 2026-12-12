@@ -518,7 +518,7 @@ export default function AgentWithdrawalsClient({
   return (
     <FinancePage>
       <FinanceHeader
-        breadcrumb={['Agent portal', 'Finance', 'Withdrawals']}
+
         title="Withdrawals"
         description="Move earned commission to your verified bank account and follow every transfer through to settlement."
         actions={

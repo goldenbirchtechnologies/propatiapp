@@ -9,10 +9,9 @@ import CommandPalette from './CommandPalette';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu';
-import { Bell, BellRing, Building, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CreditCard, FileText, HelpCircle, Home, LayoutDashboard, LogOut, Mail, MapPin, Monitor, Moon, Search, Settings, Shield, Sun, User, Users } from 'lucide-react';
+import { Bell, BellRing, Building, Check, ChevronDown, ChevronLeft, ChevronUp, CreditCard, FileText, HelpCircle, Home, LayoutDashboard, LogOut, Mail, MapPin, Monitor, Moon, Search, Settings, Shield, Sun, User, Users } from 'lucide-react';
 import { NotificationsBell } from '@/components/notifications/notifications-bell';
 import { useTheme } from '@/components/providers/ThemeProvider';
-import { PageHeader as SharedPageHeader } from '@/components/ui/page-header';
 
 interface TopbarProps {
   onMenuClick?: () => void;
@@ -272,66 +271,5 @@ export function TopbarMobile({
         {actions}
       </div>
     </header>
-  );
-}
-
-export function Breadcrumbs({
-  items,
-  className,
-}: {
-  items: { label: string; href?: string }[];
-  className?: string;
-}) {
-  return (
-    <nav className={cn('flex items-center gap-2 text-sm', className)} aria-label="Breadcrumb">
-      <ol className="flex items-center gap-2">
-        {items.map((item, index) => (
-          <li key={index} className="flex items-center gap-2">
-            {index > 0 && (
-              <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-            )}
-            {item.href ? (
-              <Link
-                href={item.href}
-                className={cn(
-                  'transition-colors',
-                  index === items.length - 1 ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {item.label}
-              </Link>
-            ) : (
-              <span className="font-medium text-foreground">
-                {item.label}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
-
-export function PageHeader({
-  title,
-  description,
-  actions,
-  breadcrumbs,
-  className,
-}: {
-  title: string;
-  description?: string;
-  actions?: React.ReactNode;
-  breadcrumbs?: { label: string; href?: string }[];
-  className?: string;
-}) {
-  return (
-    <SharedPageHeader
-      title={title}
-      description={description}
-      actions={actions}
-      breadcrumb={breadcrumbs}
-      className={className}
-    />
   );
 }

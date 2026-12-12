@@ -4,7 +4,6 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  ArrowLeft,
   Users,
   Phone,
   Mail,
@@ -202,16 +201,7 @@ export default function LandlordApplicationDetailClient({
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-        <Link href="/dashboard/landlord" className="hover:text-primary transition-colors flex items-center gap-1">
-          <ArrowLeft className="w-4 h-4" /> Dashboard
-        </Link>
-        <span>/</span>
-        <Link href="/dashboard/landlord/applications" className="hover:text-primary transition-colors">Applications</Link>
-        <span>/</span>
-        <span className="font-medium text-zinc-900 dark:text-white">{application.listing.title}</span>
-      </nav>
+
 
       {/* Header card with status pill */}
       <div className="relative overflow-hidden bg-white dark:bg-zinc-900 rounded-xl p-6 shadow-sm border border-zinc-200 dark:border-white/[0.08]">

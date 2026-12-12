@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+
 import { useRouter } from 'next/navigation';
 import {
-  ArrowLeft, Rocket, Eye, Building2, MapPin, Home, Bath, Bed, Car, Ruler, Zap, Wifi, Waves, Dumbbell, Shield, Lock, Sun, Images, FileText, CheckCircle2, AlertCircle,
+  Rocket, Eye, Building2, MapPin, Bath, Bed, Car, Ruler, Zap, Wifi, Waves, Dumbbell, Shield, Lock, Sun, Images, FileText, CheckCircle2, AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -54,16 +54,7 @@ export default function PublishClient({ listing }: { listing: ListingData }) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-        <Link href="/dashboard/landlord" className="hover:text-primary">Home</Link>
-        <span>/</span>
-        <Link href="/dashboard/landlord/properties" className="hover:text-primary">Properties</Link>
-        <span>/</span>
-        <span className="text-zinc-900 dark:text-white font-semibold truncate">{listing.title}</span>
-        <span>/</span>
-        <span className="text-primary dark:text-[#4edea3] font-bold">Publish</span>
-      </nav>
+
 
       {/* Header */}
       <header className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl shadow-sm p-6 flex flex-col xl:flex-row xl:items-end justify-between gap-6">

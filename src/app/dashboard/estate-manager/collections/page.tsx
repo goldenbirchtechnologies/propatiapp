@@ -235,14 +235,7 @@ export default function ManagedCollectionsPage() {
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Manager">
       <main className="mx-auto w-full max-w-[1240px] space-y-6 p-6 lg:p-10">
-        {/* Breadcrumb */}
-        <nav className={`flex items-center gap-2 text-[11px] font-semibold ${MUTED}`}>
-          <Link href="/dashboard/estate-manager" className="transition-colors hover:text-primary">Home</Link>
-          <span className="text-zinc-300 dark:text-zinc-600">/</span>
-          <span>Payments</span>
-          <span className="text-zinc-300 dark:text-zinc-600">/</span>
-          <span className="text-primary dark:text-[#4edea3]">Managed Collections</span>
-        </nav>
+
 
         {/* Header */}
         <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">

@@ -7,7 +7,6 @@ import {
   ArrowDownToLine,
   ArrowRight,
   Check,
-  ChevronRight,
   CircleCheck,
   Clock3,
   Copy,
@@ -59,11 +58,7 @@ export function FinanceLayout({
 }) {
   return (
     <div className="tenant-finance">
-      <div className="finance-breadcrumb">
-        <Link href="/dashboard/tenant">Dashboard</Link>
-        <ChevronRight size={12} />
-        <span>My finances</span>
-      </div>
+
       <header className="finance-heading">
         <div>
           <h1>{title}</h1>

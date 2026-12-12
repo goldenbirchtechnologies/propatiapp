@@ -5,7 +5,6 @@ import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useUser } from '@clerk/nextjs';
 import {
-  ArrowLeft,
   Bath,
   BedDouble,
   CalendarDays,
@@ -381,7 +380,7 @@ export default function ListingDetailPage() {
     <div className="listing-detail-page min-h-screen bg-[var(--market-canvas)] pb-12 pt-6 text-foreground">
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
         <div className="mb-5 flex items-center justify-between gap-3">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Link href="/" className="hover:text-primary">Home</Link><span>/</span><Link href="/properties" className="hover:text-primary">Properties</Link>{listing.state && <><span>/</span><Link href={`/properties?location=${encodeURIComponent(listing.state)}`} className="hover:text-primary">{listing.state}</Link></>}<span>/</span><span aria-current="page" className="text-foreground">Property details</span></nav>
+
           <div className="flex items-center gap-2">
             <button
               onClick={() => {

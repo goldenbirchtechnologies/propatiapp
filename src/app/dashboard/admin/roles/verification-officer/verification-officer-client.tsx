@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+
 
 function VerificationOfficerClient({
   users,
@@ -31,13 +31,7 @@ function VerificationOfficerClient({
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <nav className="flex items-center gap-xs text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 mb-2">
-            <a className="hover:text-zinc-900 dark:text-white transition-colors text-xs" href="/dashboard/admin">
-              Admin
-            </a>
-            <ChevronRight className="text-xs" />
-            <span className="text-zinc-900 dark:text-white font-semibold text-xs">Verification Officers</span>
-          </nav>
+
           <h1 className="text-2xl font-headline-lg text-zinc-900 dark:text-white tracking-tight">
             Verification Officer Roles
           </h1>

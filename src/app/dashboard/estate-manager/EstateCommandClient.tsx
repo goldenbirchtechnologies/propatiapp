@@ -1372,6 +1372,39 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
               </div>
             </section>
 
+            {data.permissions.canViewShortletOperations && data.shortlets && <section className={`${PANEL} p-5`} aria-label="Shortlet operations">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent"><CalendarDays className="h-4 w-4" aria-hidden="true" /></span>
+                  <div>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Shortlet operations</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Guest reservations and turnovers stay separate from tenancy operations.</p>
+                  </div>
+                </div>
+                <Button asChild variant="ghost" size="sm" className="gap-1"><Link href="/dashboard/estate-manager/shortlets">Open shortlet workspace <ArrowRight className="h-3.5 w-3.5" /></Link></Button>
+              </div>
+              {data.shortlets.propertyCount === 0 ? (
+                <EmptyPanel icon={CalendarDays} title="No shortlet properties linked" description="Shortlet activity will appear here when this workspace has assigned shortlet properties." action={{ label: 'Review shortlet properties', href: '/dashboard/estate-manager/shortlets/properties' }} />
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+                  {[
+                    { label: 'Properties', value: data.shortlets.propertyCount, detail: 'Assigned shortlet listings', href: '/dashboard/estate-manager/shortlets/properties' },
+                    { label: 'Upcoming stays', value: data.shortlets.upcomingReservations, detail: 'Check-in within 7 days', href: '/dashboard/estate-manager/shortlets/reservations' },
+                    { label: 'Pending reservations', value: data.shortlets.pendingReservations, detail: 'Awaiting review', href: '/dashboard/estate-manager/shortlets/reservations' },
+                    { label: 'Arrivals today', value: data.shortlets.arrivalsToday, detail: 'Guest check-ins', href: '/dashboard/estate-manager/shortlets/calendar' },
+                    { label: 'Departures today', value: data.shortlets.departuresToday, detail: 'Guest check-outs', href: '/dashboard/estate-manager/shortlets/calendar' },
+                    { label: 'Turnovers to finish', value: data.shortlets.openTurnovers, detail: 'Open housekeeping tasks', href: '/dashboard/estate-manager/shortlets/operations' },
+                  ].map((metric) => (
+                    <Link key={metric.label} href={metric.href} className="rounded-lg border border-border/70 bg-surface-container-low/50 p-4 transition-colors hover:border-primary/50 hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                      <p className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{metric.label}</p>
+                      <p className="mt-2 text-2xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{metric.value}</p>
+                      <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{metric.detail}</p>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>}
+
             <section className="grid gap-4 lg:grid-cols-2" aria-label="Upcoming operations and activity">
               <div className={`${PANEL} p-5`}>
                 <div className="mb-4 flex items-center justify-between gap-3">

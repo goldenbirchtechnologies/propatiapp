@@ -86,6 +86,11 @@ export async function GET(request: NextRequest) {
     const canViewCommunications = user.role === 'admin' || isOwner || hasPermission('view_communications');
     const canViewMaintenanceDetails = user.role === 'admin' || isOwner || hasPermission('view_maintenance');
     const canViewMaintenance = canViewMaintenanceDetails || hasPermission('view_maintenance_summaries');
+    const canViewShortletOperations = user.role === 'admin' || isOwner || (
+      membership?.role === 'manager' && hasPermission(
+        'manage_property_operations', 'view_operational_reports', 'view_property_performance', 'view_property_performance_reports'
+      )
+    );
     const canCreateWorkOrders = user.role === 'admin' || isOwner || hasPermission('create_maintenance');
     const canManagePortfolio = user.role === 'admin' || isOwner;
     const canViewBusinessVerification = user.role === 'admin' || isOwner;
@@ -216,9 +221,75 @@ export async function GET(request: NextRequest) {
         }),
       ]);
 
+    const now = new Date();
     const scopedBuildingIds = propertyId
       ? buildings.filter((building) => building.id === propertyId).map((building) => building.id)
       : buildings.map((building) => building.id);
+
+    // Shortlets stay a separate workflow from tenancy. Only managers with
+    // operational/report access, owners, and admins receive these summary counts.
+    const shortletListings = canViewShortletOperations
+      ? await prisma.listing.findMany({
+          where: {
+            listingType: 'short_let',
+            orgListings: {
+              some: {
+                orgId,
+                ...(!hasAllPropertyAccess ? { listingId: { in: allowedListingIds } } : {}),
+              },
+            },
+            ...(propertyId
+              ? scopedBuildingIds.length > 0
+                ? { units: { some: { buildingId: { in: scopedBuildingIds } } } }
+                : { id: { in: [] } }
+              : {}),
+          },
+          select: { id: true },
+        })
+      : [];
+    const shortletListingIds = shortletListings.map((listing) => listing.id);
+    const todayKey = now.toISOString().slice(0, 10);
+    const nextWeekKey = new Date(now.getTime() + 7 * 86400000).toISOString().slice(0, 10);
+    const shortletSummary = canViewShortletOperations && shortletListingIds.length > 0
+      ? await Promise.all([
+          prisma.booking.count({
+            where: {
+              listingId: { in: shortletListingIds },
+              status: { notIn: ['cancelled', 'declined', 'expired'] },
+              checkIn: { gte: todayKey, lte: nextWeekKey },
+            },
+          }),
+          prisma.booking.count({
+            where: {
+              listingId: { in: shortletListingIds },
+              status: 'pending',
+            },
+          }),
+          prisma.booking.count({
+            where: {
+              listingId: { in: shortletListingIds },
+              status: { notIn: ['cancelled', 'declined', 'expired'] },
+              checkIn: todayKey,
+            },
+          }),
+          prisma.booking.count({
+            where: {
+              listingId: { in: shortletListingIds },
+              status: { notIn: ['cancelled', 'declined', 'expired'] },
+              checkOut: todayKey,
+            },
+          }),
+          prisma.turnoverTask.count({
+            where: {
+              status: { notIn: ['completed', 'cancelled'] },
+              OR: [
+                { listingId: { in: shortletListingIds } },
+                { booking: { listingId: { in: shortletListingIds } } },
+              ],
+            },
+          }),
+        ])
+      : [0, 0, 0, 0, 0];
 
     const [inspections, incidents, activities] = await Promise.all([
       canViewInspections && scopedBuildingIds.length > 0
@@ -319,7 +390,6 @@ export async function GET(request: NextRequest) {
       .reduce((sum, sc) => sum + Number(sc.amount), 0);
     const collectionRate = escrowBilled > 0 ? Math.round((escrowCollected / escrowBilled) * 100) : 0;
 
-    const now = new Date();
     const overdueWorkOrders = tickets.filter(
       (ticket) => OPEN_TICKET_STATUSES.includes(ticket.status) && ticket.resolutionDueAt && ticket.resolutionDueAt < now
     );
@@ -544,7 +614,16 @@ export async function GET(request: NextRequest) {
           canViewMaintenanceDetails,
           canManagePortfolio,
           canViewBusinessVerification,
+          canViewShortletOperations,
         },
+        shortlets: canViewShortletOperations ? {
+          propertyCount: shortletListings.length,
+          upcomingReservations: shortletSummary[0],
+          pendingReservations: shortletSummary[1],
+          arrivalsToday: shortletSummary[2],
+          departuresToday: shortletSummary[3],
+          openTurnovers: shortletSummary[4],
+        } : null,
         utilities: {
           totalOpex: canViewFinance ? Math.round(utilityOpex) : null,
           paidOpex: canViewFinance ? Math.round(utilityOpexPaid) : null,

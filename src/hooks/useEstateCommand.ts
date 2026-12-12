@@ -188,7 +188,16 @@ export interface EstateCommandData {
     canViewMaintenanceDetails: boolean;
     canManagePortfolio: boolean;
     canViewBusinessVerification: boolean;
+    canViewShortletOperations: boolean;
   };
+  shortlets: {
+    propertyCount: number;
+    upcomingReservations: number;
+    pendingReservations: number;
+    arrivalsToday: number;
+    departuresToday: number;
+    openTurnovers: number;
+  } | null;
   utilities: EstateCommandUtilities;
   buildings: EstateCommandBuilding[];
   months: EstateCommandMonth[];

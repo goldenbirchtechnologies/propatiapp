@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   if (!listingId || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: 'Listing and date are required.' }, { status: 400 });
   const listing = await prisma.listing.findFirst({ where: { id: listingId, status: 'active' }, select: { id: true } });
   if (!listing) return NextResponse.json({ error: 'Listing not available.' }, { status: 404 });
-  const bookings = await prisma.inspectionBooking.findMany({ where: { listingId, date, status: { not: 'cancelled' } }, select: { timeSlot: true } });
+  const bookings = await prisma.inspectionBooking.findMany({ where: { listingId, date, status: { notIn: ['cancelled', 'declined'] } }, select: { timeSlot: true } });
   return NextResponse.json({ unavailableSlots: bookings.map(booking => booking.timeSlot) });
 }
 

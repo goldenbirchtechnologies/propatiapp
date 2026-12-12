@@ -38,6 +38,7 @@ export const LANDLORD_NAVIGATION: Array<NavItem | NavSection> = [
     items: [
       { label: 'Rental Management', href: '/dashboard/landlord/rents', icon: <KeyRound className="h-5 w-5" /> },
       { label: 'Shortlet Management', href: '/dashboard/landlord/short-let', icon: <CalendarDays className="h-5 w-5" /> },
+      { label: 'Inspections', href: '/dashboard/landlord/inspections', icon: <CalendarDays className="h-5 w-5" /> },
       { label: 'Electricity', href: '/dashboard/landlord/electricity', icon: <Zap className="h-5 w-5" /> },
       { label: 'Property Operations', href: '/dashboard/landlord/maintenance', icon: <Wrench className="h-5 w-5" /> },
       { label: 'Agreements & Documents', href: '/dashboard/landlord/agreements', icon: <FileCheck2 className="h-5 w-5" /> },

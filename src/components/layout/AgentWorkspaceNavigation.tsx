@@ -20,9 +20,9 @@ const groups: Array<{ match: (path: string) => boolean; eyebrow: string; title: 
     tabs: [{ label: 'Clients', href: '/dashboard/agent/clients' }, { label: 'Leads & enquiries', href: '/dashboard/agent/leads' }, { label: 'Applications', href: '/dashboard/agent/applications' }, { label: 'Pipelines', href: '/dashboard/agent/pipeline' }, { label: 'All deals', href: '/dashboard/agent/deals' }, { label: 'Agreements', href: '/dashboard/agent/agreements' }],
   },
   {
-    match: (path) => ['/maintenance', '/turnover', '/inspections', '/documents', '/collections'].some((part) => path.startsWith(`/dashboard/agent${part}`)),
+    match: (path) => ['/maintenance', '/turnover', '/inspections', '/documents', '/collections', '/electricity'].some((part) => path.startsWith(`/dashboard/agent${part}`)),
     eyebrow: 'Business management', title: 'Property operations',
-    tabs: [{ label: 'Maintenance', href: '/dashboard/agent/maintenance' }, { label: 'Turnover tasks', href: '/dashboard/agent/turnover' }, { label: 'Inspections', href: '/dashboard/agent/inspections' }, { label: 'Documents', href: '/dashboard/agent/documents' }, { label: 'Rent collection', href: '/dashboard/agent/collections' }],
+    tabs: [{ label: 'Electricity', href: '/dashboard/agent/electricity' }, { label: 'Maintenance', href: '/dashboard/agent/maintenance' }, { label: 'Turnover tasks', href: '/dashboard/agent/turnover' }, { label: 'Inspections', href: '/dashboard/agent/inspections' }, { label: 'Documents', href: '/dashboard/agent/documents' }, { label: 'Rent collection', href: '/dashboard/agent/collections' }],
   },
   {
     match: (path) => path.startsWith('/dashboard/agent/short-let') || path.startsWith('/dashboard/agent/earnings/short-let'),

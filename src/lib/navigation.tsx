@@ -38,6 +38,7 @@ export const LANDLORD_NAVIGATION: Array<NavItem | NavSection> = [
     items: [
       { label: 'Rental Management', href: '/dashboard/landlord/rents', icon: <KeyRound className="h-5 w-5" /> },
       { label: 'Shortlet Management', href: '/dashboard/landlord/short-let', icon: <CalendarDays className="h-5 w-5" /> },
+      { label: 'Electricity', href: '/dashboard/landlord/electricity', icon: <Zap className="h-5 w-5" /> },
       { label: 'Property Operations', href: '/dashboard/landlord/maintenance', icon: <Wrench className="h-5 w-5" /> },
       { label: 'Agreements & Documents', href: '/dashboard/landlord/agreements', icon: <FileCheck2 className="h-5 w-5" /> },
     ],
@@ -91,6 +92,7 @@ export const TENANT_NAVIGATION: Array<NavItem | NavSection> = [
   {
     title: 'Property Services',
     items: [
+      { label: 'Electricity', href: '/dashboard/tenant/electricity', icon: <Zap className="h-5 w-5" /> },
       { label: 'Maintenance', href: '/dashboard/tenant/maintenance', icon: <Wrench className="h-5 w-5" /> },
       { label: 'Emergency Assistance', href: '/dashboard/tenant/maintenance/emergency', icon: <AlertTriangle className="h-5 w-5" /> },
       { label: 'Maintenance Protocol', href: '/dashboard/tenant/maintenance/protocol', icon: <BookOpen className="h-5 w-5" /> },
@@ -196,6 +198,7 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
         icon: <ShieldCheck className="h-5 w-5" />,
         children: [
           { label: 'Maintenance', href: '/dashboard/agent/maintenance' },
+          { label: 'Electricity', href: '/dashboard/agent/electricity' },
           { label: 'Turnover tasks', href: '/dashboard/agent/turnover' },
           { label: 'Inspections', href: '/dashboard/agent/inspections' },
           { label: 'Documents', href: '/dashboard/agent/documents' },
@@ -266,6 +269,7 @@ export const ADMIN_NAVIGATION: NavItem[] = [
   { label: 'Rent & Payments', href: '/dashboard/admin/payments', icon: <Receipt className="h-5 w-5" /> },
   { label: 'Disputes', href: '/dashboard/admin/disputes', icon: <Gavel className="h-5 w-5" /> },
   { label: 'Properties', href: '/dashboard/admin/properties', icon: <Building2 className="h-5 w-5" /> },
+  { label: 'Electricity', href: '/dashboard/admin/electricity', icon: <Zap className="h-5 w-5" /> },
   { label: 'Due diligence', href: '/dashboard/admin/due-diligence', icon: <ShieldCheck className="h-5 w-5" /> },
   { label: 'Reports', href: '/dashboard/admin/reports', icon: <FileText className="h-5 w-5" /> },
   { label: 'Revenue', href: '/dashboard/admin/revenue', icon: <DollarSign className="h-5 w-5" /> },
@@ -303,6 +307,7 @@ export const ESTATE_MANAGER_NAVIGATION: Array<NavItem | NavSection> = [
           { label: 'Portfolio analytics', href: '/dashboard/estate-manager/portfolio/analytics' },
         ],
       },
+      { label: 'Electricity', href: '/dashboard/estate-manager/electricity', icon: <Zap className="h-5 w-5" /> },
     ],
   },
   {

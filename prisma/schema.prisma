@@ -769,6 +769,15 @@ model User {
   reconciledShortletSettlements    ShortletOwnerSettlement[] @relation("ShortletSettlementReconciledBy")
   createdShortletSettlements       ShortletOwnerSettlement[] @relation("ShortletSettlementCreator")
 
+  electricityMetersRegistered      ElectricityMeter[]           @relation("ElectricityMeterRegisteredBy")
+  electricityMetersUpdated         ElectricityMeter[]           @relation("ElectricityMeterUpdatedBy")
+  electricityAssignmentsMade       ElectricityMeterAssignment[] @relation("ElectricityAssignmentMadeBy")
+  electricityAssignmentsFor        ElectricityMeterAssignment[] @relation("ElectricityAssignmentOccupant")
+  electricityReadingsEntered       ElectricityMeterReading[]    @relation("ElectricityReadingEnteredBy")
+  electricityTransactions          ElectricityTransaction[]      @relation("ElectricityTransactionPurchaser")
+  electricityAlerts                ElectricityAlert[]            @relation("ElectricityAlertRecipient")
+  electricityMeterRequests         ElectricityMeterRequest[]     @relation("ElectricityMeterRequestUser")
+  electricityAuditEvents           ElectricityAuditLog[]          @relation("ElectricityAuditActor")
   @@index([email], map: "idx_users_email")
   @@index([ninHash], map: "idx_users_nin_hash")
   @@map("users")
@@ -1188,6 +1197,9 @@ model Listing {
   property             Property?             @relation(fields: [propertyId], references: [id], onDelete: SetNull)
   space                Space?                @relation(fields: [spaceId], references: [id], onDelete: SetNull)
 
+  electricityMeters               ElectricityMeter[]
+  electricityAssignments           ElectricityMeterAssignment[]
+  electricityBookingArrangements   ElectricityBookingArrangement[]
   @@index([ownerId], map: "idx_listings_owner")
   @@index([title], map: "idx_listings_title")
   @@index([status], map: "idx_listings_status")
@@ -1237,6 +1249,8 @@ model Property {
   shortletExpenses      ShortletExpense[]
   shortletSecurityDeposits ShortletSecurityDeposit[]
 
+  electricityMeters                ElectricityMeter[]
+  electricityAssignments            ElectricityMeterAssignment[]
   @@index([ownerId], map: "idx_properties_owner")
   @@index([category], map: "idx_properties_category")
   @@index([onboardingStatus], map: "idx_properties_onboarding_status")
@@ -2347,6 +2361,9 @@ model Unit {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@unique([buildingId, unitNumber], map: "uq_units_building_number")
+  electricityMeters                 ElectricityMeter[]
+  electricityAssignments             ElectricityMeterAssignment[]
+  electricityMeterRequests           ElectricityMeterRequest[]
   @@index([organizationId], map: "idx_units_org")
   @@index([buildingId], map: "idx_units_building")
   @@index([status], map: "idx_units_status")
@@ -2422,6 +2439,8 @@ model Building {
   imports            PropertyImport[]
 
   @@unique([organizationId, name, city], map: "uq_buildings_org_name_city")
+  electricityMeters                 ElectricityMeter[]
+  electricityAssignments             ElectricityMeterAssignment[]
   @@index([organizationId], map: "idx_buildings_org")
   @@index([estateListingId], map: "idx_buildings_estate")
   @@index([category], map: "idx_buildings_category")
@@ -2674,6 +2693,8 @@ model Booking {
   shortletExpenses ShortletExpense[]
   securityDeposit ShortletSecurityDeposit?
 
+  electricityAssignments             ElectricityMeterAssignment[]
+  electricityArrangement             ElectricityBookingArrangement?
   @@index([listingId], map: "idx_bookings_listing")
   @@index([guestId], map: "idx_bookings_guest")
   @@index([status], map: "idx_bookings_status")
@@ -4503,4 +4524,427 @@ model ShortletOwnerSettlement {
   @@index([ownerId, status], map: "idx_shortlet_settlements_owner_status")
   @@index([organisationId], map: "idx_shortlet_settlements_org")
   @@map("shortlet_owner_settlements")
+}
+
+// ELECTRICITY MANAGEMENT — provider-independent meter, monitoring and vending records.
+// Provider credentials remain in server-side environment/secret storage; this schema
+// stores only a reference to the configured secret, never the secret value.
+
+enum ElectricityProviderStatus {
+  disconnected
+  connected
+  paused
+}
+
+enum ElectricityCapabilityKind {
+  meter_verification
+  prepaid_vending
+  postpaid_bill_payment
+  remaining_balance
+  consumption_readings
+  historical_readings
+  meter_status
+  connectivity
+  low_credit_events
+  webhooks
+  transaction_verification
+  token_retrieval
+}
+
+enum ElectricityMeterType {
+  prepaid
+  postpaid
+  unknown
+}
+
+enum ElectricityVerificationStatus {
+  pending
+  verified
+  failed
+  unavailable
+}
+
+enum ElectricityRegistrationStatus {
+  pending
+  active
+  inactive
+  rejected
+}
+
+enum ElectricityMonitoringStatus {
+  unavailable
+  pending
+  active
+  paused
+  failed
+}
+
+enum ElectricityConnectivityStatus {
+  unknown
+  online
+  offline
+  delayed
+}
+
+enum ElectricityAssignmentKind {
+  unit
+  shared
+  common_area
+  property
+  booking
+}
+
+enum ElectricityReadingQuality {
+  live
+  recently_updated
+  historical
+  delayed
+  estimated
+  manually_entered
+}
+
+enum ElectricityPaymentStatus {
+  created
+  awaiting_payment
+  paid
+  failed
+  reversed
+  refunded
+}
+
+enum ElectricityVendingStatus {
+  not_initiated
+  pending
+  processing
+  successful
+  failed
+  unknown
+  reconciliation_required
+}
+
+enum ElectricityTokenDeliveryStatus {
+  not_available
+  pending
+  delivered
+  retrieval_required
+}
+
+enum ElectricityMeterRequestStatus {
+  pending
+  approved
+  rejected
+  completed
+}
+
+model ElectricityProvider {
+  id                    String                     @id @default(cuid())
+  code                  String                     @unique
+  name                  String
+  status                ElectricityProviderStatus  @default(disconnected)
+  environment           String                     @default("unconfigured")
+  credentialEnvRef      String?                    @map("credential_env_ref")
+  integrationNotes      String?                    @map("integration_notes") @db.Text
+  lastHealthcheckAt     DateTime?                  @map("last_healthcheck_at")
+  lastSuccessfulCallAt  DateTime?                  @map("last_successful_call_at")
+  createdAt             DateTime                   @default(now()) @map("created_at")
+  updatedAt             DateTime                   @updatedAt @map("updated_at")
+
+  capabilities       ElectricityProviderCapability[]
+  vendingMeters      ElectricityMeter[]             @relation("ElectricityMeterVendingProvider")
+  monitoringMeters   ElectricityMeter[]             @relation("ElectricityMeterMonitoringProvider")
+  verifications      ElectricityMeterVerification[]
+  readings           ElectricityMeterReading[]
+  transactions       ElectricityTransaction[]
+  tariffs            ElectricityTariff[]
+
+  @@index([status], map: "idx_electricity_providers_status")
+  @@map("electricity_providers")
+}
+
+model ElectricityProviderCapability {
+  id          String                     @id @default(cuid())
+  providerId  String                     @map("provider_id")
+  capability  ElectricityCapabilityKind
+  enabled     Boolean                    @default(false)
+  confirmedAt DateTime?                  @map("confirmed_at")
+  notes       String?
+  provider    ElectricityProvider        @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, capability], map: "uq_electricity_provider_capability")
+  @@index([capability, enabled], map: "idx_electricity_capabilities_enabled")
+  @@map("electricity_provider_capabilities")
+}
+
+model ElectricityMeter {
+  id                    String                          @id @default(cuid())
+  meterNumber           String                          @map("meter_number")
+  serialNumber          String?                         @map("serial_number")
+  brand                 String?
+  model                 String?
+  meterType             ElectricityMeterType            @default(unknown) @map("meter_type")
+  disco                 String?
+  distributionRegion    String?                         @map("distribution_region")
+  assignmentKind        ElectricityAssignmentKind       @default(unit) @map("assignment_kind")
+  purpose               String?
+  isShared              Boolean                         @default(false) @map("is_shared")
+  registrationStatus    ElectricityRegistrationStatus  @default(pending) @map("registration_status")
+  verificationStatus    ElectricityVerificationStatus   @default(pending) @map("verification_status")
+  monitoringStatus      ElectricityMonitoringStatus     @default(unavailable) @map("monitoring_status")
+  connectivityStatus    ElectricityConnectivityStatus   @default(unknown) @map("connectivity_status")
+  installationDate      DateTime?                       @map("installation_date")
+  lastSuccessfulReading DateTime?                       @map("last_successful_reading")
+  lastCommunicationAt   DateTime?                       @map("last_communication_at")
+  registeredAt          DateTime?                       @map("registered_at")
+  registeredById        String                          @map("registered_by_id")
+  updatedById           String?                         @map("updated_by_id")
+  propertyId            String?                         @map("property_id")
+  listingId             String?                         @map("listing_id")
+  buildingId            String?                         @map("building_id")
+  unitId                String?                         @map("unit_id")
+  vendingProviderId     String?                         @map("vending_provider_id")
+  monitoringProviderId  String?                         @map("monitoring_provider_id")
+  createdAt             DateTime                        @default(now()) @map("created_at")
+  updatedAt             DateTime                        @updatedAt @map("updated_at")
+
+  registeredBy      User                            @relation("ElectricityMeterRegisteredBy", fields: [registeredById], references: [id])
+  updatedBy         User?                           @relation("ElectricityMeterUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  property          Property?                       @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  listing           Listing?                        @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  building          Building?                       @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  unit              Unit?                           @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  vendingProvider   ElectricityProvider?            @relation("ElectricityMeterVendingProvider", fields: [vendingProviderId], references: [id], onDelete: SetNull)
+  monitoringProvider ElectricityProvider?           @relation("ElectricityMeterMonitoringProvider", fields: [monitoringProviderId], references: [id], onDelete: SetNull)
+  assignments       ElectricityMeterAssignment[]
+  verifications     ElectricityMeterVerification[]
+  readings          ElectricityMeterReading[]
+  transactions      ElectricityTransaction[]
+  alerts            ElectricityAlert[]
+  bookingArrangements ElectricityBookingArrangement[]
+  requests          ElectricityMeterRequest[]
+
+  @@unique([meterNumber, disco], map: "uq_electricity_meter_disco_number")
+  @@index([propertyId, registrationStatus], map: "idx_electricity_meters_property_status")
+  @@index([listingId, registrationStatus], map: "idx_electricity_meters_listing_status")
+  @@index([buildingId, unitId], map: "idx_electricity_meters_building_unit")
+  @@index([unitId, registrationStatus], map: "idx_electricity_meters_unit_status")
+  @@index([serialNumber], map: "idx_electricity_meters_serial")
+  @@index([monitoringStatus, connectivityStatus], map: "idx_electricity_meters_monitoring")
+  @@map("electricity_meters")
+}
+
+model ElectricityMeterAssignment {
+  id                   String                    @id @default(cuid())
+  meterId              String                    @map("meter_id")
+  propertyId           String?                   @map("property_id")
+  listingId            String?                   @map("listing_id")
+  buildingId           String?                   @map("building_id")
+  unitId               String?                   @map("unit_id")
+  bookingId            String?                   @map("booking_id")
+  occupantId           String?                   @map("occupant_id")
+  assignmentKind       ElectricityAssignmentKind @map("assignment_kind")
+  startsAt             DateTime                  @default(now()) @map("starts_at")
+  endsAt               DateTime?                 @map("ends_at")
+  reason               String?
+  verificationStatus   ElectricityVerificationStatus @default(pending) @map("verification_status")
+  openingReading       Decimal?                  @map("opening_reading") @db.Decimal(14, 3)
+  openingReadingSource String?                   @map("opening_reading_source")
+  openingReadingAt     DateTime?                 @map("opening_reading_at")
+  closingReading      Decimal?                  @map("closing_reading") @db.Decimal(14, 3)
+  closingReadingSource String?                   @map("closing_reading_source")
+  closingReadingAt     DateTime?                 @map("closing_reading_at")
+  assignedById         String                    @map("assigned_by_id")
+  createdAt            DateTime                  @default(now()) @map("created_at")
+
+  meter      ElectricityMeter @relation(fields: [meterId], references: [id], onDelete: Cascade)
+  property   Property?        @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  listing    Listing?         @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  building   Building?        @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  unit       Unit?            @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  booking    Booking?         @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  occupant   User?            @relation("ElectricityAssignmentOccupant", fields: [occupantId], references: [id], onDelete: SetNull)
+  assignedBy User            @relation("ElectricityAssignmentMadeBy", fields: [assignedById], references: [id])
+
+  @@index([meterId, startsAt], map: "idx_electricity_assignments_meter_history")
+  @@index([occupantId, endsAt], map: "idx_electricity_assignments_occupant")
+  @@index([unitId, endsAt], map: "idx_electricity_assignments_unit")
+  @@index([bookingId, endsAt], map: "idx_electricity_assignments_booking")
+  @@map("electricity_meter_assignments")
+}
+
+model ElectricityMeterVerification {
+  id                String                         @id @default(cuid())
+  meterId           String                         @map("meter_id")
+  providerId        String?                        @map("provider_id")
+  requestedById     String                         @map("requested_by_id")
+  status            ElectricityVerificationStatus
+  providerReference String?                        @map("provider_reference")
+  disco             String?
+  verifiedMeterType ElectricityMeterType?           @map("verified_meter_type")
+  tariffCode        String?                        @map("tariff_code")
+  verifiedAt        DateTime?                      @map("verified_at")
+  createdAt         DateTime                       @default(now()) @map("created_at")
+
+  meter    ElectricityMeter    @relation(fields: [meterId], references: [id], onDelete: Cascade)
+  provider ElectricityProvider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+
+  @@index([meterId, createdAt], map: "idx_electricity_verifications_meter")
+  @@map("electricity_meter_verifications")
+}
+
+model ElectricityMeterReading {
+  id                 String                    @id @default(cuid())
+  meterId            String                    @map("meter_id")
+  providerId         String?                   @map("provider_id")
+  value              Decimal                   @db.Decimal(14, 3)
+  unit               String                    @default("kWh")
+  readingType        String                    @map("reading_type")
+  quality            ElectricityReadingQuality
+  source             String
+  providerReference  String?                   @map("provider_reference")
+  readingAt          DateTime                  @map("reading_at")
+  receivedAt         DateTime                  @default(now()) @map("received_at")
+  manuallyEnteredById String?                  @map("manually_entered_by_id")
+  note               String?
+  createdAt          DateTime                  @default(now()) @map("created_at")
+
+  meter              ElectricityMeter    @relation(fields: [meterId], references: [id], onDelete: Cascade)
+  provider           ElectricityProvider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  manuallyEnteredBy  User?               @relation("ElectricityReadingEnteredBy", fields: [manuallyEnteredById], references: [id], onDelete: SetNull)
+
+  @@index([meterId, readingAt], map: "idx_electricity_readings_meter_time")
+  @@index([providerId, providerReference], map: "idx_electricity_readings_provider_ref")
+  @@map("electricity_meter_readings")
+}
+
+model ElectricityTransaction {
+  id                    String                         @id @default(cuid())
+  reference             String                         @unique
+  idempotencyKey        String?                        @unique @map("idempotency_key")
+  meterId               String                         @map("meter_id")
+  purchaserId           String                         @map("purchaser_id")
+  providerId            String?                        @map("provider_id")
+  amount                Decimal                        @db.Decimal(12, 2)
+  fees                  Decimal                        @default(0) @db.Decimal(12, 2)
+  currency              String                         @default("NGN")
+  unitsPurchased        Decimal?                       @map("units_purchased") @db.Decimal(14, 3)
+  paymentStatus         ElectricityPaymentStatus       @default(created) @map("payment_status")
+  vendingStatus         ElectricityVendingStatus       @default(not_initiated) @map("vending_status")
+  tokenDeliveryStatus   ElectricityTokenDeliveryStatus @default(not_available) @map("token_delivery_status")
+  paymentReference      String?                        @map("payment_reference")
+  providerReference     String?                        @map("provider_reference")
+  tokenCiphertext       String?                        @map("token_ciphertext")
+  initiatedAt           DateTime?                      @map("initiated_at")
+  paidAt                DateTime?                      @map("paid_at")
+  vendedAt              DateTime?                      @map("vended_at")
+  deliveredAt           DateTime?                      @map("delivered_at")
+  reconciledAt          DateTime?                      @map("reconciled_at")
+  createdAt             DateTime                       @default(now()) @map("created_at")
+  updatedAt             DateTime                       @updatedAt @map("updated_at")
+
+  meter     ElectricityMeter    @relation(fields: [meterId], references: [id])
+  purchaser User               @relation("ElectricityTransactionPurchaser", fields: [purchaserId], references: [id])
+  provider  ElectricityProvider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+
+  @@index([meterId, createdAt], map: "idx_electricity_transactions_meter")
+  @@index([purchaserId, createdAt], map: "idx_electricity_transactions_purchaser")
+  @@index([paymentStatus, vendingStatus], map: "idx_electricity_transactions_reconcile")
+  @@map("electricity_transactions")
+}
+
+model ElectricityAlert {
+  id          String   @id @default(cuid())
+  meterId     String   @map("meter_id")
+  recipientId String   @map("recipient_id")
+  type        String
+  threshold   Decimal? @db.Decimal(14, 3)
+  message     String?
+  sourceRef   String?  @map("source_ref")
+  triggeredAt DateTime @default(now()) @map("triggered_at")
+  resolvedAt  DateTime? @map("resolved_at")
+
+  meter     ElectricityMeter @relation(fields: [meterId], references: [id], onDelete: Cascade)
+  recipient User            @relation("ElectricityAlertRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, resolvedAt, triggeredAt], map: "idx_electricity_alerts_recipient")
+  @@index([meterId, type, resolvedAt], map: "idx_electricity_alerts_meter_type")
+  @@map("electricity_alerts")
+}
+
+model ElectricityMeterRequest {
+  id            String                       @id @default(cuid())
+  requestedById String                       @map("requested_by_id")
+  unitId        String?                      @map("unit_id")
+  meterId       String?                      @map("meter_id")
+  meterNumber   String                       @map("meter_number")
+  disco         String?
+  reason        String?
+  status        ElectricityMeterRequestStatus @default(pending)
+  reviewedById  String?                      @map("reviewed_by_id")
+  reviewedAt    DateTime?                    @map("reviewed_at")
+  createdAt     DateTime                     @default(now()) @map("created_at")
+  updatedAt     DateTime                     @updatedAt @map("updated_at")
+
+  requestedBy User             @relation("ElectricityMeterRequestUser", fields: [requestedById], references: [id], onDelete: Cascade)
+  unit        Unit?            @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  meter       ElectricityMeter? @relation(fields: [meterId], references: [id], onDelete: SetNull)
+
+  @@index([requestedById, status], map: "idx_electricity_meter_requests_user")
+  @@index([unitId, status], map: "idx_electricity_meter_requests_unit")
+  @@map("electricity_meter_requests")
+}
+
+model ElectricityTariff {
+  id              String   @id @default(cuid())
+  providerId      String   @map("provider_id")
+  disco           String
+  category        String?
+  code            String?
+  rate            Decimal? @db.Decimal(12, 4)
+  currency        String   @default("NGN")
+  effectiveFrom   DateTime? @map("effective_from")
+  verifiedAt      DateTime? @map("verified_at")
+  providerReference String? @map("provider_reference")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  provider ElectricityProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([disco, code, effectiveFrom], map: "idx_electricity_tariffs_disco")
+  @@map("electricity_tariffs")
+}
+
+model ElectricityBookingArrangement {
+  id             String   @id @default(cuid())
+  bookingId      String   @unique @map("booking_id")
+  listingId      String   @map("listing_id")
+  meterId        String?  @map("meter_id")
+  policy         String
+  allowanceKwh   Decimal? @map("allowance_kwh") @db.Decimal(14, 3)
+  allowanceAmount Decimal? @map("allowance_amount") @db.Decimal(12, 2)
+  guestAccess    Boolean  @default(false) @map("guest_access")
+  instructions   String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  booking Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  listing Listing           @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  meter   ElectricityMeter? @relation(fields: [meterId], references: [id], onDelete: SetNull)
+
+  @@index([listingId], map: "idx_electricity_booking_arrangements_listing")
+  @@map("electricity_booking_arrangements")
+}
+
+model ElectricityAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String   @map("actor_id")
+  action     String
+  targetType String   @map("target_type")
+  targetId   String   @map("target_id")
+  details    Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User @relation("ElectricityAuditActor", fields: [actorId], references: [id])
+
+  @@index([targetType, targetId, createdAt], map: "idx_electricity_audit_target")
+  @@index([actorId, createdAt], map: "idx_electricity_audit_actor")
+  @@map("electricity_audit_logs")
 }

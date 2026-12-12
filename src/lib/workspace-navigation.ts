@@ -79,8 +79,9 @@ const LANDLORD_WORKSPACE: WorkspaceDefinition = {
     },
     {
       label: 'Property Operations',
-      match: ['/dashboard/landlord/maintenance', '/dashboard/landlord/turnover'],
+      match: ['/dashboard/landlord/maintenance', '/dashboard/landlord/turnover', '/dashboard/landlord/electricity'],
       tabs: [
+        { label: 'Electricity', href: '/dashboard/landlord/electricity' },
         { label: 'Maintenance', href: '/dashboard/landlord/maintenance' },
         { label: 'Turnover tasks', href: '/dashboard/landlord/turnover' },
       ],
@@ -173,6 +174,7 @@ const ESTATE_MANAGER_WORKSPACE: WorkspaceDefinition = {
         '/dashboard/estate-manager/listings',
         '/dashboard/estate-manager/bulk-import',
         '/dashboard/estate-manager/organizations',
+        '/dashboard/estate-manager/electricity',
       ],
       tabs: [
         { label: 'Portfolio', href: '/dashboard/estate-manager/portfolio' },
@@ -180,6 +182,7 @@ const ESTATE_MANAGER_WORKSPACE: WorkspaceDefinition = {
         { label: 'Units & Spaces', href: '/dashboard/estate-manager/portfolio?tab=units' },
         { label: 'Listings', href: '/dashboard/estate-manager/portfolio?tab=listings' },
         { label: 'Bulk import', href: '/dashboard/estate-manager/bulk-import' },
+        { label: 'Electricity', href: '/dashboard/estate-manager/electricity' },
       ],
     },
     {
@@ -306,8 +309,9 @@ const AGENT_WORKSPACE: WorkspaceDefinition = {
     },
     {
       label: 'Property operations',
-      match: ['/dashboard/agent/maintenance', '/dashboard/agent/turnover', '/dashboard/agent/inspections', '/dashboard/agent/documents', '/dashboard/agent/collections'],
+      match: ['/dashboard/agent/maintenance', '/dashboard/agent/turnover', '/dashboard/agent/inspections', '/dashboard/agent/documents', '/dashboard/agent/collections', '/dashboard/agent/electricity'],
       tabs: [
+        { label: 'Electricity', href: '/dashboard/agent/electricity' },
         { label: 'Maintenance', href: '/dashboard/agent/maintenance' },
         { label: 'Turnover tasks', href: '/dashboard/agent/turnover' },
         { label: 'Inspections', href: '/dashboard/agent/inspections' },

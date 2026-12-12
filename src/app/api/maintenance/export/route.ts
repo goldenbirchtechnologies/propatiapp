@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { getTicketSlaState } from '@/lib/facility/maintenance';
-import { tenantTicketWhere, ticketListInclude, ticketOrderBy } from '@/lib/facility/ticket-list';
+import { estateManagerMaintenanceWhere } from '@/lib/facility/org-access';
+import { maintenanceTicketFilters, tenantTicketWhere, ticketListInclude, ticketOrderBy } from '@/lib/facility/ticket-list';
 
 function cell(value: unknown) {
   const text = String(value ?? '');
@@ -11,9 +12,17 @@ function cell(value: unknown) {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await withAuth(request, ['tenant']);
+  const auth = await withAuth(request, ['tenant', 'estate_manager', 'admin']);
   if (auth instanceof NextResponse) return auth;
-  const where = tenantTicketWhere(auth.user.id, request.nextUrl.searchParams);
+  const scope = auth.user.role === 'estate_manager'
+    ? await estateManagerMaintenanceWhere(auth.user.id)
+    : auth.user.role === 'tenant'
+      ? { tenantId: auth.user.id }
+      : {};
+  const filters = auth.user.role === 'tenant'
+    ? tenantTicketWhere(auth.user.id, request.nextUrl.searchParams)
+    : { AND: [scope, maintenanceTicketFilters(request.nextUrl.searchParams)] };
+  const where = filters;
   const orderBy = ticketOrderBy(request.nextUrl.searchParams.get('sort'));
   const encoder = new TextEncoder();
   let skip = 0;

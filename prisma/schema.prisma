@@ -285,6 +285,39 @@ enum MaintenanceStatus {
   closed
 }
 
+enum MaintenanceWorkOrderStatus {
+  draft
+  awaiting_approval
+  approved
+  assigned
+  scheduled
+  in_progress
+  on_hold
+  completed
+  cancelled
+}
+
+enum MaintenanceApprovalStatus {
+  not_required
+  pending
+  approved
+  rejected
+}
+
+enum MaintenanceQuoteStatus {
+  pending
+  accepted
+  rejected
+}
+
+enum MaintenanceFrequency {
+  monthly
+  quarterly
+  half_yearly
+  yearly
+  custom
+}
+
 enum SubscriptionStatus {
   active
   trialing
@@ -757,27 +790,27 @@ model User {
   supportArticleFeedback           SupportArticleFeedback[]
   supportAttachments               SupportAttachment[]
   supportTicketActivities          SupportTicketActivity[]
-  submittedShortletExpenses        ShortletExpense[]         @relation("ShortletExpenseSubmittedBy")
-  approvedShortletExpenses         ShortletExpense[]         @relation("ShortletExpenseApprovedBy")
-  reconciledShortletExpenses       ShortletExpense[]         @relation("ShortletExpenseReconciledBy")
-  shortletSecurityDeposits         ShortletSecurityDeposit[] @relation("ShortletDepositGuest")
-  reviewedShortletDeposits         ShortletSecurityDeposit[] @relation("ShortletDepositReviewer")
-  createdShortletCommissionRules   ShortletCommissionRule[]  @relation("ShortletCommissionRuleCreator")
-  ownedShortletCommissionRules     ShortletCommissionRule[]  @relation("ShortletCommissionRuleOwner")
-  ownedShortletSettlements         ShortletOwnerSettlement[] @relation("ShortletSettlementOwner")
-  paidShortletSettlements          ShortletOwnerSettlement[] @relation("ShortletSettlementPaidBy")
-  reconciledShortletSettlements    ShortletOwnerSettlement[] @relation("ShortletSettlementReconciledBy")
-  createdShortletSettlements       ShortletOwnerSettlement[] @relation("ShortletSettlementCreator")
+  submittedShortletExpenses        ShortletExpense[]          @relation("ShortletExpenseSubmittedBy")
+  approvedShortletExpenses         ShortletExpense[]          @relation("ShortletExpenseApprovedBy")
+  reconciledShortletExpenses       ShortletExpense[]          @relation("ShortletExpenseReconciledBy")
+  shortletSecurityDeposits         ShortletSecurityDeposit[]  @relation("ShortletDepositGuest")
+  reviewedShortletDeposits         ShortletSecurityDeposit[]  @relation("ShortletDepositReviewer")
+  createdShortletCommissionRules   ShortletCommissionRule[]   @relation("ShortletCommissionRuleCreator")
+  ownedShortletCommissionRules     ShortletCommissionRule[]   @relation("ShortletCommissionRuleOwner")
+  ownedShortletSettlements         ShortletOwnerSettlement[]  @relation("ShortletSettlementOwner")
+  paidShortletSettlements          ShortletOwnerSettlement[]  @relation("ShortletSettlementPaidBy")
+  reconciledShortletSettlements    ShortletOwnerSettlement[]  @relation("ShortletSettlementReconciledBy")
+  createdShortletSettlements       ShortletOwnerSettlement[]  @relation("ShortletSettlementCreator")
+  electricityMetersRegistered     ElectricityMeter[]          @relation("ElectricityMeterRegisteredBy")
+  electricityMetersUpdated        ElectricityMeter[]          @relation("ElectricityMeterUpdatedBy")
+  electricityAssignmentsMade      ElectricityMeterAssignment[] @relation("ElectricityAssignmentMadeBy")
+  electricityAssignmentsFor       ElectricityMeterAssignment[] @relation("ElectricityAssignmentOccupant")
+  electricityReadingsEntered      ElectricityMeterReading[]  @relation("ElectricityReadingEnteredBy")
+  electricityTransactions         ElectricityTransaction[]   @relation("ElectricityTransactionPurchaser")
+  electricityAlerts               ElectricityAlert[]         @relation("ElectricityAlertRecipient")
+  electricityMeterRequests        ElectricityMeterRequest[]  @relation("ElectricityMeterRequestUser")
+  electricityAuditEvents          ElectricityAuditLog[]       @relation("ElectricityAuditActor")
 
-  electricityMetersRegistered      ElectricityMeter[]           @relation("ElectricityMeterRegisteredBy")
-  electricityMetersUpdated         ElectricityMeter[]           @relation("ElectricityMeterUpdatedBy")
-  electricityAssignmentsMade       ElectricityMeterAssignment[] @relation("ElectricityAssignmentMadeBy")
-  electricityAssignmentsFor        ElectricityMeterAssignment[] @relation("ElectricityAssignmentOccupant")
-  electricityReadingsEntered       ElectricityMeterReading[]    @relation("ElectricityReadingEnteredBy")
-  electricityTransactions          ElectricityTransaction[]      @relation("ElectricityTransactionPurchaser")
-  electricityAlerts                ElectricityAlert[]            @relation("ElectricityAlertRecipient")
-  electricityMeterRequests         ElectricityMeterRequest[]     @relation("ElectricityMeterRequestUser")
-  electricityAuditEvents           ElectricityAuditLog[]          @relation("ElectricityAuditActor")
   @@index([email], map: "idx_users_email")
   @@index([ninHash], map: "idx_users_nin_hash")
   @@map("users")
@@ -1150,56 +1183,57 @@ model Listing {
   updatedAt         DateTime           @updatedAt @map("updated_at")
   coordinates       Json?              @map("coordinates")
 
-  owner                User                  @relation("ListingOwner", fields: [ownerId], references: [id])
-  agent                User?                 @relation("ListingAgent", fields: [agentId], references: [id])
-  assignments          AgentAssignment[]     @relation("ListingAssignments")
-  marketingListings    MarketingListing[]
-  agentLeads           AgentLead[]
-  agentViewings        AgentViewing[]
-  images               ListingImage[]
-  savedBy              SavedListing[]
-  flags                ListingFlag[]
-  verification         Verification?
-  transactions         Transaction[]
-  agreements           Agreement[]
-  conversations        Conversation[]
-  screeningCalls       ScreeningCall[]
-  maintenanceTickets   MaintenanceTicket[]
-  orgListings          OrgListing[]
-  estateBuildings      Building[]            @relation("BuildingEstate")
-  disputes             Dispute[]
-  units                Unit[]
-  applications         Application[]
-  calendarSlots        CalendarSlot[]
-  pricingRules         PricingRule[]
-  bookings             Booking[]
-  inspectionBookings   InspectionBooking[]
-  tenantShortlets      TenantShortlet[]
-  serviceCharges       ServiceCharge[]
-  documents            Document[]
-  turnoverTasks        TurnoverTask[]
-  invoices             Invoice[]
-  country              Country?              @relation(fields: [countryId], references: [code])
-  jurisdiction         Jurisdiction?         @relation(fields: [jurisdictionId], references: [id])
-  legalMatters         LegalMatter[]
-  dueDiligenceRequests DueDiligenceRequest[]
-  ownerInvites         OwnerInvite[]
-  supportTickets       SupportTicket[]
-  agentReviews         AgentReview[]
+  owner                    User                      @relation("ListingOwner", fields: [ownerId], references: [id])
+  agent                    User?                     @relation("ListingAgent", fields: [agentId], references: [id])
+  assignments              AgentAssignment[]         @relation("ListingAssignments")
+  marketingListings        MarketingListing[]
+  agentLeads               AgentLead[]
+  agentViewings            AgentViewing[]
+  images                   ListingImage[]
+  savedBy                  SavedListing[]
+  flags                    ListingFlag[]
+  verification             Verification?
+  transactions             Transaction[]
+  agreements               Agreement[]
+  conversations            Conversation[]
+  screeningCalls           ScreeningCall[]
+  maintenanceTickets       MaintenanceTicket[]
+  maintenanceSchedules     MaintenanceSchedule[]
+  orgListings              OrgListing[]
+  estateBuildings          Building[]                @relation("BuildingEstate")
+  disputes                 Dispute[]
+  units                    Unit[]
+  applications             Application[]
+  calendarSlots            CalendarSlot[]
+  pricingRules             PricingRule[]
+  bookings                 Booking[]
+  inspectionBookings       InspectionBooking[]
+  tenantShortlets          TenantShortlet[]
+  serviceCharges           ServiceCharge[]
+  documents                Document[]
+  turnoverTasks            TurnoverTask[]
+  invoices                 Invoice[]
+  country                  Country?                  @relation(fields: [countryId], references: [code])
+  jurisdiction             Jurisdiction?             @relation(fields: [jurisdictionId], references: [id])
+  legalMatters             LegalMatter[]
+  dueDiligenceRequests     DueDiligenceRequest[]
+  ownerInvites             OwnerInvite[]
+  supportTickets           SupportTicket[]
+  agentReviews             AgentReview[]
   shortletExpenses         ShortletExpense[]
   shortletSecurityDeposits ShortletSecurityDeposit[]
   shortletCommissionRules  ShortletCommissionRule[]
   shortletSettlements      ShortletOwnerSettlement[]
-  unit                 Unit?                 @relation("UnitListing", fields: [unitId], references: [id], onDelete: SetNull)
-  unitId               String?               @map("unit_id")
-  propertyId           String?               @map("property_id")
-  spaceId              String?               @map("space_id")
-  property             Property?             @relation(fields: [propertyId], references: [id], onDelete: SetNull)
-  space                Space?                @relation(fields: [spaceId], references: [id], onDelete: SetNull)
+  electricityMeters       ElectricityMeter[]
+  electricityAssignments ElectricityMeterAssignment[]
+  electricityBookingArrangements ElectricityBookingArrangement[]
+  unit                     Unit?                     @relation("UnitListing", fields: [unitId], references: [id], onDelete: SetNull)
+  unitId                   String?                   @map("unit_id")
+  propertyId               String?                   @map("property_id")
+  spaceId                  String?                   @map("space_id")
+  property                 Property?                 @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  space                    Space?                    @relation(fields: [spaceId], references: [id], onDelete: SetNull)
 
-  electricityMeters               ElectricityMeter[]
-  electricityAssignments           ElectricityMeterAssignment[]
-  electricityBookingArrangements   ElectricityBookingArrangement[]
   @@index([ownerId], map: "idx_listings_owner")
   @@index([title], map: "idx_listings_title")
   @@index([status], map: "idx_listings_status")
@@ -1233,24 +1267,25 @@ model Property {
   createdAt          DateTime                 @default(now()) @map("created_at")
   updatedAt          DateTime                 @updatedAt @map("updated_at")
 
-  owner                 User                      @relation("PropertyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  photos                PropertyPhoto[]
-  spaceCategories       SpaceCategory[]
-  spaces                Space[]
-  listings              Listing[]
-  transactions          Transaction[]
-  agentAssignments      AgentPropertyAssignment[]
-  facilityContacts      FacilityContact[]
-  facilitySafetyProfile FacilitySafetyProfile?
-  facilityServiceLevels FacilityServiceLevel[]
-  facilityDocuments     FacilityDocument[]
-  facilityIncidents     FacilityIncident[]
-  supportTickets        SupportTicket[]
-  shortletExpenses      ShortletExpense[]
+  owner                    User                      @relation("PropertyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  photos                   PropertyPhoto[]
+  spaceCategories          SpaceCategory[]
+  spaces                   Space[]
+  listings                 Listing[]
+  transactions             Transaction[]
+  agentAssignments         AgentPropertyAssignment[]
+  facilityContacts         FacilityContact[]
+  facilitySafetyProfile    FacilitySafetyProfile?
+  facilityServiceLevels    FacilityServiceLevel[]
+  facilityDocuments        FacilityDocument[]
+  facilityIncidents        FacilityIncident[]
+  supportTickets           SupportTicket[]
+  shortletExpenses         ShortletExpense[]
   shortletSecurityDeposits ShortletSecurityDeposit[]
+  shortletSettlements      ShortletOwnerSettlement[]
+  electricityMeters       ElectricityMeter[]
+  electricityAssignments ElectricityMeterAssignment[]
 
-  electricityMeters                ElectricityMeter[]
-  electricityAssignments            ElectricityMeterAssignment[]
   @@index([ownerId], map: "idx_properties_owner")
   @@index([category], map: "idx_properties_category")
   @@index([onboardingStatus], map: "idx_properties_onboarding_status")
@@ -1516,20 +1551,20 @@ model Transaction {
   createdAt                 DateTime          @default(now()) @map("created_at")
   updatedAt                 DateTime          @updatedAt @map("updated_at")
 
-  listing               Listing?                 @relation(fields: [listingId], references: [id])
-  property              Property?                @relation(fields: [propertyId], references: [id], onDelete: SetNull)
-  space                 Space?                   @relation(fields: [spaceId], references: [id], onDelete: SetNull)
-  payer                 User                     @relation("TransactionPayer", fields: [payerId], references: [id])
-  payee                 User                     @relation("TransactionPayee", fields: [payeeId], references: [id])
-  agent                 User?                    @relation("TransactionAgent", fields: [agentId], references: [id])
-  agreements            Agreement[]              @relation("TransactionAgreements")
-  rentSchedule          RentSchedule?
-  bookings              Booking[]
-  serviceCharges        ServiceCharge[]
-  landlordDisbursements LandlordDisbursement[]
-  taxAssessment         CollectionTaxAssessment?
-  utilityAllocations    UtilityAllocation[]
-  supportTickets        SupportTicket[]
+  listing                 Listing?                 @relation(fields: [listingId], references: [id])
+  property                Property?                @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  space                   Space?                   @relation(fields: [spaceId], references: [id], onDelete: SetNull)
+  payer                   User                     @relation("TransactionPayer", fields: [payerId], references: [id])
+  payee                   User                     @relation("TransactionPayee", fields: [payeeId], references: [id])
+  agent                   User?                    @relation("TransactionAgent", fields: [agentId], references: [id])
+  agreements              Agreement[]              @relation("TransactionAgreements")
+  rentSchedule            RentSchedule?
+  bookings                Booking[]
+  serviceCharges          ServiceCharge[]
+  landlordDisbursements   LandlordDisbursement[]
+  taxAssessment           CollectionTaxAssessment?
+  utilityAllocations      UtilityAllocation[]
+  supportTickets          SupportTicket[]
   shortletSecurityDeposit ShortletSecurityDeposit?
 
   @@map("transactions")
@@ -1723,25 +1758,29 @@ model Organisation {
   planTier           OrgPlanTier @default(starter) @map("plan_tier")
   maxUnits           Int         @default(20) @map("max_units")
   maxSeats           Int         @default(1) @map("max_seats")
+  maintenanceApprovalThreshold Decimal @default(0) @map("maintenance_approval_threshold") @db.Decimal(12, 2)
   paystackCustomerId String?     @map("paystack_customer_id")
   createdAt          DateTime    @default(now()) @map("created_at")
   updatedAt          DateTime    @updatedAt @map("updated_at")
 
-  owner              User                @relation("OrganisationOwner", fields: [ownerId], references: [id])
-  members            OrgMember[]
-  listings           OrgListing[]
-  maintenanceTickets MaintenanceTicket[]
-  subscription       OrgSubscription?
-  units              Unit[]
-  buildings          Building[]
-  propertyImports    PropertyImport[]
-  serviceCharges     ServiceCharge[]
-  country            Country?            @relation(fields: [countryId], references: [code])
-  ownerInvites       OwnerInvite[]
-  supportTickets     SupportTicket[]
-  shortletExpenses   ShortletExpense[]
+  owner                   User                      @relation("OrganisationOwner", fields: [ownerId], references: [id])
+  members                 OrgMember[]
+  listings                OrgListing[]
+  maintenanceTickets      MaintenanceTicket[]
+  maintenanceContractors   MaintenanceContractor[]
+  maintenanceWorkOrders    MaintenanceWorkOrder[]
+  maintenanceSchedules     MaintenanceSchedule[]
+  subscription            OrgSubscription?
+  units                   Unit[]
+  buildings               Building[]
+  propertyImports         PropertyImport[]
+  serviceCharges          ServiceCharge[]
+  country                 Country?                  @relation(fields: [countryId], references: [code])
+  ownerInvites            OwnerInvite[]
+  supportTickets          SupportTicket[]
+  shortletExpenses        ShortletExpense[]
   shortletCommissionRules ShortletCommissionRule[]
-  shortletSettlements ShortletOwnerSettlement[]
+  shortletSettlements     ShortletOwnerSettlement[]
 
   @@map("organisations")
 }
@@ -1833,6 +1872,7 @@ model MaintenanceTicket {
   affectsOthers          Boolean?            @map("affects_others")
   visibleDamage          Boolean?            @map("visible_damage")
   preferredAppointmentAt DateTime?           @map("preferred_appointment_at")
+  scheduledAppointmentAt DateTime?           @map("scheduled_appointment_at")
   additionalInstructions String?             @map("additional_instructions")
   acknowledgementDueAt   DateTime?           @map("acknowledgement_due_at")
   assessmentDueAt        DateTime?           @map("assessment_due_at")
@@ -1860,8 +1900,9 @@ model MaintenanceTicket {
   raisedByUser   User                  @relation("MaintenanceRaisedBy", fields: [raisedBy], references: [id])
   assignedToUser User?                 @relation("MaintenanceAssignedTo", fields: [assignedTo], references: [id])
   activities     MaintenanceActivity[]
+  workOrders     MaintenanceWorkOrder[]
   evidence       FacilityEvidence[]
-  supportTickets  SupportTicket[]
+  supportTickets SupportTicket[]
 
   @@index([spaceId], map: "idx_maintenance_tickets_space")
   @@index([buildingId], map: "idx_maintenance_tickets_building")
@@ -1885,6 +1926,158 @@ model MaintenanceActivity {
 
   @@index([ticketId, createdAt])
   @@map("maintenance_activities")
+}
+
+model MaintenanceContractor {
+  id                String   @id @default(cuid())
+  orgId             String   @map("org_id")
+  businessName      String   @map("business_name")
+  contactName       String?  @map("contact_name")
+  email             String?
+  phone             String?
+  serviceCategories String[] @default([]) @map("service_categories")
+  serviceAreas      String[] @default([]) @map("service_areas")
+  availability      String?
+  certifications    String[] @default([])
+  insuranceExpiresAt DateTime? @map("insurance_expires_at")
+  verifiedAt        DateTime? @map("verified_at")
+  active            Boolean  @default(true)
+  notes             String?  @db.Text
+  createdById       String   @map("created_by_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  org        Organisation                 @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  workOrders MaintenanceWorkOrder[]
+  quotes     MaintenanceWorkOrderQuote[]
+  schedules  MaintenanceSchedule[]
+
+  @@index([orgId, active, verifiedAt], map: "idx_maintenance_contractors_org_active_verified")
+  @@index([orgId, businessName], map: "idx_maintenance_contractors_org_name")
+  @@map("maintenance_contractors")
+}
+
+model MaintenanceWorkOrder {
+  id                       String                     @id @default(cuid())
+  reference                String                     @unique
+  orgId                    String                     @map("org_id")
+  ticketId                 String                     @map("ticket_id")
+  scheduleId               String?                    @map("schedule_id")
+  contractorId             String?                    @map("contractor_id")
+  assignedStaffId          String?                    @map("assigned_staff_id")
+  createdById              String                     @map("created_by_id")
+  title                    String
+  scopeOfWork              String                     @map("scope_of_work") @db.Text
+  materials                String?                    @db.Text
+  labourRequirements       String?                    @map("labour_requirements") @db.Text
+  status                   MaintenanceWorkOrderStatus @default(draft)
+  approvalStatus           MaintenanceApprovalStatus @default(not_required) @map("approval_status")
+  approvalReason           String?                    @map("approval_reason") @db.Text
+  approvalRequestedAt      DateTime?                  @map("approval_requested_at")
+  approvedAt               DateTime?                  @map("approved_at")
+  approvedById             String?                    @map("approved_by_id")
+  emergencyAuthorisedAt    DateTime?                  @map("emergency_authorised_at")
+  emergencyAuthorisedById  String?                    @map("emergency_authorised_by_id")
+  scheduledAt              DateTime?                  @map("scheduled_at")
+  expectedDurationMinutes  Int?                       @map("expected_duration_minutes")
+  accessInstructions       String?                    @map("access_instructions") @db.Text
+  estimatedCost            Decimal?                   @map("estimated_cost") @db.Decimal(12, 2)
+  approvedBudget            Decimal?                   @map("approved_budget") @db.Decimal(12, 2)
+  actualLabourCost          Decimal?                   @map("actual_labour_cost") @db.Decimal(12, 2)
+  materialCost              Decimal?                   @map("material_cost") @db.Decimal(12, 2)
+  additionalCosts           Decimal?                   @map("additional_costs") @db.Decimal(12, 2)
+  finalCost                 Decimal?                   @map("final_cost") @db.Decimal(12, 2)
+  invoiceReference          String?                    @map("invoice_reference")
+  completionReport         String?                    @map("completion_report") @db.Text
+  completedAt              DateTime?                  @map("completed_at")
+  createdAt                DateTime                   @default(now()) @map("created_at")
+  updatedAt                DateTime                   @updatedAt @map("updated_at")
+
+  org        Organisation                 @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  ticket     MaintenanceTicket            @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  schedule   MaintenanceSchedule?          @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  contractor MaintenanceContractor?       @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+  quotes     MaintenanceWorkOrderQuote[]
+  activities MaintenanceWorkOrderActivity[]
+
+  @@index([orgId, status, createdAt], map: "idx_maintenance_work_orders_org_status_created")
+  @@index([ticketId, status], map: "idx_maintenance_work_orders_ticket_status")
+  @@index([contractorId, status], map: "idx_maintenance_work_orders_contractor_status")
+  @@index([scheduledAt, status], map: "idx_maintenance_work_orders_schedule_status")
+  @@index([scheduleId, status], map: "idx_maintenance_work_orders_maintenance_schedule")
+  @@map("maintenance_work_orders")
+}
+
+model MaintenanceSchedule {
+  id              String               @id @default(cuid())
+  orgId           String               @map("org_id")
+  listingId       String               @map("listing_id")
+  location        String               @default("Property")
+  assetName       String               @map("asset_name")
+  category        MaintenanceCategory
+  task            String               @db.Text
+  frequency       MaintenanceFrequency
+  intervalMonths  Int                  @default(1) @map("interval_months")
+  lastServicedAt  DateTime?            @map("last_serviced_at")
+  lastGeneratedAt DateTime?            @map("last_generated_at")
+  nextDueAt       DateTime             @map("next_due_at")
+  estimatedBudget Decimal?             @map("estimated_budget") @db.Decimal(12, 2)
+  contractorId    String?              @map("contractor_id")
+  active          Boolean              @default(true)
+  createdById     String               @map("created_by_id")
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+
+  org        Organisation                @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  listing    Listing                     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  contractor MaintenanceContractor?      @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+  workOrders MaintenanceWorkOrder[]
+
+  @@index([orgId, active, nextDueAt], map: "idx_maintenance_schedules_org_due")
+  @@index([listingId, nextDueAt], map: "idx_maintenance_schedules_listing_due")
+  @@map("maintenance_schedules")
+}
+
+model MaintenanceWorkOrderQuote {
+  id                String                  @id @default(cuid())
+  workOrderId       String                  @map("work_order_id")
+  contractorId      String?                 @map("contractor_id")
+  contractorName    String                  @map("contractor_name")
+  amount            Decimal                 @db.Decimal(12, 2)
+  labourBreakdown   Decimal?                @map("labour_breakdown") @db.Decimal(12, 2)
+  materialsBreakdown Decimal?               @map("materials_breakdown") @db.Decimal(12, 2)
+  additionalCosts   Decimal?                @map("additional_costs") @db.Decimal(12, 2)
+  validUntil        DateTime?               @map("valid_until")
+  status            MaintenanceQuoteStatus  @default(pending)
+  decisionNote      String?                 @map("decision_note") @db.Text
+  submittedById     String?                 @map("submitted_by_id")
+  decidedById       String?                 @map("decided_by_id")
+  decidedAt         DateTime?               @map("decided_at")
+  createdAt         DateTime                @default(now()) @map("created_at")
+  updatedAt         DateTime                @updatedAt @map("updated_at")
+
+  workOrder  MaintenanceWorkOrder   @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  contractor MaintenanceContractor? @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+
+  @@index([workOrderId, status, amount], map: "idx_maintenance_quotes_work_order_status_amount")
+  @@index([contractorId, createdAt], map: "idx_maintenance_quotes_contractor_created")
+  @@map("maintenance_work_order_quotes")
+}
+
+model MaintenanceWorkOrderActivity {
+  id          String                     @id @default(cuid())
+  workOrderId String                     @map("work_order_id")
+  actorId     String?                    @map("actor_id")
+  kind        String
+  message     String?                    @db.Text
+  fromStatus  MaintenanceWorkOrderStatus? @map("from_status")
+  toStatus    MaintenanceWorkOrderStatus? @map("to_status")
+  createdAt   DateTime                   @default(now()) @map("created_at")
+
+  workOrder MaintenanceWorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([workOrderId, createdAt], map: "idx_maintenance_work_order_activity_order_date")
+  @@map("maintenance_work_order_activities")
 }
 
 /// Uploads remain private and are attached only to the creating tenant's ticket or incident.
@@ -2106,43 +2299,43 @@ model ScreeningCall {
 }
 
 model SupportTicket {
-  id                     String                  @id @default(cuid())
-  reference              String                  @unique
-  requesterId            String                  @map("requester_id")
-  requesterRole          UserRole                @map("requester_role")
-  organisationId         String?                 @map("organisation_id")
-  department             SupportTicketDepartment
-  category               String
-  subject                String
-  description            String                  @db.Text
-  priority               SupportTicketPriority   @default(normal)
-  status                 SupportTicketStatus     @default(open)
-  assignedToId           String?                 @map("assigned_to_id")
-  relatedListingId       String?                 @map("related_listing_id")
-  relatedPropertyId      String?                 @map("related_property_id")
-  relatedAgreementId     String?                 @map("related_agreement_id")
-  relatedTransactionId   String?                 @map("related_transaction_id")
-  relatedBookingId       String?                 @map("related_booking_id")
-  relatedMaintenanceTicketId String?             @map("related_maintenance_ticket_id")
-  preferredContactMethod String?                 @map("preferred_contact_method")
-  lastRespondedAt        DateTime?               @map("last_responded_at")
-  resolvedAt             DateTime?               @map("resolved_at")
-  closedAt               DateTime?               @map("closed_at")
-  createdAt              DateTime                @default(now()) @map("created_at")
-  updatedAt              DateTime                @updatedAt @map("updated_at")
+  id                         String                  @id @default(cuid())
+  reference                  String                  @unique
+  requesterId                String                  @map("requester_id")
+  requesterRole              UserRole                @map("requester_role")
+  organisationId             String?                 @map("organisation_id")
+  department                 SupportTicketDepartment
+  category                   String
+  subject                    String
+  description                String                  @db.Text
+  priority                   SupportTicketPriority   @default(normal)
+  status                     SupportTicketStatus     @default(open)
+  assignedToId               String?                 @map("assigned_to_id")
+  relatedListingId           String?                 @map("related_listing_id")
+  relatedPropertyId          String?                 @map("related_property_id")
+  relatedAgreementId         String?                 @map("related_agreement_id")
+  relatedTransactionId       String?                 @map("related_transaction_id")
+  relatedBookingId           String?                 @map("related_booking_id")
+  relatedMaintenanceTicketId String?                 @map("related_maintenance_ticket_id")
+  preferredContactMethod     String?                 @map("preferred_contact_method")
+  lastRespondedAt            DateTime?               @map("last_responded_at")
+  resolvedAt                 DateTime?               @map("resolved_at")
+  closedAt                   DateTime?               @map("closed_at")
+  createdAt                  DateTime                @default(now()) @map("created_at")
+  updatedAt                  DateTime                @updatedAt @map("updated_at")
 
-  requester          User                    @relation("SupportTicketRequester", fields: [requesterId], references: [id])
-  assignedTo         User?                   @relation("SupportTicketAssignee", fields: [assignedToId], references: [id])
-  organisation       Organisation?           @relation(fields: [organisationId], references: [id], onDelete: SetNull)
-  relatedListing     Listing?                @relation(fields: [relatedListingId], references: [id], onDelete: SetNull)
-  relatedProperty    Property?               @relation(fields: [relatedPropertyId], references: [id], onDelete: SetNull)
-  relatedAgreement   Agreement?              @relation(fields: [relatedAgreementId], references: [id], onDelete: SetNull)
-  relatedTransaction Transaction?            @relation(fields: [relatedTransactionId], references: [id], onDelete: SetNull)
-  relatedBooking     Booking?                @relation(fields: [relatedBookingId], references: [id], onDelete: SetNull)
-  relatedMaintenanceTicket MaintenanceTicket? @relation(fields: [relatedMaintenanceTicketId], references: [id], onDelete: SetNull)
-  messages           SupportMessage[]
-  attachments        SupportAttachment[]
-  activities         SupportTicketActivity[]
+  requester                User                    @relation("SupportTicketRequester", fields: [requesterId], references: [id])
+  assignedTo               User?                   @relation("SupportTicketAssignee", fields: [assignedToId], references: [id])
+  organisation             Organisation?           @relation(fields: [organisationId], references: [id], onDelete: SetNull)
+  relatedListing           Listing?                @relation(fields: [relatedListingId], references: [id], onDelete: SetNull)
+  relatedProperty          Property?               @relation(fields: [relatedPropertyId], references: [id], onDelete: SetNull)
+  relatedAgreement         Agreement?              @relation(fields: [relatedAgreementId], references: [id], onDelete: SetNull)
+  relatedTransaction       Transaction?            @relation(fields: [relatedTransactionId], references: [id], onDelete: SetNull)
+  relatedBooking           Booking?                @relation(fields: [relatedBookingId], references: [id], onDelete: SetNull)
+  relatedMaintenanceTicket MaintenanceTicket?      @relation(fields: [relatedMaintenanceTicketId], references: [id], onDelete: SetNull)
+  messages                 SupportMessage[]
+  attachments              SupportAttachment[]
+  activities               SupportTicketActivity[]
 
   @@index([requesterId, createdAt])
   @@index([status, department, updatedAt])
@@ -2342,28 +2535,28 @@ model Unit {
   lastMaintenanceDate DateTime? @map("last_maintenance_date")
   nextMaintenanceDate DateTime? @map("next_maintenance_date")
 
-  utilityAllocations UtilityAllocation[]
-  images             UnitImage[]
-  listings           Listing[]           @relation("UnitListing")
-  agentLeads         AgentLead[]
-  agentViewings      AgentViewing[]
-  parentUnit         Unit?               @relation("UnitHierarchy", fields: [parentUnitId], references: [id], onDelete: SetNull)
-  childUnits         Unit[]              @relation("UnitHierarchy")
-  maintenanceTickets MaintenanceTicket[]
-  facilityIncidents  FacilityIncident[]
-  shortletExpenses   ShortletExpense[]
+  utilityAllocations       UtilityAllocation[]
+  images                   UnitImage[]
+  listings                 Listing[]                 @relation("UnitListing")
+  agentLeads               AgentLead[]
+  agentViewings            AgentViewing[]
+  parentUnit               Unit?                     @relation("UnitHierarchy", fields: [parentUnitId], references: [id], onDelete: SetNull)
+  childUnits               Unit[]                    @relation("UnitHierarchy")
+  maintenanceTickets       MaintenanceTicket[]
+  documents                BuildingDocument[]
+  inspections              BuildingInspection[]
+  inventoryItems           UnitInventoryItem[]
+  facilityIncidents        FacilityIncident[]
+  shortletExpenses         ShortletExpense[]
   shortletSecurityDeposits ShortletSecurityDeposit[]
-  documents          BuildingDocument[]
-  inspections        BuildingInspection[]
-  inventoryItems     UnitInventoryItem[]
+  electricityMeters       ElectricityMeter[]
+  electricityAssignments ElectricityMeterAssignment[]
+  electricityMeterRequests ElectricityMeterRequest[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@unique([buildingId, unitNumber], map: "uq_units_building_number")
-  electricityMeters                 ElectricityMeter[]
-  electricityAssignments             ElectricityMeterAssignment[]
-  electricityMeterRequests           ElectricityMeterRequest[]
   @@index([organizationId], map: "idx_units_org")
   @@index([buildingId], map: "idx_units_building")
   @@index([status], map: "idx_units_status")
@@ -2437,10 +2630,10 @@ model Building {
   activity           BuildingActivity[]
   maintenanceTickets MaintenanceTicket[]
   imports            PropertyImport[]
+  electricityMeters  ElectricityMeter[]
+  electricityAssignments ElectricityMeterAssignment[]
 
   @@unique([organizationId, name, city], map: "uq_buildings_org_name_city")
-  electricityMeters                 ElectricityMeter[]
-  electricityAssignments             ElectricityMeterAssignment[]
   @@index([organizationId], map: "idx_buildings_org")
   @@index([estateListingId], map: "idx_buildings_estate")
   @@index([category], map: "idx_buildings_category")
@@ -2482,6 +2675,11 @@ model BuildingInspection {
   status        String    @default("scheduled")
   inspectorName String?   @map("inspector_name")
   notes         String?
+  checklist     Json?
+  findings      Json?
+  photos        String[]  @default([])
+  followUpAt    DateTime? @map("follow_up_at")
+  maintenanceTicketIds String[] @default([]) @map("maintenance_ticket_ids")
   createdById   String    @map("created_by_id")
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
@@ -2691,10 +2889,10 @@ model Booking {
   turnoverTasks    TurnoverTask[]
   supportTickets   SupportTicket[]
   shortletExpenses ShortletExpense[]
-  securityDeposit ShortletSecurityDeposit?
+  securityDeposit  ShortletSecurityDeposit?
+  electricityAssignments ElectricityMeterAssignment[]
+  electricityArrangement ElectricityBookingArrangement?
 
-  electricityAssignments             ElectricityMeterAssignment[]
-  electricityArrangement             ElectricityBookingArrangement?
   @@index([listingId], map: "idx_bookings_listing")
   @@index([guestId], map: "idx_bookings_guest")
   @@index([status], map: "idx_bookings_status")
@@ -4519,6 +4717,8 @@ model ShortletOwnerSettlement {
   reconciledBy User?                     @relation("ShortletSettlementReconciledBy", fields: [reconciledById], references: [id], onDelete: SetNull)
   expenses     ShortletExpense[]
   deposits     ShortletSecurityDeposit[]
+  Property     Property?                 @relation(fields: [propertyId], references: [id])
+  propertyId   String?
 
   @@unique([listingId, periodStart, periodEnd], map: "uq_shortlet_settlement_period")
   @@index([ownerId, status], map: "idx_shortlet_settlements_owner_status")

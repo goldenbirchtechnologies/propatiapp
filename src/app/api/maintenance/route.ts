@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { getActiveAgentAssignment, hasAgentPermission } from '@/lib/agent-access';
 import { findTenantFacilityLocation } from '@/lib/facility/access';
 import { MAINTENANCE_SUBCATEGORIES, calculateServiceDeadlines, getApprovedServiceLevel, getTicketSlaState } from '@/lib/facility/maintenance';
-import { tenantTicketWhere, ticketListInclude, ticketOrderBy } from '@/lib/facility/ticket-list';
+import { maintenanceTicketFilters, tenantTicketWhere, ticketListInclude, ticketOrderBy } from '@/lib/facility/ticket-list';
 import { canAccessOrgMaintenance, estateManagerMaintenanceWhere } from '@/lib/facility/org-access';
 import { getMaintenanceStaffRecipientIds } from '@/lib/facility/notifications';
 
@@ -47,14 +47,13 @@ export async function GET(request: NextRequest) {
   if (auth instanceof NextResponse) return auth;
   const { user } = auth;
   try {
-    const where: Prisma.MaintenanceTicketWhereInput = {};
-    if (user.role === 'tenant') Object.assign(where, tenantTicketWhere(user.id, request.nextUrl.searchParams));
-    else if (user.role === 'landlord') where.OR = [
+    const scopeWhere: Prisma.MaintenanceTicketWhereInput = {};
+    if (user.role === 'landlord') scopeWhere.OR = [
       { listing: { ownerId: user.id } },
       { space: { property: { ownerId: user.id } } },
       { unit: { listing: { ownerId: user.id } } },
     ];
-    else if (user.role === 'estate_manager') Object.assign(where, await estateManagerMaintenanceWhere(user.id));
+    else if (user.role === 'estate_manager') Object.assign(scopeWhere, await estateManagerMaintenanceWhere(user.id));
     else if (user.role === 'agent') {
       const now = new Date();
       const assignments = await prisma.agentAssignment.findMany({
@@ -67,20 +66,33 @@ export async function GET(request: NextRequest) {
       const listingIds = assignments.filter((assignment) => hasAgentPermission(
         assignment.permissions, 'manage_maintenance_tickets', 'manage_maintenance',
       )).map((assignment) => assignment.listingId);
-      where.listingId = { in: listingIds };
-    } else if (user.role !== 'admin') return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+      scopeWhere.listingId = { in: listingIds };
+    } else if (user.role !== 'admin' && user.role !== 'tenant') return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+
+    const where = user.role === 'tenant'
+      ? tenantTicketWhere(user.id, request.nextUrl.searchParams)
+      : user.role === 'estate_manager'
+        ? { AND: [scopeWhere, maintenanceTicketFilters(request.nextUrl.searchParams)] }
+        : scopeWhere;
+    const summaryWhere = user.role === 'tenant' ? { tenantId: user.id } : scopeWhere;
 
     const page = Math.max(1, Math.min(100000, Number(request.nextUrl.searchParams.get('page')) || 1));
     const limit = Math.max(1, Math.min(100, Number(request.nextUrl.searchParams.get('limit')) || 25));
-    const [tickets, total, summaryRows, optionRows] = await Promise.all([
+    const now = new Date();
+    const reportingDays = [30, 90, 365].includes(Number(request.nextUrl.searchParams.get('periodDays'))) ? Number(request.nextUrl.searchParams.get('periodDays')) : 90;
+    const reportingStart = new Date(now.getTime() - reportingDays * 86_400_000);
+    const [tickets, total, summaryRows, priorityRows, filteredStatusRows, overdueCount, optionRows, awaitingApprovalCount, expenditureSummary] = await Promise.all([
       prisma.maintenanceTicket.findMany({
         where, orderBy: ticketOrderBy(request.nextUrl.searchParams.get('sort')), skip: (page - 1) * limit, take: limit,
         include: ticketListInclude,
       }),
       prisma.maintenanceTicket.count({ where }),
-      user.role === 'tenant' ? prisma.maintenanceTicket.groupBy({
-        by: ['status'], where: { tenantId: user.id }, _count: { _all: true },
-      }) : Promise.resolve([]),
+      prisma.maintenanceTicket.groupBy({ by: ['status'], where: summaryWhere, _count: { _all: true } }),
+      prisma.maintenanceTicket.groupBy({ by: ['priority'], where: summaryWhere, _count: { _all: true } }),
+      prisma.maintenanceTicket.groupBy({ by: ['status'], where, _count: { _all: true } }),
+      prisma.maintenanceTicket.count({
+        where: { AND: [summaryWhere, { resolutionDueAt: { lt: now }, status: { notIn: ['resolved', 'closed'] } }] },
+      }),
       user.role === 'tenant' ? prisma.$queryRaw<Array<{
         properties: string[]; units: string[]; categories: string[]; contractors: string[]; statuses: string[];
       }>>`
@@ -100,14 +112,23 @@ export async function GET(request: NextRequest) {
         LEFT JOIN users ass ON ass.id = mt.assigned_to
         WHERE mt.tenant_id = ${user.id}
       ` : Promise.resolve([]),
+      user.role === 'estate_manager' ? prisma.maintenanceWorkOrder.count({ where: { ticket: { is: scopeWhere }, approvalStatus: 'pending' } }) : Promise.resolve(0),
+      user.role === 'estate_manager' ? prisma.maintenanceWorkOrder.aggregate({ where: { ticket: { is: scopeWhere }, status: 'completed', completedAt: { gte: reportingStart } }, _sum: { finalCost: true } }) : Promise.resolve({ _sum: { finalCost: null } }),
     ]);
     const counts = { open: 0, progress: 0, awaiting: 0, resolved: 0 };
+    let inProgressCount = 0;
     for (const row of summaryRows) {
       if (row.status === 'open') counts.open += row._count._all;
-      else if (row.status === 'assigned' || row.status === 'in_progress') counts.progress += row._count._all;
+      else if (row.status === 'assigned' || row.status === 'in_progress') {
+        counts.progress += row._count._all;
+        if (row.status === 'in_progress') inProgressCount = row._count._all;
+      }
       else if (row.status === 'resolved') counts.awaiting += row._count._all;
       else if (row.status === 'closed') counts.resolved += row._count._all;
     }
+    const urgentCount = priorityRows.find((row) => row.priority === 'urgent')?._count._all ?? 0;
+    const statusCounts = { open: 0, assigned: 0, in_progress: 0, resolved: 0, closed: 0 };
+    for (const row of filteredStatusRows) statusCounts[row.status] = row._count._all;
     const sorted = (values?: string[]) => (values ?? []).sort((a, b) => a.localeCompare(b));
     const filterOptions = {
       properties: sorted(optionRows[0]?.properties),
@@ -120,7 +141,20 @@ export async function GET(request: NextRequest) {
       success: true,
       data: tickets.map((ticket) => ({ ...ticket, slaState: getTicketSlaState(ticket) })),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
-      summary: { all: counts.open + counts.progress + counts.awaiting + counts.resolved, ...counts },
+      summary: {
+        all: counts.open + counts.progress + counts.awaiting + counts.resolved,
+        totalOpen: counts.open + counts.progress,
+        newRequests: counts.open,
+        inProgress: inProgressCount,
+        overdue: overdueCount,
+        urgent: urgentCount,
+        awaitingApproval: awaitingApprovalCount,
+        expenditure: Number(expenditureSummary._sum.finalCost ?? 0),
+        reportingDays,
+        awaitingVerification: counts.awaiting,
+        ...counts,
+      },
+      statusCounts,
       filterOptions,
     }, {
       headers: { 'Cache-Control': 'private, no-store' },
@@ -238,8 +272,10 @@ export async function POST(request: NextRequest) {
         data: { ticketId: saved.id, reference },
       } });
       if (staffIds.length) await tx.notification.createMany({ data: staffIds.map((userId) => ({
-        userId, type: 'maintenance', title: 'Maintenance request submitted',
-        body: `${reference} needs review.`, data: { ticketId: saved.id, reference },
+        userId, type: 'maintenance',
+        title: body.priority === 'urgent' ? 'Urgent maintenance response required' : 'Maintenance request submitted',
+        body: body.priority === 'urgent' ? `${reference} is marked urgent. Review the safety risk and dispatch path now.` : `${reference} needs review.`,
+        data: { ticketId: saved.id, reference, priority: body.priority, escalated: body.priority === 'urgent' },
       })) });
       return saved;
     });

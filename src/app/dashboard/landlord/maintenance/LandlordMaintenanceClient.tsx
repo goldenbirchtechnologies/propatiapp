@@ -27,6 +27,23 @@ type Ticket = {
   listing: { id: string; title: string; address?: string; area?: string | null } | null;
 };
 
+type PendingApproval = {
+  id: string;
+  reference: string;
+  title: string;
+  scopeOfWork: string;
+  estimatedCost: string | number | null;
+  contractor: { businessName: string } | null;
+  ticket: {
+    id: string;
+    reference: string | null;
+    title: string;
+    listing: { id: string; title: string } | null;
+    space: { identifier: string; property: { name: string } } | null;
+    unit: { unitNumber: string } | null;
+  };
+};
+
 function shortId(id: string) {
   return `MNT-${id.slice(0, 8).toUpperCase()}`;
 }
@@ -65,6 +82,12 @@ function slaLabel(ticket: Ticket): string {
 
 export default function LandlordMaintenanceClient() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
+  const [approvalsLoading, setApprovalsLoading] = useState(true);
+  const [approvalError, setApprovalError] = useState<string | null>(null);
+  const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -136,6 +159,59 @@ export default function LandlordMaintenanceClient() {
   useEffect(() => {
     load();
   }, []);
+
+  const loadApprovals = async () => {
+    setApprovalsLoading(true);
+    setApprovalError(null);
+    try {
+      const response = await fetch('/api/maintenance/work-orders/pending-approval', { cache: 'no-store' });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.error || `Failed (${response.status})`);
+      setPendingApprovals(Array.isArray(payload?.data) ? payload.data : []);
+    } catch (err) {
+      setApprovalError(err instanceof Error ? err.message : 'Could not load pending approvals');
+    } finally {
+      setApprovalsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadApprovals();
+  }, []);
+
+  const decideApproval = async (workOrder: PendingApproval, decision: 'approved' | 'rejected') => {
+    const reason = rejectionReasons[workOrder.id]?.trim();
+    if (decision === 'rejected' && !reason) {
+      setApprovalError('Add a reason before declining an estimate.');
+      return;
+    }
+    const estimateLabel = workOrder.estimatedCost == null
+      ? 'an estimate with no recorded amount'
+      : new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(Number(workOrder.estimatedCost));
+    if (decision === 'approved' && !window.confirm(`Approve ${workOrder.reference} for ${estimateLabel}?`)) return;
+
+    setApprovalBusyId(workOrder.id);
+    setApprovalError(null);
+    try {
+      const response = await fetch(`/api/maintenance/work-orders/${workOrder.id}/approval`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          decision,
+          ...(decision === 'rejected' ? { reason } : {}),
+          ...(decision === 'approved' && workOrder.estimatedCost != null ? { approvedBudget: Number(workOrder.estimatedCost) } : {}),
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.error || `Could not ${decision} this work order`);
+      setPendingApprovals((current) => current.filter((item) => item.id !== workOrder.id));
+      setRejectingId(null);
+    } catch (err) {
+      setApprovalError(err instanceof Error ? err.message : 'The approval decision could not be recorded');
+    } finally {
+      setApprovalBusyId(null);
+    }
+  };
 
   const counts = useMemo(
     () => ({
@@ -242,6 +318,83 @@ export default function LandlordMaintenanceClient() {
           </Button>
         </div>
       </div>
+
+      <section aria-labelledby="pending-approvals-heading" className="overflow-hidden rounded-xl border border-amber-200 bg-amber-50/70 dark:border-amber-500/20 dark:bg-amber-500/[0.06]">
+        <div className="flex flex-col gap-2 border-b border-amber-200/70 px-5 py-4 dark:border-amber-500/15 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="pending-approvals-heading" className="font-semibold text-zinc-900 dark:text-white">Work awaiting your approval</h2>
+            <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">Review maintenance estimates submitted for properties you own.</p>
+          </div>
+          <span className="inline-flex w-fit items-center rounded-full border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-500/20 dark:bg-zinc-950 dark:text-amber-300">
+            {approvalsLoading ? 'Loading…' : `${pendingApprovals.length} pending`}
+          </span>
+        </div>
+        {approvalError && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm text-red-700 dark:text-red-300">
+            <span>{approvalError}</span>
+            <Button variant="outline" size="sm" onClick={loadApprovals}>Retry</Button>
+          </div>
+        )}
+        {approvalsLoading ? (
+          <div className="space-y-3 p-5" aria-label="Loading approvals">
+            <div className="h-16 animate-pulse rounded-lg bg-white/80 dark:bg-zinc-900/50" />
+            <div className="h-16 animate-pulse rounded-lg bg-white/80 dark:bg-zinc-900/50" />
+          </div>
+        ) : pendingApprovals.length === 0 ? (
+          <p className="px-5 py-5 text-sm text-zinc-600 dark:text-zinc-400">There are no maintenance estimates waiting for your decision.</p>
+        ) : (
+          <ul className="divide-y divide-amber-200/70 dark:divide-amber-500/15">
+            {pendingApprovals.map((workOrder) => {
+              const property = workOrder.ticket.listing?.title || workOrder.ticket.space?.property.name || 'Property';
+              const unit = workOrder.ticket.unit?.unitNumber || workOrder.ticket.space?.identifier;
+              return (
+                <li key={workOrder.id} className="grid gap-4 px-5 py-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-amber-800 dark:text-amber-300">{workOrder.reference}</span>
+                      <span className="text-xs text-zinc-500">Request {workOrder.ticket.reference || shortId(workOrder.ticket.id)}</span>
+                    </div>
+                    <h3 className="mt-1 font-semibold text-zinc-900 dark:text-white">{workOrder.title}</h3>
+                    <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{property}{unit ? ` · ${unit}` : ''}{workOrder.contractor ? ` · ${workOrder.contractor.businessName}` : ''}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">{workOrder.scopeOfWork}</p>
+                    <p className="mt-2 text-sm font-semibold text-zinc-900 dark:text-white">
+                      {workOrder.estimatedCost == null ? 'Estimate not provided' : new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(Number(workOrder.estimatedCost))}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                    {rejectingId === workOrder.id ? (
+                      <div className="flex w-full flex-col gap-2 sm:w-80">
+                        <label htmlFor={`decline-reason-${workOrder.id}`} className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Reason for declining</label>
+                        <textarea
+                          id={`decline-reason-${workOrder.id}`}
+                          value={rejectionReasons[workOrder.id] || ''}
+                          onChange={(event) => setRejectionReasons((current) => ({ ...current, [workOrder.id]: event.target.value }))}
+                          rows={2}
+                          maxLength={1500}
+                          className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/15 dark:bg-zinc-950 dark:text-white"
+                        />
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline" disabled={approvalBusyId === workOrder.id} onClick={() => setRejectingId(null)}>Cancel</Button>
+                          <Button size="sm" variant="destructive" disabled={approvalBusyId === workOrder.id || !rejectionReasons[workOrder.id]?.trim()} onClick={() => decideApproval(workOrder, 'rejected')}>
+                            {approvalBusyId === workOrder.id ? 'Saving…' : 'Confirm decline'}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <Button size="sm" variant="outline" disabled={approvalBusyId === workOrder.id} onClick={() => setRejectingId(workOrder.id)}>Decline</Button>
+                        <Button size="sm" disabled={approvalBusyId === workOrder.id} onClick={() => decideApproval(workOrder, 'approved')}>
+                          {approvalBusyId === workOrder.id ? 'Saving…' : 'Approve estimate'}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {/* Stat cards */}
       <div className="grid gap-4 md:grid-cols-3">

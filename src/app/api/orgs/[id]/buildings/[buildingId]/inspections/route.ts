@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { getOrgPropertyAccess } from '@/lib/org-property-access';
+import { canAccessOrgMaintenance } from '@/lib/facility/org-access';
 import { prisma } from '@/lib/prisma';
 
 const inspectionSchema = z.object({
@@ -12,6 +13,10 @@ const inspectionSchema = z.object({
   scheduledFor: z.string().datetime().optional(),
   inspectorName: z.string().trim().max(160).optional(),
   notes: z.string().trim().max(3000).optional(),
+  checklist: z.array(z.object({ item: z.string().trim().min(1).max(200), result: z.enum(['pending', 'pass', 'attention', 'fail', 'not_applicable']).default('pending'), notes: z.string().trim().max(500).optional() })).max(100).optional(),
+  findings: z.array(z.object({ title: z.string().trim().min(1).max(200), details: z.string().trim().max(1000).optional(), severity: z.enum(['low', 'medium', 'high', 'critical']).default('medium') })).max(100).optional(),
+  photos: z.array(z.string().url()).max(30).optional(),
+  followUpAt: z.string().datetime().nullable().optional(),
   status: z.enum(['scheduled', 'in_progress', 'completed', 'cancelled']).default('scheduled'),
 });
 
@@ -22,17 +27,19 @@ export async function POST(
   const auth = await withAuth(request, ['estate_manager', 'admin']);
   if (auth instanceof NextResponse) return auth;
   const { id, buildingId } = await params;
-  const access = await getOrgPropertyAccess(auth.user, id, 'manage');
-  if (!access.allowed) {
-    return NextResponse.json({ error: access.error }, { status: access.status });
-  }
-
   const building = await prisma.building.findFirst({
     where: { id: buildingId, organizationId: id },
-    select: { id: true, name: true },
+    select: { id: true, name: true, estateListingId: true },
   });
   if (!building) {
     return NextResponse.json({ error: 'Building not found' }, { status: 404 });
+  }
+  const access = await getOrgPropertyAccess(auth.user, id, 'manage');
+  const maintenanceAccess = auth.user.role === 'estate_manager'
+    ? await canAccessOrgMaintenance(auth.user.id, id, building.estateListingId, 'update')
+    : false;
+  if (!access.allowed && !maintenanceAccess) {
+    return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
   try {
@@ -57,6 +64,10 @@ export async function POST(
           completedAt: parsed.data.status === 'completed' ? new Date() : null,
           inspectorName: parsed.data.inspectorName,
           notes: parsed.data.notes,
+          checklist: parsed.data.checklist,
+          findings: parsed.data.findings,
+          photos: parsed.data.photos ?? [],
+          followUpAt: parsed.data.followUpAt ? new Date(parsed.data.followUpAt) : null,
           status: parsed.data.status,
           createdById: auth.user.id,
         },
@@ -85,14 +96,23 @@ const updateSchema = z.object({
   status: z.enum(['scheduled', 'in_progress', 'completed', 'cancelled']),
   notes: z.string().trim().max(3000).optional(),
   conditionRating: z.enum(['new', 'excellent', 'good', 'fair', 'poor']).nullable().optional(),
+  checklist: z.array(z.object({ item: z.string().trim().min(1).max(200), result: z.enum(['pending', 'pass', 'attention', 'fail', 'not_applicable']), notes: z.string().trim().max(500).optional() })).max(100).optional(),
+  findings: z.array(z.object({ title: z.string().trim().min(1).max(200), details: z.string().trim().max(1000).optional(), severity: z.enum(['low', 'medium', 'high', 'critical']) })).max(100).optional(),
+  photos: z.array(z.string().url()).max(30).optional(),
+  followUpAt: z.string().datetime().nullable().optional(),
 });
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string; buildingId: string }> }) {
   const auth = await withAuth(request, ['estate_manager', 'admin']);
   if (auth instanceof NextResponse) return auth;
   const { id, buildingId } = await params;
+  const building = await prisma.building.findFirst({ where: { id: buildingId, organizationId: id }, select: { id: true, estateListingId: true } });
+  if (!building) return NextResponse.json({ error: 'Building not found.' }, { status: 404 });
   const access = await getOrgPropertyAccess(auth.user, id, 'manage');
-  if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+  const maintenanceAccess = auth.user.role === 'estate_manager'
+    ? await canAccessOrgMaintenance(auth.user.id, id, building.estateListingId, 'update')
+    : false;
+  if (!access.allowed && !maintenanceAccess) return NextResponse.json({ error: access.error }, { status: access.status });
   const parsed = updateSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Check the inspection update.' }, { status: 400 });
   const record = await prisma.buildingInspection.findFirst({ where: { id: parsed.data.inspectionId, buildingId, building: { organizationId: id } }, select: { id: true, unitId: true, title: true } });
@@ -102,6 +122,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       status: parsed.data.status,
       ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes } : {}),
       ...(parsed.data.conditionRating !== undefined ? { conditionRating: parsed.data.conditionRating } : {}),
+      ...(parsed.data.checklist !== undefined ? { checklist: parsed.data.checklist } : {}),
+      ...(parsed.data.findings !== undefined ? { findings: parsed.data.findings } : {}),
+      ...(parsed.data.photos !== undefined ? { photos: parsed.data.photos } : {}),
+      ...(parsed.data.followUpAt !== undefined ? { followUpAt: parsed.data.followUpAt ? new Date(parsed.data.followUpAt) : null } : {}),
       completedAt: parsed.data.status === 'completed' ? new Date() : null,
     } });
     await tx.buildingActivity.create({ data: { buildingId, actorId: auth.user.id, action: 'inspection.updated', summary: `${record.title} was marked ${parsed.data.status.replaceAll('_', ' ')}.`, metadata: { inspectionId: record.id, ...(record.unitId ? { unitId: record.unitId } : {}) } } });

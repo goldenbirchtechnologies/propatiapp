@@ -3,11 +3,11 @@ import { prisma } from '@/lib/prisma';
 import { MAINTENANCE_SUBCATEGORIES } from '@/lib/facility/maintenance';
 
 const statusGroups: Record<string, MaintenanceStatus[]> = {
-  open: ['open'], progress: ['assigned', 'in_progress'], awaiting: ['resolved'], resolved: ['closed'],
+  open: ['open'], active: ['open', 'assigned', 'in_progress'], progress: ['assigned', 'in_progress'], awaiting: ['resolved'], resolved: ['closed'],
 };
 
-export function tenantTicketWhere(tenantId: string, params: URLSearchParams): Prisma.MaintenanceTicketWhereInput {
-  const and: Prisma.MaintenanceTicketWhereInput[] = [{ tenantId }];
+export function maintenanceTicketFilters(params: URLSearchParams): Prisma.MaintenanceTicketWhereInput {
+  const and: Prisma.MaintenanceTicketWhereInput[] = [];
   const q = params.get('q')?.trim().slice(0, 200);
   if (q) and.push({ OR: [
     { reference: { contains: q, mode: 'insensitive' } },
@@ -22,6 +22,7 @@ export function tenantTicketWhere(tenantId: string, params: URLSearchParams): Pr
     { unit: { building: { name: { contains: q, mode: 'insensitive' } } } },
     { unit: { organization: { name: { contains: q, mode: 'insensitive' } } } },
     { assignedToUser: { fullName: { contains: q, mode: 'insensitive' } } },
+    { raisedByUser: { fullName: { contains: q, mode: 'insensitive' } } },
   ] });
 
   const property = params.get('property')?.trim();
@@ -60,7 +61,23 @@ export function tenantTicketWhere(tenantId: string, params: URLSearchParams): Pr
   if (target === 'overdue') and.push({ resolutionDueAt: { lt: now }, resolvedAt: null });
   if (target === 'met') and.push({ resolutionDueAt: { not: null }, resolvedAt: { lte: prisma.maintenanceTicket.fields.resolutionDueAt } });
   if (target === 'missed') and.push({ resolutionDueAt: { not: null }, resolvedAt: { gt: prisma.maintenanceTicket.fields.resolutionDueAt } });
+  const listingId = params.get('listingId')?.trim();
+  if (listingId) and.push({ listingId });
+  const unitId = params.get('unitId')?.trim();
+  if (unitId) and.push({ OR: [{ unitId }, { spaceId: unitId }] });
+  const buildingId = params.get('buildingId')?.trim();
+  if (buildingId) and.push({ OR: [{ buildingId }, { unit: { buildingId } }] });
+  const from = params.get('from');
+  const to = params.get('to');
+  const createdAt: Prisma.DateTimeFilter = {};
+  if (from && !Number.isNaN(Date.parse(from))) createdAt.gte = new Date(from);
+  if (to && !Number.isNaN(Date.parse(to))) createdAt.lte = new Date(to);
+  if (createdAt.gte || createdAt.lte) and.push({ createdAt });
   return { AND: and };
+}
+
+export function tenantTicketWhere(tenantId: string, params: URLSearchParams): Prisma.MaintenanceTicketWhereInput {
+  return { AND: [{ tenantId }, maintenanceTicketFilters(params)] };
 }
 
 export function ticketOrderBy(sort: string | null): Prisma.MaintenanceTicketOrderByWithRelationInput[] {
@@ -68,6 +85,7 @@ export function ticketOrderBy(sort: string | null): Prisma.MaintenanceTicketOrde
   if (sort === 'title') return [{ title: 'asc' }, { createdAt: 'desc' }];
   if (sort === 'priority') return [{ priority: 'desc' }, { createdAt: 'desc' }];
   if (sort === 'status') return [{ status: 'asc' }, { createdAt: 'desc' }];
+  if (sort === 'due') return [{ resolutionDueAt: 'asc' }, { createdAt: 'desc' }];
   return [{ createdAt: 'desc' }, { id: 'desc' }];
 }
 
@@ -76,4 +94,6 @@ export const ticketListInclude = {
   space: { select: { id: true, identifier: true, name: true, property: { select: { name: true, address: true } } } },
   unit: { select: { id: true, unitNumber: true, building: { select: { name: true, streetAddress: true } }, organization: { select: { name: true, address: true } } } },
   assignedToUser: { select: { id: true, fullName: true } },
+  raisedByUser: { select: { id: true, fullName: true } },
+  evidence: { where: { deletedAt: null }, select: { id: true } },
 } satisfies Prisma.MaintenanceTicketInclude;

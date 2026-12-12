@@ -6,7 +6,7 @@ import { canManageMaintenanceTicket, canViewMaintenanceTicket } from '@/lib/faci
 import { getMaintenanceStaffRecipientIds } from '@/lib/facility/notifications';
 
 const actionSchema = z.object({
-  kind: z.enum(['comment', 'update_request', 'completion_confirmation', 'unresolved_report']),
+  kind: z.enum(['comment', 'internal_note', 'update_request', 'completion_confirmation', 'unresolved_report']),
   message: z.string().trim().max(3000).optional(),
   evidenceIds: z.array(z.string()).max(5).optional().default([]),
 }).refine((value) => value.kind !== 'unresolved_report' || !!value.message?.trim(), {
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     if (!ticket) return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
     if (!await canViewMaintenanceTicket(auth.user, ticket)) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     const activities = await prisma.maintenanceActivity.findMany({
-      where: { ticketId: id }, orderBy: { createdAt: 'asc' },
+      where: { ticketId: id, ...(auth.user.role === 'tenant' ? { kind: { not: 'internal_note' } } : {}) }, orderBy: { createdAt: 'asc' },
       include: { actor: { select: { fullName: true } } },
     });
     return NextResponse.json({ activities: activities.map((activity) => ({
@@ -51,7 +51,11 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (!await canViewMaintenanceTicket(auth.user, ticket)) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     const isTenant = auth.user.role === 'tenant';
     if (!isTenant && !await canManageMaintenanceTicket(auth.user, ticket)) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    if (!isTenant && body.kind !== 'comment') return NextResponse.json({ error: 'This action is for the tenant' }, { status: 403 });
+    if (!isTenant && !['comment', 'internal_note'].includes(body.kind)) return NextResponse.json({ error: 'This action is for the tenant' }, { status: 403 });
+    if (isTenant && body.kind === 'internal_note') return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    if (['comment', 'internal_note'].includes(body.kind) && !body.message?.trim()) {
+      return NextResponse.json({ error: 'Write a message before posting' }, { status: 400 });
+    }
     if (isTenant && ticket.tenantId !== auth.user.id && ticket.raisedBy !== auth.user.id) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
@@ -96,7 +100,7 @@ export async function POST(request: NextRequest, { params }: Params) {
         });
         if (updated.count !== evidenceIds.length) throw new Error('Evidence changed before this action');
       }
-      if (!isTenant && ticket.tenantId) await tx.notification.create({ data: {
+      if (!isTenant && body.kind === 'comment' && ticket.tenantId) await tx.notification.create({ data: {
         userId: ticket.tenantId, type: 'maintenance', title: 'Maintenance request update',
         body: `There is a new update on ${ticket.reference ?? ticket.id}.`, data: { ticketId: id },
       } });

@@ -41,6 +41,20 @@ export async function orgMaintenanceListingScope(userId: string, orgId: string, 
   return { all: false, listingIds: stringArray(member.propertyIds) };
 }
 
+/** Organisations where a user has the requested maintenance permission. */
+export async function maintenanceOrgScopes(userId: string, action: MaintenanceOrgAction) {
+  const [owned, memberships] = await Promise.all([
+    prisma.organisation.findMany({ where: { ownerId: userId }, select: { id: true } }),
+    prisma.orgMember.findMany({ where: { userId, status: 'active', role: { in: ['manager', 'maintenance'] } }, select: { orgId: true } }),
+  ]);
+  const orgIds = [...new Set([...owned.map(({ id }) => id), ...memberships.map(({ orgId }) => orgId)])];
+  const scopes = await Promise.all(orgIds.map(async (orgId) => ({
+    orgId,
+    scope: await orgMaintenanceListingScope(userId, orgId, action),
+  })));
+  return scopes.filter((item): item is { orgId: string; scope: NonNullable<typeof item.scope> } => item.scope !== null);
+}
+
 export async function estateManagerMaintenanceWhere(userId: string): Promise<Prisma.MaintenanceTicketWhereInput> {
   const [owned, memberships] = await Promise.all([
     prisma.organisation.findMany({ where: { ownerId: userId }, select: { id: true } }),

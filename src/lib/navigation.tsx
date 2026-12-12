@@ -335,7 +335,7 @@ export const ESTATE_MANAGER_NAVIGATION: Array<NavItem | NavSection> = [
   {
     title: 'Maintenance',
     items: [
-      { label: 'Work orders', href: '/dashboard/estate-manager/maintenance', icon: <Wrench className="h-5 w-5" /> },
+      { label: 'Maintenance requests', href: '/dashboard/estate-manager/maintenance', icon: <Wrench className="h-5 w-5" /> },
       { label: 'Facility utilities', href: '/dashboard/estate-manager/utilities', icon: <Zap className="h-5 w-5" /> },
     ],
   },

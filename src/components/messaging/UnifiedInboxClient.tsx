@@ -12,13 +12,17 @@ import {
   CheckCheck,
   ChevronRight,
   CircleHelp,
+  Copy,
+  ExternalLink,
   FileText,
   Inbox,
   LifeBuoy,
+  Mail,
   MessageSquareText,
   Paperclip,
   PanelRightClose,
   PanelRightOpen,
+  Phone,
   Plus,
   Search,
   Send,
@@ -30,13 +34,15 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useConversations, useConversation, useMarkAsRead, useSendMessage } from '@/hooks/useMessages';
+import { useConversations, useConversation, useConversationDetails, useMarkAsRead, useSendMessage } from '@/hooks/useMessages';
 
 type Participant = {
   id: string;
   fullName: string | null;
   avatarUrl?: string | null;
   role: string | null;
+  email?: string | null;
+  phone?: string | null;
 };
 
 type Conversation = {
@@ -76,6 +82,15 @@ type Message = {
   attachmentUrl?: string | null;
   attachmentType?: string | null;
   sender: Participant;
+};
+
+type SidebarFile = {
+  id: string;
+  label: string;
+  attachmentType: string | null;
+  attachmentUrl: string | null;
+  createdAt: string;
+  senderName: string | null;
 };
 
 type InboxView = 'all' | 'unread' | 'awaiting' | 'archived';
@@ -152,10 +167,27 @@ function formatMessageTime(value: string) {
   return new Date(value).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' });
 }
 
-function formatContextDate(value: string) {
-  return new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString('en-NG', {
-    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos',
-  });
+function formatDetailDate(value: string | null | undefined) {
+  if (!value) return null;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' });
+}
+
+function formatNaira(value: string | null | undefined) {
+  if (!value || !Number.isFinite(Number(value))) return null;
+  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(Number(value));
+}
+
+function humanize(value: string) {
+  return value.toLowerCase().replace(/_/g, ' ');
+}
+
+function attachmentLabel(type: string | null | undefined) {
+  if (type === 'image') return 'Image';
+  if (type === 'video') return 'Video';
+  if (type === 'document') return 'Document';
+  return 'File';
 }
 
 function formatDate(value: string) {
@@ -191,13 +223,24 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
   const [serverSearch, setServerSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [view, setView] = useState<InboxView>('all');
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsPreference, setDetailsPreference] = useState<boolean | null>(null);
+  const [isWideScreen, setIsWideScreen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
   const [attachmentDrafts, setAttachmentDrafts] = useState<Record<string, File>>({});
   const [attachmentSending, setAttachmentSending] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1280px)');
+    const sync = () => setIsWideScreen(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
+  const detailsVisible = detailsPreference ?? isWideScreen;
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setServerSearch(query.trim()), 300);
@@ -214,12 +257,30 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
 
   const selectedConversation = conversations.find((conversation) => conversation.id === selectedId) ?? null;
   const { data: messagesData, isLoading: messagesLoading, isError: messagesError, refetch: refetchMessages } = useConversation(selectedId || '', !!selectedId);
+  const { data: conversationDetails, isLoading: detailsLoading, isError: detailsError, refetch: refetchDetails } = useConversationDetails(selectedId || '', !!selectedId);
   const messages: Message[] = useMemo(() => {
     const source = Array.isArray((messagesData as { data?: unknown[] } | undefined)?.data)
       ? (messagesData as { data: Message[] }).data
       : [];
     return [...source].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   }, [messagesData]);
+  const sharedFiles = useMemo(() => messages.filter((message) => !!message.attachmentUrl).slice(-8).reverse(), [messages]);
+  const sidebarFiles = useMemo(() => {
+    const byId = new Map<string, SidebarFile>();
+    for (const file of conversationDetails?.sharedFiles ?? []) byId.set(file.id, file);
+    for (const message of sharedFiles) {
+      if (!message.attachmentUrl) continue;
+      byId.set(message.id, {
+        id: message.id,
+        label: message.content.trim() || `${attachmentLabel(message.attachmentType)} shared`,
+        attachmentType: message.attachmentType ?? null,
+        attachmentUrl: message.attachmentUrl,
+        createdAt: message.createdAt,
+        senderName: message.sender.fullName,
+      });
+    }
+    return Array.from(byId.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 8);
+  }, [conversationDetails?.sharedFiles, sharedFiles]);
   const sendMessage = useSendMessage(selectedId || '', { id: userId, fullName: userName, role: userRole });
   const markAsRead = useMarkAsRead();
 
@@ -325,6 +386,7 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
       setDrafts((current) => ({ ...current, [selectedId]: '' }));
       void refetchConversations();
       void refetchMessages();
+      void refetchDetails();
     } catch (error) {
       toast({ title: 'Message not sent', description: error instanceof Error ? error.message : 'Check your connection and try again.', variant: 'destructive' });
     } finally {
@@ -351,7 +413,38 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
     }
   }
 
+  async function copyConversationLink() {
+    if (!selectedConversation) return;
+    try {
+      const url = new URL(pathname, window.location.origin);
+      searchParams.forEach((value, key) => url.searchParams.set(key, value));
+      url.searchParams.set('conversationId', selectedConversation.id);
+      await navigator.clipboard.writeText(url.toString());
+      toast({ title: 'Conversation link copied' });
+    } catch {
+      toast({ title: 'Could not copy the conversation link', variant: 'destructive' });
+    }
+  }
+
   const participantName = selectedConversation?.participant?.fullName || selectedConversation?.subject || 'Conversation';
+  const sidebarContacts: Participant[] = selectedConversation
+    ? (conversationDetails?.contacts.length ? conversationDetails.contacts : selectedConversation.participants ?? (selectedConversation.participant ? [selectedConversation.participant] : []))
+        .filter((participant) => participant.id !== userId)
+    : [];
+  const importantDates = selectedConversation ? [
+    { label: 'Conversation started', value: conversationDetails?.dates.createdAt ?? selectedConversation.createdAt },
+    { label: 'Last activity', value: conversationDetails?.dates.lastActivityAt ?? selectedConversation.lastMessageAt ?? selectedConversation.updatedAt },
+    { label: 'Reservation check-in', value: conversationDetails?.reservation?.checkIn ?? null },
+    { label: 'Reservation check-out', value: conversationDetails?.reservation?.checkOut ?? null },
+    { label: 'Tenancy starts', value: conversationDetails?.tenancy?.startDate ?? null },
+    { label: 'Tenancy ends', value: conversationDetails?.tenancy?.endDate ?? null },
+    { label: 'Tenancy agreement created', value: conversationDetails?.tenancy?.createdAt ?? null },
+    { label: 'Unit lease starts', value: conversationDetails?.unit?.leaseStartDate ?? null },
+    { label: 'Unit lease ends', value: conversationDetails?.unit?.leaseEndDate ?? null },
+    { label: 'Application submitted', value: conversationDetails?.dates.applicationCreatedAt ?? null },
+    { label: 'Inspection', value: conversationDetails?.dates.inspectionDate ?? null },
+    { label: 'Maintenance appointment', value: conversationDetails?.dates.maintenanceAppointmentAt ?? null },
+  ].filter((item) => !!item.value) : [];
   const categories = [{ label: 'All contacts', value: 'all' }, ...config.categories.map((item) => ({ label: item.label, value: item.role }))];
 
   return (
@@ -477,8 +570,8 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
                   <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => void toggleArchive()} aria-label={selectedConversation.status === 'archived' ? 'Reopen conversation' : 'Archive conversation'} title={selectedConversation.status === 'archived' ? 'Reopen conversation' : 'Archive conversation'}>
                     {selectedConversation.status === 'archived' ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setDetailsOpen((open) => !open)} aria-label={detailsOpen ? 'Hide conversation details' : 'Show conversation details'}>
-                    {detailsOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
+                  <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setDetailsPreference(!detailsVisible)} aria-label={detailsVisible ? 'Hide conversation details' : 'Show conversation details'} aria-expanded={detailsVisible} aria-controls="conversation-details-panel">
+                    {detailsVisible ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
                   </Button>
                 </div>
               </header>
@@ -555,42 +648,152 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
           )}
         </section>
 
-        {detailsOpen && selectedConversation && (
-          <aside className="absolute inset-y-0 right-0 z-20 flex w-[min(300px,88vw)] flex-col border-l border-border bg-card shadow-xl xl:static xl:z-auto xl:w-[280px] xl:shrink-0 xl:shadow-none" aria-label="Conversation details">
-            <div className="flex h-[72px] items-center justify-between border-b border-border px-4">
-              <div><p className="text-sm font-semibold">Conversation details</p><p className="text-[11px] text-muted-foreground">Visible to your account</p></div>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDetailsOpen(false)} aria-label="Close details"><PanelRightClose className="h-4 w-4" /></Button>
+        {selectedConversation && (
+          <aside
+            className={cn(
+              'absolute inset-y-0 right-0 z-20 w-[min(320px,90vw)] flex-col border-l border-border bg-card shadow-xl xl:static xl:z-auto xl:w-[300px] xl:shrink-0 xl:shadow-none',
+              detailsPreference === null ? 'hidden xl:flex' : detailsPreference ? 'flex' : 'hidden',
+            )}
+            aria-label="Conversation details"
+            id="conversation-details-panel"
+          >
+            <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-border px-4">
+              <div><p className="text-sm font-semibold">Conversation details</p><p className="text-xs text-muted-foreground">Context for this thread</p></div>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDetailsPreference(false)} aria-label="Close details"><PanelRightClose className="h-4 w-4" /></Button>
             </div>
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-              <section>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Contact</p>
-                <div className="flex items-center gap-3"><Avatar name={participantName} src={selectedConversation.participant?.avatarUrl} /><div className="min-w-0"><p className="truncate text-sm font-medium">{participantName}</p><p className="text-xs capitalize text-muted-foreground">{roleName(selectedConversation.participant?.role)}</p></div></div>
-              </section>
-              {(selectedConversation.listing || selectedConversation.propertyName) && (
-                <section className="border-t border-border pt-4">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Property</p>
-                  <div className="flex gap-3 rounded-lg bg-muted/40 p-3"><Building2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><div className="min-w-0"><p className="text-sm font-medium">{selectedConversation.propertyName || selectedConversation.listing?.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{[selectedConversation.listing?.area, selectedConversation.listing?.state].filter(Boolean).join(', ') || 'Linked property'}</p>{selectedConversation.listingId && <Link className="mt-2 inline-flex text-xs font-medium text-primary hover:underline" href={`/listings/${selectedConversation.listingId}`}>Open listing<ChevronRight className="ml-1 h-3.5 w-3.5" /></Link>}</div></div>
-                </section>
-              )}
-              {selectedConversation.booking && (
-                <section className="border-t border-border pt-4">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Reservation</p>
-                  <div className="rounded-lg bg-muted/40 p-3">
-                    <p className="break-all text-xs font-medium">Reference · {selectedConversation.booking.id}</p>
-                    <p className="mt-1 text-xs capitalize text-muted-foreground">{selectedConversation.booking.status.replace(/_/g, ' ')}</p>
-                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                      <div><p className="text-muted-foreground">Check-in</p><p className="mt-0.5 font-medium">{formatContextDate(selectedConversation.booking.checkIn)}</p></div>
-                      <div><p className="text-muted-foreground">Check-out</p><p className="mt-0.5 font-medium">{formatContextDate(selectedConversation.booking.checkOut)}</p></div>
+              {detailsError && <div className="rounded-md bg-destructive/10 p-3 text-xs text-destructive" role="alert"><p>Some conversation context could not load.</p><Button size="sm" variant="outline" className="mt-2 h-7 border-destructive/30 text-destructive" onClick={() => void refetchDetails()}>Retry</Button></div>}
+
+              <DetailSection title="Contact information">
+                {detailsLoading && !conversationDetails ? <DetailSkeleton /> : sidebarContacts.length ? (
+                  <div className="space-y-3">
+                    {sidebarContacts.map((contact) => (
+                      <div key={contact.id} className="flex min-w-0 gap-3">
+                        <Avatar name={contact.fullName} src={contact.avatarUrl} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">{contact.fullName || 'Contact'}</p>
+                          <p className="text-xs capitalize text-muted-foreground">{roleName(contact.role)}</p>
+                          {contact.email && <a href={`mailto:${contact.email}`} className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-xs text-primary hover:underline"><Mail className="h-3 w-3 shrink-0" /><span className="truncate">{contact.email}</span></a>}
+                          {contact.phone && <a href={`tel:${contact.phone}`} className="mt-1 flex items-center gap-1.5 text-xs text-primary hover:underline"><Phone className="h-3 w-3 shrink-0" />{contact.phone}</a>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : <DetailEmpty>No contact details are available.</DetailEmpty>}
+              </DetailSection>
+
+              <DetailSection title="Property">
+                {detailsLoading && !conversationDetails ? <DetailSkeleton /> : conversationDetails?.property || conversationDetails?.listing || selectedConversation.propertyName ? (
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-medium">{conversationDetails?.property?.name || conversationDetails?.listing?.title || selectedConversation.propertyName || 'Property'}</p>
+                    {conversationDetails?.listing && <p className="text-xs text-muted-foreground">{[conversationDetails.listing.area, conversationDetails.listing.city, conversationDetails.listing.state].filter(Boolean).join(', ')}</p>}
+                    {conversationDetails?.property && <p className="text-xs leading-5 text-muted-foreground">{[conversationDetails.property.address, conversationDetails.property.city, conversationDetails.property.state].filter(Boolean).join(', ')}</p>}
+                    {conversationDetails?.listing && <p className="text-xs capitalize text-muted-foreground">{humanize(conversationDetails.listing.listingType)}{conversationDetails.listing.price ? ` · ${formatNaira(conversationDetails.listing.price)}${conversationDetails.listing.pricePeriod ? ` / ${humanize(conversationDetails.listing.pricePeriod)}` : ''}` : ''}</p>}
+                    {conversationDetails?.listing?.id && <Link className="mt-2 inline-flex items-center text-xs font-medium text-primary hover:underline" href={`/listings/${conversationDetails.listing.id}`}>Open listing<ExternalLink className="ml-1.5 h-3 w-3" /></Link>}
+                  </div>
+                ) : <DetailEmpty>No property is linked to this conversation.</DetailEmpty>}
+              </DetailSection>
+
+              <DetailSection title="Unit">
+                {detailsLoading && !conversationDetails ? <DetailSkeleton /> : conversationDetails?.unit ? (
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-medium">{conversationDetails.unit.name}</p>
+                    <p className="text-xs capitalize text-muted-foreground">{humanize(conversationDetails.unit.category)} · {humanize(conversationDetails.unit.status)}</p>
+                    {(conversationDetails.unit.bedrooms !== null || conversationDetails.unit.bathrooms !== null) && <p className="text-xs text-muted-foreground">{conversationDetails.unit.bedrooms ?? '—'} bedrooms · {conversationDetails.unit.bathrooms ?? '—'} bathrooms</p>}
+                  </div>
+                ) : <DetailEmpty>No unit is linked to this conversation.</DetailEmpty>}
+              </DetailSection>
+
+              <DetailSection title="Tenancy or reservation">
+                {detailsLoading && !conversationDetails ? <DetailSkeleton /> : conversationDetails?.reservation || conversationDetails?.tenancy ? (
+                  <div className="space-y-4">
+                    {conversationDetails.reservation && <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2"><p className="break-all text-xs font-semibold">Reservation · {conversationDetails.reservation.id}</p><span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] capitalize text-primary">{humanize(conversationDetails.reservation.status)}</span></div>
+                      <p className="text-xs text-muted-foreground">Payment · {humanize(conversationDetails.reservation.paymentStatus)}</p>
+                      <DetailRows rows={[
+                        ['Check-in', formatDetailDate(conversationDetails.reservation.checkIn)],
+                        ['Check-out', formatDetailDate(conversationDetails.reservation.checkOut)],
+                        ['Stay', `${conversationDetails.reservation.nights} nights`],
+                        ['Total', formatNaira(conversationDetails.reservation.totalPrice)],
+                      ]} />
+                      {userRole === 'tenant' && <Link href={`/dashboard/tenant/reservations/${conversationDetails.reservation.id}`} className="inline-flex items-center text-xs font-medium text-primary hover:underline">Open reservation<ExternalLink className="ml-1.5 h-3 w-3" /></Link>}
+                    </div>}
+                    {conversationDetails.tenancy && <div className={cn('space-y-2', conversationDetails.reservation && 'border-t border-border pt-3')}>
+                      <div className="flex items-start justify-between gap-2"><p className="text-xs font-semibold capitalize">{humanize(conversationDetails.tenancy.type)} agreement</p><span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] capitalize text-muted-foreground">{humanize(conversationDetails.tenancy.status)}</span></div>
+                      <DetailRows rows={[
+                        ['Starts', formatDetailDate(conversationDetails.tenancy.startDate)],
+                        ['Ends', formatDetailDate(conversationDetails.tenancy.endDate)],
+                        ['Rent', formatNaira(conversationDetails.tenancy.rentAmount)],
+                      ]} />
+                      <Link href={`/dashboard/${userRole}/agreements/${conversationDetails.tenancy.id}`} className="inline-flex items-center text-xs font-medium text-primary hover:underline">Open agreement<ExternalLink className="ml-1.5 h-3 w-3" /></Link>
+                    </div>}
+                  </div>
+                ) : <DetailEmpty>No tenancy or reservation is linked to this conversation.</DetailEmpty>}
+              </DetailSection>
+
+              <DetailSection title="Conversation status">
+                <span className={cn('inline-flex rounded-full px-2.5 py-1 text-xs font-medium capitalize', selectedConversation.status === 'active' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : selectedConversation.status === 'blocked' ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground')}>
+                  {humanize(selectedConversation.status)}
+                </span>
+              </DetailSection>
+
+              <DetailSection title="Assigned team member">
+                {detailsLoading && !conversationDetails ? <DetailSkeleton /> : conversationDetails?.assignedTeamMember ? (
+                  <div className="flex min-w-0 gap-3">
+                    <Avatar name={conversationDetails.assignedTeamMember.fullName} src={conversationDetails.assignedTeamMember.avatarUrl} size="sm" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{conversationDetails.assignedTeamMember.fullName || 'Team member'}</p>
+                      <p className="text-xs capitalize text-muted-foreground">{roleName(conversationDetails.assignedTeamMember.role)}</p>
+                      {conversationDetails.assignedTeamMember.email && <a href={`mailto:${conversationDetails.assignedTeamMember.email}`} className="mt-1 block truncate text-xs text-primary hover:underline">{conversationDetails.assignedTeamMember.email}</a>}
+                      {conversationDetails.assignedTeamMember.phone && <a href={`tel:${conversationDetails.assignedTeamMember.phone}`} className="mt-1 block text-xs text-primary hover:underline">{conversationDetails.assignedTeamMember.phone}</a>}
                     </div>
                   </div>
-                </section>
-              )}
-              {selectedConversation.subject && <section className="border-t border-border pt-4"><p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Subject</p><p className="text-sm leading-5">{selectedConversation.subject}</p></section>}
-              <section className="border-t border-border pt-4">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Participants</p>
-                <div className="space-y-2">{(selectedConversation.participants ?? (selectedConversation.participant ? [selectedConversation.participant] : [])).map((participant) => <div key={participant.id} className="flex min-w-0 items-center gap-2"><Avatar name={participant.fullName} src={participant.avatarUrl} size="sm" /><div className="min-w-0"><p className="truncate text-xs font-medium">{participant.fullName || 'Participant'}</p><p className="text-[10px] capitalize text-muted-foreground">{roleName(participant.role)}</p></div></div>)}</div>
-              </section>
-              <section className="border-t border-border pt-4"><p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Thread status</p><span className="inline-flex rounded-md bg-muted px-2 py-1 text-xs font-medium capitalize text-muted-foreground">{selectedConversation.status.replace(/_/g, ' ')}</span></section>
+                ) : <DetailEmpty>No team member is assigned.</DetailEmpty>}
+              </DetailSection>
+
+              <DetailSection title="Related records">
+                {detailsLoading && !conversationDetails ? <DetailSkeleton /> : conversationDetails?.relatedRecords.length ? (
+                  <div className="space-y-3">
+                    {conversationDetails.relatedRecords.map((record) => record.href ? (
+                      <Link key={record.id} href={record.href} className="group block min-w-0">
+                        <span className="block truncate text-xs font-medium group-hover:text-primary">{record.label}</span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">{record.summary}</span>
+                      </Link>
+                    ) : (
+                      <div key={record.id}><p className="text-xs font-medium">{record.label}</p><p className="mt-0.5 text-xs text-muted-foreground">{record.summary}</p></div>
+                    ))}
+                  </div>
+                ) : <DetailEmpty>No other records are linked.</DetailEmpty>}
+              </DetailSection>
+
+              <DetailSection title="Shared files">
+                {messagesLoading && !messages.length && !conversationDetails?.sharedFiles.length ? <DetailSkeleton /> : sidebarFiles.length ? (
+                  <div className="space-y-3">
+                    {sidebarFiles.map((file) => <div key={file.id} className="flex min-w-0 items-start gap-2.5">
+                      <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1">
+                        {file.attachmentUrl ? <a href={file.attachmentUrl} target="_blank" rel="noreferrer" className="block truncate text-xs font-medium hover:text-primary">{file.label}</a> : <span className="block truncate text-xs font-medium">{file.label}</span>}
+                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{attachmentLabel(file.attachmentType)}{file.senderName ? ` · ${file.senderName}` : ''} · {formatDetailDate(file.createdAt)}</span>
+                      </span>
+                    </div>)}
+                  </div>
+                ) : <DetailEmpty>No files have been shared.</DetailEmpty>}
+              </DetailSection>
+
+              <DetailSection title="Important dates">
+                {detailsLoading && !conversationDetails ? <DetailSkeleton /> : importantDates.length ? <DetailRows rows={importantDates.map((item) => [item.label, formatDetailDate(item.value)])} /> : <DetailEmpty>No important dates are linked.</DetailEmpty>}
+              </DetailSection>
+
+              <DetailSection title="Conversation actions">
+                <div className="flex flex-col gap-2">
+                  <Button size="sm" variant="outline" className="justify-start" onClick={() => void copyConversationLink()}><Copy className="mr-2 h-3.5 w-3.5" />Copy conversation link</Button>
+                  <Button size="sm" variant="outline" className="justify-start" disabled={selectedConversation.status === 'blocked'} onClick={() => void toggleArchive()}>
+                    {selectedConversation.status === 'archived' ? <ArchiveRestore className="mr-2 h-3.5 w-3.5" /> : <Archive className="mr-2 h-3.5 w-3.5" />}
+                    {selectedConversation.status === 'archived' ? 'Reopen conversation' : 'Archive conversation'}
+                  </Button>
+                  {conversationDetails?.listing?.id && <Button size="sm" variant="ghost" className="justify-start" asChild><Link href={`/listings/${conversationDetails.listing.id}`}><Building2 className="mr-2 h-3.5 w-3.5" />Open property listing</Link></Button>}
+                </div>
+              </DetailSection>
             </div>
           </aside>
         )}
@@ -631,4 +834,34 @@ function emptyDetail(view: InboxView) {
   if (view === 'awaiting') return 'Messages from your contacts that need a reply will appear here.';
   if (view === 'archived') return 'Archived threads will stay available here for reference.';
   return 'Start from a property or account record to open a conversation with an authorised contact.';
+}
+
+function DetailSection({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="border-t border-border pt-4 first:border-t-0 first:pt-0">
+    <h3 className="mb-2.5 text-xs font-semibold text-foreground">{title}</h3>
+    {children}
+  </section>;
+}
+
+function DetailRows({ rows }: { rows: Array<readonly [string, string | null | undefined]> }) {
+  const visibleRows = rows.filter(([, value]) => !!value);
+  if (!visibleRows.length) return <DetailEmpty>No dates or values are available.</DetailEmpty>;
+  return <dl className="space-y-1.5">
+    {visibleRows.map(([label, value]) => <div key={label} className="flex items-start justify-between gap-3 text-xs">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right font-medium text-foreground">{value}</dd>
+    </div>)}
+  </dl>;
+}
+
+function DetailEmpty({ children }: { children: ReactNode }) {
+  return <p className="text-xs leading-5 text-muted-foreground">{children}</p>;
+}
+
+function DetailSkeleton() {
+  return <div className="space-y-2" role="status" aria-label="Loading conversation details">
+    <span className="block h-3 w-2/3 animate-pulse rounded bg-muted" />
+    <span className="block h-3 w-full animate-pulse rounded bg-muted" />
+    <span className="block h-3 w-1/2 animate-pulse rounded bg-muted" />
+  </div>;
 }

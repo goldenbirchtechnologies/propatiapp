@@ -11,7 +11,82 @@ export const messagesKeys = {
   conversationList: (params?: { page?: number; limit?: number; search?: string }) =>
     [...messagesKeys.conversations(), 'list', params] as const,
   conversation: (id: string) => [...messagesKeys.conversations(), id] as const,
+  conversationDetails: (id: string) => [...messagesKeys.conversations(), id, 'details'] as const,
   messages: (filters: MessageFilters) => [...messagesKeys.all, 'messages', filters] as const,
+};
+
+export type ConversationContact = {
+  id: string;
+  fullName: string | null;
+  avatarUrl: string | null;
+  role: string;
+  email: string;
+  phone: string | null;
+};
+
+export type ConversationDetails = {
+  contacts: ConversationContact[];
+  property: { id: string; name: string; address: string; city: string | null; state: string; category: string } | null;
+  listing: {
+    id: string;
+    title: string;
+    listingType: string;
+    propertyType: string | null;
+    address: string;
+    area: string;
+    city: string | null;
+    state: string;
+    price: string;
+    pricePeriod: string | null;
+  } | null;
+  unit: {
+    id: string;
+    kind: 'unit' | 'space';
+    name: string;
+    category: string;
+    status: string;
+    bedrooms: number | null;
+    bathrooms: number | null;
+    leaseStartDate: string | null;
+    leaseEndDate: string | null;
+  } | null;
+  reservation: {
+    id: string;
+    status: string;
+    paymentStatus: string;
+    checkIn: string;
+    checkOut: string;
+    nights: number;
+    totalPrice: string;
+    createdAt: string;
+  } | null;
+  tenancy: {
+    id: string;
+    type: string;
+    status: string;
+    startDate: string | null;
+    endDate: string | null;
+    rentAmount: string | null;
+    rentPeriod: string | null;
+    createdAt: string;
+  } | null;
+  assignedTeamMember: ConversationContact | null;
+  relatedRecords: Array<{ id: string; label: string; summary: string; href: string | null }>;
+  sharedFiles: Array<{
+    id: string;
+    label: string;
+    attachmentType: string | null;
+    attachmentUrl: string | null;
+    createdAt: string;
+    senderName: string | null;
+  }>;
+  dates: {
+    createdAt: string;
+    lastActivityAt: string;
+    applicationCreatedAt: string | null;
+    maintenanceAppointmentAt: string | null;
+    inspectionDate: string | null;
+  };
 };
 
 /**
@@ -21,6 +96,22 @@ export function useConversations(params?: { page?: number; limit?: number; searc
   return useQuery({
     queryKey: messagesKeys.conversationList(params),
     queryFn: () => apiEndpoints.messages.getConversations(params),
+    staleTime: 30 * 1000,
+  });
+}
+
+export function useConversationDetails(conversationId: string, enabled = true) {
+  return useQuery({
+    queryKey: messagesKeys.conversationDetails(conversationId),
+    queryFn: async (): Promise<ConversationDetails> => {
+      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/details`);
+      const body = await response.json();
+      if (!response.ok || body?.success !== true) {
+        throw new Error(body?.error || 'Could not load conversation details.');
+      }
+      return body.data as ConversationDetails;
+    },
+    enabled: enabled && !!conversationId,
     staleTime: 30 * 1000,
   });
 }

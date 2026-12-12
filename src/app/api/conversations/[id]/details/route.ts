@@ -5,6 +5,30 @@ import { prisma } from '@/lib/prisma';
 
 type RouteProps = { params: Promise<{ id: string }> };
 
+function maskEmail(email: string) {
+  const value = email.trim();
+  const separator = value.lastIndexOf('@');
+  if (separator <= 0 || separator === value.length - 1) return '***';
+  return `${value.slice(0, 1)}***@${value.slice(separator + 1)}`;
+}
+
+function maskPhone(phone: string | null) {
+  if (!phone) return null;
+  const value = phone.trim();
+  const digits = value.replace(/\D/g, '');
+  if (!digits) return '*'.repeat(value.length);
+  if (digits.length <= 4) return '*'.repeat(digits.length);
+  const prefixLength = digits.length >= 11 ? 3 : 2;
+  const prefix = digits.slice(0, prefixLength);
+  const suffix = digits.slice(-2);
+  const maskedLength = Math.max(4, digits.length - prefix.length - suffix.length);
+  return `${value.startsWith('+') ? '+' : ''}${prefix}${'*'.repeat(maskedLength)}${suffix}`;
+}
+
+function maskContact<T extends { email: string; phone: string | null }>(contact: T) {
+  return { ...contact, email: maskEmail(contact.email), phone: maskPhone(contact.phone) };
+}
+
 function applicationHref(role: string, id: string) {
   return role === 'agent' ? '/dashboard/agent/applications' : `/dashboard/${role}/applications/${id}`;
 }
@@ -109,6 +133,7 @@ export async function GET(request: NextRequest, { params }: RouteProps) {
         return participant ? { ...participant, role: roleById.get(participantId) || participant.role } : null;
       })
       .filter((participant): participant is NonNullable<typeof participant> => !!participant);
+    const maskedContacts = contacts.map(maskContact);
 
     const landlordId = conversation.landlordId ?? contacts.find((contact) => contact.role === 'landlord')?.id ?? null;
     const tenantId = conversation.tenantId ?? contacts.find((contact) => contact.role === 'tenant')?.id ?? null;
@@ -218,7 +243,7 @@ export async function GET(request: NextRequest, { params }: RouteProps) {
     return NextResponse.json({
       success: true,
       data: {
-        contacts,
+        contacts: maskedContacts,
         property: property ? {
           id: property.id,
           name: property.name,
@@ -260,7 +285,7 @@ export async function GET(request: NextRequest, { params }: RouteProps) {
           rentPeriod: tenancy.rentPeriod,
           createdAt: tenancy.createdAt,
         } : null,
-        assignedTeamMember,
+        assignedTeamMember: assignedTeamMember ? maskContact(assignedTeamMember) : null,
         relatedRecords,
         sharedFiles: sharedFiles.map((file) => ({
           id: file.id,

@@ -8,7 +8,6 @@ import {
   Archive,
   ArchiveRestore,
   Building2,
-  CalendarClock,
   CheckCheck,
   ChevronRight,
   CircleHelp,
@@ -93,7 +92,7 @@ type SidebarFile = {
   senderName: string | null;
 };
 
-type InboxView = 'all' | 'unread' | 'awaiting' | 'archived';
+type InboxView = 'all' | 'unread' | 'archived';
 
 const ROLE_CONFIG: Record<string, {
   subtitle: string;
@@ -316,7 +315,6 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
       if (view === 'archived' && conversation.status !== 'archived') return false;
       if (view !== 'archived' && conversation.status === 'archived') return false;
       if (view === 'unread' && conversation.unreadCount <= 0) return false;
-      if (view === 'awaiting' && (!conversation.lastMessageSenderId || conversation.lastMessageSenderId === userId)) return false;
       if (category !== 'all' && !conversation.participants?.some((participant) => participant.role === category && participant.id !== userId)) return false;
       if (!search) return true;
       const haystack = [
@@ -340,10 +338,9 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
     return {
       total: active.length,
       unread: active.filter((conversation) => conversation.unreadCount > 0).length,
-      awaiting: active.filter((conversation) => conversation.lastMessageSenderId && conversation.lastMessageSenderId !== userId).length,
       archived: conversations.filter((conversation) => conversation.status === 'archived').length,
     };
-  }, [conversations, userId]);
+  }, [conversations]);
 
   function selectConversation(id: string) {
     if (selectedId) setDrafts((current) => ({ ...current, [selectedId]: draft }));
@@ -474,10 +471,9 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
         </div>
       </div>
 
-      <section aria-label="Inbox overview" className="grid grid-cols-1 overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-3">
+      <section aria-label="Inbox overview" className="grid grid-cols-1 overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-2">
         <Metric label="Conversations" value={counts.total} detail="In your authorised inbox" icon={<MessageSquareText className="h-4 w-4" />} />
         <Metric label="Unread" value={counts.unread} detail="Needs your attention" icon={<Inbox className="h-4 w-4" />} />
-        <Metric label="Awaiting your reply" value={counts.awaiting} detail="Last message came from a contact" icon={<CalendarClock className="h-4 w-4" />} />
       </section>
 
       <section aria-label="Messaging workspace" className="relative flex h-[min(760px,calc(100dvh-300px))] min-h-[560px] min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
@@ -491,7 +487,6 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
               {([
                 ['all', 'All', counts.total],
                 ['unread', 'Unread', counts.unread],
-                ['awaiting', 'Awaiting reply', counts.awaiting],
                 ['archived', 'Archived', counts.archived],
               ] as Array<[InboxView, string, number]>).map(([value, label, count]) => (
                 <button key={value} type="button" role="tab" aria-selected={view === value} onClick={() => setView(value)} className={cn('whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', view === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
@@ -673,8 +668,8 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium">{contact.fullName || 'Contact'}</p>
                           <p className="text-xs capitalize text-muted-foreground">{roleName(contact.role)}</p>
-                          {contact.email && <a href={`mailto:${contact.email}`} className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-xs text-primary hover:underline"><Mail className="h-3 w-3 shrink-0" /><span className="truncate">{contact.email}</span></a>}
-                          {contact.phone && <a href={`tel:${contact.phone}`} className="mt-1 flex items-center gap-1.5 text-xs text-primary hover:underline"><Phone className="h-3 w-3 shrink-0" />{contact.phone}</a>}
+                          {contact.email && <p aria-label="Email masked for privacy" title="Email masked for privacy" className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-xs text-muted-foreground"><Mail className="h-3 w-3 shrink-0" /><span className="truncate">{contact.email}</span></p>}
+                          {contact.phone && <p aria-label="Phone number masked for privacy" title="Phone number masked for privacy" className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Phone className="h-3 w-3 shrink-0" />{contact.phone}</p>}
                         </div>
                       </div>
                     ))}
@@ -744,8 +739,8 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{conversationDetails.assignedTeamMember.fullName || 'Team member'}</p>
                       <p className="text-xs capitalize text-muted-foreground">{roleName(conversationDetails.assignedTeamMember.role)}</p>
-                      {conversationDetails.assignedTeamMember.email && <a href={`mailto:${conversationDetails.assignedTeamMember.email}`} className="mt-1 block truncate text-xs text-primary hover:underline">{conversationDetails.assignedTeamMember.email}</a>}
-                      {conversationDetails.assignedTeamMember.phone && <a href={`tel:${conversationDetails.assignedTeamMember.phone}`} className="mt-1 block text-xs text-primary hover:underline">{conversationDetails.assignedTeamMember.phone}</a>}
+                      {conversationDetails.assignedTeamMember.email && <p aria-label="Email masked for privacy" title="Email masked for privacy" className="mt-1 block truncate text-xs text-muted-foreground">{conversationDetails.assignedTeamMember.email}</p>}
+                      {conversationDetails.assignedTeamMember.phone && <p aria-label="Phone number masked for privacy" title="Phone number masked for privacy" className="mt-1 block text-xs text-muted-foreground">{conversationDetails.assignedTeamMember.phone}</p>}
                     </div>
                   </div>
                 ) : <DetailEmpty>No team member is assigned.</DetailEmpty>}
@@ -824,14 +819,12 @@ function StateMessage({ title, detail, action }: { title: string; detail: string
 
 function emptyTitle(view: InboxView) {
   if (view === 'unread') return 'You are all caught up';
-  if (view === 'awaiting') return 'No replies waiting';
   if (view === 'archived') return 'No archived conversations';
   return 'No conversations yet';
 }
 
 function emptyDetail(view: InboxView) {
   if (view === 'unread') return 'New messages will appear here when someone replies.';
-  if (view === 'awaiting') return 'Messages from your contacts that need a reply will appear here.';
   if (view === 'archived') return 'Archived threads will stay available here for reference.';
   return 'Start from a property or account record to open a conversation with an authorised contact.';
 }

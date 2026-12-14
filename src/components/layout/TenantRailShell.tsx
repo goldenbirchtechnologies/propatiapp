@@ -80,8 +80,9 @@ export default function TenantRailShell({
   const rentalView = landlordGroup === '/dashboard/landlord/rents';
   const documentsView = landlordGroup === '/dashboard/landlord/agreements';
   const operationsView = landlordGroup === '/dashboard/landlord/electricity';
-  const inlineOnboarding = isTenantShell || portfolioView || peopleView || rentalView || documentsView || operationsView;
-  const navigationPath = documentsView || rentalView ? landlordGroup
+  const landlordFinance = landlordGroup === '/dashboard/landlord/financials';
+  const inlineOnboarding = isTenantShell || portfolioView || peopleView || rentalView || documentsView || operationsView || landlordFinance;
+  const navigationPath = documentsView || rentalView || landlordFinance ? landlordGroup
     : operationsView && pathname === '/dashboard/landlord/turnover' ? '/dashboard/landlord/maintenance'
     : propertyWorkspace ? '/dashboard/landlord/properties'
     : peopleView && !pathname.startsWith('/dashboard/landlord/agents') ? '/dashboard/landlord/tenants' : pathname;
@@ -89,8 +90,8 @@ export default function TenantRailShell({
 
   useEffect(() => {
     // Nested property routes share the shell, including its scroll position.
-    if (agentPortfolio || propertyWorkspace || rentalView || peopleView || tenant || documentsView || operationsView) scrollArea.current?.scrollTo(0, 0);
-  }, [agentPortfolio, propertyWorkspace, rentalView, peopleView, pathname, tenant, documentsView, operationsView]);
+    if (agentPortfolio || propertyWorkspace || rentalView || peopleView || tenant || documentsView || operationsView || landlordFinance) scrollArea.current?.scrollTo(0, 0);
+  }, [agentPortfolio, propertyWorkspace, rentalView, peopleView, pathname, tenant, documentsView, operationsView, landlordFinance]);
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
 

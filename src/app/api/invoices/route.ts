@@ -12,7 +12,7 @@ const invoiceItemSchema = z.object({
 
 const createInvoiceSchema = z.object({
   tenantId: z.string().uuid().or(z.string().cuid()).optional(),
-  listingId: z.string().uuid().optional(),
+  listingId: z.string().uuid().or(z.string().cuid()).optional(),
   agreementId: z.string().uuid().optional(),
   type: z.enum(['rent', 'service', 'utility', 'agreement', 'other']).default('rent'),
   amount: z.number().positive(),
@@ -74,6 +74,14 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const validated = createInvoiceSchema.parse(body);
+
+    if (validated.listingId && user.role === 'landlord') {
+      const listing = await prisma.listing.findFirst({
+        where: { id: validated.listingId, ownerId: user.id },
+        select: { id: true },
+      });
+      if (!listing) return NextResponse.json({ error: 'Property not found' }, { status: 404 });
+    }
 
     if (validated.tenantId && user.role === 'landlord') {
       const [agreement, unit] = await Promise.all([

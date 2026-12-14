@@ -15,13 +15,15 @@ export default async function FinancialReportsPage() {
   if (!user || user.role !== 'landlord') redirect('/dashboard');
 
   return (
-    <DashboardShell navigation={LANDLORD_NAVIGATION} userRole="landlord" userName={user.fullName} userAvatar={user.avatarUrl || undefined}>
-
+    <DashboardShell
+      navigation={LANDLORD_NAVIGATION}
+      userRole="landlord"
+      userName={user.fullName}
+      userAvatar={user.avatarUrl || undefined}
+    >
       <ErrorBoundary>
-
-      <FinancialReportsClient userId={user.id} />
-    
+        <FinancialReportsClient />
       </ErrorBoundary>
-</DashboardShell>
+    </DashboardShell>
   );
 }

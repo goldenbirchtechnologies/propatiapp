@@ -1,24 +1,29 @@
 'use client';
-
-import { useMemo, useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
 import {
-  PageHeader,
-  StatCard,
-  StatusBadge,
-  SearchInput,
-} from '@/components/ui';
-import {
-  Phone,
-  Calendar,
+  CalendarDays,
+  CalendarPlus,
   CheckCircle2,
-  Ban,
-  Download,
-  Plus,
-  Clock,
-  Eye,
+  Clock3,
+  PhoneCall,
+  PhoneMissed,
+  ExternalLink,
 } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
+import { PageHead, SearchBox, Stats, Status, s } from '../_portfolio/Workspace';
+import { root, date, label } from '../_portfolio/model';
+import {
+  Blank,
+  Export,
+  downloadCsv,
+  Filters,
+  Picker,
+  Identity,
+  Sheet,
+  d,
+} from '../_people/Directory';
 
 type Screening = {
   id: string;
@@ -27,224 +32,355 @@ type Screening = {
   date: string;
   status: string;
   notes: string;
+  method: string;
+  link: string;
 };
-
-const STATUS_FILTERS = ['all', 'scheduled', 'completed', 'cancelled', 'no_show'] as const;
-type FilterKey = (typeof STATUS_FILTERS)[number];
-
-const STATUS_LABEL: Record<string, string> = {
-  scheduled: 'Scheduled',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  no_show: 'No Show',
+type Candidate = {
+  id: string;
+  tenant: { id: string; fullName: string };
+  listing: { id: string; title: string };
 };
+const states = [
+  'scheduled',
+  'awaiting_confirmation',
+  'rescheduled',
+  'in_progress',
+  'awaiting_results',
+  'completed',
+  'cancelled',
+  'no_show',
+];
+const scheduled = states.slice(0, 3);
+const time = (value: string) =>
+  new Date(value).toLocaleTimeString('en-GB', {
+    timeZone: 'Africa/Lagos',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+const local = (value: string) =>
+  new Date(new Date(value).getTime() + 3600000).toISOString().slice(0, 16);
+const month = (value: string) =>
+  new Date(value).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Africa/Lagos',
+  });
 
 export default function LandlordScreeningClient({
-  initialScreenings,
+  initialScreenings: calls,
+  applications,
+  selectedId,
 }: {
   initialScreenings: Screening[];
+  applications: Candidate[];
+  selectedId?: string;
 }) {
-  const [filter, setFilter] = useState<FilterKey>('all');
+  const router = useRouter();
+  const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
-
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { all: initialScreenings.length };
-    for (const k of STATUS_FILTERS) {
-      if (k !== 'all') c[k] = initialScreenings.filter((s) => s.status === k).length;
+  const [period, setPeriod] = useState('all');
+  const [editing, setEditing] = useState<Screening | 'new' | null>(selectedId ? 'new' : null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const current = editing === 'new' ? null : editing;
+  const counts = (key: string) => calls.filter((c) => c.status === key).length;
+  const filtered = calls.filter(
+    (c) =>
+      (filter === 'all' || filter === c.status) &&
+      (period === 'all' || period === month(c.date)) &&
+      [c.tenant, c.property, c.notes, c.method]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase())
+  );
+  const reset = () => {
+    setQuery('');
+    setPeriod('all');
+    setFilter('all');
+  };
+  function close() {
+    setEditing(null);
+    setError('');
+    if (selectedId) router.replace(root + '/screening', { scroll: false });
+  }
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const applicant = applications.find((a) => a.id === data.get('candidate'));
+    const dateValue = String(data.get('date'));
+    const scheduledAt =
+      current && local(current.date) === dateValue
+        ? current.date
+        : new Date(dateValue + ':00+01:00').toISOString();
+    if (
+      (!current || scheduledAt !== current.date) &&
+      new Date(scheduledAt).getTime() <= Date.now()
+    ) {
+      setError('Choose a time in the future.');
+      return;
     }
-    return c;
-  }, [initialScreenings]);
-
-  const filtered = useMemo(() => {
-    let list = initialScreenings;
-    if (filter !== 'all') list = list.filter((s) => s.status === filter);
-    if (query.trim()) {
-      const q = query.toLowerCase();
-      list = list.filter(
-        (s) =>
-          s.tenant.toLowerCase().includes(q) ||
-          s.property.toLowerCase().includes(q) ||
-          s.notes.toLowerCase().includes(q),
-      );
+    const meetingLink = String(data.get('link')).trim();
+    if (meetingLink && !/^https?:\/\//i.test(meetingLink)) {
+      setError('Enter a meeting link starting with https:// or http://.');
+      return;
     }
-    return list;
-  }, [initialScreenings, filter, query]);
-
-  const upcoming = counts.scheduled ?? 0;
-  const completed = counts.completed ?? 0;
-  const cancelled = (counts.cancelled ?? 0) + (counts.no_show ?? 0);
-
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/screening-calls' + (current ? '/' + current.id : ''), {
+        method: current ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(current
+            ? { status: data.get('status') }
+            : { listingId: applicant?.listing.id, tenantId: applicant?.tenant.id }),
+          scheduledAt,
+          meetingMethod: data.get('method'),
+          meetingLink: meetingLink || (current ? null : undefined),
+          notes: data.get('notes'),
+          timeZone: 'Africa/Lagos',
+        }),
+      });
+      const json = await response.json();
+      if (!response.ok)
+        throw new Error(
+          typeof json.error === 'string' ? json.error : 'Check the call details and try again.'
+        );
+      toast({ title: current ? 'Call updated.' : 'Screening call scheduled.' });
+      reset();
+      close();
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save call. Please retry.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  const exportCalls = () =>
+    downloadCsv('screening-calls', [
+      ['Applicant', 'Property', 'Date', 'Time (WAT)', 'Status', 'Method', 'Notes'],
+      ...filtered.map((c) => [
+        c.tenant,
+        c.property,
+        date(c.date),
+        time(c.date),
+        label(c.status),
+        c.method,
+        c.notes,
+      ]),
+    ]);
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Screening Calls"
-        description="Manage tenant screening and compliance checks."
-
+    <div className={s.workspace}>
+      <PageHead
+        title="Screening calls"
+        description="Schedule interviews and record the outcome of each call."
         actions={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="h-10 px-4 rounded-lg border border-zinc-200 dark:border-[#27272a] bg-white dark:bg-[#121214] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-[#1a1a1e] transition-colors flex items-center gap-2 text-sm font-medium"
-            >
-              <Download className="h-4 w-4" />
-              <span className="hidden sm:inline">Export CSV</span>
+          <>
+            <Export onClick={exportCalls} disabled={!filtered.length} />
+            <button className={s.primary} onClick={() => setEditing('new')}>
+              <CalendarPlus size={16} />
+              Schedule call
             </button>
-            <button
-              type="button"
-              className="h-10 px-4 rounded-lg bg-primary hover:bg-[var(--sovereign-hover)] text-white transition-colors flex items-center gap-2 text-sm font-medium shadow-sm"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Schedule Screening Call</span>
-            </button>
-          </div>
+          </>
         }
       />
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatCard
-          label="Upcoming Screenings"
-          value={upcoming}
-          sub="Scheduled"
-          icon={Calendar}
-          accentColor="#006c49"
-          trendValue={upcoming > 0 ? 'Next pending' : 'None pending'}
+      <Stats
+        items={[
+          {
+            title: 'Upcoming',
+            value: calls.filter(
+              (c) => scheduled.includes(c.status) && +new Date(c.date) >= Date.now()
+            ).length,
+            icon: CalendarDays,
+          },
+          { title: 'Awaiting results', value: counts('awaiting_results'), icon: Clock3 },
+          { title: 'Completed', value: counts('completed'), icon: CheckCircle2 },
+          { title: 'Missed calls', value: counts('no_show'), icon: PhoneMissed },
+        ]}
+      />
+      <section className={d.directory} aria-label="Screening calls">
+        <Filters
+          value={filter}
+          onChange={setFilter}
+          items={[
+            ['all', 'All calls', calls.length],
+            ...states
+              .filter(
+                (k) =>
+                  ['scheduled', 'completed', 'cancelled', 'no_show'].includes(k) || counts(k) > 0
+              )
+              .map((k): [string, string, number] => [k, label(k), counts(k)]),
+          ]}
         />
-        <StatCard
-          label="Completed Interviews"
-          value={completed}
-          sub="Vetted"
-          icon={CheckCircle2}
-          accentColor="#006c49"
-          trendValue="88% progression rate"
-        />
-        <StatCard
-          label="Cancelled / Rescheduled"
-          value={cancelled}
-          sub="Archived"
-          icon={Ban}
-          accentColor="#71717a"
-          trendValue="Awaiting tenant reschedule link"
-        />
-      </div>
-
-      <div className="rounded-xl border border-zinc-200 dark:border-[#27272a] bg-white dark:bg-[#121214] p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-        <div className="flex-1 min-w-[240px]">
-          <SearchInput
-            value={query}
-            onChange={(v) => setQuery(v)}
-            placeholder="Search tenant name, listing address, or slot..."
-          />
+        <div className={d.toolbar}>
+          <SearchBox query={query} setQuery={setQuery} placeholder="Search calls or notes" />
+          <Picker label="Call month" icon={CalendarDays} value={period} onChange={setPeriod}>
+            <option value="all">All months</option>
+            {[...new Set(calls.map((c) => month(c.date)))].map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </Picker>
         </div>
-        <div className="flex items-center gap-1 bg-zinc-100 dark:bg-[#1a1a1e] p-1 rounded-lg self-start sm:self-auto overflow-x-auto max-w-full">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setFilter(f)}
-              className={cn(
-                'px-3 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap',
-                filter === f
-                  ? 'bg-white dark:bg-[#27272a] text-zinc-900 dark:text-white shadow-sm'
-                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white',
-              )}
-            >
-              {f === 'all' ? 'All Calls' : STATUS_LABEL[f]}{' '}
-              <span className="ml-1 text-xs font-mono">{counts[f]}</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-1.5 px-3 py-2 bg-zinc-100 dark:bg-[#1a1a1e] rounded-lg text-sm text-zinc-700 dark:text-zinc-300 shrink-0">
-          <Clock className="h-4 w-4 text-zinc-500" />
-          <span>{new Date().toLocaleDateString('en-NG', { month: 'long', year: 'numeric' })}</span>
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-zinc-200 dark:border-[#27272a] bg-white dark:bg-[#121214] overflow-hidden">
-        {filtered.length === 0 ? (
-          <div className="p-12 text-center">
-            <Phone className="w-16 h-16 mx-auto mb-4 text-zinc-400 dark:text-zinc-600" />
-            <h3 className="text-base font-semibold text-zinc-900 dark:text-white mb-2">
-              No Screening Calls Found
-            </h3>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
-              There are no tenant verification or compliance interviews matching your current
-              filter parameters.
-            </p>
-          </div>
+        {!filtered.length ? (
+          <Blank
+            title="No screening calls yet"
+            icon={PhoneCall}
+            reset={query || filter !== 'all' || period !== 'all' ? reset : undefined}
+            detail={
+              applications.length
+                ? 'Choose an applicant and a time for your first interview.'
+                : 'You can schedule a call once you have an application to review.'
+            }
+          >
+            {applications.length ? (
+              <button className={s.primary} onClick={() => setEditing('new')}>
+                Schedule first call
+              </button>
+            ) : (
+              <Link className={s.btn} href={root + '/applications'}>
+                View applications
+              </Link>
+            )}
+          </Blank>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="bg-zinc-50 dark:bg-[#18181b] text-zinc-500 dark:text-zinc-400 text-xs ">
-                  <th className="py-3 px-5 font-semibold">Candidate Dossier</th>
-                  <th className="py-3 px-4 font-semibold">Target Asset / Listing</th>
-                  <th className="py-3 px-4 font-semibold">Scheduled Window (WAT)</th>
-                  <th className="py-3 px-4 font-semibold">Status</th>
-                  <th className="py-3 px-4 font-semibold">Channel &amp; Room</th>
-                  <th className="py-3 px-5 text-right font-semibold">Actions</th>
+          <table className={d.records}>
+            <thead>
+              <tr>
+                <th>Applicant</th>
+                <th>Property</th>
+                <th>Time (WAT)</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <Identity name={c.tenant} email={c.method} />
+                  </td>
+                  <td data-label="Property">{c.property}</td>
+                  <td data-label="Time (WAT)">
+                    <strong>{date(c.date)}</strong>
+                    <small>{time(c.date)}</small>
+                  </td>
+                  <td data-label="Status">
+                    <Status
+                      value={
+                        c.status === 'completed'
+                          ? 'active'
+                          : scheduled.includes(c.status)
+                            ? 'pending'
+                            : c.status
+                      }
+                      text={label(c.status)}
+                    />
+                  </td>
+                  <td>
+                    <button className={s.btn} onClick={() => setEditing(c)}>
+                      View
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-[#27272a]">
-                {filtered.map((s) => (
-                  <tr
-                    key={s.id}
-                    className="hover:bg-zinc-50 dark:hover:bg-[#18181b] transition-colors"
-                  >
-                    <td className="py-3 px-5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-primary/10 text-primary dark:text-[#4edea3] flex items-center justify-center text-xs font-bold">
-                          {s.tenant
-                            .split(' ')
-                            .map((p) => p[0])
-                            .join('')
-                            .slice(0, 2)
-                            .toUpperCase()}
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="font-medium text-zinc-900 dark:text-white">
-                            {s.tenant}
-                          </span>
-                          <span className="text-xs text-zinc-500 dark:text-zinc-400">RC —</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-zinc-900 dark:text-white">
-                      <div className="flex flex-col">
-                        <span className="font-medium">{s.property}</span>
-                        <span className="text-xs text-zinc-500 dark:text-zinc-400">—</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-zinc-700 dark:text-zinc-300 font-mono text-xs">
-                      {new Date(s.date).toLocaleString('en-NG', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </td>
-                    <td className="py-3 px-4">
-                      <StatusBadge status={STATUS_LABEL[s.status] ?? s.status} />
-                    </td>
-                    <td className="py-3 px-4 text-zinc-500 dark:text-zinc-400 text-xs">
-                      Sovereign Secure Video
-                    </td>
-                    <td className="py-3 px-5 text-right">
-                      <Link
-                        href="#"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-primary dark:text-[#4edea3] hover:bg-primary/10 transition-colors"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        View
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
-      </div>
+      </section>
+      {editing && (
+        <Sheet
+          title={current ? 'Call details' : 'Schedule a call'}
+          description={
+            current
+              ? current.tenant + ' · ' + current.property
+              : 'Choose an applicant and a time in West Africa Time (WAT).'
+          }
+          onClose={close}
+          busy={busy}
+        >
+          {!current && !applications.length ? (
+            <>
+              <p className={d.note}>
+                There are no pending applications or applications under review.
+              </p>
+              <Link className={s.primary} href={root + '/applications'}>
+                View applications
+              </Link>
+            </>
+          ) : (
+            <form className={d.form} onSubmit={save}>
+              {current ? (
+                <label>
+                  Status
+                  <select name="status" defaultValue={current.status}>
+                    {states.map((k) => (
+                      <option key={k} value={k}>
+                        {label(k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <label>
+                  Applicant and property
+                  <select name="candidate" defaultValue={selectedId || ''} required>
+                    <option value="">Select application</option>
+                    {applications.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.tenant.fullName} · {a.listing.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                Date and time (WAT)
+                <input
+                  type="datetime-local"
+                  name="date"
+                  required
+                  defaultValue={current ? local(current.date) : ''}
+                />
+              </label>
+              <label>
+                Meeting method
+                <input
+                  name="method"
+                  maxLength={80}
+                  required
+                  defaultValue={current?.method || 'Phone call'}
+                />
+              </label>
+              <label>
+                Meeting link (optional)
+                <input type="url" name="link" placeholder="https://" defaultValue={current?.link} />
+              </label>
+              {current && /^https?:\/\//i.test(current.link) && (
+                <a href={current.link} target="_blank" rel="noreferrer" className={s.link}>
+                  Open meeting <ExternalLink size={14} />
+                </a>
+              )}
+              <label>
+                Notes shared with the applicant
+                <textarea name="notes" maxLength={5000} defaultValue={current?.notes} />
+              </label>
+              {error && (
+                <p role="alert" className={d.error}>
+                  {error}
+                </p>
+              )}
+              <div className={d.end}>
+                <button type="button" className={s.btn} onClick={close} disabled={busy}>
+                  Cancel
+                </button>
+                <button className={s.primary} disabled={busy}>
+                  {busy ? 'Saving…' : current ? 'Save changes' : 'Schedule call'}
+                </button>
+              </div>
+            </form>
+          )}
+        </Sheet>
+      )}
     </div>
   );
 }

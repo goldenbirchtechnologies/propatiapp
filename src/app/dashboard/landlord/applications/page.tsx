@@ -1,3 +1,4 @@
+import { attachments } from './attachments';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
@@ -16,9 +17,7 @@ export const metadata = {
 };
 
 export default async function LandlordApplicationsPage() {
-  console.log('LandlordApplicationsPage: rendering');
   const user = await getCurrentUserWithProfile();
-  console.log('LandlordApplicationsPage: user', user ? { id: user.id, role: user.role } : null);
 
   if (!user || (user.role !== 'landlord' && user.role !== 'admin')) {
     redirect('/dashboard');
@@ -26,7 +25,6 @@ export default async function LandlordApplicationsPage() {
 
   let applications;
   try {
-    console.log('LandlordApplicationsPage: fetching applications for user', user.id, 'role', user.role);
     applications = await prisma.application.findMany({
       where: { landlordId: user.id },
       orderBy: { createdAt: 'desc' },
@@ -70,9 +68,14 @@ export default async function LandlordApplicationsPage() {
         userName={user?.fullName}
         userAvatar={user?.avatarUrl || undefined}
       >
-        <div className="rounded-lg border border-red-500/30 bg-destructive/5 p-6 text-center" role="alert">
+        <div
+          className="rounded-lg border border-red-500/30 bg-destructive/5 p-6 text-center"
+          role="alert"
+        >
           <p className="text-error font-medium mb-1">Unable to load applications</p>
-          <p className="text-sm text-on-surface-variant dark:text-surface-variant">Something went wrong while fetching your applications. Please try again later.</p>
+          <p className="text-sm text-on-surface-variant dark:text-surface-variant">
+            Something went wrong while fetching your applications. Please try again later.
+          </p>
           {process.env.NODE_ENV !== 'production' && (
             <pre className="mt-4 text-left text-xs text-error bg-red-500/10 p-3 rounded overflow-auto">
               {message}
@@ -118,9 +121,7 @@ export default async function LandlordApplicationsPage() {
         idVerified: Boolean(app.tenant?.idVerified),
         ninVerified: Boolean(app.tenant?.ninVerified),
       },
-      screeningStatus: (() => { const v = (app as any).screeningStatus; if (!v) return {}; if (typeof v === 'string') { try { return JSON.parse(v); } catch { return {}; } } return v; })(),
-      guarantorData: (() => { const v = (app as any).guarantorData; if (!v) return {}; if (typeof v === 'string') { try { return JSON.parse(v); } catch { return {}; } } return v; })(),
-      applicantDocuments: (() => { const v = (app as any).applicantDocuments; if (Array.isArray(v)) return v; if (typeof v === 'string') { try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch { return []; } } return []; })(),
+      ...attachments(app),
     }));
 
   return (

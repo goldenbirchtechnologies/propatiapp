@@ -11,7 +11,7 @@ const invoiceItemSchema = z.object({
 });
 
 const createInvoiceSchema = z.object({
-  tenantId: z.string().uuid().optional(),
+  tenantId: z.string().uuid().or(z.string().cuid()).optional(),
   listingId: z.string().uuid().optional(),
   agreementId: z.string().uuid().optional(),
   type: z.enum(['rent', 'service', 'utility', 'agreement', 'other']).default('rent'),
@@ -74,6 +74,14 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const validated = createInvoiceSchema.parse(body);
+
+    if (validated.tenantId && user.role === 'landlord') {
+      const [agreement, unit] = await Promise.all([
+        prisma.agreement.findFirst({ where: { landlordId: user.id, tenantId: validated.tenantId }, select: { id: true } }),
+        prisma.unit.findFirst({ where: { currentTenantId: validated.tenantId, listing: { ownerId: user.id } }, select: { id: true } }),
+      ]);
+      if (!agreement && !unit) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
+    }
 
     const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 

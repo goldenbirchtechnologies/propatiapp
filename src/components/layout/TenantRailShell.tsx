@@ -69,6 +69,7 @@ export default function TenantRailShell({
   const tenant = userRole === 'tenant';
   const isTenantFinance = userRole === 'tenant' && /^\/dashboard\/tenant\/(payments|receipts|invoices)(\/|$)/.test(pathname || '');
   const isInbox = (tenant && pathname.startsWith('/dashboard/tenant/messages/')) || /^\/dashboard\/[^/]+\/messages\/?$/.test(pathname);
+  const peopleView = userRole === 'landlord' && /^\/dashboard\/landlord\/(tenants|applications|screening|agents)(\/|$)/.test(pathname);
   const portfolioView = userRole === 'landlord' && !pathname.endsWith('/new') &&
     /^\/dashboard\/landlord(?:\/properties(?:\/[^/]+(?:\/units\/[^/]+)?)?)?$/.test(pathname);
   const agent = userRole === 'agent';
@@ -77,14 +78,15 @@ export default function TenantRailShell({
   const landlordGroup = userRole === 'landlord' ? getWorkspaceContext(userRole, pathname)?.group?.tabs[0]?.href : null;
   const propertyWorkspace = landlordGroup === '/dashboard/landlord/properties';
   const rentalView = landlordGroup === '/dashboard/landlord/rents';
-  const inlineOnboarding = isTenantShell || portfolioView || rentalView;
-  const navigationPath = rentalView || propertyWorkspace ? landlordGroup : pathname;
+  const inlineOnboarding = isTenantShell || portfolioView || peopleView || rentalView;
+  const navigationPath = rentalView || propertyWorkspace ? landlordGroup
+    : peopleView && !pathname.startsWith('/dashboard/landlord/agents') ? '/dashboard/landlord/tenants' : pathname;
   const scrollArea = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Nested property routes share the shell, including its scroll position.
-    if (agentPortfolio || propertyWorkspace || rentalView || tenant) scrollArea.current?.scrollTo(0, 0);
-  }, [agentPortfolio, propertyWorkspace, rentalView, pathname, tenant]);
+    if (agentPortfolio || propertyWorkspace || rentalView || peopleView || tenant) scrollArea.current?.scrollTo(0, 0);
+  }, [agentPortfolio, propertyWorkspace, rentalView, peopleView, pathname, tenant]);
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
 

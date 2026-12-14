@@ -1,8 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
-import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
-import { LANDLORD_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
 import AgentInviteManagementClient from './AgentInviteManagementClient';
 import MarketingApprovalPanel from './MarketingApprovalPanel';
@@ -33,14 +31,14 @@ export default async function LandlordAgentsPage() {
       // only when they are not attached to a registry property, so deleted or
       // migrated records cannot repopulate the invite selector.
       where: { ownerId: user.id, propertyId: null },
-    select: {
-      id: true,
-      title: true,
-      address: true,
-      area: true,
-      state: true,
-    },
-    orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        address: true,
+        area: true,
+        state: true,
+      },
+      orderBy: { createdAt: 'desc' },
     }),
   ]);
 
@@ -54,51 +52,85 @@ export default async function LandlordAgentsPage() {
       listingIds: property.listings.map((listing) => listing.id),
       propertyIds: [property.id],
     })),
-    ...legacyListings.map((listing) => ({ ...listing, listingIds: [listing.id], propertyIds: [] as string[] })),
+    ...legacyListings.map((listing) => ({
+      ...listing,
+      listingIds: [listing.id],
+      propertyIds: [] as string[],
+    })),
   ];
 
-  const invites = await prisma.agentInvite.findMany({
-    where: { landlordId: user.id },
-    include: {
-      recipient: { select: { id: true, fullName: true } },
-      assignments: {
-        include: {
-          listing: { select: { id: true, title: true, address: true } },
-        },
+  const [invites, marketingListings] = await Promise.all([
+    prisma.agentInvite.findMany({
+      where: { landlordId: user.id },
+      select: {
+        id: true,
+        email: true,
+        status: true,
+        scope: true,
+        createdAt: true,
+        effectiveUntil: true,
+        permissions: true,
+        propertyIds: true,
+        listingIds: true,
+        recipient: { select: { fullName: true } },
+        assignments: { where: { status: 'active' }, select: { listingId: true } },
+        propertyAssignments: { where: { status: 'active' }, select: { propertyId: true } },
       },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
-
-  const [assignments, marketingListings] = await Promise.all([
-    prisma.agentAssignment.findMany({
-    where: { invite: { landlordId: user.id } },
-    include: {
-      agent: { select: { id: true, fullName: true } },
-      listing: { select: { id: true, title: true } },
-    },
+      orderBy: { createdAt: 'desc' },
     }),
     prisma.marketingListing.findMany({
       where: { ownerId: user.id, approvalStatus: { in: ['pending', 'rejected'] } },
-      include: { agent: { select: { fullName: true } }, sourceListing: { select: { title: true, address: true } } },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        approvalStatus: true,
+        rejectionReason: true,
+        agent: { select: { fullName: true } },
+        sourceListing: { select: { title: true, address: true } },
+      },
       orderBy: { updatedAt: 'desc' },
     }),
   ]);
-
+  const ids = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((v) => typeof v === 'string') : [];
+  const roster = invites.map((invite) => {
+    const accepted = invite.status === 'accepted';
+    const propertyIds = accepted
+      ? invite.propertyAssignments.map((a) => a.propertyId)
+      : ids(invite.propertyIds);
+    const listingIds = accepted
+      ? invite.assignments.map((a) => a.listingId)
+      : ids(invite.listingIds);
+    const expired = invite.effectiveUntil && invite.effectiveUntil <= new Date();
+    return {
+      id: invite.id,
+      email: invite.email,
+      name: invite.recipient?.fullName ?? null,
+      createdAt: invite.createdAt.toISOString(),
+      status:
+        expired && (accepted || invite.status === 'pending')
+          ? 'expired'
+          : accepted
+            ? 'active'
+            : invite.status,
+      permissions: ids(invite.permissions),
+      all: invite.scope === 'all',
+      properties: listings
+        .filter(
+          (item) =>
+            (!accepted && invite.scope === 'all') ||
+            propertyIds.includes(item.id) ||
+            item.listingIds.some((id) => listingIds.includes(id))
+        )
+        .map((item) => item.id),
+    };
+  });
   return (
-    <DashboardShell navigation={LANDLORD_NAVIGATION} userRole={user.role} userName={user.fullName}>
-      <ErrorBoundary>
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-          <div className="flex items-end justify-between">
-            <div>
-              <h3 className="font-heading text-headline-lg text-on-surface dark:text-white">Agent Management</h3>
-              <p className="text-sm text-on-surface-variant dark:text-surface-variant">Invite agents to manage your listings. Agents can register directly; invites are optional.</p>
-            </div>
-          </div>
-          <AgentInviteManagementClient properties={listings} initialInvites={invites} initialAssignments={assignments} currentUserRole={user.role} />
-          <MarketingApprovalPanel initialListings={marketingListings} />
-        </div>
-      </ErrorBoundary>
-    </DashboardShell>
+    <ErrorBoundary>
+      <AgentInviteManagementClient properties={listings} initialInvites={roster}>
+        <MarketingApprovalPanel initialListings={marketingListings} />
+      </AgentInviteManagementClient>
+    </ErrorBoundary>
   );
 }

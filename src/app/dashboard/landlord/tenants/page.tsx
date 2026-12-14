@@ -4,7 +4,7 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { LANDLORD_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
-import LandlordTenantsClient from './LandlordTenantsClient';
+import LandlordTenantsClient, { type Tenant } from './LandlordTenantsClient';
 
 export const metadata = {
   title: 'Tenants – Landlord',
@@ -40,6 +40,7 @@ export default async function LandlordTenantsPage() {
     prisma.unit.findMany({
       where: { listing: { ownerId: user.id }, currentTenantId: { not: null } },
       select: {
+        id: true,
         currentTenantId: true,
         buildingName: true,
         unitNumber: true,
@@ -48,10 +49,15 @@ export default async function LandlordTenantsPage() {
       },
     }),
     prisma.invoice.findMany({
-      where: { landlordId: user.id, tenantId: { not: null } },
+      where: {
+        landlordId: user.id,
+        tenantId: { not: null },
+        type: 'rent',
+        status: { in: ['paid', 'sent', 'overdue'] },
+      },
       select: { tenantId: true, status: true },
       orderBy: { dueDate: 'desc' },
-      take: 300,
+      distinct: ['tenantId'],
     }),
   ]);
 
@@ -63,11 +69,10 @@ export default async function LandlordTenantsPage() {
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const tenantMap = new Map<string, any>();
+  const tenantMap = new Map<string, Tenant>();
   for (const agr of agreements) {
     const key = agr.tenantId;
-    const existing = tenantMap.get(key);
+    if (tenantMap.has(key)) continue;
     const payload = {
       ...agr.tenant,
       agreementId: agr.id,
@@ -76,8 +81,8 @@ export default async function LandlordTenantsPage() {
       endDate: agr.endDate,
       rentAmount: agr.rentAmount ? Number(agr.rentAmount) : null,
       property: agr.listing,
-      unit: unitMap.get(key) || existing?.unit || null,
-      latestInvoice: latestInvoiceMap.get(key) || existing?.latestInvoice || null,
+      unit: unitMap.get(key) || null,
+      latestInvoice: latestInvoiceMap.get(key) || null,
     };
     tenantMap.set(key, payload);
   }

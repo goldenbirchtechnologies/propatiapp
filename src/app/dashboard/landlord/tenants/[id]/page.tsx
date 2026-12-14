@@ -16,76 +16,18 @@ interface TenantAgreement {
   status: string;
   startDate: Date | null;
   endDate: Date | null;
+  rentPeriod: string | null;
   rentAmount: number | null;
   cautionDeposit: number | null;
   serviceCharge: number | null;
   listing: { id: string; title: string; area: string; state: string } | null;
 }
 
-interface TenantUnit {
-  id: string;
-  buildingName: string | null;
-  unitNumber: string;
-  leaseStartDate: Date | null;
-  leaseEndDate: Date | null;
-}
-
-interface TenantTicket {
-  id: string;
-  title: string;
-  status: string;
-  priority: string;
-  category: string;
-  createdAt: Date;
-  resolutionNote: string | null;
-}
-
-interface TenantKyc {
-  id: string;
-  status: string;
-  level: number;
-  dojahRef: string | null;
-  verifiedAt: Date | null;
-}
-
-interface TenantProfileClientProps {
-  tenant: {
-    id: string;
-    fullName: string;
-    email: string;
-    phone: string | null;
-    avatarUrl: string | null;
-    idVerified: boolean;
-    ninVerified: boolean;
-    phoneVerified: boolean;
-    employmentStatus: string | null;
-    employmentType: string | null;
-    employerName: string | null;
-    jobTitle: string | null;
-    yearlyIncome: string | null;
-    incomeVerified: boolean;
-    profileBio: string | null;
-    guarantorName: string | null;
-    guarantorPhone: string | null;
-    guarantorRelationship: string | null;
-  };
-  agreements: TenantAgreement[];
-  invoices: {
-    id: string;
-    invoiceNumber: string;
-    amount: number;
-    type: string;
-    status: string;
-    dueDate: Date;
-    createdAt: Date;
-  }[];
-  outstanding: number;
-  kyc: TenantKyc | null;
-  units: TenantUnit[];
-  tickets: TenantTicket[];
-}
-
-export default async function LandlordTenantProfilePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LandlordTenantProfilePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'landlord') redirect('/dashboard');
 
@@ -122,6 +64,7 @@ export default async function LandlordTenantProfilePage({ params }: { params: Pr
           status: true,
           startDate: true,
           endDate: true,
+          rentPeriod: true,
           rentAmount: true,
           cautionDeposit: true,
           serviceCharge: true,
@@ -130,8 +73,16 @@ export default async function LandlordTenantProfilePage({ params }: { params: Pr
         orderBy: { createdAt: 'desc' },
       },
       raisedTickets: {
-        where: { listingId: { not: null } },
-        select: { id: true, title: true, status: true, priority: true, category: true, createdAt: true, resolutionNote: true },
+        where: { listing: { ownerId: user.id } },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          priority: true,
+          category: true,
+          createdAt: true,
+          resolutionNote: true,
+        },
         orderBy: { createdAt: 'desc' },
         take: 20,
       },
@@ -140,25 +91,42 @@ export default async function LandlordTenantProfilePage({ params }: { params: Pr
 
   if (!tenant) redirect('/dashboard/landlord');
 
-  const agreements: TenantAgreement[] = tenant.tenantAgreements.map((agr) => ({
+  const { userKyc, tenantAgreements, raisedTickets, ...profile } = tenant;
+  const agreements: TenantAgreement[] = tenantAgreements.map((agr) => ({
     ...agr,
     rentAmount: agr.rentAmount ? Number(agr.rentAmount) : null,
     cautionDeposit: agr.cautionDeposit ? Number(agr.cautionDeposit) : null,
     serviceCharge: agr.serviceCharge ? Number(agr.serviceCharge) : null,
   }));
 
-  const kyc = tenant.userKyc;
-
-  const [units, rawInvoices] = await Promise.all([
+  const [units, rawInvoices, balance] = await Promise.all([
     prisma.unit.findMany({
-      where: { currentTenantId: tenantId },
-      select: { id: true, buildingName: true, unitNumber: true, leaseStartDate: true, leaseEndDate: true },
+      where: { currentTenantId: tenantId, listing: { ownerId: user.id } },
+      select: {
+        id: true,
+        buildingName: true,
+        unitNumber: true,
+        leaseStartDate: true,
+        leaseEndDate: true,
+      },
     }),
     prisma.invoice.findMany({
       where: { landlordId: user.id, tenantId },
-      select: { id: true, invoiceNumber: true, amount: true, type: true, status: true, dueDate: true, createdAt: true },
-      orderBy: { dueDate: 'desc' },
+      select: {
+        id: true,
+        invoiceNumber: true,
+        amount: true,
+        type: true,
+        status: true,
+        dueDate: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
       take: 20,
+    }),
+    prisma.invoice.aggregate({
+      where: { landlordId: user.id, tenantId, status: { in: ['sent', 'overdue'] } },
+      _sum: { amount: true },
     }),
   ]);
 
@@ -171,9 +139,8 @@ export default async function LandlordTenantProfilePage({ params }: { params: Pr
     redirect('/dashboard/landlord');
   }
 
-  const outstanding = invoices.reduce((sum, inv) => (inv.status === 'paid' ? sum : sum + inv.amount), 0);
+  const outstanding = Number(balance._sum.amount ?? 0);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (
     <DashboardShell
       navigation={LANDLORD_NAVIGATION}
@@ -183,19 +150,17 @@ export default async function LandlordTenantProfilePage({ params }: { params: Pr
     >
       <ErrorBoundary>
         <TenantProfileClient
+          key={tenantId}
           tenant={{
-            ...tenant,
-            userKyc: undefined,
-            tenantAgreements: undefined,
-            raisedTickets: undefined,
+            ...profile,
             yearlyIncome: tenant.yearlyIncome ? String(tenant.yearlyIncome) : null,
-          } as any}
+          }}
           agreements={agreements}
           invoices={invoices}
           outstanding={outstanding}
-          kyc={kyc}
+          kyc={userKyc}
           units={units}
-          tickets={tenant.raisedTickets}
+          tickets={raisedTickets}
         />
       </ErrorBoundary>
     </DashboardShell>

@@ -1,3 +1,4 @@
+import { attachments } from '../attachments';
 import { redirect } from 'next/navigation';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { LANDLORD_NAVIGATION } from '@/lib/navigation';
@@ -18,7 +19,7 @@ export default async function LandlordApplicationDetailPage({
 
   const { id } = await params;
 
-  let application: any = null;
+  let application;
   let dbError = false;
 
   try {
@@ -29,7 +30,7 @@ export default async function LandlordApplicationDetailPage({
           select: {
             id: true,
             title: true,
-            description: true,
+            propertyId: true,
             address: true,
             area: true,
             state: true,
@@ -58,7 +59,6 @@ export default async function LandlordApplicationDetailPage({
             createdAt: true,
           },
         },
-        landlord: { select: { id: true, fullName: true, email: true } },
       },
     });
   } catch (error) {
@@ -75,13 +75,15 @@ export default async function LandlordApplicationDetailPage({
 
   const serialized = {
     ...application,
-    price: application.listing.price.toString(),
-    yearlyIncome: application.tenant.yearlyIncome
-      ? application.tenant.yearlyIncome.toString()
-      : null,
+    stage: application.stage ?? undefined,
+    requestedInfoAt: application.requestedInfoAt?.toISOString() ?? null,
+    reviewedAt: application.reviewedAt?.toISOString() ?? null,
     createdAt: application.createdAt.toISOString(),
     listing: {
       ...application.listing,
+      amenities: Array.isArray(application.listing.amenities)
+        ? application.listing.amenities.filter((value): value is string => typeof value === 'string')
+        : [],
       price: application.listing.price.toString(),
     },
     tenant: {
@@ -91,10 +93,7 @@ export default async function LandlordApplicationDetailPage({
         : null,
       createdAt: application.tenant.createdAt.toISOString(),
     },
-    screeningStatus: (application as any).screeningStatus || {},
-    guarantorData: (application as any).guarantorData || {},
-    applicantDocuments: (application as any).applicantDocuments || [],
-    agreement: null,
+    ...attachments(application),
   };
 
   return (
@@ -104,7 +103,7 @@ export default async function LandlordApplicationDetailPage({
       userName={user.fullName}
       userAvatar={user.avatarUrl || undefined}
     >
-      <LandlordApplicationDetailClient application={serialized as any} />
+      <LandlordApplicationDetailClient key={id} application={serialized} />
     </DashboardShell>
   );
 }

@@ -44,7 +44,7 @@ const TITLE_MAP: Array<[RegExp, string]> = [
   [/^\/dashboard\/landlord\/commercial\/move-in$/, 'Commercial move-in'],
   [/^\/dashboard\/landlord\/agreements$/, 'Agreements'],
   [/^\/dashboard\/landlord\/messages$/, 'Messages'],
-  [/^\/dashboard\/landlord\/agents$/, 'Agent Invites'],
+  [/^\/dashboard\/landlord\/agents$/, 'Agents'],
   [/^\/dashboard\/landlord\/maintenance$/, 'Maintenance & Turnover'],
   [/^\/dashboard\/landlord\/turnover$/, 'Turnover'],
   [/^\/dashboard\/landlord\/short-let$/, 'Short-let Requests'],
@@ -56,7 +56,7 @@ const TITLE_MAP: Array<[RegExp, string]> = [
   [/^\/dashboard\/landlord\/revenue-forecast$/, 'Revenue Forecast'],
   [/^\/dashboard\/landlord\/profile$/, 'Profile'],
   [/^\/dashboard\/landlord\/notifications$/, 'Notifications'],
-  [/^\/dashboard\/landlord\/screening$/, 'Screening'],
+  [/^\/dashboard\/landlord\/screening$/, 'Screening calls'],
   [/^\/dashboard\/landlord\/verify$/, 'Verify Property'],
 ];
 

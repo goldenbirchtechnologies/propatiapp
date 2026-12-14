@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -16,51 +17,40 @@ import {
   MessageSquare,
   ShieldCheck,
   Star,
-  UserRoundCheck,
 } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  AgentAvatar,
+  CredentialStatus,
+  experienceLabel,
+} from "../../find-agent/_components/agent-identity";
+import e from "../../_components/editorial.module.css";
+import s from "./profile.module.css";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  classificationLabel,
-  credentialLabel,
-} from "@/lib/agents/directory-options";
-import {
-  getPublicAgentProfile,
-  type PublicAgentListing,
-} from "@/lib/agents/public-directory";
+import { classificationLabel, credentialLabel } from "@/lib/agents/directory-options";
+import { getPublicAgentProfile, type PublicAgentListing } from "@/lib/agents/public-directory";
 import { AgentEnquiryPanel } from "../../find-agent/_components/agent-enquiry";
 
 export const revalidate = 300;
 
+// Share one profile read between the page and its metadata for this request.
+const loadProfile = cache(getPublicAgentProfile);
+
 type RouteParams = Promise<{ id: string }>;
 
-export async function generateMetadata({
-  params,
-}: {
-  params: RouteParams;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: RouteParams }): Promise<Metadata> {
   const { id } = await params;
-  const agent = await getPublicAgentProfile(id).catch(() => null);
+  const agent = await loadProfile(id).catch(() => null);
   if (!agent) {
-    return { title: "Agent profile not found | PropatiBox" };
+    return { title: "Agent profile not found" };
   }
   return {
-    title: `${agent.name} | Agent profile | PropatiBox`,
+    title: `${agent.name} | Agent profile`,
+    alternates: { canonical: `/agents/${agent.id}` },
     description:
       agent.bio?.slice(0, 155) ||
       `${agent.professionalTitle} in ${agent.locations[0] ?? "Nigeria"}. View verified credential status, services and active listings.`,
   };
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 function formatDate(value: string | null): string {
@@ -82,9 +72,7 @@ function formatPrice(value: number): string {
 
 function humanize(value: string | null | undefined): string {
   if (!value) return "Not provided";
-  return value
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function listingPricePeriod(listing: PublicAgentListing): string {
@@ -105,17 +93,15 @@ function ListingCard({ listing }: { listing: PublicAgentListing }) {
             sizes="(max-width: 768px) 100vw, 420px"
           />
         ) : (
-          <div className="grid h-full place-items-center text-muted-foreground">
+          <div className="absolute inset-0 grid place-items-center text-muted-foreground">
             <Building2 className="size-8" aria-hidden />
           </div>
         )}
       </div>
       <div className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="line-clamp-2 text-base font-semibold text-foreground">
-            {listing.title}
-          </h3>
-          <span className="shrink-0 text-sm font-semibold text-foreground">
+        <div className="flex flex-col gap-1">
+          <h3 className="line-clamp-2 text-base font-semibold text-foreground">{listing.title}</h3>
+          <span className="text-base font-semibold text-primary">
             {formatPrice(listing.price)}
             {listingPricePeriod(listing)}
           </span>
@@ -123,9 +109,7 @@ function ListingCard({ listing }: { listing: PublicAgentListing }) {
         <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
           <MapPin className="size-3.5 shrink-0" aria-hidden />
           <span className="line-clamp-1">
-            {[listing.area, listing.city, listing.state]
-              .filter(Boolean)
-              .join(", ")}
+            {[listing.area, listing.city, listing.state].filter(Boolean).join(", ")}
           </span>
         </p>
         <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
@@ -145,275 +129,157 @@ function ListingCard({ listing }: { listing: PublicAgentListing }) {
   );
 }
 
-function ProfileStat({
-  value,
-  label,
-  icon: Icon,
-}: {
-  value: string | number;
-  label: string;
-  icon: typeof Star;
-}) {
-  return (
-    <div className="border-border px-4 py-4 text-center first:pl-0 last:pr-0 sm:border-l sm:first:border-l-0">
-      <Icon className="mx-auto size-4 text-muted-foreground" aria-hidden />
-      <p className="mt-2 text-lg font-semibold text-foreground">{value}</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
-    </div>
-  );
-}
-
-export default async function PublicAgentProfilePage({
-  params,
-}: {
-  params: RouteParams;
-}) {
+export default async function PublicAgentProfilePage({ params }: { params: RouteParams }) {
   const { id } = await params;
-  const agent = await getPublicAgentProfile(id);
-
+  const agent = await loadProfile(id);
   if (!agent) notFound();
 
-  const years =
-    agent.yearsExperience !== null
-      ? `${agent.yearsExperience} ${agent.yearsExperience === 1 ? "year" : "years"}`
-      : agent.experienceRange
-        ? `${agent.experienceRange} years`
-        : null;
-
+  const years = experienceLabel(agent);
+  const stats = [
+    { label: "Experience", value: years ?? "Unlisted", icon: BriefcaseBusiness },
+    { label: "Active listings", value: agent.listingCount, icon: Building2 },
+    { label: "Completed mandates", value: agent.completedMandates, icon: CheckCircle2 },
+    {
+      label: `${agent.reviewCount} verified ${agent.reviewCount === 1 ? "review" : "reviews"}`,
+      value: agent.rating !== null ? `${agent.rating.toFixed(1)} / 5` : "No rating",
+      icon: Star,
+    },
+  ];
   return (
-    <div className="bg-background">
-      <div className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8">
-        <Link
-          href="/find-agent"
-          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          Back to verified agents
-        </Link>
-      </div>
-
-      <section className="border-y border-border bg-muted/20">
-        <div className="mx-auto max-w-[1360px] px-4 py-8 sm:px-6 md:py-10 lg:px-8">
-          <div className="flex flex-col gap-6 md:flex-row md:items-start">
-            <Avatar className="size-24 shrink-0 border-2 border-card bg-muted shadow-sm md:size-28">
-              {agent.avatarUrl ? (
-                <AvatarImage
-                  src={agent.avatarUrl}
-                  alt={`${agent.name} professional photo`}
-                />
-              ) : null}
-              <AvatarFallback className="text-2xl font-semibold">
-                {initials(agent.name)}
-              </AvatarFallback>
-            </Avatar>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                {agent.credentialStatus === "verified" ? (
-                  <Badge variant="success" className="rounded-full px-2.5">
-                    <ShieldCheck className="size-3.5" aria-hidden />
-                    Professional credential verified
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="rounded-full px-2.5">
-                    <Clock3 className="size-3.5" aria-hidden />
-                    {agent.credentialStatus === "pending"
-                      ? "Credential in review"
-                      : "Professional credential not verified"}
-                  </Badge>
-                )}
-                <Badge variant="outline" className="rounded-full">
-                  {classificationLabel(agent.classification)}
-                </Badge>
+    <div className={e.page}>
+      <section className={e.hero}>
+        <div className={e.wrap}>
+          <Link className={s.back} href="/find-agent">
+            <ArrowLeft size={16} /> Agent directory
+          </Link>
+          <div className={s.identity}>
+            <AgentAvatar agent={agent} large />
+            <div className={s.name}>
+              <div className={s.status}>
+                <a href="#professional-credentials">
+                  <CredentialStatus status={agent.credentialStatus} />
+                </a>
+                <span>{classificationLabel(agent.classification)}</span>
               </div>
-              <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-foreground sm:text-5xl">
-                {agent.name}
-              </h1>
-              <p className="mt-2 text-lg text-muted-foreground">
+              <h1>{agent.name}</h1>
+              <p>
                 {agent.professionalTitle}
+                {agent.agencyName && ` · ${agent.agencyName}`}
               </p>
-
-              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground">
-                {agent.agencyName ? (
-                  <span className="flex items-center gap-2">
-                    <Building2
-                      className="size-4 text-muted-foreground"
-                      aria-hidden
-                    />
-                    {agent.agencyName}
-                  </span>
-                ) : null}
-                {agent.locations[0] ? (
-                  <span className="flex items-center gap-2">
-                    <MapPin
-                      className="size-4 text-muted-foreground"
-                      aria-hidden
-                    />
-                    {agent.locations[0]}
-                  </span>
-                ) : null}
-                {years ? (
-                  <span className="flex items-center gap-2">
-                    <BriefcaseBusiness
-                      className="size-4 text-muted-foreground"
-                      aria-hidden
-                    />
-                    {years} experience
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-                <Button asChild className="h-11 px-5">
-                  <Link href="#enquire">
-                    <MessageSquare className="size-4" aria-hidden />
-                    Send an enquiry
-                  </Link>
-                </Button>
-                {agent.listings.length > 0 ? (
-                  <Button asChild variant="outline" className="h-11 px-5">
-                    <Link href="#active-listings">
-                      View active listings
-                      <ArrowRight className="size-4" aria-hidden />
-                    </Link>
-                  </Button>
-                ) : null}
-              </div>
+              {agent.locations.length > 0 && (
+                <p className={s.location}>
+                  <MapPin size={16} />
+                  {agent.locations.slice(0, 3).join(", ")}
+                  {agent.locations.length > 3 && (
+                    <a href="#areas">+{agent.locations.length - 3} more</a>
+                  )}
+                </p>
+              )}
+            </div>
+            <div className={s.actions}>
+              <a className={e.button} href="#enquire">
+                <MessageSquare size={16} /> Send an enquiry
+              </a>
+              {agent.listings.length > 0 && (
+                <a className={e.link} href="#active-listings">
+                  View listings <ArrowRight size={16} />
+                </a>
+              )}
             </div>
           </div>
         </div>
+        <div aria-hidden className={`${e.scene} ${s.home}`} />
       </section>
-
-      <div className="mx-auto grid max-w-[1360px] gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:px-8 lg:py-14">
-        <main className="min-w-0 space-y-10">
-          <section aria-labelledby="profile-overview">
-            <div className="flex items-center gap-2">
-              <UserRoundCheck className="size-5 text-primary" aria-hidden />
-              <h2
-                id="profile-overview"
-                className="text-2xl font-semibold tracking-[-0.025em] text-foreground"
-              >
-                Professional overview
-              </h2>
-            </div>
-            <p className="mt-4 max-w-[72ch] text-base leading-8 text-muted-foreground">
-              {agent.bio ||
-                "This agent has not added a professional summary yet."}
-            </p>
-
-            <div className="mt-6 grid grid-cols-2 gap-0 rounded-[var(--radius-card)] border border-border bg-card sm:grid-cols-4">
-              <ProfileStat
-                value={
-                  agent.rating !== null ? agent.rating.toFixed(1) : "No reviews"
-                }
-                label="Verified rating"
-                icon={Star}
-              />
-              <ProfileStat
-                value={agent.reviewCount}
-                label="Verified reviews"
-                icon={MessageSquare}
-              />
-              <ProfileStat
-                value={agent.listingCount}
-                label="Active listings"
-                icon={Building2}
-              />
-              <ProfileStat
-                value={agent.completedMandates}
-                label="Completed mandates"
-                icon={CheckCircle2}
-              />
-            </div>
-          </section>
-
-          <section aria-labelledby="professional-credentials">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="size-5 text-primary" aria-hidden />
-                <h2
-                  id="professional-credentials"
-                  className="text-2xl font-semibold tracking-[-0.025em] text-foreground"
-                >
-                  Professional credentials
-                </h2>
+      <div className={`${e.wrap} ${s.layout}`}>
+        <div className={s.content}>
+          <dl className={s.stats}>
+            {stats.map(({ label, value, icon: Icon }) => (
+              <div key={label}>
+                <dt>
+                  <Icon size={17} />
+                  {label}
+                </dt>
+                <dd>{value}</dd>
               </div>
-              <Link
-                href="/contact-us"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
-              >
-                <Flag className="size-3.5" aria-hidden />
+            ))}
+          </dl>
+          <nav aria-label="Profile sections" className={s.nav}>
+            <a href="#profile-overview">Overview</a>
+            <a href="#professional-credentials">Credentials</a>
+            <a href="#services-expertise">Services</a>
+            <a href="#active-listings">Listings</a>
+            <a href="#verified-reviews">Reviews</a>
+          </nav>
+          <section id="profile-overview">
+            <h2>About {agent.name.split(" ")[0]}</h2>
+            <p className="mt-4 leading-7 text-muted-foreground">
+              {agent.bio || "This agent hasn’t added a professional summary yet."}
+            </p>
+          </section>
+          <section id="professional-credentials">
+            <div className={s.heading}>
+              <h2>Professional credentials</h2>
+              <Link href="/contact-us">
+                <Flag size={14} />
                 Report information
               </Link>
             </div>
-
             {agent.credentials.length > 0 ? (
               <div className="mt-4 space-y-3">
                 {agent.credentials.map((credential) => (
-                <article
-                  key={`${credential.board}-${credential.registrationReference ?? credential.licenseType}`}
-                  className="rounded-[var(--radius-card)] border border-border bg-card p-5"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge className="rounded-full bg-primary/10 text-primary">
-                          <BadgeCheck className="size-3.5" aria-hidden />
-                          Approved
-                        </Badge>
-                        <p className="font-semibold text-foreground">
-                          {credentialLabel(credential.board)}
+                  <article
+                    key={`${credential.board}-${credential.registrationReference ?? credential.licenseType}`}
+                    className="rounded-[var(--radius-card)] border border-border bg-card p-5"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge className="rounded-full bg-primary/10 text-primary">
+                            <BadgeCheck className="size-3.5" aria-hidden />
+                            Approved
+                          </Badge>
+                          <p className="font-semibold text-foreground">
+                            {credentialLabel(credential.board)}
+                          </p>
+                        </div>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          {credential.licenseType}
+                          {credential.issuingBody ? ` issued by ${credential.issuingBody}` : ""}
                         </p>
                       </div>
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        {credential.licenseType}
-                        {credential.issuingBody
-                          ? ` issued by ${credential.issuingBody}`
-                          : ""}
+                      <p className="text-xs text-muted-foreground">
+                        Last reviewed: {formatDate(credential.lastVerifiedAt)}
                       </p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Last reviewed: {formatDate(credential.lastVerifiedAt)}
-                    </p>
-                  </div>
-                  <dl className="mt-4 grid gap-4 border-t border-border pt-4 text-sm sm:grid-cols-3">
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        Registration reference
-                      </dt>
-                      <dd className="mt-1 font-medium text-foreground">
-                        {credential.registrationReference || "Not published"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        Recorded validity
-                      </dt>
-                      <dd className="mt-1 font-medium text-foreground">
-                        {credential.validUntil
-                          ? `Valid until ${formatDate(credential.validUntil)}`
-                          : "No expiry date recorded"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">
-                        What was checked
-                      </dt>
-                      <dd className="mt-1 font-medium text-foreground">
-                        Credential status and expiry
-                      </dd>
-                    </div>
-                  </dl>
-                </article>
+                    <dl className="mt-4 grid gap-4 border-t border-border pt-4 text-sm sm:grid-cols-3">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Registration reference</dt>
+                        <dd className="mt-1 font-medium text-foreground">
+                          {credential.registrationReference || "Not published"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Recorded validity</dt>
+                        <dd className="mt-1 font-medium text-foreground">
+                          {credential.validUntil
+                            ? `Valid until ${formatDate(credential.validUntil)}`
+                            : "No expiry date recorded"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">What was checked</dt>
+                        <dd className="mt-1 font-medium text-foreground">
+                          Credential status and expiry
+                        </dd>
+                      </div>
+                    </dl>
+                  </article>
                 ))}
               </div>
             ) : (
-              <div className="mt-4 rounded-[var(--radius-card)] border border-dashed border-border bg-card p-5">
+              <div className={s.notice}>
                 <div className="flex items-start gap-3">
-                  <Clock3
-                    className="mt-0.5 size-5 shrink-0 text-muted-foreground"
-                    aria-hidden
-                  />
+                  <Clock3 className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
                   <div>
                     <h3 className="font-semibold text-foreground">
                       {agent.credentialStatus === "pending"
@@ -421,35 +287,28 @@ export default async function PublicAgentProfilePage({
                         : "No approved professional credential recorded"}
                     </h3>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      This profile does not currently carry the verified badge.
-                      Its account is listed, but professional credential
-                      verification has not been approved.
+                      Check the agent’s registration directly with the issuing body before you
+                      proceed.
                     </p>
                   </div>
                 </div>
               </div>
             )}
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">
-              A credential badge is not a guarantee of identity verification,
-              agency verification or every statement in this profile.
-            </p>
-          </section>
 
-          <section aria-labelledby="services-expertise">
-            <div className="flex items-center gap-2">
-              <Building2 className="size-5 text-primary" aria-hidden />
-              <h2
-                id="services-expertise"
-                className="text-2xl font-semibold tracking-[-0.025em] text-foreground"
-              >
-                Services and expertise
-              </h2>
-            </div>
-            <div className="mt-4 grid gap-5 md:grid-cols-2">
-              <div className="rounded-[var(--radius-card)] border border-border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground">
-                  Services offered
-                </h3>
+            <p className={s.scope}>
+              <ShieldCheck size={17} />
+              Account approval, identity and agency checks are separate from professional credential
+              verification.
+            </p>
+            <Link href="/verification" className={e.link}>
+              How verification works <ArrowRight size={15} />
+            </Link>
+          </section>
+          <section id="services-expertise">
+            <h2>Services and expertise</h2>
+            <div className={s.expertise}>
+              <div>
+                <h3>Services offered</h3>
                 {agent.services.length > 0 ? (
                   <ul className="mt-3 space-y-2.5">
                     {agent.services.map((service) => (
@@ -457,49 +316,32 @@ export default async function PublicAgentProfilePage({
                         key={service}
                         className="flex items-start gap-2 text-sm text-muted-foreground"
                       >
-                        <CheckCircle2
-                          className="mt-0.5 size-4 shrink-0 text-primary"
-                          aria-hidden
-                        />
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                         {service}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    No services provided.
-                  </p>
+                  <p className="mt-3 text-sm text-muted-foreground">No services provided.</p>
                 )}
               </div>
 
-              <div className="rounded-[var(--radius-card)] border border-border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground">
-                  Property focus
-                </h3>
-                {agent.specializations.length > 0 ||
-                agent.focusAreas.length > 0 ? (
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Property focus</h3>
+                {agent.specializations.length > 0 || agent.focusAreas.length > 0 ? (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {[...agent.specializations, ...agent.focusAreas].map(
-                      (item) => (
-                        <span
-                          key={item}
-                          className="rounded-full border border-border bg-muted/45 px-3 py-1.5 text-xs text-foreground"
-                        >
-                          {item}
-                        </span>
-                      ),
-                    )}
+                    {[...new Set([...agent.specializations, ...agent.focusAreas])].map((item) => (
+                      <span key={item} className={s.tag}>
+                        {item}
+                      </span>
+                    ))}
                   </div>
                 ) : (
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    No property focus provided.
-                  </p>
+                  <p className="mt-3 text-sm text-muted-foreground">No property focus provided.</p>
                 )}
                 {agent.primaryExpertise ? (
                   <p className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">
-                    <span className="font-medium text-foreground">
-                      Primary expertise:
-                    </span>{" "}
+                    <span className="font-medium text-foreground">Primary expertise:</span>{" "}
                     {agent.primaryExpertise}
                   </p>
                 ) : null}
@@ -512,17 +354,15 @@ export default async function PublicAgentProfilePage({
               </div>
             </div>
 
-            <div className="mt-5 rounded-[var(--radius-card)] border border-border bg-card p-5">
-              <h3 className="text-sm font-semibold text-foreground">
-                Areas served
-              </h3>
+            <div id="areas" className={s.areas}>
+              <h3 className="text-sm font-semibold text-foreground">Areas served</h3>
               {agent.locations.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {agent.locations.map((location) => (
                     <Link
                       key={location}
-                      href={`/find-agent?territory=${encodeURIComponent(location)}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground hover:border-primary/35 hover:text-primary"
+                      href={`/find-agent?territory=${encodeURIComponent(location)}#directory`}
+                      className={s.tag}
                     >
                       <MapPin className="size-3.5" aria-hidden />
                       {location}
@@ -530,79 +370,42 @@ export default async function PublicAgentProfilePage({
                   ))}
                 </div>
               ) : (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  No service areas provided.
-                </p>
+                <p className="mt-3 text-sm text-muted-foreground">No service areas provided.</p>
               )}
             </div>
           </section>
 
-          <section
-            id="active-listings"
-            aria-labelledby="active-listings-heading"
-          >
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2
-                  id="active-listings-heading"
-                  className="text-2xl font-semibold tracking-[-0.025em] text-foreground"
-                >
-                  Active listings
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Current properties managed by this professional.
-                </p>
-              </div>
-              <span className="text-sm font-medium text-muted-foreground">
-                {agent.listingCount} active
-              </span>
+          <section id="active-listings">
+            <div className={s.heading}>
+              <h2>Active listings</h2>
+              <span>{agent.listingCount} active</span>
             </div>
             {agent.listings.length > 0 ? (
-              <div className="mt-5 grid gap-4 md:grid-cols-2">
+              <div className={s.listings}>
                 {agent.listings.map((listing) => (
                   <ListingCard key={listing.id} listing={listing} />
                 ))}
               </div>
             ) : (
-              <div className="mt-5 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-5 py-10 text-center">
-                <Building2
-                  className="mx-auto size-7 text-muted-foreground"
-                  aria-hidden
-                />
-                <p className="mt-3 font-medium text-foreground">
-                  No active listings
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  This agent has no active public listings right now.
-                </p>
+              <div className={s.empty}>
+                <Building2 size={23} />
+                <p>This agent has no active listings.</p>
+                <Link href="/listings">
+                  Browse properties <ArrowRight size={15} />
+                </Link>
               </div>
             )}
           </section>
-
-          <section aria-labelledby="verified-reviews">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2
-                  id="verified-reviews"
-                  className="text-2xl font-semibold tracking-[-0.025em] text-foreground"
-                >
-                  Verified reviews
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Reviews shown here have a verified review status.
-                </p>
-              </div>
-              {agent.rating !== null ? (
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <Star
-                    className="size-4 fill-current text-primary"
-                    aria-hidden
-                  />
+          <section id="verified-reviews">
+            <div className={s.heading}>
+              <h2>Verified reviews</h2>
+              {agent.rating !== null && (
+                <span>
+                  <Star size={15} />
                   {agent.rating.toFixed(1)} from {agent.reviewCount}
                 </span>
-              ) : null}
+              )}
             </div>
-
             {agent.reviews.length > 0 ? (
               <div className="mt-5 divide-y divide-border border-y border-border">
                 {agent.reviews.map((review) => (
@@ -616,9 +419,7 @@ export default async function PublicAgentProfilePage({
                           <Star
                             key={index}
                             className={`size-4 ${
-                              index < review.rating
-                                ? "fill-primary text-primary"
-                                : "text-border"
+                              index < review.rating ? "fill-primary text-primary" : "text-border"
                             }`}
                             aria-hidden
                           />
@@ -644,23 +445,14 @@ export default async function PublicAgentProfilePage({
                 ))}
               </div>
             ) : (
-              <div className="mt-5 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-5 py-10 text-center">
-                <Star
-                  className="mx-auto size-7 text-muted-foreground"
-                  aria-hidden
-                />
-                <p className="mt-3 font-medium text-foreground">
-                  No reviews yet
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  No verified client review has been published for this agent.
-                </p>
+              <div className={s.empty}>
+                <Star size={22} />
+                No verified reviews yet.
               </div>
             )}
           </section>
-        </main>
-
-        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+        </div>
+        <aside className={s.aside}>
           <AgentEnquiryPanel
             agent={{
               id: agent.id,
@@ -669,25 +461,6 @@ export default async function PublicAgentProfilePage({
               services: agent.services,
             }}
           />
-
-          <div className="mt-4 rounded-[var(--radius-card)] border border-border bg-muted/25 p-5">
-            <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <ShieldCheck className="size-4 text-primary" aria-hidden />
-              Verification scope
-            </p>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {agent.credentialStatus === "verified"
-                ? "PropatiBox has recorded an approved, unexpired professional credential for this agent. Identity and agency verification are separate checks and are not implied by this badge."
-                : "This profile does not currently carry a verified professional credential badge. Account approval, identity checks and agency checks are separate processes."}
-            </p>
-            <Link
-              href="/verification"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-            >
-              How verification works
-              <ArrowRight className="size-4" aria-hidden />
-            </Link>
-          </div>
         </aside>
       </div>
     </div>

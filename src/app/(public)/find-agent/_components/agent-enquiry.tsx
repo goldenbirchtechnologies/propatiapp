@@ -1,12 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Loader2,
-  MessageSquare,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, MessageSquare } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import e from "../../_components/editorial.module.css";
 import { cn } from "@/lib/utils";
 
 type EnquiryAgent = {
@@ -53,26 +49,20 @@ function EnquiryForm({
     const form = event.currentTarget;
     const formData = new FormData(form);
     try {
-      const response = await fetch(
-        `/api/public/agents/${encodeURIComponent(agent.id)}/enquire`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: String(formData.get("name") ?? "").trim(),
-            email: String(formData.get("email") ?? "").trim(),
-            phone: String(formData.get("phone") ?? "").trim() || undefined,
-            interest:
-              String(formData.get("interest") ?? "").trim() || undefined,
-            message: String(formData.get("message") ?? "").trim(),
-          }),
-        },
-      );
+      const response = await fetch(`/api/public/agents/${encodeURIComponent(agent.id)}/enquire`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: String(formData.get("name") ?? "").trim(),
+          email: String(formData.get("email") ?? "").trim(),
+          phone: String(formData.get("phone") ?? "").trim() || undefined,
+          interest: String(formData.get("interest") ?? "").trim() || undefined,
+          message: String(formData.get("message") ?? "").trim(),
+        }),
+      });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(
-          payload.error || "Your enquiry could not be sent. Please try again.",
-        );
+        throw new Error(payload.error || "Your enquiry could not be sent. Please try again.");
       }
 
       const message = `Your enquiry was sent to ${agent.name}.`;
@@ -82,10 +72,7 @@ function EnquiryForm({
     } catch (error) {
       setState({
         status: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Your enquiry could not be sent.",
+        message: error instanceof Error ? error.message : "Your enquiry could not be sent.",
       });
     }
   }
@@ -96,25 +83,19 @@ function EnquiryForm({
         <span className="mx-auto grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
           <CheckCircle2 className="size-5" aria-hidden />
         </span>
-        <p className="mt-4 text-base font-semibold text-foreground">
-          Enquiry sent
-        </p>
+        <p className="mt-4 text-base font-semibold text-foreground">Enquiry sent</p>
         <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
-          {state.message} The agent can reply directly to the contact details
-          you supplied.
+          {state.message} The agent can reply directly to the contact details you supplied.
         </p>
       </div>
     );
   }
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit}>
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form className={`${e.fields} space-y-4`} onSubmit={handleSubmit}>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         <div>
-          <label
-            htmlFor={`${idPrefix}-name`}
-            className="text-sm font-medium text-foreground"
-          >
+          <label htmlFor={`${idPrefix}-name`} className="text-sm font-medium text-foreground">
             Full name
           </label>
           <Input
@@ -129,31 +110,22 @@ function EnquiryForm({
           />
         </div>
         <div>
-          <label
-            htmlFor={`${idPrefix}-phone`}
-            className="text-sm font-medium text-foreground"
-          >
-            Phone{" "}
-            <span className="font-normal text-muted-foreground">
-              (optional)
-            </span>
+          <label htmlFor={`${idPrefix}-phone`} className="text-sm font-medium text-foreground">
+            Phone <span className="font-normal text-muted-foreground">(optional)</span>
           </label>
           <Input
             id={`${idPrefix}-phone`}
             name="phone"
             type="tel"
             autoComplete="tel"
-            placeholder="+234 801 234 5678"
+            placeholder="0801 234 5678"
             className="mt-1.5 h-11 border-border bg-background px-3 text-foreground placeholder:text-muted-foreground focus-visible:bg-background"
           />
         </div>
       </div>
 
       <div>
-        <label
-          htmlFor={`${idPrefix}-email`}
-          className="text-sm font-medium text-foreground"
-        >
+        <label htmlFor={`${idPrefix}-email`} className="text-sm font-medium text-foreground">
           Email
         </label>
         <Input
@@ -168,10 +140,7 @@ function EnquiryForm({
       </div>
 
       <div>
-        <label
-          htmlFor={`${idPrefix}-interest`}
-          className="text-sm font-medium text-foreground"
-        >
+        <label htmlFor={`${idPrefix}-interest`} className="text-sm font-medium text-foreground">
           What can {agent.name.split(" ")[0]} help with?
         </label>
         <select
@@ -190,10 +159,7 @@ function EnquiryForm({
       </div>
 
       <div>
-        <label
-          htmlFor={`${idPrefix}-message`}
-          className="text-sm font-medium text-foreground"
-        >
+        <label htmlFor={`${idPrefix}-message`} className="text-sm font-medium text-foreground">
           Enquiry
         </label>
         <Textarea
@@ -202,7 +168,7 @@ function EnquiryForm({
           required
           minLength={20}
           maxLength={2000}
-          rows={5}
+          rows={4}
           placeholder="Describe the property, location, budget and timeline you have in mind."
           className="mt-1.5 min-h-28 border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus-visible:bg-background"
         />
@@ -218,11 +184,7 @@ function EnquiryForm({
         </div>
       ) : null}
 
-      <Button
-        type="submit"
-        disabled={state.status === "sending"}
-        className="h-11 w-full gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-      >
+      <Button type="submit" disabled={state.status === "sending"} className={`${e.button} w-full`}>
         {state.status === "sending" ? (
           <Loader2 className="size-4 animate-spin" aria-hidden />
         ) : (
@@ -231,8 +193,7 @@ function EnquiryForm({
         {state.status === "sending" ? "Sending enquiry" : "Send enquiry"}
       </Button>
       <p className="text-center text-xs leading-5 text-muted-foreground">
-        PropatiBox sends this through the platform. Your email is only used to
-        reply to this enquiry.
+        Your contact details are used only to reply to this enquiry.
       </p>
     </form>
   );
@@ -257,7 +218,7 @@ export function AgentEnquiryDialog({
           variant="outline"
           className={cn(
             "h-10 border-border bg-background px-4 text-foreground hover:bg-muted",
-            className,
+            className
           )}
         >
           <MessageSquare className="size-4" aria-hidden />
@@ -276,12 +237,9 @@ export function AgentEnquiryDialog({
             <span className="mx-auto grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
               <CheckCircle2 className="size-5" aria-hidden />
             </span>
-            <p className="mt-4 text-base font-semibold text-foreground">
-              Enquiry sent
-            </p>
+            <p className="mt-4 text-base font-semibold text-foreground">Enquiry sent</p>
             <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
-              {completed} The agent can reply to the contact details you
-              supplied.
+              {completed} The agent can reply to the contact details you supplied.
             </p>
             <DialogClose asChild>
               <Button type="button" className="mt-5">
@@ -303,23 +261,10 @@ export function AgentEnquiryDialog({
 
 export function AgentEnquiryPanel({ agent }: { agent: EnquiryAgent }) {
   return (
-    <section
-      id="enquire"
-      aria-labelledby="enquire-heading"
-      className="rounded-[var(--radius-card)] border border-border bg-card p-5 shadow-sm sm:p-6"
-    >
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary">
-        Direct enquiry
-      </p>
-      <h2
-        id="enquire-heading"
-        className="mt-2 text-xl font-semibold tracking-[-0.02em]"
-      >
-        Send an enquiry
-      </h2>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        Tell {agent.name.split(" ")[0]} what you are looking for. Your details
-        are used only to handle this enquiry.
+    <section id="enquire" aria-labelledby="enquire-heading" className={e.panel}>
+      <h2 id="enquire-heading">Send an enquiry</h2>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+        Tell {agent.name.split(" ")[0]} what you’re looking for.
       </p>
       <div className="mt-5">
         <EnquiryForm agent={agent} idPrefix={`profile-enquiry-${agent.id}`} />

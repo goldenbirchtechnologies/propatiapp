@@ -1,0 +1,268 @@
+.copy {
+  padding-block: clamp(3rem, 5vw, 5rem) clamp(5rem, 7vw, 7rem);
+  width: 52%;
+}
+.copy h1 {
+  font-size: clamp(3.15rem, 5.35vw, 5rem);
+}
+.copy a {
+  margin-top: 0.7rem;
+}
+.copy p {
+  max-width: 42ch;
+}
+.scene {
+  width: min(49%, 54rem);
+  background-image: url("/images/directory/hero.webp");
+  background-size: cover;
+  background-position: left 42%;
+  mask-image: linear-gradient(to right, transparent, black 13%);
+}
+:global(.dark) .scene {
+  filter: brightness(0.85);
+  mix-blend-mode: normal;
+  opacity: 1;
+  mask-image: linear-gradient(to right, transparent, black 35%);
+}
+.search {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+  align-items: center;
+  margin-top: -2.8rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  box-shadow: 0 12px 32px -13px rgb(14 54 31 / 0.19);
+  padding: 0.9rem;
+}
+.search label {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding-inline: 1.25rem;
+}
+.search label + label {
+  border-left: 1px solid var(--border);
+}
+.search svg {
+  color: var(--primary);
+}
+.search span {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.81rem;
+  font-weight: 600;
+}
+.search :is(input[type="search"], select) {
+  display: block;
+  width: 100%;
+  padding: 0.25rem 1.75rem 0.25rem 0;
+  font-weight: 400;
+  font-size: 0.96rem;
+  background-color: var(--card);
+  color: var(--foreground);
+  border: none;
+}
+.search input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.9;
+}
+.search button {
+  min-height: 3.6rem;
+  padding-inline: 1.65rem;
+}
+.search button svg {
+  color: inherit;
+}
+.results {
+  padding-block: 3rem var(--section-space);
+}
+.toolbar,
+.controls,
+.join > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.toolbar h2 {
+  font-size: clamp(2rem, 3vw, 2.65rem);
+}
+.toolbar sup {
+  display: inline-block;
+  margin-left: 0.65rem;
+  color: var(--primary);
+  font:
+    600 1rem var(--font-inter),
+    sans-serif;
+  letter-spacing: 0;
+}
+.controls :is(button, select) {
+  height: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background-color: var(--card);
+}
+.controls button {
+  padding-inline: 1rem;
+}
+.controls :is(button, select):hover {
+  border-color: var(--primary);
+}
+.cards {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.places,
+.join {
+  background: var(--wash);
+}
+.locations,
+.guide {
+  display: grid;
+  gap: clamp(2.25rem, 5vw, 5rem);
+  padding-block: var(--section-space);
+}
+.locations {
+  grid-template-columns: 1fr 0.8fr 1fr;
+}
+.locations h2,
+.guide h2 {
+  margin-block: 1rem;
+}
+.locations h3 {
+  font-size: 1.04rem;
+  font-weight: 600;
+  padding-bottom: 0.85rem;
+}
+.locations a {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 0.93rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--border);
+}
+.locations a:hover,
+.locations svg {
+  color: var(--primary);
+}
+.locations span {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+.guide {
+  grid-template-columns: 0.83fr 1.17fr;
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 1.4rem 0.6rem;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+.join > div {
+  padding-block: var(--section-space);
+}
+.join h2 {
+  margin-bottom: 0.8rem;
+  font-size: clamp(2rem, 3vw, 2.65rem);
+}
+.join p {
+  max-width: 54ch;
+}
+.join > div > div:last-child {
+  margin: 0;
+}
+@media (max-width: 65rem) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .search label {
+    padding-inline: 0.75rem;
+    gap: 0.7rem;
+  }
+  .locations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .locations > div:first-child {
+    grid-column: 1/-1;
+  }
+  .scene {
+    width: 46%;
+    background-position: 54% center;
+  }
+  .search button {
+    padding-inline: 1rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  .copy {
+    width: auto;
+    padding-block: 2.4rem 0.4rem;
+  }
+  .copy h1 {
+    font-size: clamp(2.55rem, 10vw, 3.5rem);
+  }
+  .scene,
+  :global(.dark) .scene {
+    width: 100%;
+    aspect-ratio: 2.3;
+    background-position: center 13%;
+    mask-image: linear-gradient(transparent, black 16%);
+  }
+  .search {
+    grid-template-columns: 1fr;
+    margin-top: -1.8rem;
+    padding: 0.6rem 1rem 1rem;
+  }
+  .search label {
+    padding: 0.55rem 0;
+    min-width: 0;
+  }
+  .search label + label {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .search input[type="search"] {
+    font-size: 1rem;
+  }
+  .search button {
+    min-height: 2.85rem;
+  }
+  .results {
+    padding-top: 2.2rem;
+  }
+  .guide,
+  .locations {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.65rem;
+  }
+  .controls {
+    gap: 0.6rem;
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+  .controls form {
+    min-width: 0;
+  }
+  .controls label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .controls select {
+    width: 100%;
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 43rem) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,266 @@
+.page {
+  --foreground: #122f25;
+  --muted-foreground: #51645b;
+  --primary: var(--sovereign);
+  --primary-foreground: white;
+  --background: #fff;
+  --card: #fff;
+  --border: #d9e4dc;
+  --paper: #fcfaf3;
+  --wash: #f2f7f3;
+  --tint: #e3f2e9;
+  --section-space: clamp(3rem, 5vw, 5rem);
+  color: var(--foreground);
+  background: var(--background);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+:global(.dark) .page {
+  --foreground: #eff8f0;
+  --muted-foreground: #b4c9be;
+  --primary: #80e1b6;
+  --primary-foreground: #082d20;
+  --background: #0c1913;
+  --card: #13261d;
+  --border: #30483d;
+  --paper: #0a291f;
+  --wash: #11261c;
+  --tint: #1a3c2d;
+}
+.wrap {
+  width: min(100% - 4rem, 76rem);
+  margin-inline: auto;
+}
+.page :is(section, h2, [id]) {
+  scroll-margin-top: 6rem;
+}
+.page :is(h1, h2) {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  line-height: 1.07;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  color: var(--foreground);
+}
+.page :where(h1) {
+  font-size: clamp(3.4rem, 5.7vw, 5.45rem);
+  line-height: 1.01;
+  margin-block: 1.3rem;
+}
+.page :where(h2) {
+  font-size: clamp(2rem, 3.3vw, 3rem);
+}
+.page em {
+  color: var(--primary);
+}
+.page h3 {
+  letter-spacing: -0.025em;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--primary);
+  font-size: 0.73rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.kicker::before {
+  content: '';
+  width: 2.2rem;
+  height: 1px;
+  background: currentColor;
+}
+.intro {
+  color: var(--muted-foreground);
+  font-size: clamp(1rem, 1.3vw, 1.125rem);
+  max-width: 46ch;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+}
+:where(.scene) {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  right: 0;
+  width: min(54%, 65rem);
+  height: 100%;
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: contain;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+:global(.dark) :where(.scene) {
+  mix-blend-mode: screen;
+  filter: invert(1) hue-rotate(165deg) saturate(0.85);
+  opacity: 0.78;
+}
+.page :is(a, button) {
+  transition:
+    color 180ms,
+    background-color 180ms,
+    border-color 180ms,
+    transform 180ms;
+}
+.page :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+.actions,
+.button,
+.outline,
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+.actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-top: 1.9rem;
+  gap: 1rem 1.6rem;
+}
+.button,
+.outline,
+.link {
+  font-size: 0.9rem;
+  font-weight: 600;
+  min-height: 2.8rem;
+}
+.button,
+.outline {
+  padding: 0.65rem 1.2rem;
+  border-radius: 0.65rem;
+}
+.button {
+  background: var(--sovereign);
+  color: white;
+}
+.button:hover {
+  background: var(--sovereign-hover);
+}
+.button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.button:active,
+.outline:active {
+  transform: translateY(1px);
+}
+.outline {
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  background: var(--card);
+}
+.outline:hover {
+  background: var(--wash);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.link {
+  color: var(--primary);
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.page svg {
+  flex-shrink: 0;
+}
+.page select {
+  padding-right: 2.2rem;
+  text-overflow: ellipsis;
+}
+.fields :is(input:not([type='hidden']), textarea, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.8rem;
+  margin-top: 0.4rem;
+  padding: 0.68rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  font: inherit;
+  font-weight: 400;
+  color: var(--foreground);
+  background-color: var(--background);
+  box-shadow: none;
+  transition:
+    box-shadow 180ms,
+    border-color 180ms;
+}
+.fields select {
+  padding-right: 2.2rem;
+}
+.fields {
+  font-size: 0.875rem;
+}
+.fields label {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.fields label span {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.fields :is(input, textarea)::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.9;
+}
+.fields :is(input, textarea, select):focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.fields textarea {
+  resize: vertical;
+}
+.panel {
+  padding: clamp(1.25rem, 2.6vw, 2.5rem);
+  border-radius: 1.35rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 38px -20px rgb(19 63 42 / 0.2);
+}
+.page .panel h2 {
+  font-size: clamp(1.85rem, 2.4vw, 2.35rem);
+}
+@media (max-width: 47.99rem) {
+  .wrap {
+    width: calc(100% - 2.5rem);
+  }
+  .page :where(h1) {
+    font-size: clamp(2.75rem, 10.8vw, 4rem);
+    margin-block: 1rem;
+  }
+  :where(.scene) {
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.85;
+    background-size: cover;
+  }
+  .actions {
+    gap: 0.65rem 1rem;
+    margin-top: 1.35rem;
+  }
+  .button,
+  .outline,
+  .link {
+    font-size: 0.85rem;
+  }
+  .fields :is(input:not([type='hidden']), textarea, select),
+  .page select {
+    font-size: 1rem;
+  }
+}

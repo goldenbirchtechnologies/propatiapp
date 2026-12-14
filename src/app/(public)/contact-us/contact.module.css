@@ -1,0 +1,173 @@
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  gap: 5%;
+  padding-block: clamp(2.75rem, 4.2vw, 4.5rem);
+}
+.copy {
+  padding-top: 1.6rem;
+  padding-bottom: min(18vw, 18rem);
+}
+.copy h1 {
+  max-width: 9ch;
+}
+.copy em {
+  display: block;
+}
+.response,
+.error,
+.locations a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+}
+.response {
+  margin-top: 1.4rem;
+  color: var(--primary);
+  font-weight: 600;
+}
+.bridge {
+  background-image: url('/images/press/lagos-waterfront.webp');
+  width: min(54%, 58rem);
+  right: 47%;
+  height: min(23vw, 24rem);
+  background-size: cover;
+  background-position: center bottom;
+  mask-image: linear-gradient(to left, transparent, black 14%);
+}
+.form {
+  align-self: center;
+}
+.form form {
+  display: grid;
+  gap: 1.1rem;
+  margin-top: 1.65rem;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.form label {
+  min-width: 0;
+}
+.privacy {
+  text-align: center;
+  font-size: 0.79rem;
+  color: var(--muted-foreground);
+}
+.privacy a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.privacy a:hover,
+.success svg {
+  color: var(--primary);
+}
+.error {
+  color: var(--destructive);
+}
+.success {
+  padding-block: 2rem;
+}
+.success h2 {
+  margin-block: 1rem;
+}
+.offices {
+  padding-block: var(--section-space);
+}
+.locations {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5rem;
+  margin-block: 2rem 3.5rem;
+}
+.locations address {
+  font-style: normal;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--border);
+}
+.locations a {
+  margin-top: 0.9rem;
+  align-items: flex-start;
+  color: var(--muted-foreground);
+  max-width: fit-content;
+}
+.locations a:hover,
+.locations svg {
+  color: var(--primary);
+}
+.locations svg {
+  margin-top: 0.16rem;
+}
+.offices h3 {
+  font-weight: 600;
+  font-size: 1.22rem;
+}
+.support {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.3rem, 2.5vw, 2.5rem);
+  background: var(--wash);
+  border-radius: 1.2rem;
+}
+.support p {
+  margin-top: 0.35rem;
+  font-size: 0.925rem;
+  color: var(--muted-foreground);
+}
+@media (max-width: 62rem) {
+  .split {
+    grid-template-columns: 0.85fr 1.15fr;
+    gap: 1.75rem;
+  }
+  .row {
+    grid-template-columns: 1fr;
+  }
+  .locations {
+    gap: 1.3rem;
+  }
+  .bridge {
+    right: 53%;
+    width: 52%;
+  }
+}
+@media (max-width: 47.99rem) {
+  .split,
+  .locations {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split {
+    padding-block: 2.6rem;
+    gap: 1rem;
+  }
+  .copy {
+    padding: 0;
+  }
+  .copy h1 {
+    max-width: none;
+  }
+  .copy em {
+    display: inline;
+  }
+  .bridge {
+    right: auto;
+    width: calc(100% + 2.5rem);
+    margin: 0 -1.25rem -2.5rem;
+    height: clamp(7.5rem, 34vw, 12rem);
+    background-position: right 0;
+    mask-image: none;
+  }
+  .response {
+    margin-top: 0.9rem;
+    font-size: 0.82rem;
+  }
+  .locations {
+    margin-block: 1.5rem 2rem;
+    gap: 1.75rem;
+  }
+}

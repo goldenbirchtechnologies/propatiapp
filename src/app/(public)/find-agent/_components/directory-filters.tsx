@@ -1,8 +1,8 @@
 "use client";
 
-import * as React from "react";
+import e from "../../_components/editorial.module.css";
 import Link from "next/link";
-import { ListFilter, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { RotateCcw, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -67,7 +67,7 @@ function FilterFields({
 
   const optionList = (
     options: ReadonlyArray<{ value: string; label: string }>,
-    counts?: Map<string, number>,
+    counts?: Map<string, number>
   ) =>
     options.map((option) => (
       <option key={option.value} value={option.value}>
@@ -77,17 +77,12 @@ function FilterFields({
     ));
 
   return (
-    <div className="space-y-5">
+    <div className={`${e.fields} grid gap-4 sm:grid-cols-2`}>
       {current.q ? <input type="hidden" name="q" value={current.q} /> : null}
-      {current.sort ? (
-        <input type="hidden" name="sort" value={current.sort} />
-      ) : null}
+      {current.sort ? <input type="hidden" name="sort" value={current.sort} /> : null}
 
       <div>
-        <label
-          htmlFor={`${idPrefix}-territory`}
-          className="text-sm font-medium text-foreground"
-        >
+        <label htmlFor={`${idPrefix}-territory`} className="text-sm font-medium text-foreground">
           Location
         </label>
         <select
@@ -119,10 +114,7 @@ function FilterFields({
       </div>
 
       <div>
-        <label
-          htmlFor={`${idPrefix}-board`}
-          className="text-sm font-medium text-foreground"
-        >
+        <label htmlFor={`${idPrefix}-board`} className="text-sm font-medium text-foreground">
           Professional credential
         </label>
         <select
@@ -131,13 +123,13 @@ function FilterFields({
           defaultValue={current.board ?? ""}
           className="mt-1.5 h-10 w-full rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value="">Any verified credential</option>
+          <option value="">All credential statuses</option>
           {optionList(
             DIRECTORY_CREDENTIAL_OPTIONS.map((option) => ({
               value: option.value,
               label: option.label,
             })),
-            boardCounts,
+            boardCounts
           )}
         </select>
       </div>
@@ -165,10 +157,7 @@ function FilterFields({
       </div>
 
       <div>
-        <label
-          htmlFor={`${idPrefix}-experience`}
-          className="text-sm font-medium text-foreground"
-        >
+        <label htmlFor={`${idPrefix}-experience`} className="text-sm font-medium text-foreground">
           Experience
         </label>
         <select
@@ -201,7 +190,7 @@ function FilterFields({
         >
           <option value="">Any specialisation</option>
           {DIRECTORY_SPECIALIZATION_OPTIONS.filter(
-            (value) => (specializationCounts.get(value) ?? 0) > 0,
+            (value) => (specializationCounts.get(value) ?? 0) > 0
           ).map((value) => (
             <option key={value} value={value}>
               {value} ({specializationCounts.get(value) ?? 0})
@@ -211,10 +200,7 @@ function FilterFields({
       </div>
 
       <div>
-        <label
-          htmlFor={`${idPrefix}-service`}
-          className="text-sm font-medium text-foreground"
-        >
+        <label htmlFor={`${idPrefix}-service`} className="text-sm font-medium text-foreground">
           Service
         </label>
         <select
@@ -224,21 +210,18 @@ function FilterFields({
           className="mt-1.5 h-10 w-full rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <option value="">Any service</option>
-          {DIRECTORY_SERVICE_OPTIONS.filter(
-            (value) => (serviceCounts.get(value) ?? 0) > 0,
-          ).map((value) => (
-            <option key={value} value={value}>
-              {value} ({serviceCounts.get(value) ?? 0})
-            </option>
-          ))}
+          {DIRECTORY_SERVICE_OPTIONS.filter((value) => (serviceCounts.get(value) ?? 0) > 0).map(
+            (value) => (
+              <option key={value} value={value}>
+                {value} ({serviceCounts.get(value) ?? 0})
+              </option>
+            )
+          )}
         </select>
       </div>
 
       <div>
-        <label
-          htmlFor={`${idPrefix}-rating`}
-          className="text-sm font-medium text-foreground"
-        >
+        <label htmlFor={`${idPrefix}-rating`} className="text-sm font-medium text-foreground">
           Reviews
         </label>
         <select
@@ -256,47 +239,17 @@ function FilterFields({
         </select>
       </div>
 
-      <div className="flex items-center gap-2 pt-1">
-        <Button type="submit" className="h-10 flex-1">
+      <div className="flex items-end gap-2 pt-1 max-sm:sticky max-sm:-bottom-5 max-sm:-mx-5 max-sm:border-t max-sm:border-border max-sm:bg-popover max-sm:px-5 max-sm:py-3">
+        <Button type="submit" className="h-11 flex-1">
           Apply filters
         </Button>
-        <Button asChild type="button" variant="outline" className="h-10 px-3">
+        <Button asChild type="button" variant="outline" className="h-11 px-3">
           <Link href="/find-agent" aria-label="Clear all directory filters">
             <RotateCcw className="size-4" aria-hidden />
           </Link>
         </Button>
       </div>
     </div>
-  );
-}
-
-export function DirectoryFilterPanel({
-  current,
-  facets,
-}: {
-  current: DirectoryCurrentFilters;
-  facets: AgentDirectoryFacets;
-}) {
-  return (
-    <aside className="hidden lg:block">
-      <form
-        action="/find-agent"
-        method="get"
-        className="sticky top-24 rounded-[var(--radius-card)] border border-border bg-card p-5 shadow-sm"
-      >
-        <div className="mb-5 flex items-center gap-2 border-b border-border pb-4">
-          <SlidersHorizontal className="size-4 text-primary" aria-hidden />
-          <h2 className="text-base font-semibold text-foreground">
-            Filter agents
-          </h2>
-        </div>
-        <FilterFields
-          current={current}
-          facets={facets}
-          idPrefix="desktop-directory-filter"
-        />
-      </form>
-    </aside>
   );
 }
 
@@ -312,12 +265,8 @@ export function DirectoryFilterDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-10 border-border bg-background"
-        >
-          <ListFilter className="size-4" aria-hidden />
+        <Button type="button" variant="outline" className="h-10 border-border bg-background">
+          <SlidersHorizontal className="size-4" aria-hidden />
           Filters
           {count > 0 ? (
             <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
@@ -326,20 +275,15 @@ export function DirectoryFilterDialog({
           ) : null}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] rounded-[14px] p-5 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[18px]">
+      <DialogContent className="max-w-xl max-h-[90dvh] overflow-x-hidden rounded-[14px] p-5 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[18px]">
         <DialogHeader className="-mx-5 -mt-5 px-5 py-4 pr-14">
-          <DialogTitle>Filter verified agents</DialogTitle>
+          <DialogTitle>Filter agents</DialogTitle>
           <DialogDescription>
-            Choose the credential, experience and service details that matter to
-            your search.
+            Choose the credential, experience and service details that matter to your search.
           </DialogDescription>
         </DialogHeader>
-        <form action="/find-agent" method="get">
-          <FilterFields
-            current={current}
-            facets={facets}
-            idPrefix="mobile-directory-filter"
-          />
+        <form action="/find-agent#directory" method="get">
+          <FilterFields current={current} facets={facets} idPrefix="mobile-directory-filter" />
         </form>
       </DialogContent>
     </Dialog>
@@ -354,16 +298,13 @@ export function DirectorySort({
   params: Record<string, string | undefined>;
 }) {
   return (
-    <form action="/find-agent" method="get" className="flex items-center gap-2">
+    <form action="/find-agent#directory" method="get" className="flex items-center gap-2">
       {Object.entries(params).map(([name, paramValue]) =>
         paramValue && name !== "sort" && name !== "page" ? (
           <input key={name} type="hidden" name={name} value={paramValue} />
-        ) : null,
+        ) : null
       )}
-      <label
-        htmlFor="directory-sort"
-        className="shrink-0 text-sm text-muted-foreground"
-      >
+      <label htmlFor="directory-sort" className="shrink-0 text-sm text-muted-foreground">
         Sort by
       </label>
       <select
@@ -371,7 +312,7 @@ export function DirectorySort({
         name="sort"
         defaultValue={value}
         onChange={(event) => event.currentTarget.form?.requestSubmit()}
-        className="h-10 rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm font-medium text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-11 min-w-0 rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm font-medium text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {DIRECTORY_SORT_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 
 export type Faq = { q: string; a: string };
 
@@ -13,14 +13,14 @@ export function FaqAccordion({ faqs }: { faqs: Faq[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="space-y-3">
+    <div className="divide-y divide-border border-y border-border">
       {faqs.map((faq, index) => {
         const open = openIndex === index;
         const buttonId = `faq-button-${index}`;
         const panelId = `faq-panel-${index}`;
 
         return (
-          <div key={faq.q} className="glass-card overflow-hidden">
+          <div key={faq.q}>
             <h3>
               <button
                 id={buttonId}
@@ -28,12 +28,12 @@ export function FaqAccordion({ faqs }: { faqs: Faq[] }) {
                 onClick={() => setOpenIndex(open ? null : index)}
                 aria-expanded={open}
                 aria-controls={panelId}
-                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex w-full items-center justify-between gap-4 py-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="text-sm font-semibold text-foreground">{faq.q}</span>
+                <span className="text-[.96rem] font-semibold text-foreground">{faq.q}</span>
                 <ChevronDown
                   aria-hidden
-                  className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`}
+                  className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
                 />
               </button>
             </h3>
@@ -42,7 +42,7 @@ export function FaqAccordion({ faqs }: { faqs: Faq[] }) {
                 id={panelId}
                 role="region"
                 aria-labelledby={buttonId}
-                className="border-t border-border px-5 pb-5 pt-3 text-sm leading-relaxed text-muted-foreground"
+                className="pb-5 pr-6 text-sm leading-relaxed text-muted-foreground"
               >
                 {faq.a}
               </p>

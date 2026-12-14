@@ -1,25 +1,29 @@
+import e from "../_components/editorial.module.css";
+import s from "./directory.module.css";
+
 export default function FindAgentLoading() {
   return (
-    <div className="bg-background">
-      <section className="border-b border-border bg-muted/20">
-        <div className="mx-auto max-w-[1360px] px-4 py-10 sm:px-6 md:py-14 lg:px-8">
-          <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-          <div className="mt-4 h-12 max-w-2xl animate-pulse rounded bg-muted" />
-          <div className="mt-4 h-5 max-w-xl animate-pulse rounded bg-muted" />
-          <div className="mt-8 h-20 animate-pulse rounded-[var(--radius-card)] border border-border bg-card" />
+    <div className={e.page} role="status">
+      <span className="sr-only">Loading agent directory</span>
+      <section className={e.hero}>
+        <div className={e.wrap}>
+          <div className={s.copy}>
+            <p className={e.kicker}>Agent directory</p>
+            <h1>
+              Find a <em>local agent.</em>
+            </h1>
+            <div className="h-32" />
+          </div>
         </div>
+        <div className={`${e.scene} ${s.scene}`} aria-hidden />
       </section>
-      <div className="mx-auto grid max-w-[1360px] gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:px-8">
-        <div className="hidden h-[32rem] animate-pulse rounded-[var(--radius-card)] border border-border bg-card lg:block" />
-        <div>
-          <div className="h-9 w-72 animate-pulse rounded bg-muted" />
-          <div className="mt-3 h-4 w-96 max-w-full animate-pulse rounded bg-muted" />
-          <div className="mt-8 grid gap-5 xl:grid-cols-2">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-[30rem] animate-pulse rounded-[var(--radius-card)] border border-border bg-card"
-              />
+      <div className={e.wrap} aria-hidden>
+        <div className={`${s.search} h-48 md:h-24`} />
+        <div className={s.results}>
+          <div className="h-10 w-40 animate-pulse rounded-lg bg-muted" />
+          <div className={s.cards}>
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-96 animate-pulse rounded-2xl bg-muted" />
             ))}
           </div>
         </div>

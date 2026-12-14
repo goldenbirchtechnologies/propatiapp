@@ -6,6 +6,7 @@ export type ManagementFeeType = 'percentage' | 'fixed';
 
 export type LandlordDocumentCategory =
   | 'government_id'
+  | 'authority'
   | 'company_registration'
   | 'joint_ownership'
   | 'tax_document'
@@ -37,10 +38,24 @@ export interface LandlordAccount {
   ninVerified: boolean;
 }
 
+export type LandlordState = 'draft' | 'submitted' | 'under_review' | 'action_required' | 'verified';
+export interface CoOwner {
+  fullName: string;
+  email: string;
+  ownershipPercent: string;
+  status?: string;
+}
 export interface LandlordProfileValues {
+  fullName: string;
+  ownsProperties: boolean | null;
+  coOwners: CoOwner[];
+  channels: { email: boolean; sms: boolean; whatsapp: boolean };
+  emergency: { name: string; relationship: string; phone: string };
+
   legalEntityType: LegalEntityType | null;
   legalName: string;
   jointOwnerNames: string;
+  jointOwnerEmails: string;
   companyName: string;
   companyRegistrationNumber: string;
   companyAddress: string;
@@ -72,6 +87,7 @@ export interface LandlordSettlementView {
 
 export interface LandlordPlatformFees {
   currency: string;
+  reservePercent: number;
   vatRate: number;
   agencyFeeRate: number;
   agreementFeeRate: number;
@@ -100,7 +116,27 @@ export interface LandlordWorkspace {
   documents: LandlordDocumentRow[];
   completion: LandlordCompletion;
   platformFees: LandlordPlatformFees;
+  portfolio: {
+    ownsProperties: boolean | null;
+    propertyCount: number | null;
+    portfolioCategories: string[];
+    services: string[];
+  };
+  rentDefaults: {
+    targetMonthlyRent: string;
+    targetAnnualRent: string;
+    securityDeposit: string;
+    preferredLeaseDuration: string;
+  };
   onboarding: {
+    steps: import('../onboarding/status').OnboardingStepState[];
+    state: LandlordState;
+    pending: string[];
+    revision: string;
+    identityPending: boolean;
+    ownershipNote?: string;
+    identityVerified: boolean;
+    settlementSaved: boolean;
     required: boolean;
     completed: boolean;
     remaining: number;
@@ -117,6 +153,7 @@ export const LANDLORD_SECTIONS: Array<{ id: LandlordSectionId; index: number; la
 
 export const DOCUMENT_CATEGORY_LABELS: Record<LandlordDocumentCategory, string> = {
   government_id: 'Government ID',
+  authority: 'Authority to act',
   company_registration: 'Company registration',
   joint_ownership: 'Joint ownership evidence',
   tax_document: 'Tax document',

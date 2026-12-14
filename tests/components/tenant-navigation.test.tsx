@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TenantBreadcrumb, TenantSections } from '@/components/layout/TenantSections';
 import { getDashboardPageTitle } from '@/lib/dashboard-titles';
-import { getActiveNavHref, TENANT_NAVIGATION } from '@/lib/navigation';
+import { getActiveNavHref, LANDLORD_NAVIGATION, TENANT_NAVIGATION } from '@/lib/navigation';
 
 const home = '/dashboard/tenant';
 const items = TENANT_NAVIGATION.flatMap((entry) => ('items' in entry ? entry.items : [entry]));
@@ -59,4 +59,31 @@ describe('tenant navigation', () => {
       expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     }
   );
+});
+
+describe('landlord workspace navigation', () => {
+  it('preserves the main links and resolves each nested destination once', () => {
+    const main = LANDLORD_NAVIGATION.flatMap((section) => section.items);
+    expect(main.map((item) => item.mobileLabel).filter(Boolean)).toEqual([
+      'Home',
+      'Properties',
+      'Tenants',
+      'Messages',
+    ]);
+    const hrefs = main
+      .flatMap((item) => [item, ...(item.children ?? [])])
+      .map((item) => item.href!);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    for (const href of hrefs) {
+      expect(getActiveNavHref(LANDLORD_NAVIGATION, href)).toBe(href);
+      expect(
+        existsSync('src/app' + href + '/page.tsx') ||
+          existsSync('src/app' + href.replace('/landlord/', '/[role]/') + '/page.tsx'),
+        href
+      ).toBe(true);
+    }
+    expect(
+      getActiveNavHref(LANDLORD_NAVIGATION, '/dashboard/landlord/financials/overdue/123')
+    ).toBe('/dashboard/landlord/financials/overdue');
+  });
 });

@@ -18,11 +18,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import {
   LANDLORD_SECTIONS,
-  type LandlordDocumentRow,
   type LandlordProfileValues,
   type LandlordSectionId,
   type LandlordWorkspace,
 } from '@/lib/landlord-profile/types';
+import { buildPayload, validateSection } from '@/lib/landlord-profile/form';
 import { SectionRail, type LandlordRailItem } from './_components/SectionRail';
 import { OwnerSummaryPanel } from './_components/OwnerSummaryPanel';
 import { ActionBar, SectionPanel, type SaveState } from './_components/parts';
@@ -41,7 +41,7 @@ const SECTION_COPY: Record<LandlordSectionId, { title: string; description: stri
   contact: {
     title: 'Contact & address',
     description:
-      'Where we send notices, statements, and legal correspondence. Keep the phone verified so time-sensitive messages reach you.',
+      'Where we send notices, statements, and legal correspondence. Phone verification is optional.',
   },
   tax: {
     title: 'Tax & compliance',
@@ -58,11 +58,6 @@ const SECTION_COPY: Record<LandlordSectionId, { title: string; description: stri
     description:
       'Your verified payout account, your own management fee, and the platform fee schedule that applies to rent collection.',
   },
-};
-
-const text = (value: string): string | null => {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 };
 
 const sameProfile = (a: LandlordProfileValues, b: LandlordProfileValues): boolean =>
@@ -92,107 +87,6 @@ function AccountAvatar({ account }: { account: LandlordWorkspace['account'] }) {
         .toUpperCase()}
     </div>
   );
-}
-
-function validateSection(
-  section: LandlordSectionId,
-  draft: LandlordProfileValues,
-  documents: LandlordDocumentRow[],
-): string | null {
-  if (section === 'legal') {
-    if (!draft.legalEntityType) return 'Choose how the property is held.';
-    if (!draft.legalName.trim()) return 'Enter the registered legal name.';
-    if (draft.legalEntityType === 'joint' && !draft.jointOwnerNames.trim()) {
-      return 'Add at least one joint owner.';
-    }
-    if (draft.legalEntityType === 'company') {
-      if (!draft.companyName.trim()) return 'Enter the company name.';
-      if (!draft.companyRegistrationNumber.trim()) return 'Enter the company RC number.';
-    }
-  }
-
-  if (section === 'contact') {
-    if (!draft.primaryPhone.trim()) return 'Enter a primary phone number.';
-    if (!draft.contactEmail.trim()) return 'Enter a contact email.';
-    if (!draft.streetAddress.trim()) return 'Enter the street address.';
-    if (!draft.city.trim()) return 'Enter the city.';
-    if (!draft.stateRegion.trim()) return 'Choose the state.';
-  }
-
-  if (section === 'tax') {
-    if (!draft.taxIdType) return 'Choose a tax ID type.';
-    if (!draft.taxNumber.trim()) return 'Enter the tax ID number.';
-  }
-
-  if (section === 'documents') {
-    const categories = new Set(documents.map((doc) => doc.category));
-    if (!categories.has('government_id')) return 'Upload a government ID.';
-    if (!categories.has('ownership_evidence')) return 'Upload proof of ownership.';
-    if (draft.legalEntityType === 'company' && !categories.has('company_registration')) {
-      return 'Upload the company registration certificate.';
-    }
-    if (draft.legalEntityType === 'joint' && !categories.has('joint_ownership')) {
-      return 'Upload joint ownership evidence.';
-    }
-  }
-
-  if (section === 'financial') {
-    if (draft.managementFeeType && !draft.managementFeeValue.trim()) {
-      return 'Enter the management fee value.';
-    }
-  }
-
-  return null;
-}
-
-function buildPayload(
-  section: LandlordSectionId,
-  draft: LandlordProfileValues,
-): Record<string, unknown> {
-  if (section === 'legal') {
-    return {
-      legalEntityType: draft.legalEntityType,
-      legalName: text(draft.legalName),
-      jointOwnerNames: text(draft.jointOwnerNames),
-      companyName: text(draft.companyName),
-      companyRegistrationNumber: text(draft.companyRegistrationNumber),
-      companyAddress: text(draft.companyAddress),
-      representativeName: text(draft.representativeName),
-      representativePhone: text(draft.representativePhone),
-      representativeEmail: text(draft.representativeEmail),
-    };
-  }
-
-  if (section === 'contact') {
-    return {
-      primaryPhone: draft.primaryPhone.trim(),
-      contactEmail: text(draft.contactEmail),
-      countryCode: text(draft.countryCode),
-      stateRegion: text(draft.stateRegion),
-      city: text(draft.city),
-      streetAddress: text(draft.streetAddress),
-      postalCode: text(draft.postalCode),
-    };
-  }
-
-  if (section === 'tax') {
-    return {
-      taxIdType: draft.taxIdType,
-      taxNumber: text(draft.taxNumber),
-      taxJurisdiction: text(draft.taxJurisdiction),
-    };
-  }
-
-  if (section === 'financial') {
-    return {
-      managementFeeType: draft.managementFeeType,
-      managementFeeValue: draft.managementFeeValue.trim()
-        ? Number(draft.managementFeeValue)
-        : null,
-    };
-  }
-
-  return {};
 }
 
 export default function LandlordProfileClient({ data }: { data: LandlordWorkspace }) {
@@ -298,7 +192,10 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
 
       if (!response.ok) {
         const detail =
-          json?.message || json?.details?.[0]?.message || json?.error || 'Could not save this section';
+          json?.message ||
+          json?.details?.[0]?.message ||
+          json?.error ||
+          'Could not save this section';
         throw new Error(detail);
       }
 
@@ -333,7 +230,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
     }
 
     let profile = saved;
-    if (dirty) {
+    if (dirty || (activeId === 'contact' && !railItems.find((item) => item.sectionId === 'contact')?.done)) {
       const result = await saveCurrent();
       if (!result) return;
       profile = result.profile;
@@ -345,7 +242,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
     } else {
       toast.success('Owner record is up to date');
     }
-  }, [activeId, applyNav, dirty, draft, saveCurrent, saved, workspace.documents]);
+  }, [activeId, applyNav, dirty, draft, saveCurrent, saved, workspace.documents, railItems]);
 
   const handleBack = useCallback(() => {
     const index = LANDLORD_SECTIONS.findIndex((section) => section.id === activeId);
@@ -373,9 +270,9 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
         title="Profile & compliance"
         description="Manage ownership details, identity documents and your payout account."
         actions={
-          workspace.onboarding.required && !workspace.onboarding.completed ? (
+          !workspace.onboarding.completed ? (
             <Link className={s.btn} href="/dashboard/landlord?onboarding=1">
-              Resume onboarding · {workspace.onboarding.remaining} left <ArrowRight size={15} />
+              {workspace.onboarding.remaining?'Resume onboarding · '+workspace.onboarding.remaining+' left':'View submission'} <ArrowRight size={15} />
             </Link>
           ) : (
             <Link className={s.btn} href="/dashboard/landlord">
@@ -442,7 +339,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
             {activeId === 'contact' && (
               <SectionContactAddress
                 values={draft}
-                savedPhone={saved.primaryPhone}
+                savedPhone={workspace.account.phone ?? ''}
                 phoneVerified={workspace.account.phoneVerified}
                 onChange={updateDraft}
                 onPhoneVerified={() => {

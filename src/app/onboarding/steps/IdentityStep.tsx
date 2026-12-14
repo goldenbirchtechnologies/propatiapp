@@ -16,7 +16,7 @@ const ROLE_WIDGET_IDS: Record<string, string | undefined> = {
   admin: process.env.NEXT_PUBLIC_DOJAH_ADMIN_WIDGET_ID,
 };
 
-export default function IdentityStep({ role, facts, onSaved }: StepProps) {
+export default function IdentityStep({ role, facts, onSaved }: Pick<StepProps, 'role' | 'onSaved'> & { facts: Pick<StepProps['facts'], 'idVerified'>; stepId?: string }) {
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,10 +67,11 @@ export default function IdentityStep({ role, facts, onSaved }: StepProps) {
   return (
     <div className="space-y-5">
       <DCallout icon={<Lock className="h-4 w-4" />} title="Secure identity check">
+        {role === 'landlord' ? 'Have your government ID ready. Dojah checks your identity and sends the result to PropatiBox.' : <>
         Dojah securely collects your government ID and, when enabled in the widget configuration,
         BVN validation for your Paystack rent account. Liveness is optional for standard onboarding
         and may be requested later for higher-risk actions. PropatiBox receives the signed
-        verification result rather than a raw NIN/BVN form submission.
+        verification result rather than a raw NIN/BVN form submission.</>}
       </DCallout>
       <DojahWidgetClient
         type="identification"

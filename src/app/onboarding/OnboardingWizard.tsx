@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Loader2, Lock, ShieldAlert } from 'lucide-react';
 import {
@@ -20,8 +20,6 @@ import TenantProfileStep from './steps/TenantProfileStep';
 import RoleReadinessStep from './steps/RoleReadinessStep';
 import EmploymentStep from './steps/EmploymentStep';
 import GuarantorStep from './steps/GuarantorStep';
-import LandlordProfileStep from './steps/LandlordProfileStep';
-import LandlordSettlementStep from './steps/LandlordSettlementStep';
 import AgentProfileStep from './steps/AgentProfileStep';
 import AgentLicenseStep from './steps/AgentLicenseStep';
 import AgentTerritoryStep from './steps/AgentTerritoryStep';
@@ -42,6 +40,7 @@ export interface OnboardingStepInfo {
 }
 
 export interface OnboardingStatus {
+  landlordState?:import('@/lib/landlord-profile/types').LandlordState;
   role: string;
   status: 'not_started' | 'in_progress' | 'blocked' | 'completed';
   required: boolean;
@@ -70,13 +69,10 @@ const COMPONENT_MAP: Record<string, React.ComponentType<StepProps>> = {
   contact: ContactStep,
   identity: IdentityStep,
   tenantProfile: TenantProfileStep,
-  landlordPortfolio: RoleReadinessStep,
   agentServices: RoleReadinessStep,
   estateCapabilities: RoleReadinessStep,
   employment: EmploymentStep,
   guarantor: GuarantorStep,
-  landlordProfile: LandlordProfileStep,
-  landlordSettlement: LandlordSettlementStep,
   agentProfile: AgentProfileStep,
   agentLicense: AgentLicenseStep,
   agentTerritory: AgentTerritoryStep,

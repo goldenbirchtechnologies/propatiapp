@@ -40,5 +40,7 @@ export default async function OnboardingPage({
   const snapshot = await getOnboardingSnapshot(user.id);
   if (!snapshot) redirect('/sign-in');
 
-  redirect(getRoleRedirectPath(user.role));
+  const target = getRoleRedirectPath(user.role);
+  if (snapshot.role === 'landlord' && snapshot.required && snapshot.landlordState === 'draft') redirect(target + '?onboarding=1');
+  redirect(target);
 }

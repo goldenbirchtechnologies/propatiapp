@@ -1,3 +1,4 @@
+import { getWorkspaceTabs } from './workspace-navigation';
 import React from 'react';
 import {
   Home, Building2, DollarSign, FileText, MessageSquare,
@@ -24,44 +25,47 @@ export interface NavSection {
   items: NavItem[];
 }
 
-export const LANDLORD_NAVIGATION: Array<NavItem | NavSection> = [
+function landlordLink(label: string, path: string, icon: React.ReactNode, mobileLabel?: string): NavItem {
+  const href = '/dashboard/landlord' + path;
+  const children: NavItem[] = getWorkspaceTabs('landlord', href).tabs
+    .filter(tab => tab.href !== href)
+    .map(({ label, href }) => ({ label, href }));
+  if (path === '/profile') children.push({ label: 'Notifications', href: '/dashboard/landlord/notifications' });
+  return { label, href, icon, mobileLabel, children: children.length ? children : undefined };
+}
+
+export const LANDLORD_NAVIGATION: NavSection[] = [
   {
-    title: 'Main',
+    title: 'Workspace',
     items: [
-      { label: 'Dashboard', href: '/dashboard/landlord', icon: <Home className="h-5 w-5" /> },
-      { label: 'My Properties', mobileLabel: 'Properties', href: '/dashboard/landlord/properties', icon: <Building2 className="h-5 w-5" /> },
-      { label: 'Tenants', href: '/dashboard/landlord/tenants', icon: <Users className="h-5 w-5" /> },
-      { label: 'Agents', href: '/dashboard/landlord/agents', icon: <UserCheck className="h-5 w-5" /> },
+      landlordLink('Dashboard', '', <Home />, 'Home'),
+      landlordLink('My properties', '/properties', <Building2 />, 'Properties'),
+      landlordLink('Tenants', '/tenants', <Users />, 'Tenants'),
+      landlordLink('Messages', '/messages', <MessageSquare />, 'Messages'),
     ],
   },
   {
     title: 'Property management',
     items: [
-      { label: 'Rental Management', href: '/dashboard/landlord/rents', icon: <KeyRound className="h-5 w-5" /> },
-      { label: 'Shortlet Management', href: '/dashboard/landlord/short-let', icon: <CalendarDays className="h-5 w-5" /> },
-      { label: 'Inspections', href: '/dashboard/landlord/inspections', icon: <CalendarDays className="h-5 w-5" /> },
-      { label: 'Electricity', href: '/dashboard/landlord/electricity', icon: <Zap className="h-5 w-5" /> },
-      { label: 'Property Operations', href: '/dashboard/landlord/maintenance', icon: <Wrench className="h-5 w-5" /> },
-      { label: 'Agreements & Documents', href: '/dashboard/landlord/agreements', icon: <FileCheck2 className="h-5 w-5" /> },
+      landlordLink('Rent & leases', '/rents', <KeyRound />),
+      landlordLink('Short lets', '/short-let', <CalendarDays />),
+      landlordLink('Agents', '/agents', <UserCheck />),
+      landlordLink('Inspections', '/inspections', <CalendarDays />),
+      landlordLink('Maintenance', '/maintenance', <Wrench />),
     ],
   },
   {
-    title: 'Financial management',
+    title: 'Money & documents',
     items: [
-      { label: 'Finance', href: '/dashboard/landlord/financials', icon: <Wallet className="h-5 w-5" /> },
-    ],
-  },
-  {
-    title: 'Communication',
-    items: [
-      { label: 'Messages', href: '/dashboard/landlord/messages', icon: <MessageSquare className="h-5 w-5" /> },
+      landlordLink('Finance', '/financials', <Wallet />),
+      landlordLink('Agreements', '/agreements', <FileCheck2 />),
     ],
   },
   {
     title: 'Account',
     items: [
-      { label: 'Account / Profile', href: '/dashboard/landlord/profile', icon: <User className="h-5 w-5" /> },
-      { label: 'Help & support', href: '/support', icon: <LifeBuoy className="h-5 w-5" /> },
+      landlordLink('My profile', '/profile', <User />),
+      { label: 'Help & support', href: '/support', icon: <LifeBuoy /> },
     ],
   },
 ];

@@ -98,10 +98,14 @@ export async function POST(request: NextRequest) {
     const rawExpiresAt = formData.get('expiresAt');
     let expiresAt: Date | null = null;
     if (typeof rawExpiresAt === 'string' && rawExpiresAt.trim()) {
-      const parsed = new Date(rawExpiresAt);
-      if (Number.isNaN(parsed.getTime())) {
+      const parsed = new Date(rawExpiresAt + 'T23:59:59.999Z');
+      if (
+        Number.isNaN(parsed.getTime()) ||
+        parsed.toISOString().slice(0, 10) !== rawExpiresAt ||
+        parsed.getTime() <= Date.now()
+      ) {
         return NextResponse.json(
-          { success: false, error: 'Expiry date is not valid' },
+          { success: false, error: 'Choose a valid expiry date today or later' },
           { status: 400 }
         );
       }
@@ -110,9 +114,7 @@ export async function POST(request: NextRequest) {
 
     const rawName = formData.get('name');
     const name =
-      typeof rawName === 'string' && rawName.trim()
-        ? rawName.trim().slice(0, 160)
-        : file.name;
+      typeof rawName === 'string' && rawName.trim() ? rawName.trim().slice(0, 160) : file.name;
 
     const folder = `propati/landlord-documents/${user.id}/${category}`;
     const resourceType = file.type === 'application/pdf' ? 'raw' : 'image';
@@ -132,10 +134,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(
-      { success: true, document: serialize(document) },
-      { status: 201 }
-    );
+    return NextResponse.json({ success: true, document: serialize(document) }, { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) {
       return NextResponse.json(

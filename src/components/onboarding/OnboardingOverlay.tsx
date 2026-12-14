@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -14,6 +14,8 @@ import {
 import OnboardingWizard, {
   type OnboardingStatus,
 } from '@/app/onboarding/OnboardingWizard';
+import { stateLabels } from './LandlordReview';
+import LandlordOnboarding from './LandlordOnboarding';
 import AgentOnboardingExperience from '@/components/onboarding/agent/AgentOnboardingExperience';
 import EstateManagerOnboardingModal from '@/components/onboarding/estate-manager/EstateManagerOnboardingModal';
 import type { EstateManagerOnboardingSnapshot } from '@/lib/estate-manager/onboarding';
@@ -22,6 +24,11 @@ import { usersKeys } from '@/hooks/useUsers';
 import { cn } from '@/lib/utils';
 
 export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {}) {
+  return <Suspense fallback={null}><DashboardOnboarding inline={inline} /></Suspense>;
+}
+
+function DashboardOnboarding({ inline }: { inline: boolean }) {
+  const requested = useSearchParams().get('onboarding') === '1';
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
@@ -77,7 +84,7 @@ export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {})
   }, [status?.role]);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('onboarding') !== '1' || !status) {
+    if (!requested || !status) {
       return;
     }
     if (status.role === 'estate_manager') {
@@ -86,7 +93,7 @@ export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {})
     }
     setForced(true);
     setWizardOpen(true);
-  }, [router, status]);
+  }, [requested, router, status]);
 
   const closeWizard = useCallback(() => {
     setWizardOpen(false);
@@ -123,7 +130,7 @@ export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {})
       // The agent experience owns its close confirmation because it can have
       // unsaved draft state. Letting this global handler close it would bypass
       // that safety check.
-      if (status?.role === 'agent') return;
+      if (status?.role === 'agent' || (wizardOpen && status?.role === 'landlord')) return;
       if (wizardOpen) {
         closeWizard();
       } else {
@@ -221,7 +228,25 @@ export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {})
   const progress = totalSteps === 0 ? 100 : Math.round((completedSteps.length / totalSteps) * 100);
   const shouldShowIndicator =
     !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations|invite-property-manager)(\/|$)/.test(pathname || '') &&
-    status.status !== 'completed' && totalSteps > 0 && (remainingSteps.length > 0 || status.required);
+    status.status !== 'completed' && totalSteps > 0 && (remainingSteps.length > 0 || status.required || status.role==='landlord');
+
+  if (wizardOpen && status.role === 'landlord') {
+    return (
+      <LandlordOnboarding
+        onExit={(steps) => {
+          closeWizard();
+          if (steps) {
+            setStatus({ ...status, steps });
+            fetch('/api/onboarding/status', { cache: 'no-store' })
+              .then((response) => response.json())
+              .then((json) => { if (json.success) setStatus(json.data); })
+              .catch(() => { /* Keep the last saved steps if refresh fails. */ });
+            router.refresh();
+          }
+        }}
+      />
+    );
+  }
 
   if (wizardOpen) {
     return (
@@ -365,7 +390,7 @@ export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {})
               onClick={openWizard}
               className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
             >
-              Continue onboarding
+              {status.role === 'landlord' && !remainingSteps.length ? 'View submission' : 'Continue onboarding'}
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -385,7 +410,7 @@ export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {})
           <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900" />
         </span>
         <span>
-          Onboarding {completedSteps.length}/{totalSteps}
+          {status.landlordState && status.landlordState!=='draft'?stateLabels[status.landlordState]:'Onboarding '+completedSteps.length+'/'+totalSteps}
         </span>
         <ChevronUp
           className={cn(

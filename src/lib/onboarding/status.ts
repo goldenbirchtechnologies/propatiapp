@@ -1,4 +1,8 @@
+import { createHash } from 'node:crypto';
+import type { LandlordState } from '@/lib/landlord-profile/types';
 import { OnboardingStatus, UserRole } from '@prisma/client';
+import { isSettlementReady } from '@/lib/settlement';
+import { landlordWorkspaceSummary } from '@/lib/landlord-profile/completion';
 import { prisma } from '@/lib/prisma';
 import { getStepsForRole, StepId } from './steps';
 import {
@@ -11,7 +15,6 @@ import {
   isEstateCapabilitiesDone,
   isEstateProfileDone,
   isEstateRemittanceDone,
-  isLandlordProfileDone,
   isLandlordPortfolioDone,
   isLandlordSettlementDone,
 } from './profiles';
@@ -34,7 +37,17 @@ export interface UserOnboardingFacts {
   guarantorName: string | null;
   guarantorPhone: string | null;
   guarantorRelationship: string | null;
+  landlordPersonalComplete?: boolean;
+  landlordReviewComplete?: boolean;
+  landlordPending?: string[];
+  landlordAction?: boolean;
+  landlordRevision?: string;
+  landlordPrior?: boolean;
+  kycPending?: boolean;
   landlordProfileComplete?: boolean;
+  landlordContactComplete?: boolean;
+  landlordTaxComplete?: boolean;
+  landlordDocumentsComplete?: boolean;
   landlordPortfolioComplete?: boolean;
   landlordSettlementComplete?: boolean;
   agentProfileComplete?: boolean;
@@ -61,7 +74,10 @@ export const STEP_PREDICATES: Record<StepId, (u: UserOnboardingFacts) => boolean
   employment: (u) =>
     !!u.employmentStatus && !!u.employerName && !!u.jobTitle && u.yearlyIncome != null,
   guarantor: (u) => !!u.guarantorName && !!u.guarantorPhone && !!u.guarantorRelationship,
-  landlordProfile: (u) => !!u.landlordProfileComplete && !!u.phone && u.phoneVerified,
+  landlordPersonal: (u) => !!u.phone?.trim() && !!u.landlordPersonalComplete,
+  landlordReview: (u) => !!u.landlordReviewComplete,
+  landlordProfile: (u) => !!u.landlordProfileComplete,
+  landlordTax: (u) => !!u.landlordTaxComplete,
   landlordPortfolio: (u) => !!u.landlordPortfolioComplete,
   landlordSettlement: (u) => !!u.landlordSettlementComplete,
   agentProfile: (u) => !!u.agentProfileComplete && !!u.phone && u.phoneVerified,
@@ -111,6 +127,9 @@ export interface OnboardingDisplayFacts {
 }
 
 export interface OnboardingSnapshot {
+  landlordState?: LandlordState;
+  pending?: string[];
+  landlordRevision?: string;
   role: UserRole;
   status: OnboardingStatus;
   /** False when the user does not need to onboard (admin, or already done). */
@@ -129,7 +148,12 @@ export function deriveStepStates(
   skippedSteps: string[] = []
 ): OnboardingStepState[] {
   return getStepsForRole(role).map((step) => {
-    const done = STEP_PREDICATES[step.id](facts);
+    let done = STEP_PREDICATES[step.id](facts);
+    if (role === 'landlord') {
+      if (step.id === 'location') done = done && !!facts.landlordContactComplete;
+      if (step.id === 'identity')
+        done = (done || !!facts.kycPending) && !!facts.landlordDocumentsComplete;
+    }
     return {
       id: step.id,
       title: step.title,
@@ -148,7 +172,12 @@ export function deriveStatus(
   role: UserRole,
   facts: UserOnboardingFacts,
   skippedSteps: string[] = []
-): { status: OnboardingStatus; currentStep: StepId | null; canComplete: boolean; blocked: boolean } {
+): {
+  status: OnboardingStatus;
+  currentStep: StepId | null;
+  canComplete: boolean;
+  blocked: boolean;
+} {
   const steps = deriveStepStates(role, facts, skippedSteps);
 
   if (steps.length === 0) {
@@ -171,6 +200,19 @@ export function deriveStatus(
   }
 
   const incomplete = steps.filter((s) => !s.done);
+  if (role === 'landlord' && incomplete.every((step) => step.id === 'landlordReview')) {
+    const verified =
+      !incomplete.length &&
+      !facts.landlordPending?.length &&
+      !facts.kycPending &&
+      !facts.landlordAction;
+    return {
+      status: verified ? 'completed' : 'in_progress',
+      currentStep: verified ? null : 'landlordReview',
+      canComplete: !facts.landlordAction,
+      blocked: false,
+    };
+  }
   if (incomplete.length === 0) {
     return { status: 'completed', currentStep: null, canComplete: true, blocked: false };
   }
@@ -183,7 +225,10 @@ export function deriveStatus(
   };
 }
 
-export async function getOnboardingSnapshot(userId: string): Promise<OnboardingSnapshot | null> {
+export async function getOnboardingSnapshot(
+  userId: string,
+  ownerRecord?: LandlordRecord
+): Promise<OnboardingSnapshot | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -218,26 +263,25 @@ export async function getOnboardingSnapshot(userId: string): Promise<OnboardingS
 
   if (!user) return null;
 
-  const dossier = user.role === 'tenant'
-    ? await prisma.rentalApplicationDossier.findUnique({
-        where: { userId },
-        select: {
-          nationality: true,
-          stateOfResidence: true,
-          maritalStatus: true,
-          nokName: true,
-          nokPhone: true,
-          nokRelationship: true,
-          preferredState: true,
-          preferredBedrooms: true,
-          maxMonthlyBudget: true,
-        },
-      })
-    : null;
+  const dossier =
+    user.role === 'tenant'
+      ? await prisma.rentalApplicationDossier.findUnique({
+          where: { userId },
+          select: {
+            nationality: true,
+            stateOfResidence: true,
+            maritalStatus: true,
+            nokName: true,
+            nokPhone: true,
+            nokRelationship: true,
+            preferredState: true,
+            preferredBedrooms: true,
+            maxMonthlyBudget: true,
+          },
+        })
+      : null;
 
-  const skippedSteps = user.onboardingRequired
-    ? await getSkippedSteps(userId, user.role)
-    : [];
+  const skippedSteps = user.onboardingRequired ? await getSkippedSteps(userId, user.role) : [];
 
   const facts: UserOnboardingFacts = {
     countryId: user.countryId,
@@ -251,14 +295,14 @@ export async function getOnboardingSnapshot(userId: string): Promise<OnboardingS
     kycApproved: user.userKyc?.status === 'approved',
     tenantProfileComplete: Boolean(
       dossier?.nationality &&
-        dossier.stateOfResidence &&
-        dossier.maritalStatus &&
-        dossier.nokName &&
-        dossier.nokPhone &&
-        dossier.nokRelationship &&
-        dossier.preferredState &&
-        dossier.preferredBedrooms !== null &&
-        dossier.maxMonthlyBudget !== null
+      dossier.stateOfResidence &&
+      dossier.maritalStatus &&
+      dossier.nokName &&
+      dossier.nokPhone &&
+      dossier.nokRelationship &&
+      dossier.preferredState &&
+      dossier.preferredBedrooms !== null &&
+      dossier.maxMonthlyBudget !== null
     ),
     employmentStatus: user.employmentStatus,
     employerName: user.employerName,
@@ -267,9 +311,18 @@ export async function getOnboardingSnapshot(userId: string): Promise<OnboardingS
     guarantorName: user.guarantorName,
     guarantorPhone: user.guarantorPhone,
     guarantorRelationship: user.guarantorRelationship,
-    ...(await roleProfileFacts(user.role, userId)),
+    ...(await roleProfileFacts(user.role, userId, ownerRecord, user.fullName)),
+    kycPending: ['in_progress', 'requires_review'].includes(user.userKyc?.status ?? ''),
   };
 
+  if (user.role === 'landlord') {
+    facts.landlordPersonalComplete =
+      !!facts.landlordPersonalComplete && (user.fullName?.trim().length ?? 0) > 1;
+    if (user.userKyc?.status === 'rejected') facts.landlordAction = true;
+    if (!facts.kycApproved || !facts.idVerified) facts.landlordPending?.unshift('Identity check');
+    if (!deriveStepStates('landlord', facts).every((s) => s.id === 'landlordReview' || s.done))
+      facts.landlordReviewComplete = false;
+  }
   const derived = deriveStatus(user.role, facts, skippedSteps);
   const steps = deriveStepStates(user.role, facts, skippedSteps);
 
@@ -279,16 +332,32 @@ export async function getOnboardingSnapshot(userId: string): Promise<OnboardingS
 
   // Steps are always returned so the dashboard overlay can open the wizard for
   // any signed-in account. `required` stays the flag that forces the flow.
-  const alreadyCompleted = user.onboardingStatus === 'completed';
+  const landlord = user.role === 'landlord';
+  const alreadyCompleted = !landlord && user.onboardingStatus === 'completed';
+  const live = landlord || (required && !alreadyCompleted);
+  const landlordState: LandlordState | undefined = !landlord
+    ? undefined
+    : derived.status === 'completed'
+      ? 'verified'
+      : facts.landlordAction || (facts.landlordPrior && !facts.landlordReviewComplete)
+        ? 'action_required'
+        : !facts.landlordReviewComplete
+          ? 'draft'
+          : facts.kycPending || facts.landlordPending?.includes('Document review in progress')
+            ? 'under_review'
+            : 'submitted';
 
   return {
     role: user.role,
-    status: required && !alreadyCompleted ? derived.status : 'completed',
+    landlordState,
+    pending: facts.landlordPending,
+    landlordRevision: facts.landlordRevision,
+    status: live ? derived.status : 'completed',
     required,
     currentStep: alreadyCompleted ? null : derived.currentStep,
     steps,
-    canComplete: required && !alreadyCompleted ? derived.canComplete : true,
-    blocked: required && !alreadyCompleted ? derived.blocked : false,
+    canComplete: live ? derived.canComplete : true,
+    blocked: live ? derived.blocked : false,
     facts: {
       fullName: user.fullName,
       email: user.email,
@@ -311,20 +380,160 @@ export async function getOnboardingSnapshot(userId: string): Promise<OnboardingS
   };
 }
 
+interface LandlordRecord {
+  profile: import('@prisma/client').LandlordProfile | null;
+  documents: { id?: string; category: string; status: string; expiresAt?: Date | null }[];
+  subject?: {
+    status: string;
+    primaryUserId: string;
+    members: {
+      userId: string | null;
+      role: string;
+      email: string | null;
+      ownershipPercent: unknown;
+      status: string;
+      fullName: string;
+    }[];
+  } | null;
+  settlement: { linked: boolean; state: 'verified' | 'pending' | 'missing' };
+}
+
+async function readLandlordRecord(userId: string): Promise<LandlordRecord> {
+  const [profile, documents, payout] = await Promise.all([
+    prisma.landlordProfile.findUnique({ where: { userId } }),
+    prisma.landlordDocument.findMany({
+      where: { userId },
+      select: { id: true, category: true, status: true, expiresAt: true },
+    }),
+    isSettlementReady(userId),
+  ]);
+  return {
+    profile,
+    subject:
+      profile?.legalEntityType && profile.legalEntityType !== 'individual'
+        ? await prisma.legalSubject.findUnique({
+            where: { primaryUserId_type: { primaryUserId: userId, type: profile.legalEntityType } },
+            include: { members: true },
+          })
+        : null,
+    documents,
+    settlement: {
+      linked: payout.ready || payout.reason === 'unverified',
+      state: payout.ready ? 'verified' : payout.reason === 'unverified' ? 'pending' : 'missing',
+    },
+  };
+}
+
+export const declarationEvent = 'landlord_onboarding_submitted';
+export function landlordFacts({ profile, documents, settlement, subject }: LandlordRecord) {
+  const { sections } = landlordWorkspaceSummary({ profile: profile ?? {}, documents, settlement });
+  const complete = (id: (typeof sections)[number]['sectionId']) =>
+    sections.some((section) => section.sectionId === id && section.done);
+  const joint = profile?.legalEntityType === 'joint';
+  const group = joint || profile?.legalEntityType === 'company';
+  const others =
+    subject?.members.filter((m) => m.role === 'owner' && m.userId !== subject.primaryUserId) ?? [];
+  const shares = others.reduce((sum, m) => sum + Math.round(Number(m.ownershipPercent) * 100), 0);
+  const names = profile?.jointOwnerNames?.split(';').map((value) => value.trim()) ?? [];
+  const emails = profile?.jointOwnerEmails?.split(';').map((value) => value.trim()) ?? [];
+  const jointValid =
+    !joint ||
+    (others.length > 0 &&
+      shares < 10000 &&
+      others.every((m) => m.email && Number(m.ownershipPercent) > 0 && m.status !== 'rejected') &&
+      others.length === names.length &&
+      names.every((name, i) => others.some((m) => m.fullName === name && m.email === emails[i])));
+  const pending: string[] = [];
+  if (documents.some((d) => d.status !== 'verified'))
+    pending.push(
+      documents.some((d) => d.status === 'under_review')
+        ? 'Document review in progress'
+        : 'Document review'
+    );
+  if (settlement.state !== 'verified') pending.push('Payout verification');
+  if (joint && others.some((m) => !m.userId || m.status !== 'verified'))
+    pending.push('Co-owner consent and identity checks');
+  if (group && subject?.status !== 'approved') pending.push('Ownership review');
+  return {
+    landlordPending: pending,
+    landlordAction:
+      subject?.status === 'rejected' ||
+      others.some((m) => m.status === 'rejected') ||
+      documents.some(
+        (d) =>
+          ['rejected', 'action_required'].includes(d.status) ||
+          (!!d.expiresAt && d.expiresAt.getTime() <= Date.now())
+      ),
+    landlordPersonalComplete: !!profile?.primaryPhone?.trim() && !!profile.contactEmail?.trim(),
+    landlordProfileComplete:
+      complete('legal') && (!group || !!subject) && jointValid && subject?.status !== 'rejected',
+    landlordContactComplete:
+      !!profile?.streetAddress?.trim() &&
+      !!profile.city?.trim() &&
+      !!profile.countryCode?.trim() &&
+      !!profile.stateRegion?.trim(),
+    landlordTaxComplete: complete('tax'),
+    landlordDocumentsComplete: complete('documents'),
+    landlordPortfolioComplete: isLandlordPortfolioDone(profile),
+    landlordSettlementComplete:
+      isLandlordSettlementDone(profile) &&
+      (!profile?.managementFeeType || profile.managementFeeValue != null),
+  };
+}
+
+// Hash the submitted facts only. Provider decisions and unrelated account settings
+// must not invalidate a signed review.
+function revision(record: LandlordRecord, fullName: string) {
+  const fields = Object.entries(record.profile ?? {})
+    .filter(
+      ([key]) =>
+        ![
+          'updatedAt',
+          'paystackInvoicingEnabled',
+          'paymentRemindersEnabled',
+          'stampDutySurchargeEnabled',
+        ].includes(key)
+    )
+    .sort();
+  const members = record.subject?.members
+    .map((m) => [m.fullName, m.email, String(m.ownershipPercent)])
+    .sort();
+  const files = record.documents.map((d) => d.id).sort();
+  return createHash('sha256')
+    .update(
+      JSON.stringify([1, fullName, fields, members, files], (_, v) =>
+        typeof v === 'bigint' ? String(v) : v
+      )
+    )
+    .digest('hex');
+}
+
 /**
  * Loads the role's profile row and reduces it to the completion facts the
  * predicates above read. Only the signed-in user's own role is ever queried.
  */
 async function roleProfileFacts(
   role: UserRole,
-  userId: string
+  userId: string,
+  ownerRecord?: LandlordRecord,
+  fullName = ''
 ): Promise<Partial<UserOnboardingFacts>> {
   if (role === 'landlord') {
-    const row = await prisma.landlordProfile.findUnique({ where: { userId } });
+    const [record, event] = await Promise.all([
+      ownerRecord ?? readLandlordRecord(userId),
+      prisma.userSecurityEvent.findFirst({
+        where: { userId, eventType: declarationEvent },
+        orderBy: { createdAt: 'desc' },
+        select: { metadata: true },
+      }),
+    ]);
+    const landlordRevision = revision(record, fullName);
     return {
-      landlordProfileComplete: isLandlordProfileDone(row),
-      landlordPortfolioComplete: isLandlordPortfolioDone(row),
-      landlordSettlementComplete: isLandlordSettlementDone(row),
+      ...landlordFacts(record),
+      landlordRevision,
+      landlordPrior: !!event,
+      landlordReviewComplete:
+        (event?.metadata as { revision?: string } | null)?.revision === landlordRevision,
     };
   }
 

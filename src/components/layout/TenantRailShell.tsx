@@ -14,6 +14,7 @@ import { SidebarOverlay } from '@/components/layout/sidebar';
 import { LandlordSidebar } from '@/components/layout/LandlordSidebar';
 import { TenantBreadcrumb, TenantSections } from './TenantSections';
 import TenantWorkspaceSidebar from './TenantWorkspaceSidebar';
+import CoOwnerInvitations from '@/components/onboarding/CoOwnerInvitations';
 import styles from './tenant-workspace.module.css';
 import { OnboardingOverlay } from '@/components/onboarding/OnboardingOverlay';
 import { HeaderOverlayProvider } from '@/components/layout/header-overlay-context';
@@ -73,7 +74,8 @@ export default function TenantRailShell({
   const portfolioView = userRole === 'landlord' && !pathname.endsWith('/new') &&
     /^\/dashboard\/landlord(?:\/properties(?:\/[^/]+(?:\/units\/[^/]+)?)?)?$/.test(pathname);
   const agent = userRole === 'agent';
-  const isTenantShell = tenant || agent;
+  const landlord = userRole === 'landlord';
+  const sharedSidebar = tenant || agent || landlord;
   const agentPortfolio = agent && /^\/dashboard\/agent(?:\/properties(?:\/.*)?)?$/.test(pathname);
   const landlordGroup = userRole === 'landlord' ? getWorkspaceContext(userRole, pathname)?.group?.tabs[0]?.href : null;
   const propertyWorkspace = landlordGroup === '/dashboard/landlord/properties';
@@ -84,7 +86,7 @@ export default function TenantRailShell({
   const shortLetView = landlordGroup === '/dashboard/landlord/short-let';
   const accountView = landlordGroup === '/dashboard/landlord/profile';
   const landlordInspections = userRole === 'landlord' && pathname === '/dashboard/landlord/inspections';
-  const inlineOnboarding = shortLetView || accountView || landlordInspections || isTenantShell || portfolioView || peopleView || rentalView || documentsView || operationsView || landlordFinance;
+  const inlineOnboarding = shortLetView || accountView || landlordInspections || sharedSidebar || portfolioView || peopleView || rentalView || documentsView || operationsView || landlordFinance;
   const navigationPath = shortLetView || accountView || documentsView || rentalView || landlordFinance ? landlordGroup
     : operationsView && pathname === '/dashboard/landlord/turnover' ? '/dashboard/landlord/maintenance'
     : propertyWorkspace ? '/dashboard/landlord/properties'
@@ -153,19 +155,24 @@ export default function TenantRailShell({
     return items.find((item) => /^messages$/i.test(item.label) && item.href)?.href;
   }, [navigation]);
 
-  const tenantActiveHref = useMemo(
-    () => (isTenantShell ? getActiveNavHref(navigation, pathname) : null),
-    [isTenantShell, navigation, pathname]
+  const menuPath = landlord ? pathname
+    .replace(/^\/dashboard\/landlord\/listing(?=\/|$)/, '/dashboard/landlord/properties')
+    .replace(/^\/dashboard\/landlord\/agreement(?=\/|$)/, '/dashboard/landlord/agreements')
+    .replace(/^\/dashboard\/landlord\/invoices(?=\/|$)/, '/dashboard/landlord/financials/invoices')
+    .replace(/^\/dashboard\/verification(?=\/|$)/, '/dashboard/landlord/verification') : pathname;
+  const activeHref = useMemo(
+    () => (sharedSidebar ? getActiveNavHref(navigation, menuPath) : null),
+    [sharedSidebar, navigation, menuPath]
   );
   const items = navigation.flatMap((entry) => 'items' in entry ? entry.items : [entry]);
   const activeItem = items.find((item) =>
-    item.href === tenantActiveHref || item.children?.some((child) => child.href === tenantActiveHref)
+    item.href === activeHref || item.children?.some((child) => child.href === activeHref)
   );
-  const current = activeItem?.children?.find(item => item.href === tenantActiveHref) ?? activeItem;
+  const current = activeItem?.children?.find(item => item.href === activeHref) ?? activeItem;
   const currentLabel = current?.label;
   const detail = tenant && current && current.href !== pathname ? pageTitle.replace(/ - Tenant$/, '') : undefined;
-  const bottomItems = items.filter((item) => tenant ? item.mobileLabel : !isTenantShell || item.href).slice(0, 4);
-  const MainArea = isTenantShell ? 'div' : 'main';
+  const bottomItems = items.filter((item) => (tenant || landlord) ? item.mobileLabel : !sharedSidebar || item.href).slice(0, 4);
+  const MainArea = tenant || agent ? 'div' : 'main';
 
   const railButton = (item: NavItem) => {
     const active = item.children
@@ -199,15 +206,15 @@ export default function TenantRailShell({
   };
 
   return (
-    <div className={cn('app-layout theme-tenant shell-tenant isolate', isTenantShell && styles.workspace, tenant && styles.tenant, agent && styles.agent, userRole === 'landlord' && 'shell-landlord', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
-      {isTenantShell ? (
-        <TenantWorkspaceSidebar role={agent ? 'agent' : 'tenant'} navigation={navigation} activeHref={tenantActiveHref} mobileOpen={drawerOpen} onMobileChange={setDrawerOpen} />
+    <div className={cn('app-layout theme-tenant shell-tenant isolate', sharedSidebar && styles.workspace, tenant && styles.tenant, agent && styles.agent, userRole === 'landlord' && 'shell-landlord', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
+      {sharedSidebar ? (
+        <TenantWorkspaceSidebar role={landlord ? 'landlord' : agent ? 'agent' : 'tenant'} navigation={navigation} activeHref={activeHref} mobileOpen={drawerOpen} onMobileChange={setDrawerOpen} />
       ) : (
         userRole !== 'landlord' && <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
       )}
 
       {/* Icon rail — desktop only, non-tenant roles except landlord */}
-      {userRole !== 'landlord' && userRole !== 'estate_manager' && !isTenantShell && (
+      {userRole !== 'landlord' && userRole !== 'estate_manager' && !sharedSidebar && (
         <aside
           className="hidden w-[72px] flex-shrink-0 flex-col items-center gap-1 border-r border-zinc-200 bg-white py-4 lg:flex dark:border-white/[0.07] dark:bg-[#09090b]"
           role="navigation"
@@ -244,21 +251,20 @@ export default function TenantRailShell({
       )}
 
       {/* Landlord labeled panel — desktop only, driven by LANDLORD_NAVIGATION */}
-      {(userRole === 'landlord' || userRole === 'estate_manager') && (
+      {userRole === 'estate_manager' && (
         <LandlordSidebar
           navigation={navigation}
           pathname={navigationPath}
 		    mobileOpen={drawerOpen}
 		    onMobileClose={() => setDrawerOpen(false)}
-          className={userRole === 'landlord' ? 'landlord-sidebar' : undefined}
-          roleLabel={userRole === 'estate_manager' ? 'Estate manager' : 'Landlord'}
+          roleLabel="Estate manager"
         />
       )}
 
       <MainArea className="main-area bg-background flex-1 min-w-0">
         {/* Minimal topbar */}
         <header
-          className={cn("topbar sticky top-0 z-30 h-[var(--topbar-height)] min-h-[var(--topbar-height)] shrink-0 overflow-visible border-b border-border bg-background/95 dark:border-white/[0.07]", isTenantShell ? styles.header : "backdrop-blur-md", userRole === 'landlord' && 'landlord-topbar')}
+          className={cn("topbar sticky top-0 z-30 h-[var(--topbar-height)] min-h-[var(--topbar-height)] shrink-0 overflow-visible border-b border-border bg-background/95 dark:border-white/[0.07]", sharedSidebar ? styles.header : "backdrop-blur-md", userRole === 'landlord' && 'landlord-topbar')}
         >
           <button
             className="rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 lg:hidden dark:text-zinc-400 dark:hover:bg-white/[0.06]"
@@ -268,16 +274,16 @@ export default function TenantRailShell({
             <Menu className="h-5 w-5" />
           </button>
           {tenant && <TenantBreadcrumb parent={activeItem} current={current} detail={detail} pathname={pathname} />}
-          {agent && (
+          {(agent || landlord) && (
             <div className={styles.crumb}>
-              <span>Agent</span><ChevronRight size={14} aria-hidden />
+              <span>{landlord ? 'Landlord' : 'Agent'}</span><ChevronRight size={14} aria-hidden />
               <strong>{currentLabel || 'Dashboard'}</strong>
             </div>
           )}
           {!hideGlobalSearch && <GlobalSearch userRole={userRole} />}
           <CommandPalette userRole={userRole} />
 
-          <div className={isTenantShell ? styles.tools : 'ml-auto flex shrink-0 items-center gap-1 sm:gap-2'}>
+          <div className={sharedSidebar ? styles.tools : 'ml-auto flex shrink-0 items-center gap-1 sm:gap-2'}>
             {messagesHref ? (
               <Link
                 href={messagesHref}
@@ -288,7 +294,7 @@ export default function TenantRailShell({
                 <MessageSquare className="h-[18px] w-[18px]" />
               </Link>
             ) : null}
-            {!isTenantShell && <Link
+            {!sharedSidebar && <Link
               href="/support"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
               aria-label="Contact help and support"
@@ -320,7 +326,7 @@ export default function TenantRailShell({
           </div>
         </header>
 
-        <div ref={scrollArea} id={isTenantShell ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && !isInbox && styles.tenantContent, tenant && pathname === '/dashboard/tenant' && styles.home, agentPortfolio && styles.agentContent, userRole === 'landlord' && 'landlord-content')}>
+        <div ref={scrollArea} id={tenant || agent ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && !isInbox && styles.tenantContent, tenant && pathname === '/dashboard/tenant' && styles.home, agentPortfolio && styles.agentContent, userRole === 'landlord' && 'landlord-content')}>
           {!isInbox && (tenant ? (
             <TenantSections items={items} parent={activeItem} current={current} />
           ) : userRole === 'agent' ? (
@@ -329,6 +335,7 @@ export default function TenantRailShell({
             <WorkspaceNavigation userRole={userRole} />
           ))}
           {!isInbox && !hideOnboardingOverlay && userRole === 'estate_manager' && <OnboardingOverlay />}
+          {userRole && pathname === '/dashboard/' + userRole.replace('_', '-') && <CoOwnerInvitations />}
           {tenant && !isInbox ? <div className={styles.page}>{children}</div> : children}
           {!isInbox && !hideOnboardingOverlay && inlineOnboarding && <OnboardingOverlay inline />}
         </div>
@@ -339,7 +346,7 @@ export default function TenantRailShell({
           aria-label="Mobile navigation"
         >
           {bottomItems.map((item) => {
-            const active = isTenantShell
+            const active = sharedSidebar
               ? item.href === activeItem?.href
               : isActive(item.href || '');
             return (
@@ -362,7 +369,7 @@ export default function TenantRailShell({
             onClick={() => setDrawerOpen(true)}
             aria-label="More navigation"
             aria-expanded={drawerOpen}
-            data-current={tenant && !activeItem?.mobileLabel}
+            data-current={(tenant || landlord) && !activeItem?.mobileLabel}
             className="flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium text-zinc-500 transition-colors dark:text-zinc-400"
           >
             <Menu className="h-5 w-5" />

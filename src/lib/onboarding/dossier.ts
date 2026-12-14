@@ -137,6 +137,8 @@ export async function markStepDone(
   step: StepId,
   currentStep: string
 ) {
+  // Tax completion is derived from the owner record, with no separate flag.
+  if (step === 'landlordTax' || step === 'landlordPersonal' || step === 'landlordReview') return ensureOnboardingRow(userId, role, currentStep);
   const fieldMap = {
     location: 'locationDone',
     contact: 'contactDone',

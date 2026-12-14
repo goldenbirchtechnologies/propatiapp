@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { getSettlementSummary } from '@/lib/settlement';
 import { getEffectivePlatformConfig } from '@/lib/platform-config-server';
 import { getOnboardingSnapshot } from '@/lib/onboarding/status';
+import { isLandlordSettlementDone } from '@/lib/onboarding/profiles';
 import { landlordWorkspaceSummary } from './completion';
 import type {
   LandlordDocumentCategory,
@@ -27,6 +28,12 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
       phone: true,
       phoneVerified: true,
       avatarUrl: true,
+      notificationPreferences: true,
+      emergencyContacts: {
+        where: { isPrimary: true },
+        take: 1,
+        select: { name: true, phone: true, relationship: true },
+      },
       idType: true,
       idVerified: true,
       ninVerified: true,
@@ -41,7 +48,7 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
     throw new Error('User not found');
   }
 
-  const [profile, settlement, documents, config, snapshot, jurisdiction] = await Promise.all([
+  const [profile, settlement, documents, config, jurisdiction] = await Promise.all([
     prisma.landlordProfile.findUnique({ where: { userId } }),
     getSettlementSummary(userId),
     prisma.landlordDocument.findMany({
@@ -49,7 +56,6 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
       orderBy: { createdAt: 'desc' },
     }),
     getEffectivePlatformConfig(),
-    getOnboardingSnapshot(userId),
     user.jurisdictionId
       ? prisma.jurisdiction.findUnique({
           where: { id: user.jurisdictionId },
@@ -58,10 +64,51 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
       : Promise.resolve(null),
   ]);
 
+  const subject =
+    profile?.legalEntityType && profile.legalEntityType !== 'individual'
+      ? await prisma.legalSubject.findUnique({
+          where: { primaryUserId_type: { primaryUserId: userId, type: profile.legalEntityType } },
+          include: { members: { orderBy: { createdAt: 'asc' } } },
+        })
+      : null;
+  const snapshot = await getOnboardingSnapshot(userId, {
+    profile,
+    documents,
+    subject,
+    settlement: settlement.settlement,
+  });
+  const strings = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+
+  const prefs = user.notificationPreferences as Record<string, unknown> | null;
+  const members = subject?.members.filter((m) => m.role === 'owner' && m.userId !== userId) ?? [];
+  const emails = profile?.jointOwnerEmails?.split(';').map((x) => x.trim()) ?? [];
   const values: LandlordProfileValues = {
-    legalEntityType:
-      (profile?.legalEntityType as LandlordProfileValues['legalEntityType']) ?? null,
+    fullName: user.fullName,
+    ownsProperties: profile?.ownsProperties ?? null,
+    channels: {
+      email: prefs?.email !== false,
+      sms: prefs?.sms !== false,
+      whatsapp: prefs?.whatsapp === true,
+    },
+    emergency: user.emergencyContacts[0] ?? { name: '', phone: '', relationship: '' },
+    coOwners: (profile?.jointOwnerNames ?? '')
+      .split(';')
+      .map((n) => n.trim())
+      .filter(Boolean)
+      .map((fullName, i) => {
+        const email = emails[i] ?? '';
+        const member = members.find((m) => m.email === email);
+        return {
+          fullName,
+          email,
+          ownershipPercent: member?.ownershipPercent?.toString() ?? '',
+          status: member?.status,
+        };
+      }),
+    legalEntityType: (profile?.legalEntityType as LandlordProfileValues['legalEntityType']) ?? null,
     legalName: str(profile?.legalName),
+    jointOwnerEmails: str(profile?.jointOwnerEmails),
     jointOwnerNames: str(profile?.jointOwnerNames),
     companyName: str(profile?.companyName),
     companyRegistrationNumber: str(profile?.companyRegistrationNumber),
@@ -127,11 +174,12 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
     settlement: settlementView,
     documents: documentRows,
     completion: landlordWorkspaceSummary({
-      profile: values,
+      profile: profile ?? {},
       settlement: settlementView,
       documents: documentRows,
     }),
     platformFees: {
+      reservePercent: profile?.escrowSplitPercent ?? 10,
       currency: config.currency,
       vatRate: config.vat.rate,
       agencyFeeRate: rent.agencyFeeRate.default,
@@ -140,7 +188,31 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
       platformFeePayer: rent.platformFeePayer,
       stampDutyInstrument: rent.stampDutyInstrument,
     },
+    portfolio: {
+      ownsProperties: profile?.ownsProperties ?? null,
+      propertyCount: profile?.propertyCount ?? null,
+      portfolioCategories: strings(profile?.portfolioCategories),
+      services: strings(profile?.services),
+    },
+    rentDefaults: {
+      targetMonthlyRent: String(profile?.targetMonthlyRent ?? ''),
+      targetAnnualRent: String(profile?.targetAnnualRent ?? ''),
+      securityDeposit: String(profile?.securityDeposit ?? ''),
+      preferredLeaseDuration: profile?.preferredLeaseDuration ?? '12m',
+    },
     onboarding: {
+      revision: snapshot?.landlordRevision ?? '',
+      identityPending: ['in_progress', 'requires_review'].includes(settlement.identity.status),
+      ownershipNote:
+        subject?.status === 'rejected'
+          ? (subject.metadata as { adminDecision?: { note?: string } } | null)?.adminDecision
+              ?.note || 'Review your ownership details and submit any corrections.'
+          : undefined,
+      state: snapshot?.landlordState ?? 'draft',
+      pending: snapshot?.pending ?? [],
+      steps: snapshot?.steps ?? [],
+      identityVerified: user.idVerified && settlement.identity.status === 'approved',
+      settlementSaved: isLandlordSettlementDone(profile),
       required: snapshot?.required ?? false,
       completed: snapshot ? snapshot.status === 'completed' : false,
       remaining: snapshot ? snapshot.steps.filter((step) => !step.done).length : 0,

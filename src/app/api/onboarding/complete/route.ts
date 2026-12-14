@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { randomBytes } from 'crypto';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { getOnboardingSnapshot } from '@/lib/onboarding/status';
+import { getOnboardingSnapshot, declarationEvent } from '@/lib/onboarding/status';
 import { normalizeAgentOnboardingDetails } from '@/lib/onboarding/agent-details';
 
 function agentApplicationReference() {
@@ -27,6 +27,83 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
     }
 
+    if (
+      !snapshot.canComplete ||
+      (snapshot.role === 'landlord' &&
+        snapshot.steps.some((step) => step.id !== 'landlordReview' && !step.done))
+    ) {
+      const remaining = snapshot.steps.filter((s) => !s.done).map((s) => s.id);
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'INCOMPLETE',
+          message: 'Finish every step before completing your profile.',
+          remainingSteps: remaining,
+        },
+        { status: 400 }
+      );
+    }
+
+    if (snapshot.role === 'landlord') {
+      const body = await request.json().catch(() => null);
+      if (
+        !snapshot.landlordRevision ||
+        body?.accurate !== true ||
+        body?.terms !== true ||
+        body?.privacy !== true
+      )
+        return NextResponse.json(
+          { success: false, error: 'Confirm the declaration, terms and privacy policy.' },
+          { status: 400 }
+        );
+      if (body.revision !== snapshot.landlordRevision)
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Your details changed. Reopen setup to review the latest version.',
+          },
+          { status: 409 }
+        );
+      if (!snapshot.steps.find((s) => s.id === 'landlordReview')?.done) {
+        const verified = !snapshot.pending?.length;
+        const status = verified ? ('completed' as const) : ('in_progress' as const);
+        const completedAt = verified ? new Date() : null;
+        const progress = {
+          status,
+          currentStep: verified ? 'complete' : 'landlordReview',
+          completedAt,
+        };
+        await prisma.$transaction([
+          prisma.userSecurityEvent.create({
+            data: {
+              userId: user.id,
+              eventType: declarationEvent,
+              metadata: {
+                version: 1,
+                accurate: true,
+                terms: true,
+                privacy: true,
+                revision: snapshot.landlordRevision,
+              },
+            },
+          }),
+          prisma.user.update({
+            where: { id: user.id },
+            data: { onboardingStatus: status, onboardingCompletedAt: completedAt },
+          }),
+          prisma.userOnboarding.upsert({
+            where: { userId: user.id },
+            create: { userId: user.id, role: 'landlord', ...progress },
+            update: progress,
+          }),
+        ]);
+      }
+      return NextResponse.json({
+        success: true,
+        data: { status: snapshot.pending?.length ? 'submitted' : 'verified' },
+      });
+    }
+
     if (!snapshot.required) {
       const existingReference =
         user.role === 'agent'
@@ -42,19 +119,6 @@ export async function POST(request: NextRequest) {
           applicationReference: existingReference?.applicationReference ?? null,
         },
       });
-    }
-
-    if (!snapshot.canComplete) {
-      const remaining = snapshot.steps.filter((s) => !s.done).map((s) => s.id);
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'INCOMPLETE',
-          message: 'Finish every step before completing your profile.',
-          remainingSteps: remaining,
-        },
-        { status: 400 }
-      );
     }
 
     const applicationReference =
@@ -120,9 +184,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error('Onboarding complete error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 }

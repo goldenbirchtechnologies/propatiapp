@@ -33,10 +33,14 @@ export function SectionFinancialMandate({
   settlement,
   fees,
   onChange,
+  onboarding = false,
+  payoutForm,
 }: {
   profile: LandlordProfileValues;
   settlement: LandlordSettlementView;
   fees: LandlordPlatformFees;
+  onboarding?: boolean;
+  payoutForm?: React.ReactNode;
   onChange: (patch: Partial<LandlordProfileValues>) => void;
 }) {
   const feeType = profile.managementFeeType;
@@ -44,42 +48,47 @@ export function SectionFinancialMandate({
 
   return (
     <div className="space-y-5">
-      <SubSection
-        title="Payout account"
-        description="Cleared rent is paid only to the verified settlement account on your account."
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <Landmark className="h-4 w-4 text-zinc-400" aria-hidden />
-              <p className="text-sm font-medium text-zinc-900 dark:text-white">
-                {settlement.bankName || 'No bank linked'}
+      {(!payoutForm || settlement.linked) && (
+        <SubSection
+          title="Payout account"
+          description="Cleared rent is paid only to the verified settlement account on your account."
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <Landmark className="h-4 w-4 text-zinc-400" aria-hidden />
+                <p className="text-sm font-medium text-zinc-900 dark:text-white">
+                  {settlement.bankName || 'No bank linked'}
+                </p>
+                <Badge variant={settlementVariant(settlement.state)}>
+                  {settlement.state === 'verified' && (
+                    <BadgeCheck className="h-3 w-3" aria-hidden />
+                  )}
+                  {settlementLabel(settlement.state)}
+                </Badge>
+              </div>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                {settlement.accountName || 'Account name not available'}
+                {settlement.accountNumberMasked ? ` · ${settlement.accountNumberMasked}` : ''}
               </p>
-              <Badge variant={settlementVariant(settlement.state)}>
-                {settlement.state === 'verified' && <BadgeCheck className="h-3 w-3" aria-hidden />}
-                {settlementLabel(settlement.state)}
-              </Badge>
             </div>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              {settlement.accountName || 'Account name not available'}
-              {settlement.accountNumberMasked ? ` · ${settlement.accountNumberMasked}` : ''}
-            </p>
+            {!onboarding && settlement.state !== 'verified' && (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/dashboard/landlord?onboarding=1">
+                  Complete payout setup
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              </Button>
+            )}
           </div>
-          {settlement.state !== 'verified' && (
-            <Button asChild size="sm" variant="outline">
-              <Link href="/dashboard/landlord?onboarding=1">
-                Complete payout setup
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-              </Link>
-            </Button>
-          )}
-        </div>
-        <p className="mt-3 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-500 dark:bg-white/[0.04] dark:text-zinc-400">
-          {settlement.state === 'verified'
-            ? 'Payouts are active. Rent is routed to this account after the tenant payment clears.'
-            : 'Payouts stay on hold until the settlement account is verified. You can still receive and manage tenancies.'}
-        </p>
-      </SubSection>
+          <p className="mt-3 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-500 dark:bg-white/[0.04] dark:text-zinc-400">
+            {settlement.state === 'verified'
+              ? 'Payouts are active. Rent is routed to this account after the tenant payment clears.'
+              : 'Payouts stay on hold until the settlement account is verified. You can still receive and manage tenancies.'}
+          </p>
+        </SubSection>
+      )}
+      {payoutForm}
 
       <SubSection
         title="Management fee mandate"
@@ -146,6 +155,7 @@ export function SectionFinancialMandate({
       >
         <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
           <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
+            <KeyValue label="Maintenance reserve">{fees.reservePercent}%</KeyValue>
             <KeyValue label="Agency fee">{percent(fees.agencyFeeRate)}</KeyValue>
             <KeyValue label="Agreement fee">{percent(fees.agreementFeeRate)}</KeyValue>
             <KeyValue label="Caution deposit">{percent(fees.cautionDepositRate)}</KeyValue>

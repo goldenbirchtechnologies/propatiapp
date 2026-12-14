@@ -44,6 +44,11 @@ const CATEGORY_COPY: Record<
     description: 'Title deed, C of O, deed of assignment, or a recent land registry extract.',
     icon: <FileText className="h-4 w-4" aria-hidden />,
   },
+  authority: {
+    description: 'Signed authority, board resolution or power of attorney for the representative.',
+    requiredFor: 'company',
+    icon: <FileText className="size-4" aria-hidden />,
+  },
   company_registration: {
     description: 'CAC certificate of incorporation and, where available, the status report.',
     requiredFor: 'company',
@@ -68,6 +73,7 @@ const CATEGORY_ORDER: LandlordDocumentCategory[] = [
   'government_id',
   'ownership_evidence',
   'company_registration',
+  'authority',
   'joint_ownership',
   'tax_document',
   'supporting',
@@ -109,12 +115,15 @@ export function SectionIdentityDocuments({
   documents,
   account,
   onRefresh,
+  identityCheck,
 }: {
   profile: LandlordProfileValues;
   documents: LandlordDocumentRow[];
   account: { idType: string | null; idVerified: boolean; ninVerified: boolean };
   onRefresh: () => Promise<void>;
+  identityCheck?: ReactNode;
 }) {
+  const [expiryDates, setExpiryDates] = useState<Record<string, string>>({});
   const [busyCategory, setBusyCategory] = useState<LandlordDocumentCategory | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -136,6 +145,7 @@ export function SectionIdentityDocuments({
     try {
       const body = new FormData();
       body.append('file', file);
+      if (expiryDates[category]) body.append('expiresAt', expiryDates[category]);
       body.append('category', category);
 
       const response = await fetch('/api/landlord/documents', { method: 'POST', body });
@@ -144,16 +154,22 @@ export function SectionIdentityDocuments({
         throw new Error(json?.error || 'Could not upload the document');
       }
       await onRefresh();
+      setExpiryDates((d) => ({ ...d, [category]: '' }));
       toast.success('Document uploaded');
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : 'Could not upload the document');
+      setError(
+        uploadError instanceof Error ? uploadError.message : 'Could not upload the document'
+      );
     } finally {
       setBusyCategory(null);
     }
   };
 
   const remove = async (doc: LandlordDocumentRow, confirmed = false) => {
-    if (!confirmed) { setConfirmDoc(doc); return; }
+    if (!confirmed) {
+      setConfirmDoc(doc);
+      return;
+    }
     setDeletingId(doc.id);
     setError(null);
     try {
@@ -165,7 +181,9 @@ export function SectionIdentityDocuments({
       await onRefresh();
       toast.success('Document removed');
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : 'Could not remove the document');
+      setError(
+        deleteError instanceof Error ? deleteError.message : 'Could not remove the document'
+      );
     } finally {
       setDeletingId(null);
     }
@@ -173,39 +191,41 @@ export function SectionIdentityDocuments({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-lg border border-zinc-200 p-4 dark:border-white/[0.08]">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-              <BadgeCheck className="h-4 w-4" aria-hidden />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-zinc-900 dark:text-white">
-                Identity verification
-              </p>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                {account.idVerified
-                  ? 'Your government identity has been verified.'
-                  : 'Complete Dojah KYC to verify your identity once.'}
-              </p>
+      {identityCheck ?? (
+        <div className="rounded-lg border border-zinc-200 p-4 dark:border-white/[0.08]">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <BadgeCheck className="h-4 w-4" aria-hidden />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-zinc-900 dark:text-white">
+                  Identity verification
+                </p>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  {account.idVerified
+                    ? 'Your government identity has been verified.'
+                    : 'Complete Dojah KYC to verify your identity once.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={account.idVerified ? 'success' : 'warning'}>
+                {account.idVerified ? 'ID verified' : 'ID not verified'}
+              </Badge>
+              {account.ninVerified && <Badge variant="success">NIN verified</Badge>}
+              {!account.idVerified && (
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/dashboard/verification/dojah-kyc">
+                    Verify identity
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                  </Link>
+                </Button>
+              )}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={account.idVerified ? 'success' : 'warning'}>
-              {account.idVerified ? 'ID verified' : 'ID not verified'}
-            </Badge>
-            {account.ninVerified && <Badge variant="success">NIN verified</Badge>}
-            {!account.idVerified && (
-              <Button asChild size="sm" variant="outline">
-                <Link href="/dashboard/verification/dojah-kyc">
-                  Verify identity
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                </Link>
-              </Button>
-            )}
-          </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <p className="flex items-start gap-1.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
@@ -218,10 +238,18 @@ export function SectionIdentityDocuments({
         {CATEGORY_ORDER.map((category) => {
           const copy = CATEGORY_COPY[category];
           const categoryDocs = documents.filter((doc) => doc.category === category);
+          if (
+            identityCheck &&
+            copy.requiredFor &&
+            copy.requiredFor !== profile.legalEntityType &&
+            !categoryDocs.length
+          )
+            return null;
           const required =
             category === 'government_id' ||
-            category === 'ownership_evidence' ||
-            copy.requiredFor === profile.legalEntityType;
+            (category === 'ownership_evidence' && profile.ownsProperties !== false) ||
+            (copy.requiredFor === profile.legalEntityType &&
+              !(category === 'joint_ownership' && profile.ownsProperties === false));
 
           return (
             <div
@@ -230,7 +258,7 @@ export function SectionIdentityDocuments({
                 'rounded-lg border p-4',
                 required
                   ? 'border-zinc-200 dark:border-white/[0.08]'
-                  : 'border-zinc-200/70 dark:border-white/[0.06]',
+                  : 'border-zinc-200/70 dark:border-white/[0.06]'
               )}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -250,12 +278,26 @@ export function SectionIdentityDocuments({
                       )}
                     </div>
                     <p className="mt-0.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                      {copy.description}
+                      {category === 'ownership_evidence' && profile.ownsProperties === false
+                        ? 'Provide proof when you add your first property.'
+                        : copy.description}
                     </p>
                   </div>
                 </div>
 
-                <div>
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="grid gap-1 text-xs text-muted-foreground">
+                    Expiry date (if applicable)
+                    <input
+                      aria-label={DOCUMENT_CATEGORY_LABELS[category] + ' expiry date'}
+                      type="date"
+                      value={expiryDates[category] ?? ''}
+                      onChange={(e) =>
+                        setExpiryDates({ ...expiryDates, [category]: e.target.value })
+                      }
+                      className="max-w-full rounded-md border bg-transparent px-2 py-1.5 text-sm text-foreground"
+                    />
+                  </label>
                   <input
                     ref={(node) => {
                       inputs.current[category] = node;
@@ -305,7 +347,7 @@ export function SectionIdentityDocuments({
                               <span
                                 className={cn(
                                   'inline-flex items-center gap-1',
-                                  expired && 'text-destructive',
+                                  expired && 'text-destructive'
                                 )}
                               >
                                 <Clock className="h-3 w-3" aria-hidden />
@@ -355,7 +397,22 @@ export function SectionIdentityDocuments({
         PDF, JPG, PNG, or WebP · 10MB maximum per file. Uploads are private to your account and
         reviewed before they are marked verified.
       </p>
-      <ConfirmDialog open={Boolean(confirmDoc)} onOpenChange={(open) => !open && setConfirmDoc(null)} title="Remove this document?" description={confirmDoc ? `“${confirmDoc.name}” will be permanently removed from your verification dossier.` : undefined} confirmLabel="Remove document" confirmVariant="destructive" onConfirm={async () => { if (confirmDoc) await remove(confirmDoc, true); setConfirmDoc(null); }} />
+      <ConfirmDialog
+        open={Boolean(confirmDoc)}
+        onOpenChange={(open) => !open && setConfirmDoc(null)}
+        title="Remove this document?"
+        description={
+          confirmDoc
+            ? `“${confirmDoc.name}” will be permanently removed from your verification dossier.`
+            : undefined
+        }
+        confirmLabel="Remove document"
+        confirmVariant="destructive"
+        onConfirm={async () => {
+          if (confirmDoc) await remove(confirmDoc, true);
+          setConfirmDoc(null);
+        }}
+      />
     </div>
   );
 }

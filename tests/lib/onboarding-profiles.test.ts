@@ -7,18 +7,20 @@ import {
   isEstateAuthorityDone,
   isEstateProfileDone,
   isEstateRemittanceDone,
-  isLandlordProfileDone,
   isLandlordSettlementDone,
   nextStepFor,
 } from '@/lib/onboarding/profiles';
 
 describe('onboarding role steps', () => {
   it('walks the landlord steps in order', () => {
-    expect(nextStepFor('landlord', 'location')).toBe('identity');
-    expect(nextStepFor('landlord', 'identity')).toBe('landlordProfile');
-    expect(nextStepFor('landlord', 'landlordProfile')).toBe('landlordPortfolio');
-    expect(nextStepFor('landlord', 'landlordPortfolio')).toBe('landlordSettlement');
-    expect(nextStepFor('landlord', 'landlordSettlement')).toBe('complete');
+    expect(nextStepFor('landlord','landlordPersonal')).toBe('landlordProfile');
+    expect(nextStepFor('landlord', 'landlordProfile')).toBe('location');
+    expect(nextStepFor('landlord', 'location')).toBe('landlordTax');
+    expect(nextStepFor('landlord', 'landlordTax')).toBe('landlordPortfolio');
+    expect(nextStepFor('landlord', 'landlordPortfolio')).toBe('identity');
+    expect(nextStepFor('landlord', 'identity')).toBe('landlordSettlement');
+    expect(nextStepFor('landlord', 'landlordSettlement')).toBe('landlordReview');
+    expect(nextStepFor('landlord', 'landlordReview')).toBe('complete');
   });
 
   it('walks the agent steps in order', () => {
@@ -64,17 +66,14 @@ describe('landlord step completion', () => {
   };
 
   it('is complete when every required field is present', () => {
-    expect(isLandlordProfileDone(profile)).toBe(true);
     expect(isLandlordSettlementDone(profile)).toBe(true);
   });
 
   it('is not complete without a saved row', () => {
-    expect(isLandlordProfileDone(null)).toBe(false);
     expect(isLandlordSettlementDone(null)).toBe(false);
   });
 
   it('is not complete when a required field is missing', () => {
-    expect(isLandlordProfileDone({ ...profile, taxNumber: null })).toBe(false);
     expect(isLandlordSettlementDone({ ...profile, accountNumberEnc: null })).toBe(false);
   });
 

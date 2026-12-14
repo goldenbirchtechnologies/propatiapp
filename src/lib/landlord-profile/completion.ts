@@ -1,6 +1,5 @@
 import type {
   LandlordCompletion,
-  LandlordDocumentRow,
   LandlordProfileValues,
   LandlordSectionStatus,
   LandlordSettlementView,
@@ -15,19 +14,37 @@ const has = (value: string | null | undefined): boolean =>
  * section lists the specific stored facts that are still missing.
  */
 export function landlordWorkspaceSummary(input: {
-  profile: LandlordProfileValues;
-  settlement: LandlordSettlementView;
-  documents: LandlordDocumentRow[];
+  profile: Partial<
+    Record<
+      Exclude<
+        keyof LandlordProfileValues,
+        'managementFeeValue' | 'ownsProperties' | 'coOwners' | 'channels' | 'emergency'
+      >,
+      string | null
+    >
+  > & {
+    ownsProperties?: boolean | null;
+    managementFeeValue?: string | number | null;
+  };
+  settlement: Pick<LandlordSettlementView, 'linked' | 'state'>;
+  documents: { category: string; status: string; expiresAt?: string | Date | null }[];
 }): LandlordCompletion {
   const { profile, settlement, documents } = input;
 
   const legalMissing: string[] = [];
   if (!profile.legalEntityType) legalMissing.push('Legal entity type');
-  if (!has(profile.legalName)) legalMissing.push('Registered legal name');
+  if ((profile.legalName?.trim().length ?? 0) < 2) legalMissing.push('Registered legal name');
   if (profile.legalEntityType === 'joint' && !has(profile.jointOwnerNames)) {
     legalMissing.push('Joint owner names');
   }
   if (profile.legalEntityType === 'company') {
+    if (!has(profile.companyAddress)) legalMissing.push('Registered office');
+    if (
+      ![profile.representativeName, profile.representativePhone, profile.representativeEmail].every(
+        has
+      )
+    )
+      legalMissing.push('Representative details');
     if (!has(profile.companyName)) legalMissing.push('Company name');
     if (!has(profile.companyRegistrationNumber)) legalMissing.push('RC number');
   }
@@ -37,20 +54,30 @@ export function landlordWorkspaceSummary(input: {
   if (!has(profile.contactEmail)) contactMissing.push('Contact email');
   if (!has(profile.streetAddress)) contactMissing.push('Street address');
   if (!has(profile.city)) contactMissing.push('City');
+  if (!has(profile.countryCode)) contactMissing.push('Country');
   if (!has(profile.stateRegion)) contactMissing.push('State');
 
   const taxMissing: string[] = [];
   if (!profile.taxIdType) taxMissing.push('Tax ID type');
-  if (!has(profile.taxNumber)) taxMissing.push('Tax number');
+  if ((profile.taxNumber?.trim().length ?? 0) < 5) taxMissing.push('Tax number');
 
   const documentMissing: string[] = [];
   const categories = new Set(documents.map((doc) => doc.category));
   if (!categories.has('government_id')) documentMissing.push('Government ID');
-  if (!categories.has('ownership_evidence')) documentMissing.push('Proof of ownership');
+  if (profile.ownsProperties !== false && !categories.has('ownership_evidence'))
+    documentMissing.push('Proof of ownership');
   if (profile.legalEntityType === 'company' && !categories.has('company_registration')) {
     documentMissing.push('Company registration');
   }
-  if (profile.legalEntityType === 'joint' && !categories.has('joint_ownership')) {
+  if (profile.legalEntityType === 'company' && !categories.has('authority'))
+    documentMissing.push('Authority to act');
+  if (documents.some((doc) => doc.expiresAt && new Date(doc.expiresAt).getTime() <= Date.now()))
+    documentMissing.push('Replace expired documents');
+  if (
+    profile.ownsProperties !== false &&
+    profile.legalEntityType === 'joint' &&
+    !categories.has('joint_ownership')
+  ) {
     documentMissing.push('Joint ownership evidence');
   }
   if (documents.some((doc) => doc.status === 'rejected' || doc.status === 'action_required')) {
@@ -60,6 +87,10 @@ export function landlordWorkspaceSummary(input: {
   const financialMissing: string[] = [];
   if (!settlement.linked) financialMissing.push('Payout account');
   else if (settlement.state !== 'verified') financialMissing.push('Payout account verification');
+
+  if (profile.managementFeeType && !has(String(profile.managementFeeValue ?? ''))) {
+    financialMissing.push('Management fee value');
+  }
 
   const sections: LandlordSectionStatus[] = [
     { sectionId: 'legal', done: legalMissing.length === 0, missing: legalMissing },

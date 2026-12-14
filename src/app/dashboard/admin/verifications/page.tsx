@@ -1,3 +1,4 @@
+import {OwnerReview} from './OwnerReview';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -27,6 +28,10 @@ export default async function AdminVerificationsPage() {
     }),
   ]);
 
+  const [documents,subjects]=await Promise.all([
+    prisma.landlordDocument.findMany({where:{status:{in:['submitted','under_review']}},orderBy:{createdAt:'asc'},take:50,select:{id:true,name:true,category:true,status:true,url:true,expiresAt:true,user:{select:{fullName:true}}}}),
+    prisma.legalSubject.findMany({where:{status:'pending_verification',OR:['company','joint'].map(type=>({type,primaryUser:{landlordProfile:{legalEntityType:type}}}))},take:50,select:{id:true,name:true,type:true,registrationNumber:true,members:{select:{fullName:true,status:true,ownershipPercent:true}}}})
+  ]);
   return (
     <DashboardShell navigation={ADMIN_NAVIGATION} userRole="admin" userName={displayName} userAvatar={user.avatarUrl || undefined}>
 
@@ -43,6 +48,18 @@ export default async function AdminVerificationsPage() {
           </button>
         </div>
 
+        {(documents.length>0||subjects.length>0)&&<section className="divide-y rounded-xl border px-5">
+          <h2 className="py-4 text-lg font-semibold">Landlord documents & ownership</h2>
+          {documents.map(doc=><div key={doc.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+            <div><p>{doc.user.fullName} · {doc.category.replaceAll('_',' ')} {doc.expiresAt?' · Expires '+doc.expiresAt.toISOString().slice(0,10):''}</p>
+            <a className="break-all text-sm underline" href={doc.url} target="_blank" rel="noreferrer">{doc.name}</a></div>
+            <OwnerReview id={doc.id} started={doc.status==='under_review'}/>
+          </div>)}
+          {subjects.map(subject=><div key={subject.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+            <div><p>{subject.name} · {subject.type} {subject.registrationNumber}</p><p className="text-sm">{subject.members.map(m=>m.fullName+(m.ownershipPercent?' '+m.ownershipPercent+'%':'')+' ('+m.status.replaceAll('_',' ')+')').join(', ')}</p></div>
+            <OwnerReview id={subject.id} ownership/>
+          </div>)}
+        </section>}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">Total</p>

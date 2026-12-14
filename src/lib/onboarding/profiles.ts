@@ -11,13 +11,6 @@ import { normalizeAgentOnboardingDetails } from './agent-details';
  */
 
 type LandlordRow = {
-  legalEntityType: string | null;
-  legalName: string | null;
-  primaryPhone: string | null;
-  contactEmail: string | null;
-  mailingAddress: string | null;
-  taxIdType: string | null;
-  taxNumber: string | null;
   accountName: string | null;
   bankName: string | null;
   accountNumberEnc: string | null;
@@ -60,19 +53,6 @@ type EstateRow = {
 
 function nonEmptyList(value: Prisma.JsonValue | null | undefined): boolean {
   return Array.isArray(value) && value.length > 0;
-}
-
-export function isLandlordProfileDone(row: LandlordRow): boolean {
-  return !!(
-    row &&
-    row.legalEntityType &&
-    row.legalName &&
-    row.primaryPhone &&
-    row.contactEmail &&
-    row.mailingAddress &&
-    row.taxIdType &&
-    row.taxNumber
-  );
 }
 
 export function isLandlordSettlementDone(row: LandlordRow): boolean {

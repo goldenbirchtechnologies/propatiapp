@@ -430,6 +430,7 @@ export function DToggleChip({
       )}
     >
       <span
+        aria-hidden="true"
         className={cn(
           'grid h-4 w-4 shrink-0 place-items-center rounded-[4px] text-[10px]',
           active

@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Building2, Check, Plus, User, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { LandlordProfileValues, LegalEntityType } from '@/lib/landlord-profile/types';
 import { SubSection, TextField } from '../_components/parts';
@@ -34,12 +33,6 @@ const ENTITY_OPTIONS: Array<{
   },
 ];
 
-const splitOwners = (value: string): string[] =>
-  value
-    .split(/[;,]/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-
 export function SectionLegalOwnership({
   values,
   onChange,
@@ -47,24 +40,13 @@ export function SectionLegalOwnership({
   values: LandlordProfileValues;
   onChange: (patch: Partial<LandlordProfileValues>) => void;
 }) {
-  const [newOwner, setNewOwner] = useState('');
-  const owners = splitOwners(values.jointOwnerNames);
-
-  const addOwner = () => {
-    const name = newOwner.trim();
-    if (!name) return;
-    if (owners.some((owner) => owner.toLowerCase() === name.toLowerCase())) {
-      setNewOwner('');
-      return;
-    }
-    onChange({ jointOwnerNames: [...owners, name].join('; ') });
-    setNewOwner('');
-  };
-
-  const removeOwner = (name: string) => {
-    onChange({ jointOwnerNames: owners.filter((owner) => owner !== name).join('; ') });
-  };
-
+  const owners = values.coOwners;
+  const update = (i: number, patch: Partial<(typeof owners)[number]>) =>
+    onChange({
+      coOwners: owners.map((o, j) => (j === i ? { ...o, ...patch, status: undefined } : o)),
+    });
+  const share =
+    10000 - owners.reduce((n, o) => n + Math.round(Number(o.ownershipPercent || 0) * 100), 0);
   return (
     <div className="space-y-5">
       <div>
@@ -86,7 +68,7 @@ export function SectionLegalOwnership({
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   selected
                     ? 'border-primary/50 bg-primary/[0.06] dark:border-primary/40 dark:bg-primary/10'
-                    : 'border-zinc-200 bg-white hover:border-zinc-300 dark:border-white/[0.08] dark:bg-zinc-900/40 dark:hover:border-white/20',
+                    : 'border-zinc-200 bg-white hover:border-zinc-300 dark:border-white/[0.08] dark:bg-zinc-900/40 dark:hover:border-white/20'
                 )}
               >
                 <span
@@ -94,7 +76,7 @@ export function SectionLegalOwnership({
                     'inline-flex h-7 w-7 items-center justify-center rounded-md',
                     selected
                       ? 'bg-primary text-primary-foreground'
-                      : 'bg-zinc-100 text-zinc-500 dark:bg-white/[0.06] dark:text-zinc-400',
+                      : 'bg-zinc-100 text-zinc-500 dark:bg-white/[0.06] dark:text-zinc-400'
                   )}
                 >
                   {option.icon}
@@ -106,7 +88,10 @@ export function SectionLegalOwnership({
                   {option.description}
                 </span>
                 {selected && (
-                  <Check className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-primary" aria-hidden />
+                  <Check
+                    className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-primary"
+                    aria-hidden
+                  />
                 )}
               </button>
             );
@@ -135,55 +120,69 @@ export function SectionLegalOwnership({
 
       {values.legalEntityType === 'joint' && (
         <SubSection
-          title="Joint owners"
-          description="Add every person named on the title. You can remove an entry before saving."
+          title="Co-owners"
+          description="Use each co-owner’s PropatiBox email. They can accept in their dashboard and complete their own identity check."
         >
-          {owners.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-zinc-300 px-4 py-5 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
-              No joint owners added yet.
-            </div>
-          ) : (
-            <ul className="flex flex-wrap gap-2">
-              {owners.map((owner) => (
-                <li
-                  key={owner}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 py-1 pl-3 pr-1 text-xs font-medium text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-300"
-                >
-                  {owner}
-                  <button
+          <div className="space-y-4">
+            {owners.map((owner, i) => (
+              <div key={i} className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
+                <div className="flex items-center justify-between text-sm font-medium sm:col-span-2">
+                  <span>
+                    Co-owner {i + 1} · {owner.status?.replaceAll('_', ' ') ?? 'New'}
+                  </span>
+                  <Button
+                    variant="ghost"
                     type="button"
-                    onClick={() => removeOwner(owner)}
-                    aria-label={`Remove ${owner}`}
-                    className="rounded-full p-0.5 text-zinc-400 transition-colors hover:bg-zinc-200 hover:text-zinc-700 dark:hover:bg-white/10 dark:hover:text-white"
+                    aria-label={'Remove co-owner ' + (i + 1)}
+                    onClick={() => onChange({ coOwners: owners.filter((_, j) => j !== i) })}
                   >
-                    <X className="h-3 w-3" aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div className="mt-3 flex gap-2">
-            <Input
-              value={newOwner}
-              onChange={(event) => setNewOwner(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  addOwner();
+                    <X size={16} />
+                  </Button>
+                </div>
+                <TextField
+                  id={'ownerName' + i}
+                  required
+                  label="Full name"
+                  value={owner.fullName}
+                  onChange={(fullName) => update(i, { fullName })}
+                />
+                <TextField
+                  id={'ownerShare' + i}
+                  required
+                  label="Ownership (%)"
+                  inputMode="decimal"
+                  value={owner.ownershipPercent}
+                  onChange={(ownershipPercent) => update(i, { ownershipPercent })}
+                />
+                <TextField
+                  id={'ownerEmail' + i}
+                  required
+                  type="email"
+                  className="sm:col-span-2"
+                  label="Account email"
+                  value={owner.email}
+                  onChange={(email) => update(i, { email })}
+                />
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={owners.length >= 20}
+                onClick={() =>
+                  onChange({
+                    coOwners: [...owners, { fullName: '', email: '', ownershipPercent: '' }],
+                  })
                 }
-              }}
-              placeholder="Full name of joint owner"
-              aria-label="Joint owner name"
-            />
-            <Button type="button" variant="outline" size="sm" onClick={addOwner} disabled={!newOwner.trim()}>
-              <Plus className="h-3.5 w-3.5" aria-hidden />
-              Add
-            </Button>
+              >
+                <Plus size={16} /> Add co-owner
+              </Button>
+              <span>
+                {share > 0 ? 'Your share ' + share / 100 + '%' : 'Check ownership shares'}
+              </span>
+            </div>
           </div>
-          <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-            Ownership shares are recorded in the title documents you upload, not inferred here.
-          </p>
         </SubSection>
       )}
 
@@ -212,6 +211,7 @@ export function SectionLegalOwnership({
             />
             <TextField
               id="companyAddress"
+              required
               label="Registered company address"
               className="sm:col-span-2"
               value={values.companyAddress}
@@ -220,6 +220,7 @@ export function SectionLegalOwnership({
             />
             <TextField
               id="representativeName"
+              required
               label="Authorised representative"
               value={values.representativeName}
               onChange={(value) => onChange({ representativeName: value })}
@@ -227,6 +228,7 @@ export function SectionLegalOwnership({
             />
             <TextField
               id="representativePhone"
+              required
               label="Representative phone"
               type="tel"
               value={values.representativePhone}
@@ -236,6 +238,7 @@ export function SectionLegalOwnership({
             />
             <TextField
               id="representativeEmail"
+              required
               label="Representative email"
               type="email"
               className="sm:col-span-2"

@@ -11,17 +11,17 @@ import type { NavItem, NavSection } from '@/lib/navigation';
 import styles from './tenant-workspace.module.css';
 
 type Props = {
-  role?: 'tenant' | 'agent';
+  role?: 'tenant' | 'agent' | 'landlord';
   navigation: Array<NavSection | NavItem>;
   activeHref: string | null;
   mobileOpen: boolean;
   onMobileChange: (open: boolean) => void;
 };
 
-function MenuItem({ item, activeHref, compact, close, tenant }: {
+function MenuItem({ item, activeHref, compact, close, includeParent }: {
   item: NavItem;
   activeHref: string | null;
-  tenant: boolean;
+  includeParent: boolean;
   compact: boolean;
   close?: () => void;
 }) {
@@ -41,7 +41,7 @@ function MenuItem({ item, activeHref, compact, close, tenant }: {
     </Link>
   );
 
-  if (compact && item.children?.length && (tenant || item.children.some(child => !child.icon))) {
+  if (compact && item.children?.length && (includeParent || item.children.some(child => !child.icon))) {
     return (
       <Dropdown.Root>
         <Dropdown.Trigger aria-label={item.label} title={item.label} className={styles.navLink}
@@ -51,7 +51,7 @@ function MenuItem({ item, activeHref, compact, close, tenant }: {
         <Dropdown.Portal>
           <Dropdown.Content side="right" sideOffset={10} className={styles.flyout} collisionPadding={8}>
             <Dropdown.Label>{item.label}</Dropdown.Label>
-            {(tenant ? [item, ...item.children] : item.children).map((child) => (
+            {(includeParent ? [item, ...item.children] : item.children).map((child) => (
               <Dropdown.Item key={child.href} asChild>
                 <Link href={child.href!} aria-current={child.href === activeHref ? 'page' : undefined}>
                   {child.label}
@@ -128,7 +128,7 @@ function SidebarContent({ role, navigation, activeHref, compact = false, toggle,
             <div className={styles.group} key={group.title || group.items[0].label}>
               {!compact && group.title && <p>{group.title}</p>}
               {items.map((item) => (
-                <MenuItem tenant={role === 'tenant'} key={item.href} item={item} activeHref={activeHref} compact={compact} close={close} />
+                <MenuItem includeParent={role !== 'agent'} key={item.href} item={item} activeHref={activeHref} compact={compact} close={close} />
               ))}
             </div>
           );
@@ -139,7 +139,7 @@ function SidebarContent({ role, navigation, activeHref, compact = false, toggle,
 }
 
 export default function TenantWorkspaceSidebar({ role = 'tenant', navigation, activeHref, mobileOpen, onMobileChange }: Props) {
-  const label = role === 'agent' ? 'Agent navigation' : 'Tenant navigation';
+  const label = role === 'landlord' ? 'Landlord navigation' : role === 'agent' ? 'Agent navigation' : 'Tenant navigation';
   const storageKey = `propati:${role}-sidebar-collapsed`;
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -154,9 +154,9 @@ export default function TenantWorkspaceSidebar({ role = 'tenant', navigation, ac
   }, [mobileOpen, onMobileChange]);
 
   useEffect(() => {
-    if (role !== 'tenant') return;
+    if (role === 'agent') return;
     const frame = requestAnimationFrame(() => {
-      const menu = document.querySelector(mobileOpen ? '[role="dialog"] nav[data-role="tenant"]' : 'aside nav[data-role="tenant"]');
+      const menu = document.querySelector((mobileOpen ? '[role="dialog"]' : 'aside') + ' nav[data-role="' + role + '"]');
       menu?.querySelector('[aria-current], [data-active="true"]')?.scrollIntoView({ block: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);

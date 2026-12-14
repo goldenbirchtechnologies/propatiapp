@@ -28,6 +28,7 @@ export async function GET(request: NextRequest) {
       success: true,
       data: {
         role: snapshot.role,
+        landlordState:snapshot.landlordState,
         status: snapshot.status,
         required: snapshot.required,
         currentStep: snapshot.currentStep,

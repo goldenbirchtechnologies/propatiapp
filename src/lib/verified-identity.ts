@@ -215,7 +215,11 @@ export async function recordVerifiedIdentity(params: {
         where: { subjectId: membership.subjectId, status: { not: 'verified' } },
       });
       if (remaining === 0) {
-        await prisma.legalSubject.update({ where: { id: membership.subjectId }, data: { status: 'approved' } });
+        // A landlord's company or joint title also requires an ownership decision.
+        await prisma.legalSubject.updateMany({
+          where: { id: membership.subjectId, OR: [{type:'individual'}, {primaryUser:{role:{not:'landlord'}}}] },
+          data: { status: 'approved' },
+        });
       }
     }
   }

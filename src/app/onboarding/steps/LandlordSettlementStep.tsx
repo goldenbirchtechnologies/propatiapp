@@ -14,14 +14,14 @@ import {
 } from '@/components/onboarding/dossier/primitives';
 import { formatNaira } from '@/components/onboarding/dossier/role-meta';
 import PaystackPayoutValidation from '@/components/payments/PaystackPayoutValidation';
-import { issuesOf, firstIssue, StepActions, useStepSave } from './_shared';
+import { issuesOf, firstIssue } from './_shared';
 import {
   bankNameForCode,
   SettlementAccountNote,
   useAccountResolution,
   useBankDirectory,
 } from './_settlement';
-import type { StepProps } from './types';
+import type { LandlordWorkspace } from '@/lib/landlord-profile/types';
 
 const LEASE_TERMS = [
   { value: '6m', label: '6 months' },
@@ -35,18 +35,28 @@ const LEASE_TERMS = [
  * consent is a literal `true` in the schema, so it cannot be submitted
  * unchecked.
  */
-export default function LandlordSettlementStep({ onSaved }: StepProps) {
+export default function LandlordSettlementStep({
+  fees,
+  defaults,
+  onSubmit,
+  onError,
+}: {
+  fees: LandlordWorkspace['platformFees'];
+  defaults: LandlordWorkspace['rentDefaults'];
+  onSubmit: (payload: unknown) => Promise<void>;
+  onError: (message: string) => void;
+}) {
   const [bankCode, setBankCode] = useState('');
   const [accountName, setAccountName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
-  const [targetMonthlyRent, setTargetMonthlyRent] = useState('');
-  const [targetAnnualRent, setTargetAnnualRent] = useState('');
-  const [securityDeposit, setSecurityDeposit] = useState('');
-  const [preferredLeaseDuration, setPreferredLeaseDuration] = useState('12m');
+  const [targetMonthlyRent, setTargetMonthlyRent] = useState(defaults.targetMonthlyRent);
+  const [targetAnnualRent, setTargetAnnualRent] = useState(defaults.targetAnnualRent);
+  const [securityDeposit, setSecurityDeposit] = useState(defaults.securityDeposit);
+  const [preferredLeaseDuration, setPreferredLeaseDuration] = useState(
+    defaults.preferredLeaseDuration
+  );
   const [commissionConsent, setCommissionConsent] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-  const { saving, error, saved, run, setError } = useStepSave(onSaved);
 
   const monthly = Number(targetMonthlyRent);
   const derivedAnnual = Number.isFinite(monthly) && monthly > 0 ? monthly * 12 : null;
@@ -77,18 +87,18 @@ export default function LandlordSettlementStep({ onSaved }: StepProps) {
 
     if (!parsed.success) {
       setFieldErrors(issuesOf(parsed.error));
-      setError(firstIssue(parsed.error));
+      onError(firstIssue(parsed.error));
       return;
     }
 
-    await run('/api/onboarding/landlord/settlement', parsed.data);
+    await onSubmit(parsed.data);
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form id="landlord-settlement" onSubmit={handleSubmit}>
       <DCallout icon={<Landmark className="h-4 w-4" />} title="Settlement account" className="mb-5">
-        Rent is collected into a protected collection account and swept to this NUBAN. The account
-        name must match the ownership entity captured in the previous section.
+        Rent is collected into a protected collection account and swept to this NUBAN. Use the
+        account name that matches the verified owner.
       </DCallout>
 
       <DGrid cols={2}>
@@ -100,8 +110,12 @@ export default function LandlordSettlementStep({ onSaved }: StepProps) {
           hint={banksError ?? undefined}
         >
           <DSelect
+            aria-label="Bank"
             value={bankCode}
-            onChange={(e) => setBankCode(e.target.value)}
+            onChange={(e) => {
+              setAccountName('');
+              setBankCode(e.target.value);
+            }}
             placeholder={banksLoading ? 'Loading banks…' : 'Select your bank'}
             disabled={banksLoading || banks.length === 0}
           >
@@ -115,6 +129,7 @@ export default function LandlordSettlementStep({ onSaved }: StepProps) {
 
         <DField label="Account name" required error={fieldErrors.accountName}>
           <DInput
+            aria-label="Account name"
             value={accountName}
             onChange={(e) => setAccountName(e.target.value)}
             placeholder="As it appears on the statement"
@@ -128,6 +143,7 @@ export default function LandlordSettlementStep({ onSaved }: StepProps) {
           error={fieldErrors.accountNumber}
         >
           <DInput
+            aria-label="Account number"
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 12))}
             placeholder="0123456789"
@@ -135,12 +151,16 @@ export default function LandlordSettlementStep({ onSaved }: StepProps) {
             mono
           />
         </DField>
-
       </DGrid>
 
       <SettlementAccountNote preview={preview} checking={checking} />
 
-      <PaystackPayoutValidation bankCode={bankCode} accountNumber={accountNumber} />
+      <details className="mt-4 text-sm">
+        <summary className="cursor-pointer font-medium">
+          Additional Paystack validation (if requested)
+        </summary>
+        <PaystackPayoutValidation bankCode={bankCode} accountNumber={accountNumber} />
+      </details>
 
       <div className="my-5 h-px w-full bg-[var(--surface-container-high)]" />
 
@@ -208,8 +228,9 @@ export default function LandlordSettlementStep({ onSaved }: StepProps) {
           checked={commissionConsent}
           onCheckedChange={setCommissionConsent}
         >
-          I acknowledge the agency commission percentages, the maintenance reserve cap and the
-          one-off onboarding fee.
+          I acknowledge the {Number((fees.agencyFeeRate * 100).toFixed(2))}% agency fee and the{' '}
+          {fees.reservePercent}% maintenance reserve on cleared rent. No fee is charged at
+          submission.
         </DCheckboxRow>
         {fieldErrors.commissionConsent ? (
           <p className="mt-1 text-[11px] font-medium leading-[14px] text-[#ba1a1a]">
@@ -217,14 +238,6 @@ export default function LandlordSettlementStep({ onSaved }: StepProps) {
           </p>
         ) : null}
       </div>
-
-      <StepActions
-        saving={saving}
-        error={error}
-        saved={saved}
-        label="Save settlement"
-        disabled={!commissionConsent}
-      />
     </form>
   );
 }

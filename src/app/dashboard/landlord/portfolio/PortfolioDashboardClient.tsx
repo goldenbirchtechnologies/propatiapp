@@ -1,57 +1,292 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { Activity, ArrowRight, Building2, CheckCircle2, CircleDollarSign, Home, MapPin, Plus, Search, Store, Users, Wrench } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { ArrowRight, Building2, ChevronRight, Plus, Store, X } from 'lucide-react';
+import { Empty, PageHead, Panel, SearchBox, Status, s } from '../_portfolio/Workspace';
+import { css, Filters, Overview, Thumbnail } from '../_portfolio/Insights';
+import { count, label, newListing, percent, propertiesPath } from '../_portfolio/model';
 
 type Asset = {
-  id: string; kind: 'registered' | 'legacy'; name: string; category: string; subtype: string;
-  city: string; state: string; status: string; updatedAt: string; spaces: number; occupied: number;
-  listed: number; activeListings: number; href: string;
+  id: string;
+  kind: 'registered' | 'legacy';
+  name: string;
+  category: string;
+  subtype: string;
+  city: string;
+  state: string;
+  status: string;
+  spaces: number;
+  occupied: number;
+  listed: number;
+  activeListings: number;
+  href: string;
+  cover: string | null;
 };
 
-type Props = { assets: Asset[]; metrics: { assets: number; spaces: number; occupied: number; listed: number; activeListings: number; attention: number } };
-
-const label = (value: string) => value.replaceAll('_', ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+type Props = {
+  assets: Asset[];
+  metrics: {
+    assets: number;
+    spaces: number;
+    occupied: number;
+    listed: number;
+    activeListings: number;
+    attention: number;
+  };
+};
+const palette = ['#008267', '#79cdb2', '#ecae66', '#739db8', '#b5b593', '#be806a', '#586c82'];
+const needsReview = (asset: Asset) => asset.status === 'draft' || asset.status === 'submitted';
 
 export default function PortfolioDashboardClient({ assets, metrics }: Props) {
   const [query, setQuery] = useState('');
-  const [scope, setScope] = useState<'all' | 'needs-attention' | 'active'>('all');
-  const filtered = useMemo(() => assets.filter((asset) => {
-    const matchesQuery = !query.trim() || `${asset.name} ${asset.city} ${asset.state} ${asset.category}`.toLowerCase().includes(query.toLowerCase());
-    const matchesScope = scope === 'all' || (scope === 'active' ? asset.activeListings > 0 : asset.status === 'draft' || asset.status === 'submitted');
-    return matchesQuery && matchesScope;
-  }), [assets, query, scope]);
-  const occupancy = metrics.spaces ? Math.round((metrics.occupied / metrics.spaces) * 100) : 0;
-  const listingCoverage = metrics.spaces ? Math.round((metrics.listed / metrics.spaces) * 100) : 0;
-
-  return <main className="min-h-full bg-[#f8fafc] px-4 py-6 dark:bg-black sm:px-6 lg:px-8">
-    <div className="mx-auto max-w-7xl space-y-6">
-      <header className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-        <div><h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Know what is happening across your assets</h1><p className="mt-2 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">Track inventory, occupancy and marketplace coverage.</p></div>
-        <div className="flex flex-wrap gap-2"><Link href="/dashboard/landlord/properties/new" className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"><Plus size={16} />Register asset</Link><Link href="/dashboard/landlord/listing/new" className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-zinc-800 transition hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"><Store size={16} />Create listing</Link></div>
-      </header>
-
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric icon={<Building2 size={18} />} label="Registered assets" value={String(metrics.assets)} detail="Legacy and new registry records" />
-        <Metric icon={<Home size={18} />} label="Spaces in inventory" value={String(metrics.spaces)} detail={`${metrics.listed} listed · ${metrics.spaces - metrics.listed} unlisted`} />
-        <Metric icon={<Users size={18} />} label="Occupancy" value={`${occupancy}%`} detail={`${metrics.occupied} occupied spaces`} progress={occupancy} />
-        <Metric icon={<Activity size={18} />} label="Active listings" value={String(metrics.activeListings)} detail={`${listingCoverage}% of inventory listed`} progress={listingCoverage} />
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex items-start justify-between gap-4"><div><h2 className="font-semibold text-zinc-900 dark:text-white">Portfolio coverage</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">How much of your registered inventory is commercially visible.</p></div><CircleDollarSign className="text-emerald-600" size={20} /></div><div className="mt-6 space-y-4"><CoverageRow label="Listed spaces" value={metrics.listed} total={metrics.spaces} color="bg-emerald-500" /><CoverageRow label="Occupied spaces" value={metrics.occupied} total={metrics.spaces} color="bg-blue-500" /><CoverageRow label="Unlisted spaces" value={Math.max(metrics.spaces - metrics.listed, 0)} total={metrics.spaces} color="bg-zinc-400" /></div></div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-500/20 dark:bg-amber-500/10"><div className="flex items-start gap-3"><div className="rounded-lg bg-amber-100 p-2 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"><Wrench size={18} /></div><div><h2 className="font-semibold text-zinc-900 dark:text-white">Next actions</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Keep your registry and marketplace in sync.</p></div></div><div className="mt-5 space-y-2"><ActionRow count={metrics.attention} text="Assets awaiting registration or verification" href="/dashboard/landlord/properties" /><ActionRow count={Math.max(metrics.spaces - metrics.listed, 0)} text="Spaces available to list" href="/dashboard/landlord/properties" /></div></div>
-      </section>
-
-      <section className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"><div className="flex flex-col gap-4 border-b border-zinc-200 p-5 dark:border-zinc-800 sm:flex-row sm:items-end sm:justify-between"><div><h2 className="font-semibold text-zinc-900 dark:text-white">Your assets</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Select an asset to manage inventory or continue its commercial workflow.</p></div><div className="flex flex-wrap gap-2"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={15} /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search assets" className="h-9 w-full pl-9 sm:w-56" /></div><div className="flex rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-700"><FilterButton active={scope === 'all'} onClick={() => setScope('all')}>All</FilterButton><FilterButton active={scope === 'active'} onClick={() => setScope('active')}>Listed</FilterButton><FilterButton active={scope === 'needs-attention'} onClick={() => setScope('needs-attention')}>Needs action</FilterButton></div></div></div>{filtered.length === 0 ? <div className="p-10 text-center"><Building2 className="mx-auto text-zinc-300" size={28} /><p className="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-200">No assets match this view</p><p className="mt-1 text-sm text-zinc-500">Try another filter or register your first asset.</p></div> : <div className="divide-y divide-zinc-100 dark:divide-zinc-800">{filtered.map((asset) => <Link key={`${asset.kind}-${asset.id}`} href={asset.href} className="group grid gap-4 px-5 py-4 transition hover:bg-zinc-50 dark:hover:bg-zinc-800/40 sm:grid-cols-[minmax(0,1.5fr)_1fr_1fr_auto] sm:items-center"><div className="min-w-0"><div className="flex items-center gap-2"><h3 className="truncate font-medium text-zinc-900 dark:text-white">{asset.name}</h3><span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">{asset.kind === 'registered' ? 'Registry' : 'Legacy'}</span></div><p className="mt-1 flex items-center gap-1.5 truncate text-xs text-zinc-500 dark:text-zinc-400"><MapPin size={12} />{asset.city}, {asset.state}</p></div><div><p className="text-xs text-zinc-500 dark:text-zinc-400">Inventory</p><p className="mt-1 text-sm font-medium text-zinc-800 dark:text-zinc-200">{asset.spaces} spaces · {asset.occupied} occupied</p></div><div><p className="text-xs text-zinc-500 dark:text-zinc-400">Marketplace</p><p className="mt-1 text-sm font-medium text-zinc-800 dark:text-zinc-200">{asset.activeListings} active · {asset.listed} listed</p></div><div className="flex items-center justify-between gap-3 sm:justify-end"><Status status={asset.status} /><ArrowRight size={16} className="text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-600" /></div></Link>)}</div>}</section>
+  const [category, setCategory] = useState('');
+  const [scope, setScope] = useState<'all' | 'live' | 'review'>('all');
+  const [bySpace, setBySpace] = useState(false);
+  const filtered = assets.filter(
+    (asset) =>
+      (!category || category === asset.category) &&
+      (scope === 'all' || (scope === 'live' ? asset.activeListings > 0 : needsReview(asset))) &&
+      [asset.name, asset.city, asset.state, asset.category, asset.subtype]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase())
+  );
+  const total = bySpace ? metrics.spaces : metrics.assets;
+  const amounts = new Map<string, number>();
+  assets.forEach((asset) =>
+    amounts.set(asset.category, (amounts.get(asset.category) ?? 0) + (bySpace ? asset.spaces : 1))
+  );
+  const segments = Array.from(amounts, ([key, value], i) => ({
+    key,
+    value,
+    color: palette[i % palette.length],
+  }));
+  const reset = () => {
+    setQuery('');
+    setCategory('');
+    setScope('all');
+  };
+  const add = (
+    <Link href={propertiesPath + '/new'} className={s.primary}>
+      <Plus size={16} />
+      Add property
+    </Link>
+  );
+  return (
+    <div className={s.workspace}>
+      <PageHead
+        title="Portfolio performance"
+        description={
+          count(metrics.assets, 'property', 'properties') +
+          ' · ' +
+          count(metrics.spaces, 'space') +
+          ' · ' +
+          count(metrics.activeListings, 'active listing')
+        }
+        actions={
+          <>
+            <Link className={s.btn} href={newListing}>
+              <Store size={16} />
+              Create listing
+            </Link>
+            {add}
+          </>
+        }
+      />
+      {!assets.length ? (
+        <div className={s.list}>
+          <Empty
+            title="Start your portfolio"
+            detail="Add a property to track occupancy and marketplace listings."
+            icon={Building2}
+            action={add}
+          />
+        </div>
+      ) : (
+        <>
+          <Overview
+            title="Portfolio occupancy"
+            value={percent(metrics.occupied, metrics.spaces)}
+            hint={metrics.occupied + ' of ' + count(metrics.spaces, 'space') + ' occupied'}
+            details={[
+              ['Listed spaces', metrics.listed],
+              ['Unlisted spaces', metrics.spaces - metrics.listed],
+              ['Listing coverage', percent(metrics.listed, metrics.spaces)],
+            ]}
+          >
+            <Panel
+              title="Property mix"
+              action={
+                <div className={css.filters}>
+                  {['Properties', 'Spaces'].map((text, i) => (
+                    <button
+                      type="button"
+                      key={text}
+                      aria-pressed={bySpace === Boolean(i)}
+                      onClick={() => setBySpace(Boolean(i))}
+                    >
+                      {text}
+                    </button>
+                  ))}
+                </div>
+              }
+            >
+              <div className={css.legend}>
+                <div className={css.ring}>
+                  <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="42"
+                      stroke="var(--line)"
+                      strokeWidth="13"
+                      fill="none"
+                    />
+                    {total > 0 &&
+                      segments.map(({ key, value, color }, i) => {
+                        const arc = (value / total) * 100;
+                        const offset =
+                          (segments.slice(0, i).reduce((acc, item) => acc + item.value, 0) /
+                            total) *
+                          100;
+                        return (
+                          value > 0 && (
+                            <circle
+                              key={key}
+                              cx="50"
+                              cy="50"
+                              r="42"
+                              pathLength="100"
+                              fill="none"
+                              stroke={color}
+                              strokeWidth="13"
+                              strokeDasharray={`${arc === 100 ? 100 : arc - Math.min(0.65, arc * 0.15)} 100`}
+                              strokeDashoffset={-offset}
+                              opacity={!category || key === category ? 1 : 0.25}
+                            />
+                          )
+                        );
+                      })}
+                  </svg>
+                  <div>
+                    <strong>{total}</strong>
+                    <small>{bySpace ? 'Spaces' : 'Properties'}</small>
+                  </div>
+                </div>
+                <div className={css.legendList}>
+                  {segments.map(({ key, value, color }) => (
+                    <button
+                      key={key}
+                      aria-pressed={key === category}
+                      onClick={() => setCategory(key === category ? '' : key)}
+                    >
+                      <i style={{ background: color }} />
+                      {label(key)}
+                      <b>{value}</b>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </Panel>
+          </Overview>
+          <section className={s.list + ' ' + css.table} aria-label="Property performance">
+            <div className={css.toolbar}>
+              <Filters
+                value={scope}
+                onChange={setScope}
+                items={[
+                  ['all', 'All properties', assets.length],
+                  [
+                    'live',
+                    'Live listings',
+                    assets.filter((asset) => asset.activeListings > 0).length,
+                  ],
+                  ['review', 'Draft or submitted', metrics.attention],
+                ]}
+              />
+              <SearchBox
+                query={query}
+                setQuery={setQuery}
+                placeholder="Search properties or locations"
+              />
+            </div>
+            {category && (
+              <div className={css.reset}>
+                <button className={s.link} onClick={() => setCategory('')}>
+                  {label(category)}
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+            <div className={css.head}>
+              <span>Property</span>
+              <span>Occupancy</span>
+              <span>Marketplace</span>
+              <span>Status</span>
+            </div>
+            {filtered.map((asset) => (
+              <Link key={asset.kind + asset.id} className={css.asset} href={asset.href}>
+                <span className={css.identity}>
+                  <Thumbnail category={asset.category} cover={asset.cover} name={asset.name} />
+                  <span>
+                    <strong>{asset.name}</strong>
+                    <small>
+                      {[asset.kind === 'legacy' ? 'Legacy' : asset.subtype, asset.city, asset.state]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  </span>
+                </span>
+                <span>
+                  {asset.spaces ? (
+                    <>
+                      <strong>
+                        {asset.occupied}/{asset.spaces}
+                      </strong>{' '}
+                      occupied
+                      <span className={css.meter} aria-hidden="true">
+                        {Array.from({ length: Math.min(asset.spaces, 12) }, (_, i) => (
+                          <i
+                            key={i}
+                            data-filled={
+                              i <
+                              Math.round(
+                                (asset.occupied / asset.spaces) * Math.min(asset.spaces, 12)
+                              )
+                            }
+                          />
+                        ))}
+                      </span>
+                    </>
+                  ) : (
+                    <small>No spaces</small>
+                  )}
+                </span>
+                <span>
+                  <strong>{asset.activeListings} active</strong>
+                  <small>{count(asset.listed, 'space')} listed</small>
+                </span>
+                <span>
+                  <Status value={asset.status} />
+                </span>
+                <ChevronRight size={16} />
+              </Link>
+            ))}
+            {!filtered.length && (
+              <Empty
+                icon={Building2}
+                title="No matching properties"
+                action={
+                  <button className={s.link} onClick={reset}>
+                    Reset filters <ArrowRight size={14} />
+                  </button>
+                }
+              />
+            )}
+          </section>
+        </>
+      )}
     </div>
-  </main>;
+  );
 }
-
-function Metric({ icon, label, value, detail, progress }: { icon: React.ReactNode; label: string; value: string; detail: string; progress?: number }) { return <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">{icon}<span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</span></div><p className="mt-3 text-2xl font-semibold text-zinc-900 dark:text-white">{value}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{detail}</p>{progress !== undefined && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(progress, 100)}%` }} /></div>}</div>; }
-function CoverageRow({ label, value, total, color }: { label: string; value: number; total: number; color: string }) { const percent = total ? Math.round((value / total) * 100) : 0; return <div><div className="flex justify-between text-sm"><span className="text-zinc-700 dark:text-zinc-300">{label}</span><span className="font-medium text-zinc-900 dark:text-white">{value} <span className="font-normal text-zinc-400">/ {total}</span></span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"><div className={`h-full rounded-full ${color}`} style={{ width: `${percent}%` }} /></div></div>; }
-function ActionRow({ count, text, href }: { count: number; text: string; href: string }) { return <Link href={href} className="flex items-center justify-between gap-3 rounded-lg bg-white/70 px-3 py-2.5 text-sm transition hover:bg-white dark:bg-zinc-900/50 dark:hover:bg-zinc-900"><span className="flex items-center gap-2 text-zinc-700 dark:text-zinc-200"><span className="font-semibold text-amber-700 dark:text-amber-300">{count}</span>{text}</span><ArrowRight size={15} className="text-zinc-400" /></Link>; }
-function FilterButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) { return <button type="button" onClick={onClick} className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition ${active ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'}`}>{children}</button>; }
-function Status({ status }: { status: string }) { const tone = status === 'verified' || status === 'active' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : status === 'submitted' ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'; return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold ${tone}`}><CheckCircle2 size={12} />{label(status)}</span>; }

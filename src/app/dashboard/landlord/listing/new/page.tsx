@@ -5,15 +5,18 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { LANDLORD_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
-import { ShieldAlert } from 'lucide-react';
-import AddListingClient from './AddListingClient';
+import AddListingClient, { type Props } from './AddListingClient';
 
 export const metadata = {
   title: 'List to Marketplace – Landlord',
   description: 'Create a marketplace listing from your vacant units.',
 };
 
-export default async function LandlordAddListingPage({ searchParams }: { searchParams: Promise<{ unitId?: string; spaceId?: string }> }) {
+export default async function LandlordAddListingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ unitId?: string; spaceId?: string }>;
+}) {
   const { unitId, spaceId } = await searchParams;
   // Auth check outside try/catch — redirect() throws NEXT_REDIRECT which must
   // not be swallowed by a catch block (see AGENTS.md critical rules).
@@ -26,12 +29,11 @@ export default async function LandlordAddListingPage({ searchParams }: { searchP
   const snapshot = listingOnboardingGate ? await getOnboardingSnapshot(user.id) : null;
   const onboardingBlocked = Boolean(snapshot?.required && snapshot.status !== 'completed');
 
-  let listings: any[] = [];
-  let vacantUnits: any[] = [];
-  let registeredSpaces: any[] = [];
+  let vacantUnits: Props['vacantUnits'] = [];
+  let registeredSpaces: Props['registeredSpaces'] = [];
 
   try {
-    listings = await prisma.listing.findMany({
+    const listings = await prisma.listing.findMany({
       // Only parent legacy properties belong in the selector. Unit-level
       // child listings and new registry-space listings are inventory records,
       // not additional properties.
@@ -92,9 +94,15 @@ export default async function LandlordAddListingPage({ searchParams }: { searchP
         listings: { none: { status: 'active' } },
       },
       select: {
-        id: true, name: true, identifier: true, capacity: true, attributes: true,
+        id: true,
+        name: true,
+        identifier: true,
+        capacity: true,
+
         propertyId: true,
-        property: { select: { name: true, address: true, city: true, state: true, category: true } },
+        property: {
+          select: { name: true, address: true, city: true, state: true, category: true },
+        },
         category: { select: { spaceType: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -105,23 +113,17 @@ export default async function LandlordAddListingPage({ searchParams }: { searchP
   }
 
   return (
-    <DashboardShell navigation={LANDLORD_NAVIGATION} userRole="landlord" userName={user.fullName} userAvatar={user.avatarUrl || undefined}>
+    <DashboardShell
+      navigation={LANDLORD_NAVIGATION}
+      userRole="landlord"
+      userName={user.fullName}
+      userAvatar={user.avatarUrl || undefined}
+    >
       <ErrorBoundary>
-        {onboardingBlocked ? (
-          <div className="px-6 pt-6">
-            <div className="mx-auto max-w-7xl rounded-xl border border-amber-500/30 bg-amber-50 p-4 dark:bg-amber-500/10">
-              <div className="mb-1 flex items-center gap-2 text-amber-700 dark:text-amber-400">
-                <ShieldAlert className="h-4 w-4" />
-                <h2 className="text-sm font-semibold">Complete onboarding to publish</h2>
-              </div>
-              <p className="text-sm text-zinc-600 dark:text-zinc-300">Your listing can be saved as a draft until your onboarding dossier is complete.</p>
-            </div>
-          </div>
-        ) : null}
         <AddListingClient
-          listings={listings}
+          draftKey={'propatibox:list-draft:' + user.id}
           vacantUnits={vacantUnits}
-          registeredSpaces={registeredSpaces as any[]}
+          registeredSpaces={registeredSpaces}
           initialUnitId={unitId}
           initialSpaceId={spaceId}
           publishBlocked={onboardingBlocked}

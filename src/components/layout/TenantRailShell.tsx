@@ -19,6 +19,7 @@ import { HeaderOverlayProvider } from '@/components/layout/header-overlay-contex
 import AccountMenu from '@/components/navigation/AccountMenu';
 import { cn } from '@/lib/utils';
 import { getDashboardPageTitle } from '@/lib/dashboard-titles';
+import { getWorkspaceContext } from '@/lib/workspace-navigation';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import { getActiveNavHref } from '@/lib/navigation';
 import type { NavItem, NavSection } from '@/lib/navigation';
@@ -72,12 +73,15 @@ export default function TenantRailShell({
   const agent = userRole === 'agent';
   const isTenantShell = tenant || agent;
   const agentPortfolio = agent && /^\/dashboard\/agent(?:\/properties(?:\/.*)?)?$/.test(pathname);
+  const propertyWorkspace = userRole === 'landlord' &&
+    getWorkspaceContext(userRole, pathname)?.group?.tabs[0]?.href === '/dashboard/landlord/properties';
+  const navigationPath = propertyWorkspace ? '/dashboard/landlord/properties' : pathname;
   const scrollArea = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Nested property routes share the shell, including its scroll position.
-    if (agentPortfolio) scrollArea.current?.scrollTo(0, 0);
-  }, [agentPortfolio, pathname]);
+    if (agentPortfolio || propertyWorkspace) scrollArea.current?.scrollTo(0, 0);
+  }, [agentPortfolio, propertyWorkspace, pathname]);
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
 
@@ -95,7 +99,7 @@ export default function TenantRailShell({
 
   const isActive = (href: string) => {
     if (href === '/dashboard' || /^\/dashboard\/[^/]+$/.test(href)) return pathname === href;
-    return pathname.startsWith(href);
+    return navigationPath.startsWith(href);
   };
 
   const railEntries = useMemo(() => flattenNav(navigation), [navigation]);
@@ -228,7 +232,7 @@ export default function TenantRailShell({
       {(userRole === 'landlord' || userRole === 'estate_manager') && (
         <LandlordSidebar
           navigation={navigation}
-          pathname={pathname}
+          pathname={navigationPath}
 		    mobileOpen={drawerOpen}
 		    onMobileClose={() => setDrawerOpen(false)}
           className={userRole === 'landlord' ? 'landlord-sidebar' : undefined}

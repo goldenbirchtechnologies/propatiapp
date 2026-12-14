@@ -1,101 +1,166 @@
-'use client';
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import { ArrowUpRight, ChevronDown, Download, Mail } from 'lucide-react';
+import { CopyOverview } from './copy-overview';
 
-import { Button } from '@/components/ui/button';
-import { SectionLabel } from '@/components/ui/section-label';
-import { Download, Mail, Image as ImageIcon } from 'lucide-react';
+const description = 'Company information, official brand assets and media contacts for PropatiBox.';
+const illustration = '/images/press/lagos-waterfront.webp';
+const pressEmail = 'press@propati.ng';
+const contact = `mailto:${pressEmail}?subject=Press%20enquiry`;
 
-const coverage = [
-  { outlet: 'TechCabal', title: 'PropatiBox launches verified property marketplace for Lagos', date: 'Jan 2026' },
-  { outlet: 'BusinessDay', title: 'How secure payment and 5-layer verification are rebuilding trust in Nigerian rentals', date: 'Dec 2025' },
-  { outlet: 'Nairametrics', title: 'Proptech in Nigeria: why verified listings matter', date: 'Nov 2025' },
+export const metadata: Metadata = {
+  title: 'Newsroom',
+  description,
+  alternates: { canonical: '/press' },
+  openGraph: {
+    title: 'PropatiBox Newsroom',
+    description,
+    url: '/press',
+    images: [{ url: illustration, alt: 'The Lekki–Ikoyi Link Bridge in Lagos' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'PropatiBox Newsroom',
+    description,
+    images: [illustration],
+  },
+};
+
+const overview = [
+  'PropatiBox is a Nigerian property marketplace founded in Lagos. It connects tenants, landlords, agents and estate managers through verified listings.',
+  'A listing earns a certified badge after five checks covering property documents, the owner’s identity, a live video tour, an on-site inspection and a final review.',
+  'The platform holds payments until handover is confirmed. Both parties can sign and stamp tenancy agreements online.',
 ];
+
+const logos = [
+  { label: 'Light background', src: '/brand/propatibox-logo-light.png' },
+  { label: 'Dark background', src: '/brand/propatibox-logo-dark.png' },
+];
+
+const container = 'mx-auto w-full max-w-[1264px] px-5 sm:px-8 lg:px-12';
+const heading = 'text-[1.4rem] font-semibold leading-tight tracking-[-0.04em] min-[360px]:text-[1.65rem] sm:text-3xl';
 
 export default function PressPage() {
   return (
-    <div className="public-page bg-background min-h-screen pt-16">
-      <section className="relative overflow-hidden border-b border-border">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#002113] via-black to-black" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(0, 108, 73,0.12),transparent_60%)]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-20 relative">
-          <SectionLabel>Press</SectionLabel>
-          <h1 className="mt-4 text-3xl md:text-4xl lg:text-5xl font-bold leading-tight text-foreground tracking-tight">Newsroom</h1>
-          <p className="mt-4 text-lg text-zinc-400 max-w-2xl leading-relaxed">
-            The latest from PropatiBox — boilerplate, press kit, and coverage. For media enquiries, reach{' '}
-            <a href="mailto:press@propati.ng" className="text-[#4edea3] hover:text-[#6ffbbe]">
-              press@propati.ng
-            </a>
-            .
-          </p>
-        </div>
-      </section>
-
-      <section className="py-12 md:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid gap-6 lg:grid-cols-[1.4fr_0.9fr]">
-            {/* Boilerplate + kit */}
-            <div className="space-y-6">
-              <div className="glass-card p-6 md:p-8">
-                <h2 className="text-lg font-bold text-foreground">Boilerplate</h2>
-                <p className="mt-3 text-sm text-zinc-400 leading-relaxed">
-                  PropatiBox is Nigeria&apos;s first verified property marketplace. Every listing is verified through a 5-layer process — document, identity, live
-                  video, physical inspection, and admin certification — before it earns a certified badge. Payments are held securely until
-                  handover is confirmed, and tenancy agreements are e-signed and stamped via the official government gateway. PropatiBox serves tenants, landlords, agents, and
-                  estate managers from a single platform. Founded in Lagos, PropatiBox is registered as PropatiBox Technologies Ltd.
-                </p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <Button asChild size="sm" variant="outline" className="border-border text-white hover:bg-card">
-                    <a href="/brand/propatibox-logo-dark.jpg" download>
-                      <Download className="mr-2 h-4 w-4" /> Logo (dark)
-                    </a>
-                  </Button>
-                  <Button asChild size="sm" variant="outline" className="border-border text-white hover:bg-card">
-                    <a href="/brand/propatibox-logo-light.jpg" download>
-                      <Download className="mr-2 h-4 w-4" /> Logo (light)
-                    </a>
-                  </Button>
-                  <Button asChild size="sm" variant="outline" className="border-border text-white hover:bg-card">
-                    <a href="mailto:press@propati.ng?subject=Press%20enquiry">
-                      <Mail className="mr-2 h-4 w-4" /> Contact press
-                    </a>
-                  </Button>
-                </div>
-              </div>
-
-              <div className="glass-card p-6">
-                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                  <ImageIcon className="h-4 w-4 text-muted-foreground" /> Brand usage
-                </h3>
-                <ul className="mt-3 space-y-2 text-sm text-zinc-500 leading-relaxed list-disc list-inside">
-                  <li>Use PropatiBox in all caps. Do not write &quot;Propati&quot; or &quot;Propatibox&quot;.</li>
-                  <li>Primary color is emerald (#006c49). Do not recolor the wordmark.</li>
-                  <li>Minimum clear space around the logo is the height of the &quot;P&quot;.</li>
-                </ul>
-              </div>
-            </div>
-
-            {/* Coverage */}
-            <div className="glass-card p-6">
-              <h3 className="text-sm font-bold text-foreground">Coverage</h3>
-              <p className="mt-1 text-sm text-zinc-500">Selected press mentions. Full list on request.</p>
-              <div className="mt-6 space-y-4">
-                {coverage.map((c) => (
-                  <div key={c.title} className="rounded-lg border border-border bg-card p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{c.outlet} · {c.date}</p>
-                    <p className="mt-1.5 text-sm font-medium text-foreground leading-relaxed">{c.title}</p>
-                    <p className="mt-2 text-xs text-zinc-500">Link to coverage will be added when the release is published.</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-6 rounded-lg border border-amber-500/20 bg-amber-500/10 p-4">
-                <p className="text-sm font-semibold text-amber-200">Are you a journalist?</p>
-                <p className="mt-1 text-sm text-amber-200/70 leading-relaxed">
-                  Email press@propati.ng with your outlet, deadline, and angle — we respond within one business day and can arrange founder interviews.
-                </p>
-              </div>
+    <div className="bg-card text-foreground [&_:focus-visible]:outline-primary [&_:focus-visible]:outline-offset-4">
+      <section className="relative isolate overflow-hidden border-b border-border bg-[#f4f8f2] dark:bg-[#0b201b]">
+        <div className={container}>
+          <div className="pt-10 sm:pt-14 md:w-[49%] md:pb-16 lg:pb-20 lg:pt-16">
+            <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.17em] text-primary">
+              <span aria-hidden="true" className="h-px w-8 bg-current" />
+              Press &amp; media
+            </p>
+            <h1 className="mt-4 font-serif text-[clamp(3.25rem,15.5vw,5rem)] font-normal leading-none tracking-[-0.04em] text-[#102e25] dark:text-[#eefaf2] md:text-[clamp(4rem,7.6vw,6.5rem)]">
+              Newsroom
+            </h1>
+            <p className="mt-5 max-w-[25rem] text-pretty text-base leading-relaxed text-[#41564f] dark:text-[#c1d6cd] lg:text-lg">
+              {description}
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold min-[375px]:gap-x-5 min-[375px]:text-sm sm:gap-x-7">
+              <a
+                href="/brand/propatibox-press-kit.zip"
+                download
+                className="pressable inline-flex min-h-12 items-center justify-center gap-2 rounded bg-primary px-3 text-primary-foreground hover:bg-[#005638] hover:text-primary-foreground min-[375px]:px-4 sm:px-5 dark:hover:bg-[#79edb8]"
+              >
+                <Download className="size-[1.125rem]" aria-hidden="true" />
+                Download press kit<span className="sr-only"> (ZIP)</span>
+              </a>
+              <a
+                href={contact}
+                className="group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-primary hover:underline hover:underline-offset-4"
+              >
+                Contact press
+                <ArrowUpRight className="size-[1.125rem] motion-safe:transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+              </a>
             </div>
           </div>
         </div>
+        <Image
+          src={illustration}
+          width={1942}
+          height={809}
+          priority
+          alt=""
+          className="mt-5 block w-full mix-blend-multiply brightness-[1.025] md:absolute md:bottom-0 md:right-0 md:-z-10 md:mt-0 md:w-[60%] md:[mask-image:linear-gradient(to_right,transparent,black_19%)] lg:w-[min(64%,62rem)] dark:opacity-80 dark:mix-blend-screen dark:hue-rotate-180 dark:invert"
+        />
       </section>
+
+      <div className={container}>
+        <div className="grid gap-10 py-10 sm:py-14 lg:grid-cols-[1.08fr_1fr] lg:gap-[8%] lg:py-16">
+          <section aria-labelledby="overview-title">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <h2 id="overview-title" className={heading}>About PropatiBox</h2>
+              <CopyOverview text={overview.join('\n\n')} />
+            </div>
+            <div className="mt-5 max-w-[66ch] space-y-4 text-pretty text-base leading-7 text-[#46524e] dark:text-zinc-300">
+              {overview.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            </div>
+          </section>
+
+          <section aria-labelledby="assets-title" className="border-t border-border pt-9 lg:border-0 lg:pt-0">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <h2 id="assets-title" className={heading}>Brand assets</h2>
+              <a
+                href="/brand/propatibox-logo.svg"
+                download
+                className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-semibold text-primary hover:underline hover:underline-offset-4"
+              >
+                <Download className="size-4" aria-hidden="true" />
+                Download SVG
+              </a>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
+              {logos.map(({ label, src }) => (
+                <a
+                  key={src}
+                  href={src}
+                  download
+                  aria-label={`Download PropatiBox logo on ${label.toLowerCase()} (PNG)`}
+                  className="group overflow-hidden rounded-md border border-border text-foreground transition-colors hover:border-primary hover:text-primary"
+                >
+                  <Image src={src} width={1800} height={900} alt="" className="w-full" />
+                  <span className="flex items-center justify-between gap-1 border-t border-border px-3 py-3 sm:px-4">
+                    <span className="text-xs font-semibold sm:text-sm">
+                      {label}
+                      <span className="mt-0.5 block text-xs font-normal text-muted-foreground">PNG</span>
+                    </span>
+                    <Download className="size-[1.125rem] shrink-0 text-primary motion-safe:transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
+                  </span>
+                </a>
+              ))}
+            </div>
+            <details className="group mt-4 border-b border-border open:scroll-mt-24">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold transition-colors hover:text-primary [&::-webkit-details-marker]:hidden">
+                Brand guidelines
+                <ChevronDown className="size-[1.125rem] motion-safe:transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <ul className="list-disc space-y-2 pb-5 pl-5 text-sm leading-6 text-muted-foreground marker:text-primary">
+                <li>Write PropatiBox as one word with a capital P and B.</li>
+                <li>Keep the original colours and proportions of the logo.</li>
+                <li>Leave at least the height of the “P” clear on every side.</li>
+              </ul>
+            </details>
+          </section>
+        </div>
+
+        <section className="flex flex-col items-start justify-between gap-5 border-t border-border pb-14 pt-10 md:flex-row md:items-center md:gap-12 lg:pb-20 lg:pt-12">
+          <div className="max-w-xl">
+            <h2 className={heading}>Media enquiries</h2>
+            <p className="mt-3 text-pretty text-base leading-7 text-[#46524e] dark:text-zinc-300">
+              For interviews or past coverage, email us with your publication, topic and deadline.
+              We reply within one business day.
+            </p>
+          </div>
+          <a
+            href={contact}
+            className="inline-flex min-h-11 shrink-0 items-center gap-3 rounded-sm text-lg font-semibold tracking-tight text-primary hover:underline hover:underline-offset-4 sm:text-xl"
+          >
+            <Mail className="size-5" aria-hidden="true" />
+            {pressEmail}
+            <ArrowUpRight className="size-5" aria-hidden="true" />
+          </a>
+        </section>
+      </div>
     </div>
   );
 }

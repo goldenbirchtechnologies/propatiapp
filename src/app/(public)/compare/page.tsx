@@ -3,18 +3,19 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowDownToLine, CalendarDays, Check, ChevronDown, ChevronRight, Copy, MoreHorizontal, Plus, Search, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpRight, Bookmark, CalendarDays, Check, Copy, MoreHorizontal, Plus, Share2, Trash2, X } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ComparisonGrid } from './comparison-grid';
+import { comparisonSections } from './comparison-data';
+import { ListingPicker } from './listing-picker';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { COMPARISON_ROWS, SECTION_NAMES, humanise, isUnavailable, money, priceLabel, rowDiffers, statusLabel, upfrontCost, type ComparisonListing, type ComparisonSection } from '@/lib/comparison';
+import { SECTION_NAMES, humanise, money, statusLabel, type ComparisonListing, type ComparisonSection } from '@/lib/comparison';
 import { compareHref, MAX_COMPARE_LISTINGS, normalizeCompareIds, readCompareIds, writeCompareIds } from '@/lib/compare-selection';
 
-type SearchResult = ComparisonListing & { verificationTier?: string };
 type Modal = 'add' | 'clear' | 'evidence' | 'inspection' | 'export' | 'share' | 'due' | null;
-const panel = 'rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900';
 const field = 'h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white';
 const dateText = (v: string | null | undefined) => v ? new Date(v).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not provided';
-function Photo({ src, alt, className }: { src: string | null; alt: string; className: string }) { return src ? <img src={src} alt={alt} className={`object-cover ${className}`}/> : <div className={`flex items-center justify-center bg-zinc-100 text-xs text-zinc-500 dark:bg-zinc-800 ${className}`}>No photo</div>; }
 function Verify({ status }: { status: ComparisonListing['verification']['status'] }) { const tone = status === 'verified' ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' : status === 'failed' ? 'bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200' : status === 'pending' ? 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'; return <span className={`rounded-md px-2 py-1 text-xs font-medium ${tone}`}>{statusLabel(status)}</span>; }
 function Fallback() { return <div className="space-y-4 py-8" aria-busy="true"><div className="h-56 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-800"/><div className="h-96 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-800"/></div>; }
 export default function ComparePage() { return <React.Suspense fallback={<Fallback/>}><Workspace/></React.Suspense>; }
@@ -22,37 +23,102 @@ export default function ComparePage() { return <React.Suspense fallback={<Fallba
 function Workspace() {
   const router = useRouter(); const query = useSearchParams(); const raw = query.get('ids') || ''; const token = query.get('share');
   const [ids, setIds] = React.useState<string[]>([]); const [listings, setListings] = React.useState<ComparisonListing[]>([]); const [loading, setLoading] = React.useState(true); const [error, setError] = React.useState('');
-  const [modal, setModal] = React.useState<Modal>(null); const [selected, setSelected] = React.useState<ComparisonListing | null>(null); const [active, setActive] = React.useState<ComparisonSection | 'all'>('all'); const [collapsed, setCollapsed] = React.useState<ComparisonSection[]>([]);
-  const [diffOnly, setDiffOnly] = React.useState(false); const [hideMissing, setHideMissing] = React.useState(false); const [showEvidence, setShowEvidence] = React.useState(false); const [mobileId, setMobileId] = React.useState(''); const [updatedAt, setUpdatedAt] = React.useState<string | null>(null); const [notice, setNotice] = React.useState(''); const [saved, setSaved] = React.useState(false); const [busy, setBusy] = React.useState(false);
-  const [search, setSearch] = React.useState(''); const [kind, setKind] = React.useState(''); const [location, setLocation] = React.useState(''); const [minPrice, setMinPrice] = React.useState(''); const [maxPrice, setMaxPrice] = React.useState(''); const [verificationFilter, setVerificationFilter] = React.useState(''); const [results, setResults] = React.useState<SearchResult[]>([]); const [searching, setSearching] = React.useState(false); const [searchError, setSearchError] = React.useState(''); const [pending, setPending] = React.useState<string[]>([]);
+  const [modal, setModal] = React.useState<Modal>(null); const [selected, setSelected] = React.useState<ComparisonListing | null>(null);
+  const [updatedAt, setUpdatedAt] = React.useState<string | null>(null); const [notice, setNotice] = React.useState(''); const [saved, setSaved] = React.useState(false); const [busy, setBusy] = React.useState(false);
   const [inspectionDate, setInspectionDate] = React.useState(''); const [inspectionTime, setInspectionTime] = React.useState('morning'); const [inspectionType, setInspectionType] = React.useState('in_person'); const [inspectionContact, setInspectionContact] = React.useState(''); const [attendees, setAttendees] = React.useState(1); const [instructions, setInstructions] = React.useState(''); const [unavailable, setUnavailable] = React.useState<string[]>([]); const [booking, setBooking] = React.useState<{ id: string; date: string; timeSlot: string; status: string } | null>(null);
   const [exportIds, setExportIds] = React.useState<string[]>([]); const [exportSections, setExportSections] = React.useState<ComparisonSection[]>([...SECTION_NAMES]); const [exportPhotos, setExportPhotos] = React.useState(true); const [exportDiffs, setExportDiffs] = React.useState(false);
   const [shareExpiry, setShareExpiry] = React.useState(''); const [share, setShare] = React.useState<{ id: string; url: string } | null>(null); const [service, setService] = React.useState('title_search'); const [requestId, setRequestId] = React.useState('');
   const [rescheduling, setRescheduling] = React.useState(false);
-  const [availability, setAvailability] = React.useState('');
   const [priorRequests, setPriorRequests] = React.useState<{ id: string; listingId: string; service: string; status: string; quoteAmount: string | number | null; estimatedDays: number | null; requiredDocuments: string[] | null; responseNote: string | null }[]>([]);
   const [existingShares, setExistingShares] = React.useState<{ id: string; createdAt: string; expiresAt: string | null; revokedAt: string | null }[]>([]);
   const [unavailableIds, setUnavailableIds] = React.useState<string[]>([]);
 
-  React.useEffect(() => { if (token) { fetch(`/api/comparison/shares?token=${encodeURIComponent(token)}`).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Shared comparison unavailable'); return d; }).then(d => setIds(normalizeCompareIds(d.ids))).catch(e => { setError(e.message); setLoading(false); }); return; } const next = raw ? normalizeCompareIds(raw.split(',')) : readCompareIds(); setIds(next); if (!raw && next.length) router.replace(compareHref(next)); }, [raw, token, router]);
+  const [retry, setRetry] = React.useState(0);
   const idsKey = ids.join(',');
-  React.useEffect(() => { if (token && !idsKey) return; if (!idsKey) { setListings([]); setLoading(false); return; } const controller = new AbortController(); setLoading(true); setError(''); fetch(token ? `/api/comparison?share=${encodeURIComponent(token)}` : `/api/comparison?ids=${encodeURIComponent(idsKey)}`, { signal: controller.signal }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Could not load comparison'); return d; }).then(d => { setListings(d.listings); setUnavailableIds(d.unavailableIds || []); setUpdatedAt(d.updatedAt); if (!token) writeCompareIds(ids); }).catch(e => { if (e.name !== 'AbortError') setError(e.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); }); return () => controller.abort(); }, [idsKey, token]);
-  React.useEffect(() => { if (listings.length && !listings.some(l => l.id === mobileId)) setMobileId(listings[0].id); }, [listings, mobileId]);
-  React.useEffect(() => { setSaved(!!idsKey && localStorage.getItem('propatibox:saved-comparison') === idsKey); }, [idsKey]);
-  React.useEffect(() => { if (modal !== 'add') return; const controller = new AbortController(); const timer = setTimeout(() => { setSearching(true); setSearchError(''); const p = new URLSearchParams({ limit: '50' }); if (search) p.set('q', search); if (kind) p.set('propertyType', kind); if (location) p.set('location', location); if (minPrice) p.set('minPrice', minPrice); if (maxPrice) p.set('maxPrice', maxPrice); if (verificationFilter) p.set('verificationTier', verificationFilter); if (availability) p.set('availability', availability); fetch(`/api/listings?${p}`, { signal: controller.signal }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Search failed'); return d; }).then(d => setResults(d.listings || [])).catch(e => { if (e.name !== 'AbortError') setSearchError(e.message); }).finally(() => { if (!controller.signal.aborted) setSearching(false); }); }, 250); return () => { clearTimeout(timer); controller.abort(); }; }, [modal, search, kind, location, minPrice, maxPrice, verificationFilter, availability]);
+  React.useEffect(() => {
+    const controller = new AbortController();
+    const next = token ? [] : raw ? normalizeCompareIds(raw.split(',')) : readCompareIds();
+    setIds(next);
+    setError('');
+    setUnavailableIds([]);
+    setUpdatedAt(null);
+    setShare(null);
+    if (!token && !raw && next.length) {
+      router.replace(compareHref(next));
+      return;
+    }
+    if (!token && !next.length) {
+      setListings([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const params = token ? new URLSearchParams({ share: token }) : new URLSearchParams({ ids: next.join(',') });
+    fetch('/api/comparison?' + params, { signal: controller.signal })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load comparison.');
+        if (controller.signal.aborted) return;
+        const loaded: ComparisonListing[] = data.listings;
+        const unavailable: string[] = data.unavailableIds || [];
+        setListings(loaded);
+        setUnavailableIds(unavailable);
+        setUpdatedAt(data.updatedAt);
+        if (token) setIds([...loaded.map(l => l.id), ...unavailable]);
+        else writeCompareIds(next);
+      })
+      .catch(reason => {
+        if (!controller.signal.aborted) {
+          setListings([]);
+          setError(reason.message || 'Could not load comparison.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [raw, token, router, retry]);
+
+  React.useEffect(() => {
+    try {
+      setSaved(!!idsKey && localStorage.getItem('propatibox:saved-comparison') === idsKey);
+    } catch {
+      setSaved(false);
+    }
+  }, [idsKey]);
+
+  function saveComparison() {
+    try {
+      localStorage.setItem('propatibox:saved-comparison', idsKey);
+      setSaved(true);
+    } catch {
+      setNotice('Allow browser storage to save this comparison.');
+    }
+  }
+
   React.useEffect(() => { if (modal !== 'inspection' || !selected || !inspectionDate) return; fetch(`/api/inspection-bookings?listingId=${encodeURIComponent(selected.id)}&date=${inspectionDate}`).then(r => r.ok ? r.json() : Promise.reject()).then(d => setUnavailable(d.unavailableSlots || [])).catch(() => setUnavailable([])); }, [modal, selected, inspectionDate]);
   React.useEffect(() => { if (modal !== 'due') return; fetch('/api/comparison/due-diligence').then(r => r.ok ? r.json() : Promise.reject()).then(d => setPriorRequests(d.requests || [])).catch(() => setPriorRequests([])); }, [modal, requestId]);
   React.useEffect(() => { if (modal !== 'share') return; fetch('/api/comparison/shares').then(r => r.ok ? r.json() : Promise.reject()).then(d => setExistingShares(d.shares || [])).catch(() => setExistingShares([])); }, [modal, share]);
 
-  function changeIds(next: string[]) { const normalized = normalizeCompareIds(next); writeCompareIds(normalized); setIds(normalized); setSaved(false); router.push(compareHref(normalized)); }
-  function open(which: Modal, listing?: ComparisonListing) { setSelected(listing || null); setNotice(''); setModal(which); if (which === 'add') setPending([]); if (which === 'export') setExportIds(ids); if (which === 'inspection') { setBooking(null); setRescheduling(false); } if (which === 'due') setRequestId(''); }
-  function togglePending(id: string) { if (ids.includes(id)) return; setPending(current => current.includes(id) ? current.filter(x => x !== id) : ids.length + current.length < MAX_COMPARE_LISTINGS ? [...current, id] : current); }
-  const sections = SECTION_NAMES.filter(s => s !== 'Short-let Details' || listings.some(l => l.listingType === 'short_let'));
-  const rows = COMPARISON_ROWS.filter(r => sections.includes(r.section) && (active === 'all' || r.section === active)).filter(r => !hideMissing || listings.some(l => !isUnavailable(r.value(l)))).filter(r => !diffOnly || rowDiffers(listings.map(l => r.value(l))));
-  const samePriceBasis = listings.length > 1 && listings.every(l => l.listingType === listings[0].listingType && l.pricePeriod === listings[0].pricePeriod);
-  const cheapest = samePriceBasis ? [...listings].sort((a,b) => a.price - b.price)[0] : null;
-  const costs = listings.map(l => ({ listing: l, cost: upfrontCost(l) })); const cheapestUpfront = samePriceBasis && costs.every(c => c.cost.total != null && c.cost.unknown.length === 0) ? [...costs].sort((a,b) => (a.cost.total || 0) - (b.cost.total || 0))[0] : null;
-  const inspectionListing = listings.find(l => l.id === mobileId && ['rent', 'sale'].includes(l.listingType)) || listings.find(l => ['rent', 'sale'].includes(l.listingType));
+  function changeIds(next: string[]) {
+    setNotice('');
+    const normalized = writeCompareIds(next);
+    router.push(compareHref(normalized));
+  }
+
+  function addListings(extra: string[]) {
+    changeIds([...ids, ...extra]);
+    setModal(null);
+  }
+
+  const sections = comparisonSections(listings);
+  const canAdd = ids.length < MAX_COMPARE_LISTINGS;
+  const [actionId, setActionId] = React.useState('');
+  const focusNextSteps = React.useRef(false);
+  const target = listings.find(l => l.id === actionId) ?? listings[0];
+  const canInspect = target && ['rent', 'sale'].includes(target.listingType);
+
+  function open(which: Modal, listing?: ComparisonListing) { setSelected(listing || null); setNotice(''); setModal(which); if (which === 'export') setExportIds(listings.map(item => item.id)); if (which === 'inspection') { setBooking(null); setRescheduling(false); } if (which === 'due') setRequestId(''); }
 
   async function inspect(e: React.FormEvent) { e.preventDefault(); if (!selected) return; setBusy(true); setNotice(''); try { const notes = [`Contact: ${inspectionContact}`, `Attendees: ${attendees}`, instructions].filter(Boolean).join('\n'); const r = await fetch(rescheduling && booking ? `/api/inspection-bookings/${booking.id}` : '/api/inspection-bookings', { method: rescheduling && booking ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listingId: selected.id, date: inspectionDate, timeSlot: inspectionTime, inspectionType, notes }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Request failed'); setBooking(d.booking); setRescheduling(false); setNotice('Inspection requested. The appointment is pending confirmation.'); } catch (e) { setNotice(e instanceof Error ? e.message : 'Request failed'); } finally { setBusy(false); } }
   async function cancelBooking() { if (!booking || !window.confirm('Cancel this inspection request?')) return; setBusy(true); try { const r = await fetch(`/api/inspection-bookings/${booking.id}`, { method: 'DELETE' }); if (!r.ok) throw new Error('Could not cancel inspection'); setBooking({ ...booking, status: 'cancelled' }); setNotice('Inspection request cancelled.'); } catch (e) { setNotice(e instanceof Error ? e.message : 'Could not cancel inspection'); } finally { setBusy(false); } }
@@ -61,29 +127,119 @@ function Workspace() {
   async function revokeShare(id?: string) { const target = id || share?.id; if (!target) return; setBusy(true); try { const r = await fetch(`/api/comparison/shares?id=${encodeURIComponent(target)}`, { method: 'DELETE' }); if (!r.ok) throw new Error('Could not revoke link'); if (share?.id === target) setShare(null); setExistingShares(current => current.map(item => item.id === target ? { ...item, revokedAt: new Date().toISOString() } : item)); setNotice('Shared link revoked.'); } catch (e) { setNotice(e instanceof Error ? e.message : 'Could not revoke link'); } finally { setBusy(false); } }
   async function due(e: React.FormEvent) { e.preventDefault(); if (!selected) return; setBusy(true); setNotice(''); try { const r = await fetch('/api/comparison/due-diligence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listingId: selected.id, service }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Request failed'); setRequestId(d.request.id); setNotice('Request submitted. Fee and timeline will be quoted after review.'); } catch (e) { setNotice(e instanceof Error ? e.message : 'Request failed'); } finally { setBusy(false); } }
 
-  return <main className="min-h-screen bg-[#F8FAFC] pb-16 pt-16 text-zinc-900 dark:bg-black dark:text-white"><div className="mx-auto max-w-[1500px] px-4 pt-6 sm:px-6 lg:px-8">
+  return (
+    <div className="marketplace-page bg-card text-foreground">
+      <div className="mx-auto w-full max-w-[1360px] px-4 pb-14 pt-6 sm:px-6 sm:pt-9 lg:px-8">
+        <header className="mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 sm:mb-9">
+          <div>
+            <h1 className="text-[1.75rem] font-semibold leading-tight tracking-[-0.045em] sm:text-[2.25rem]">Compare properties</h1>
+            <p className="mt-1.5 text-sm leading-5 text-muted-foreground">
+              {loading ? 'Loading comparison…' : token ? 'Shared comparison · Read only'
+                : ids.length ? ids.length + ' of ' + MAX_COMPARE_LISTINGS + ' selected'
+                : 'Choose up to four properties to compare prices, features and verification.'}
+              {!loading && updatedAt && <> · Updated {dateText(updatedAt)}</>}
+              {!token && saved && ' · Saved in this browser'}
+            </p>
+          </div>
+          {!token && !loading && listings.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1 max-[365px]:gap-0 sm:gap-2">
+              <Button variant="ghost" className="px-2 text-foreground hover:bg-muted" onClick={saveComparison} aria-label={saved ? 'Saved in this browser' : 'Save comparison'}>
+                {saved ? <Check /> : <Bookmark />}<span className={canAdd ? 'max-[510px]:sr-only' : 'max-[365px]:sr-only'}>{saved ? 'Saved' : 'Save'}</span>
+              </Button>
+              <Button variant="ghost" className="px-2 text-foreground hover:bg-muted" onClick={() => open('export')} aria-label="Export PDF">
+                <ArrowDownToLine /><span className={canAdd ? 'max-[510px]:sr-only' : undefined}>Export PDF</span>
+              </Button>
+              <Button variant={canAdd ? 'ghost' : 'default'} className={canAdd ? 'px-2 text-foreground hover:bg-muted' : 'px-4'} onClick={() => open('share')} aria-label="Share comparison">
+                <Share2 /><span className={canAdd ? 'max-[510px]:sr-only' : undefined}>Share</span>
+              </Button>
+              {canAdd && <Button onClick={() => open('add')}><Plus /> Add property</Button>}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="icon" variant="ghost" className="text-foreground hover:bg-muted" aria-label="More actions"><MoreHorizontal /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-52 rounded-xl border border-border bg-card p-1.5 dark:bg-card"
+                  onCloseAutoFocus={event => {
+                    if (!focusNextSteps.current) return;
+                    event.preventDefault();
+                    focusNextSteps.current = false;
+                    const section = document.getElementById('next-steps');
+                    section?.focus({ preventScroll: true });
+                    section?.scrollIntoView({ block: 'start' });
+                  }}
+                >
+                  <DropdownMenuItem onSelect={() => { focusNextSteps.current = true; }}><CalendarDays />Next steps</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onSelect={() => open('clear')}><Trash2 />Clear comparison</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
+        </header>
 
-    <header className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-200 pb-5 dark:border-zinc-800"><div><h1 className="text-[28px] font-semibold tracking-tight">Compare Properties</h1><p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Evaluate property costs, documentation, specifications, location and tenancy conditions side by side.</p><p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{ids.length} of {MAX_COMPARE_LISTINGS} selected · Updated {dateText(updatedAt)} · {token ? 'Read-only shared comparison' : saved ? 'Saved in this browser' : 'Working comparison'}</p></div>{!token && <div className="flex flex-wrap items-center gap-2"><Button onClick={() => open('add')}><Plus/> Add Property</Button><Button variant="outline" disabled={!ids.length} onClick={() => { localStorage.setItem('propatibox:saved-comparison', idsKey); setSaved(true); setNotice('Comparison saved in this browser.'); }}>{saved ? <Check/> : null}{saved ? 'Saved' : 'Save Comparison'}</Button><Button variant="outline" disabled={!listings.length} onClick={() => open('export')}><ArrowDownToLine/> Export PDF</Button><div className="relative group"><Button variant="outline" aria-label="More actions" aria-haspopup="menu"><MoreHorizontal/></Button><div role="menu" className="absolute right-0 z-30 hidden w-48 rounded-lg border border-zinc-200 bg-white p-1 shadow-md group-focus-within:block group-hover:block dark:border-zinc-700 dark:bg-zinc-900"><button role="menuitem" className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800" onClick={() => open('share')}>Share comparison</button><button role="menuitem" className="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950" onClick={() => open('clear')}>Clear comparison</button></div></div></div>}</header>
-    {notice && !modal && <p role="status" className="mt-4 rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">{notice}</p>}{error && <p role="alert" className="mt-4 rounded-lg bg-rose-50 p-4 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-200">{error}</p>}{unavailableIds.length > 0 && <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"><span>{unavailableIds.length} selected listing(s) are no longer publicly available.</span>{!token && <Button size="sm" variant="outline" onClick={() => changeIds(ids.filter(id => !unavailableIds.includes(id)))}>Remove unavailable</Button>}</div>}
-    {loading ? <Fallback/> : !listings.length ? <section className={`${panel} mt-6 p-10 text-center`}><h2 className="text-lg font-semibold">Start with a property</h2><p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Add up to four available listings to compare their published details and verification standing.</p>{!token && <Button className="mt-5" onClick={() => open('add')}><Plus/> Add Property</Button>}</section> : <>
-      {(cheapest || cheapestUpfront) && <div className="mt-5 flex flex-wrap gap-x-8 gap-y-2 border-b border-zinc-200 pb-4 text-sm dark:border-zinc-800">{cheapest && <p><span className="text-zinc-600 dark:text-zinc-400">Lowest asking price</span> <strong className="ml-1">{cheapest.title}</strong><span className="ml-1 text-zinc-600 dark:text-zinc-400">({priceLabel(cheapest)}; same price period)</span></p>}{cheapestUpfront && <p><span className="text-zinc-600 dark:text-zinc-400">Lowest known upfront cost</span> <strong className="ml-1">{cheapestUpfront.listing.title}</strong><span className="ml-1 text-zinc-600 dark:text-zinc-400">({money(cheapestUpfront.cost.total)}; stated charges included)</span></p>}</div>}
-      <section aria-label="Selected properties" className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{listings.map(l => <article key={l.id} className={`${panel} flex min-w-0 flex-col overflow-hidden`}><Photo src={l.coverImage} alt={l.title} className="h-36 w-full"/><div className="flex flex-1 flex-col p-4"><p className="text-xs text-zinc-600 dark:text-zinc-400">{humanise(l.listingType)} · {humanise(l.propertyType)} · {l.reference}</p><h2 className="mt-1 text-base font-semibold leading-5">{l.title}</h2><p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{l.address}, {l.state} · {humanise(l.status)}</p><p className="mt-3 text-lg font-semibold">{priceLabel(l)}</p><p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Deposit {money(l.cautionDeposit)} · Service charge {money(l.serviceCharge)}</p><p className="mt-3 border-y border-zinc-200 py-3 text-xs dark:border-zinc-800">{l.bedrooms ?? '—'} beds · {l.bathrooms ?? '—'} baths · {l.sizeSqm ?? '—'} m²</p><div className="mt-3 flex items-center justify-between gap-2"><Verify status={l.verification.status}/><button className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300" onClick={() => open('evidence', l)}>View evidence</button></div><p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">Title: {statusLabel(l.verification.titleStatus)} · Reviewed: {dateText(l.verification.reviewedAt)}</p><div className="mt-auto flex flex-wrap gap-2 pt-4"><Button size="sm" asChild><Link href={`/listings/${l.id}`}>View Property</Link></Button><Button size="sm" variant="outline" onClick={() => open('evidence', l)}>Documents</Button>{!token && <Button size="icon-sm" variant="ghost" aria-label={`Remove ${l.title} from comparison`} onClick={() => changeIds(ids.filter(id => id !== l.id))}><X/></Button>}</div></div></article>)}</section>
-      <section aria-label="Comparison workspace" className="mt-7"><div className="flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-xl font-semibold">Comparison matrix</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Values come from published listing and verification records. Open evidence for review details.</p></div><p className="text-xs text-zinc-600 dark:text-zinc-400">{rows.length} dimensions shown</p></div>
-        <div className="mt-4 flex gap-1 overflow-x-auto border-b border-zinc-200 pb-1 dark:border-zinc-800" role="tablist" aria-label="Comparison categories">{(['all', ...sections] as const).map(s => <button key={s} role="tab" aria-selected={active === s} className={`shrink-0 rounded-t-lg px-3 py-2 text-sm font-medium ${active === s ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800'}`} onClick={() => setActive(s)}>{s === 'all' ? 'All dimensions' : s} <span className="text-xs">{s === 'all' ? COMPARISON_ROWS.filter(r => sections.includes(r.section)).length : COMPARISON_ROWS.filter(r => r.section === s).length}</span></button>)}</div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-4 text-sm"><label className="flex items-center gap-2"><input type="checkbox" checked={diffOnly} onChange={e => setDiffOnly(e.target.checked)} className="accent-emerald-600"/>Highlight differences only</label><label className="flex items-center gap-2"><input type="checkbox" checked={hideMissing} onChange={e => setHideMissing(e.target.checked)} className="accent-emerald-600"/>Hide unavailable fields</label><label className="flex items-center gap-2"><input type="checkbox" checked={showEvidence} onChange={e => setShowEvidence(e.target.checked)} className="accent-emerald-600"/>Show verification evidence</label><button className="font-medium text-emerald-700 hover:underline dark:text-emerald-300" onClick={() => { setActive('all'); setDiffOnly(false); setHideMissing(false); setCollapsed([]); }}>Show all dimensions</button></div>
-        <div className="mb-3 sm:hidden"><label htmlFor="mobile-property" className="mb-1 block text-sm font-medium">Property to review</label><select id="mobile-property" className={field} value={mobileId} onChange={e => setMobileId(e.target.value)}>{listings.map(l => <option key={l.id} value={l.id}>{l.title}</option>)}</select></div>
-        <div className={`${panel} overflow-hidden`}><div className="max-h-[75vh] overflow-auto"><table className="w-full min-w-[460px] border-collapse text-left text-[13px] leading-5" aria-label="Property comparison matrix"><thead className="sticky top-0 z-20 bg-white dark:bg-zinc-900"><tr><th scope="col" className="sticky left-0 z-30 w-48 min-w-48 border-b border-r border-zinc-200 bg-zinc-50 px-4 py-3 font-semibold dark:border-zinc-800 dark:bg-zinc-950 sm:w-56 sm:min-w-56">Dimension</th>{listings.map(l => <th key={l.id} scope="col" className={`w-[260px] min-w-[260px] border-b border-r border-zinc-200 bg-white px-4 py-3 align-top dark:border-zinc-800 dark:bg-zinc-900 ${mobileId !== l.id ? 'hidden sm:table-cell' : ''}`}><div className="flex gap-2"><Photo src={l.coverImage} alt="" className="h-12 w-14 shrink-0 rounded-md"/><div><Link href={`/listings/${l.id}`} className="font-semibold hover:text-emerald-700 hover:underline">{l.title}</Link><p className="mt-0.5 text-xs font-normal text-zinc-600 dark:text-zinc-400">{humanise(l.propertyType)} · {l.area}, {l.state}</p><p className="mt-1 font-semibold text-emerald-800 dark:text-emerald-300">{priceLabel(l)}</p></div></div><div className="mt-2"><Verify status={l.verification.status}/></div></th>)}</tr></thead><tbody>{!rows.length ? <tr><td colSpan={listings.length + 1} className="p-8 text-center text-zinc-600 dark:text-zinc-400">No dimensions match these controls. Show all dimensions to review the full comparison.</td></tr> : sections.filter(s => active === 'all' || active === s).map(s => { const group = rows.filter(r => r.section === s); if (!group.length) return null; const closed = collapsed.includes(s); return <React.Fragment key={s}><tr className="bg-zinc-100 dark:bg-zinc-800"><th colSpan={listings.length + 1} className="sticky left-0 px-4 py-2 text-sm font-semibold"><button aria-expanded={!closed} className="flex w-full items-center gap-2 text-left hover:text-emerald-700" onClick={() => setCollapsed(current => closed ? current.filter(x => x !== s) : [...current, s])}>{closed ? <ChevronRight className="h-4 w-4"/> : <ChevronDown className="h-4 w-4"/>}{s}<span className="ml-1 text-xs font-normal text-zinc-600 dark:text-zinc-400">{group.length}</span></button></th></tr>{!closed && group.map(r => { const values = listings.map(l => r.value(l)); return <tr key={r.id} className={diffOnly && rowDiffers(values) ? 'bg-amber-50/70 dark:bg-amber-950/30' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/40'}><th scope="row" className="sticky left-0 z-10 border-b border-r border-zinc-200 bg-white px-4 py-3 align-top font-medium dark:border-zinc-800 dark:bg-zinc-900">{r.label}{r.note && <span className="mt-1 block text-xs font-normal text-zinc-600 dark:text-zinc-400">{r.note}</span>}</th>{listings.map((l,i) => <td key={l.id} className={`border-b border-r border-zinc-200 px-4 py-3 align-top dark:border-zinc-800 ${mobileId !== l.id ? 'hidden sm:table-cell' : ''} ${isUnavailable(values[i]) ? 'text-zinc-600 dark:text-zinc-400' : 'text-zinc-800 dark:text-zinc-200'}`}>{values[i]}{r.id === 'upfront' && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{upfrontCost(l).explanation}</p>}{showEvidence && r.section === 'Legal & Title' && <button className="mt-1 block text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300" onClick={() => open('evidence', l)}>Review evidence</button>}</td>)}</tr>; })}</React.Fragment>; })}</tbody></table></div></div>
-      </section>
-      <section className={`${panel} mt-8 flex flex-wrap items-center justify-between gap-4 p-5`}><div><h2 className="font-semibold">Next steps</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Inspect a property or continue to its listing to apply, enquire or book through the existing workflow.</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!inspectionListing} onClick={() => open('inspection', inspectionListing)}><CalendarDays/> Schedule inspection</Button><Button asChild><Link href={`/listings/${mobileId || listings[0].id}`}>View selected property</Link></Button></div></section>
-      <section className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-zinc-200 py-6 dark:border-zinc-800"><div><h2 className="font-semibold">Need additional property verification?</h2><p className="mt-1 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">Request a title search or a distinct due diligence service before making a commitment. Fee and timing are quoted after review.</p></div><Button variant="outline" onClick={() => open('due', listings[0])}>Request due diligence</Button></section>
-    </>}
-  </div>
-  <Dialog open={modal === 'add'} onOpenChange={v => !v && setModal(null)}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>Add properties</DialogTitle><DialogDescription>Search active listings and select up to {MAX_COMPARE_LISTINGS - ids.length} more.</DialogDescription></DialogHeader><div className="grid gap-3 sm:grid-cols-2"><label className="sm:col-span-2"><span className="mb-1 block text-xs font-medium">Name, reference or address</span><div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-zinc-500"/><input className={`${field} pl-9`} value={search} onChange={e => setSearch(e.target.value)} placeholder="Search properties"/></div></label><label><span className="mb-1 block text-xs font-medium">Property type</span><select className={field} value={kind} onChange={e => setKind(e.target.value)}><option value="">All types</option>{['apartment','house','duplex','land','office','shop','warehouse'].map(x => <option key={x} value={x}>{humanise(x)}</option>)}</select></label><label><span className="mb-1 block text-xs font-medium">Location</span><input className={field} value={location} onChange={e => setLocation(e.target.value)} placeholder="City, area or state"/></label><label><span className="mb-1 block text-xs font-medium">Minimum price (₦)</span><input className={field} type="number" min="0" value={minPrice} onChange={e => setMinPrice(e.target.value)}/></label><label><span className="mb-1 block text-xs font-medium">Maximum price (₦)</span><input className={field} type="number" min="0" value={maxPrice} onChange={e => setMaxPrice(e.target.value)}/></label><label><span className="mb-1 block text-xs font-medium">Verification tier</span><select className={field} value={verificationFilter} onChange={e => setVerificationFilter(e.target.value)}><option value="">Any status</option>{['basic','verified','inspected','certified'].map(x => <option key={x} value={x}>{humanise(x)}</option>)}</select></label><label><span className="mb-1 block text-xs font-medium">Availability</span><select className={field} value={availability} onChange={e => setAvailability(e.target.value)}><option value="">Any active listing</option><option value="now">Available now</option><option value="upcoming">Upcoming</option></select></label></div><div className="max-h-64 space-y-1 overflow-y-auto border-y border-zinc-200 py-2 dark:border-zinc-800">{searching ? <p className="p-5 text-sm">Loading available properties…</p> : searchError ? <p role="alert" className="p-4 text-sm text-rose-700">{searchError}</p> : !results.length ? <p className="p-5 text-sm text-zinc-600 dark:text-zinc-400">No available properties match these filters.</p> : results.map(l => { const already = ids.includes(l.id); const checked = pending.includes(l.id); const full = ids.length + pending.length >= MAX_COMPARE_LISTINGS; return <button key={l.id} disabled={already || (!checked && full)} onClick={() => togglePending(l.id)} className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-55 dark:hover:bg-zinc-800"><input type="checkbox" readOnly checked={already || checked} className="accent-emerald-600" tabIndex={-1}/><Photo src={l.coverImage} alt="" className="h-12 w-14 shrink-0 rounded-md"/><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{l.title}</strong><span className="block truncate text-xs text-zinc-600 dark:text-zinc-400">{l.id} · {l.address}, {l.state}</span><span className="block text-xs">{money(Number(l.price))} / {l.pricePeriod || 'period not provided'} · {humanise(l.propertyType)}</span></span><span className="text-xs text-zinc-600 dark:text-zinc-400">{already ? 'Selected' : full && !checked ? 'Limit reached' : ''}</span></button>; })}</div><DialogFooter><span className="mr-auto self-center text-xs text-zinc-600 dark:text-zinc-400">{ids.length + pending.length}/{MAX_COMPARE_LISTINGS} selected</span><Button variant="outline" onClick={() => setModal(null)}>Cancel</Button><Button disabled={!pending.length} onClick={() => { changeIds([...ids, ...pending]); setModal(null); setNotice(`${pending.length} properties added.`); }}>Add selected properties</Button></DialogFooter></DialogContent></Dialog>
+        {notice && !modal && (
+          <div role="status" className="mb-5 flex items-center justify-between gap-3 rounded-lg bg-muted px-4 py-2 text-sm">
+            {notice}<button aria-label="Dismiss message" onClick={() => setNotice('')}><X className="size-4" /></button>
+          </div>
+        )}
+        {unavailableIds.length > 0 && (
+          <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            <span>{unavailableIds.length === 1 ? 'One listing is' : unavailableIds.length + ' listings are'} no longer publicly available.</span>
+            {!token && <Button size="sm" variant="outline" onClick={() => changeIds(ids.filter(id => !unavailableIds.includes(id)))}>Remove unavailable</Button>}
+          </div>
+        )}
+        {loading ? <Fallback /> : error ? (
+          <div role="alert" className="rounded-xl bg-muted p-6 text-center">
+            <p>{error}</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <Button onClick={() => setRetry(v => v + 1)}>Try again</Button>
+              <Button asChild variant="outline"><Link href={token ? '/compare' : '/listings'}>{token ? 'My comparison' : 'Browse listings'}</Link></Button>
+            </div>
+          </div>
+        ) : listings.length === 0 ? (
+          !token && canAdd ? (
+            <section aria-label="Choose properties">
+              <ListingPicker ids={ids} onAdd={addListings} />
+            </section>
+          ) : <Link className="text-sm font-semibold text-primary" href="/listings">Browse available listings</Link>
+        ) : (
+          <>
+            <ComparisonGrid
+              listings={listings}
+              onAdd={!token && canAdd ? () => open('add') : undefined}
+              onRemove={token ? undefined : id => changeIds(ids.filter(value => value !== id))}
+              onEvidence={listing => open('evidence', listing)}
+            />
+            <section id="next-steps" tabIndex={-1} className="mt-10 scroll-mt-28 rounded-xl bg-muted p-5 sm:p-6">
+              <h2 className="text-xl font-semibold tracking-tight">Next steps</h2>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <select aria-label="Property for next steps" className="h-10 w-full min-w-0 max-w-full flex-1 basis-64 truncate rounded-lg border border-border bg-card pl-3 pr-8 text-sm" value={target.id} onChange={event => setActionId(event.target.value)}>
+                  {listings.map(l => <option value={l.id} key={l.id}>{l.title}</option>)}
+                </select>
+                {canInspect && <Button variant="outline" size="lg" className="bg-card hover:bg-muted" onClick={() => open('inspection', target)}><CalendarDays /> Schedule inspection</Button>}
+                <Button variant="outline" size="lg" className="bg-card hover:bg-muted" onClick={() => open('due', target)}>Request due diligence</Button>
+                <Button asChild size="lg"><Link href={'/listings/' + target.id}>View listing <ArrowUpRight /></Link></Button>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-muted-foreground">For title searches and other due diligence services, fees and timing are confirmed after review.</p>
+            </section>
+          </>
+        )}
+      </div>
+      <Dialog open={modal === 'add'} onOpenChange={v => !v && setModal(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Add properties</DialogTitle>
+            <DialogDescription>Select up to {MAX_COMPARE_LISTINGS - ids.length} more from the available listings.</DialogDescription>
+          </DialogHeader>
+          <ListingPicker ids={ids} onAdd={addListings} onCancel={() => setModal(null)} />
+        </DialogContent>
+      </Dialog>
   <Dialog open={modal === 'clear'} onOpenChange={v => !v && setModal(null)}><DialogContent><DialogHeader><DialogTitle>Clear comparison?</DialogTitle><DialogDescription>This removes selected properties from this browser’s working comparison.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setModal(null)}>Keep comparison</Button><Button variant="destructive" onClick={() => { changeIds([]); setModal(null); setNotice('Comparison cleared.'); }}>Clear comparison</Button></DialogFooter></DialogContent></Dialog>
   <Dialog open={modal === 'evidence'} onOpenChange={v => !v && setModal(null)}><DialogContent className="max-w-xl"><DialogHeader><DialogTitle>Verification details</DialogTitle><DialogDescription>{selected?.title} · Property and document evidence</DialogDescription></DialogHeader>{selected && <div className="space-y-4 text-sm"><div className="flex items-center justify-between"><span>Overall verification</span><Verify status={selected.verification.status}/></div><dl className="grid grid-cols-2 gap-3 border-y border-zinc-200 py-4 dark:border-zinc-800"><div><dt className="text-zinc-600 dark:text-zinc-400">Title review</dt><dd>{statusLabel(selected.verification.titleStatus)}</dd></div><div><dt className="text-zinc-600 dark:text-zinc-400">Identity match</dt><dd>{statusLabel(selected.verification.identityStatus)}</dd></div><div><dt className="text-zinc-600 dark:text-zinc-400">Physical inspection</dt><dd>{statusLabel(selected.verification.inspectionStatus)}</dd></div><div><dt className="text-zinc-600 dark:text-zinc-400">Last review</dt><dd>{dateText(selected.verification.reviewedAt)}</dd></div></dl><div><h3 className="font-semibold">Accessible document references</h3>{selected.verification.documents.length ? <ul className="mt-2 space-y-2">{selected.verification.documents.map(d => <li key={d.id} className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800"><p className="font-medium">{d.name}</p><p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{humanise(d.type)} · Uploaded {dateText(d.uploadedAt)} · {statusLabel(d.status)} · Source: {d.source || 'Not provided'}</p>{d.publicUrl && <a href={d.publicUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-medium text-emerald-700 underline dark:text-emerald-300">View document</a>}</li>)}</ul> : <p className="mt-2 text-zinc-600 dark:text-zinc-400">No document references are accessible to this viewer. Private documents may exist.</p>}</div><p className="text-xs text-zinc-600 dark:text-zinc-400">An uploaded document is not proof of legal verification. Internal notes and restricted files require an authorised verification workflow.</p></div>}</DialogContent></Dialog>
   <Dialog open={modal === 'inspection'} onOpenChange={v => !v && setModal(null)}><DialogContent><DialogHeader><DialogTitle>Request an inspection</DialogTitle><DialogDescription>Booking is pending until the representative confirms it. No fee is quoted by this booking service.</DialogDescription></DialogHeader>{booking && !rescheduling ? <div className="space-y-3 text-sm"><p role="status" className="font-medium text-emerald-800">Request submitted</p><p>Reference: <strong>{booking.id}</strong></p><p>{selected?.title} · {booking.date} · {humanise(booking.timeSlot)}</p><p>Status: {humanise(booking.status)}</p>{booking.status !== 'cancelled' && <div className="flex gap-2"><Button variant="outline" disabled={busy} onClick={() => { setInspectionDate(booking.date); setInspectionTime(booking.timeSlot); setRescheduling(true); }}>Reschedule</Button><Button variant="outline" disabled={busy} onClick={cancelBooking}>Cancel booking</Button></div>}{notice && <p role="status">{notice}</p>}<Button onClick={() => setModal(null)}>Done</Button></div> : <form onSubmit={inspect} className="space-y-3"><label className="block text-sm">Property<select className={`${field} mt-1`} disabled={rescheduling} value={selected?.id || ''} onChange={e => setSelected(listings.find(l => l.id === e.target.value) || null)}>{listings.filter(l => ['rent','sale'].includes(l.listingType)).map(l => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label><label className="block text-sm">Inspection type<select className={`${field} mt-1`} value={inspectionType} onChange={e => setInspectionType(e.target.value)}><option value="in_person">Physical</option><option value="virtual">Virtual</option></select></label><label className="block text-sm">Preferred date<input required className={`${field} mt-1`} type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0,10)} value={inspectionDate} onChange={e => setInspectionDate(e.target.value)}/></label><label className="block text-sm">Time slot<select className={`${field} mt-1`} value={inspectionTime} onChange={e => setInspectionTime(e.target.value)}>{['morning','afternoon','evening'].map(x => <option key={x} value={x} disabled={unavailable.includes(x)}>{humanise(x)}{unavailable.includes(x) ? ' · unavailable' : ''}</option>)}</select></label><label className="block text-sm">Contact name and phone or email<input required className={`${field} mt-1`} value={inspectionContact} onChange={e => setInspectionContact(e.target.value)}/></label><label className="block text-sm">Attendees<input required className={`${field} mt-1`} type="number" min="1" max="20" value={attendees} onChange={e => setAttendees(Number(e.target.value))}/></label><label className="block text-sm">Additional instructions<textarea className={`${field} mt-1 h-20 py-2`} maxLength={700} value={instructions} onChange={e => setInstructions(e.target.value)}/></label>{notice && <p role="alert" className="text-sm text-rose-700">{notice}</p>}<DialogFooter><Button type="button" variant="outline" onClick={() => setModal(null)}>Cancel</Button><Button type="submit" disabled={busy || unavailable.includes(inspectionTime) || !selected}>{busy ? 'Submitting…' : rescheduling ? 'Request new time' : 'Request inspection'}</Button></DialogFooter></form>}</DialogContent></Dialog>
   <Dialog open={modal === 'export'} onOpenChange={v => !v && setModal(null)}><DialogContent><DialogHeader><DialogTitle>Export comparison report</DialogTitle><DialogDescription>Choose properties and categories for a printable PDF.</DialogDescription></DialogHeader><div className="space-y-4 text-sm"><div><p className="mb-2 font-medium">Properties</p>{listings.map(l => <label key={l.id} className="mb-1 flex items-center gap-2"><input type="checkbox" checked={exportIds.includes(l.id)} onChange={e => setExportIds(c => e.target.checked ? [...c, l.id] : c.filter(x => x !== l.id))}/>{l.title}</label>)}</div><div><p className="mb-2 font-medium">Categories</p><div className="grid gap-1 sm:grid-cols-2">{sections.map(s => <label key={s} className="flex items-center gap-2"><input type="checkbox" checked={exportSections.includes(s)} onChange={e => setExportSections(c => e.target.checked ? [...c, s] : c.filter(x => x !== s))}/>{s}</label>)}</div></div><label className="flex items-center gap-2"><input type="checkbox" checked={exportDiffs} onChange={e => setExportDiffs(e.target.checked)}/>Differences only</label><label className="flex items-center gap-2"><input type="checkbox" checked={exportPhotos} onChange={e => setExportPhotos(e.target.checked)}/>Include photographs when available</label>{notice && <p role="alert" className="text-rose-700">{notice}</p>}</div><DialogFooter><Button variant="outline" onClick={() => setModal(null)}>Cancel</Button><Button disabled={busy || !exportIds.length || !exportSections.length} onClick={exportReport}>{busy ? 'Generating…' : 'Download PDF'}</Button></DialogFooter></DialogContent></Dialog>
   <Dialog open={modal === 'share'} onOpenChange={v => !v && setModal(null)}><DialogContent><DialogHeader><DialogTitle>Share comparison</DialogTitle><DialogDescription>Creates a read-only link to public listing data. Restricted documents and owner information are excluded.</DialogDescription></DialogHeader><label className="text-sm">Optional expiry date<input className={`${field} mt-1`} type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0,10)} value={shareExpiry} onChange={e => setShareExpiry(e.target.value)}/></label>{share && <div className="space-y-2"><input className={field} readOnly value={share.url} aria-label="Shareable URL"/><div className="flex gap-2"><Button variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(share.url); setNotice('Link copied.'); } catch { setNotice('Copy this URL from the field above.'); } }}><Copy/> Copy link</Button><Button variant="outline" onClick={() => revokeShare()} disabled={busy}>Revoke access</Button></div></div>}{notice && <p role="status" className="text-sm">{notice}</p>}{existingShares.length > 0 && <div className="border-t border-zinc-200 pt-3 text-sm dark:border-zinc-800"><h3 className="font-semibold">Your shared links</h3><ul className="mt-2 max-h-36 space-y-2 overflow-y-auto">{existingShares.map(item => <li key={item.id} className="flex items-center justify-between gap-2"><span>{dateText(item.createdAt)} · {item.revokedAt ? 'Revoked' : item.expiresAt && new Date(item.expiresAt) <= new Date() ? 'Expired' : 'Active'}</span>{!item.revokedAt && (!item.expiresAt || new Date(item.expiresAt) > new Date()) && <button className="text-rose-700 underline dark:text-rose-300" onClick={() => revokeShare(item.id)}>Revoke</button>}</li>)}</ul></div>}<DialogFooter><Button variant="outline" onClick={() => setModal(null)}>Close</Button><Button onClick={createShare} disabled={busy || !ids.length}>{busy ? 'Creating…' : 'Create link'}</Button></DialogFooter></DialogContent></Dialog>
   <Dialog open={modal === 'due'} onOpenChange={v => !v && setModal(null)}><DialogContent><DialogHeader><DialogTitle>Request due diligence</DialogTitle><DialogDescription>Required documents, fee and processing time are confirmed after review.</DialogDescription></DialogHeader>{requestId ? <div className="space-y-3 text-sm"><p role="status">Request reference: <strong>{requestId}</strong></p><p>Status: Awaiting review and quote</p><Button onClick={() => setModal(null)}>Done</Button></div> : <form onSubmit={due} className="space-y-4"><label className="block text-sm">Property<select className={`${field} mt-1`} value={selected?.id || ''} onChange={e => setSelected(listings.find(l => l.id === e.target.value) || null)}>{listings.map(l => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label><label className="block text-sm">Service<select className={`${field} mt-1`} value={service} onChange={e => setService(e.target.value)}><option value="title_search">Professional title search</option><option value="survey">Independent land survey</option><option value="structural">Structural inspection</option><option value="deed_review">Deed review</option></select></label><p className="text-xs text-zinc-600 dark:text-zinc-400">These are separate services. The team will identify required documents, fee and timing before work begins.</p>{notice && <p role="alert" className="text-sm text-rose-700">{notice}</p>}<DialogFooter><Button variant="outline" type="button" onClick={() => setModal(null)}>Cancel</Button><Button type="submit" disabled={busy || !selected}>{busy ? 'Submitting…' : 'Submit request'}</Button></DialogFooter></form>}{priorRequests.length > 0 && <div className="border-t border-zinc-200 pt-3 text-sm dark:border-zinc-800"><h3 className="font-semibold">Your recent requests</h3><ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">{priorRequests.slice(0, 10).map(r => <li key={r.id} className="rounded-lg bg-zinc-50 p-2 dark:bg-zinc-800"><strong>{r.id}</strong> · {r.service.replace(/_/g, ' ')} · {r.status.replace(/_/g, ' ')}{r.quoteAmount != null && <span> · Quote {money(Number(r.quoteAmount))}</span>}{r.estimatedDays && <span> · {r.estimatedDays} days</span>}{r.responseNote && <p>{r.responseNote}</p>}{Array.isArray(r.requiredDocuments) && r.requiredDocuments.length > 0 && <p>Documents: {r.requiredDocuments.join(', ')}</p>}</li>)}</ul></div>}</DialogContent></Dialog>
-  </main>;
+    </div>
+  );
 }

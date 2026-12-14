@@ -1,0 +1,311 @@
+.comparison {
+  --rail: clamp(11rem, 16vw, 14rem);
+  --gutter: clamp(6px, 0.7vw, 10px);
+  margin-inline: calc(-1 * var(--gutter));
+  overflow-wrap: anywhere;
+}
+
+.comparison :is(button, a, select) {
+  scroll-margin-top: 10rem;
+}
+
+/* The same tracks anchor the listing photos, pinned names and table values. */
+.columns {
+  display: grid;
+  grid-template-columns: var(--rail) repeat(var(--count), minmax(0, 1fr));
+}
+
+.cell,
+.summary {
+  min-width: 0;
+  padding-inline: var(--gutter);
+}
+
+.categories {
+  grid-row: span 6;
+  align-self: start;
+  margin-right: var(--gutter);
+  padding-right: 0.625rem;
+  border-right: 1px solid var(--border);
+}
+
+.categories button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.55rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  text-align: left;
+  transition: background 150ms;
+}
+
+.categories button:hover,
+.row:hover {
+  background: var(--muted);
+}
+
+.categories button[aria-pressed='true'] {
+  background: var(--market-pill);
+  color: var(--market-accent-strong);
+  font-weight: 600;
+}
+
+.summary {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 6;
+  align-items: start;
+}
+
+.photo {
+  position: relative;
+  width: 100%;
+  height: clamp(9rem, 14.5vw, 13rem);
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: var(--muted);
+}
+
+.title {
+  margin-top: 0.35rem;
+  font-size: clamp(1rem, 1.34vw, 1.1875rem);
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.028em;
+  text-wrap: pretty;
+}
+
+.price {
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.price strong {
+  font-size: clamp(1.12rem, 1.55vw, 1.4rem);
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+
+.price span {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  margin-top: 0.8rem;
+  font-size: 0.8125rem;
+}
+
+.actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+}
+
+.actions :is(a, button):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.actions button::before {
+  content: '';
+  height: 1rem;
+  border-left: 1px solid var(--border);
+  margin-right: 0.5rem;
+}
+
+.picker {
+  width: 100%;
+  min-width: 0;
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0 1.75rem 0 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  color: var(--foreground);
+  background-color: var(--card);
+}
+
+.sticky {
+  position: sticky;
+  top: 4.5rem;
+  z-index: 10;
+  margin-bottom: -4rem;
+  height: 4rem;
+  pointer-events: none;
+}
+
+.names {
+  pointer-events: auto;
+  align-items: center;
+  padding-block: 0.65rem;
+  background: var(--card);
+  border-block: 1px solid var(--border);
+  box-shadow: 0 5px 8px -8px rgb(0 0 0 / 0.2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.rail {
+  width: var(--rail);
+}
+
+.section {
+  padding: 0;
+}
+
+.table tbody + tbody .section {
+  padding-top: 1.25rem;
+}
+
+.section button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--market-soft);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+
+.section button:hover {
+  color: var(--primary);
+}
+
+.row > * {
+  padding: 0.8rem var(--gutter);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  text-align: left;
+}
+
+.row > th {
+  font-weight: 600;
+}
+
+@media (min-width: 1024px) and (max-width: 1180px) {
+  .actions {
+    gap: 0 0.4rem;
+    font-size: 0.75rem;
+  }
+
+  .actions button::before,
+  .actions button svg {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .columns,
+  .row {
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  }
+
+  .categories,
+  .rail {
+    display: none;
+  }
+
+  .photo {
+    height: clamp(7rem, 32vw, 12rem);
+    border-radius: 0.625rem;
+  }
+
+  .title {
+    font-size: 0.9375rem;
+  }
+
+  .price strong {
+    font-size: clamp(0.95rem, 4.3vw, 1.2rem);
+  }
+
+  .price span {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
+  }
+
+  .actions {
+    margin-top: 0.4rem;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    gap: 0;
+  }
+
+  .actions button {
+    justify-content: center;
+    width: 2.25rem;
+    border-radius: 0.5rem;
+    background: var(--muted);
+  }
+
+  .actions button::before,
+  .actions button span {
+    display: none;
+  }
+
+  .comparison > section:last-child {
+    margin-inline: var(--gutter);
+  }
+
+  .names,
+  .row {
+    margin-inline: calc(-1 * var(--gutter));
+    font-size: 0.8125rem;
+  }
+
+  .table, .table tbody, .table tbody > tr:not(.row), .section {
+    display: block;
+  }
+
+  .section button {
+    font-size: 0.875rem;
+  }
+
+  .row {
+    border-bottom: 1px solid var(--border);
+    padding-block: 0.75rem;
+    row-gap: 0.25rem;
+  }
+
+  .row > * {
+    min-width: 0;
+    border: 0;
+    padding-block: 0;
+  }
+
+  .row > th {
+    grid-column: 1 / -1;
+  }
+
+  .row > td + td {
+    border-left: 1px solid var(--border);
+    padding-left: 0.625rem;
+  }
+}

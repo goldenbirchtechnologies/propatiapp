@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Archive,
@@ -14,6 +14,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  SlidersHorizontal,
   Search,
   Trash2,
   Users,
@@ -48,10 +49,12 @@ const PAGE_SIZE = 18;
 export function BuildingsWorkspace({
   orgId,
   estates,
+  standalone = false,
   focus,
 }: {
   orgId: string;
   estates: EstateOption[];
+  standalone?: boolean;
   focus?: { status?: string; attention?: boolean };
 }) {
   const [query, setQuery] = useState('');
@@ -110,6 +113,7 @@ export function BuildingsWorkspace({
     load();
   }, [load]);
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const activeFilters = [
     estateId ? { label: estates.find((estate) => estate.id === estateId)?.title || 'Estate', clear: () => setEstateId('') } : null,
     category ? { label: titleCase(category), clear: () => setCategory('') } : null,
@@ -149,81 +153,25 @@ export function BuildingsWorkspace({
 
   const buildings = data?.data || [];
   const pagination = data?.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 };
-  const counts = useMemo(() => ({
-    total: pagination.total,
-  }), [pagination.total]);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-foreground">Buildings</h2>
-            <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">{counts.total}</span>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">Physical assets across your managed estates and standalone locations.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/dashboard/estate-manager/bulk-import" className={secondaryButtonClass}>
-            <Plus className="h-4 w-4 rotate-45" /> Import
-          </Link>
-          <Link href="/dashboard/estate-manager/portfolio/buildings/new" className={primaryButtonClass}>
-            <Plus className="h-4 w-4" /> Add Building
-          </Link>
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-border bg-card p-3">
-        <div className="flex flex-col gap-2 xl:flex-row">
+      <div className="em-filters">
+        <div className="em-tools">
+          {!standalone && <h2>Buildings <small>{pagination.total}</small></h2>}
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search buildings</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search building name, reference, or address"
+              placeholder="Search buildings or addresses"
               className={cn(fieldClass, 'pl-9')}
             />
           </label>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:flex">
-            <select aria-label="Filter by estate" value={estateId} onChange={(event) => { setEstateId(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-44')}>
-              <option value="">All estates</option>
-              {estates.map((estate) => <option key={estate.id} value={estate.id}>{estate.title}</option>)}
-            </select>
-            <input aria-label="Filter by location" placeholder="City, state or LGA" value={location} onChange={(event) => { setLocation(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')} />
-            <select aria-label="Filter by building category" value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')}>
-              <option value="">All categories</option>
-              {['residential', 'commercial', 'mixed_use', 'industrial', 'hospitality', 'other'].map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-            </select>
-            <select aria-label="Filter by operational status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')}>
-              <option value="">All statuses</option>
-              {['operational', 'under_maintenance', 'inactive', 'draft'].map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-            </select>
-            <select aria-label="Filter by number of floors" value={floors} onChange={(event) => { setFloors(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-36')}>
-              <option value="">All floors</option>
-              <option value="1">1 floor</option>
-              <option value="2-4">2–4 floors</option>
-              <option value="5+">5+ floors</option>
-            </select>
-          </div>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-            {activeFilters.map((filter) => (
-              <button key={filter.label} type="button" onClick={filter.clear} className="inline-flex min-h-7 items-center gap-1 rounded-full border border-border bg-muted px-2.5 text-[11px] font-medium text-foreground hover:border-primary/30">
-                {filter.label} <X className="h-3 w-3" />
-              </button>
-            ))}
-            {activeFilters.length > 0 && (
-              <button
-                type="button"
-                onClick={() => { setEstateId(''); setCategory(''); setLocation(''); setStatus(''); setFloors(''); setPage(1); }}
-                className="px-2 text-[11px] font-semibold text-primary hover:underline"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
+          <button type="button" aria-expanded={filtersOpen} aria-controls="inventory-filters" className={secondaryButtonClass} onClick={() => setFiltersOpen(!filtersOpen)}>
+            <SlidersHorizontal size={15} /> Filters
+          </button>
           <div className="flex items-center gap-2">
             <select aria-label="Sort buildings" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} className={cn(fieldClass, 'w-40')}>
               <option value="-createdAt">Newest first</option>
@@ -254,6 +202,45 @@ export function BuildingsWorkspace({
             </div>
           </div>
         </div>
+        <div id="inventory-filters" hidden={!filtersOpen}>
+            <select aria-label="Filter by estate" value={estateId} onChange={(event) => { setEstateId(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-44')}>
+              <option value="">All estates</option>
+              {estates.map((estate) => <option key={estate.id} value={estate.id}>{estate.title}</option>)}
+            </select>
+            <input aria-label="Filter by location" placeholder="City, state or LGA" value={location} onChange={(event) => { setLocation(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')} />
+            <select aria-label="Filter by building category" value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')}>
+              <option value="">All categories</option>
+              {['residential', 'commercial', 'mixed_use', 'industrial', 'hospitality', 'other'].map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
+            </select>
+            <select aria-label="Filter by operational status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')}>
+              <option value="">All statuses</option>
+              {['operational', 'under_maintenance', 'inactive', 'draft'].map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
+            </select>
+            <select aria-label="Filter by number of floors" value={floors} onChange={(event) => { setFloors(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-36')}>
+              <option value="">All floors</option>
+              <option value="1">1 floor</option>
+              <option value="2-4">2–4 floors</option>
+              <option value="5+">5+ floors</option>
+            </select>
+        </div>
+        {activeFilters.length > 0 && <div className="mt-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+            {activeFilters.map((filter) => (
+              <button key={filter.label} type="button" onClick={filter.clear} className="inline-flex min-h-7 items-center gap-1 rounded-full border border-border bg-muted px-2.5 text-[11px] font-medium text-foreground hover:border-primary/30">
+                {filter.label} <X className="h-3 w-3" />
+              </button>
+            ))}
+            {activeFilters.length > 0 && (
+              <button
+                type="button"
+                onClick={() => { setEstateId(''); setCategory(''); setLocation(''); setStatus(''); setFloors(''); setPage(1); }}
+                className="px-2 text-[11px] font-semibold text-primary hover:underline"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        </div>}
       </div>
 
       {loading ? (
@@ -287,7 +274,7 @@ export function BuildingsWorkspace({
         <BuildingsTable buildings={buildings} onAction={openConfirmation} />
       )}
 
-      {!loading && !error && pagination.total > 0 && (
+      {!loading && !error && pagination.totalPages > 1 && (
         <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-row">
           <p className="text-xs text-muted-foreground">
             Showing <span className="font-mono font-semibold text-foreground">{(pagination.page - 1) * pagination.limit + 1}</span>–
@@ -451,7 +438,7 @@ function BuildingsTable({
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="overflow-x-auto">
-        <table className="min-w-[1100px] w-full text-left text-sm">
+        <table className="em-table w-full text-left text-sm">
           <thead className="border-b border-border bg-muted/50 text-[11px] text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-semibold">Building</th>
@@ -460,7 +447,6 @@ function BuildingsTable({
               <th className="px-4 py-3 font-semibold">Inventory</th>
               <th className="px-4 py-3 font-semibold">Occupancy</th>
               <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 font-semibold">Created</th>
               <th className="px-4 py-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
@@ -473,28 +459,29 @@ function BuildingsTable({
               return (
                 <tr key={building.id} className="hover:bg-muted/30">
                   <td className="px-4 py-3">
+                    <div className="em-asset"><Building2 size={18} aria-hidden /><div>
                     <Link href={`/dashboard/estate-manager/portfolio/buildings/${building.id}`} className="font-semibold text-foreground hover:text-primary">{building.name}</Link>
                     <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{building.reference}</p>
+                    </div></div>
                   </td>
-                  <td className="max-w-[260px] px-4 py-3">
+                  <td data-label="Estate & address" className="max-w-[260px] px-4 py-3">
                     <p className="truncate text-xs font-medium text-foreground">{building.estate?.title || 'Standalone'}</p>
                     <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{[building.streetAddress, building.city].filter(Boolean).join(', ') || 'Address not set'}</p>
                   </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">
+                  <td data-label="Configuration" className="px-4 py-3 text-xs text-muted-foreground">
                     {titleCase(building.category)}<br />{building.floors} floors · {building.blocks} block{building.blocks === 1 ? '' : 's'}
                   </td>
-                  <td className="px-4 py-3">
+                  <td data-label="Inventory" className="px-4 py-3">
                     <p className="font-mono text-xs text-foreground">{total} total</p>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">{occupied} occupied · {vacant} vacant</p>
                   </td>
-                  <td className="px-4 py-3">
+                  <td data-label="Occupancy" className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${rate}%` }} /></div>
                       <span className="font-mono text-xs text-foreground">{rate}%</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3"><StatusPill value={building.operationalStatus} /></td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{formatDate(building.createdAt)}</td>
+                  <td data-label="Status" className="px-4 py-3"><StatusPill value={building.operationalStatus} /><p className="mt-1 text-[11px] text-muted-foreground">Added {formatDate(building.createdAt)}</p></td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end">
                       <BuildingActions building={building} onAction={onAction} />

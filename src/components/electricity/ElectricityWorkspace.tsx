@@ -321,8 +321,15 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
     );
   }
 
+  const serviceAvailability = (
+      <section aria-label="Electricity service availability" className="grid gap-3 md:grid-cols-2">
+        <ServiceStatus title="Electricity vending" available={overview?.services.vendingAvailable ?? false} detail={overview?.services.vendingAvailable ? 'An authorised vending provider is connected.' : 'Purchases are unavailable until an authorised vending provider and payment flow are connected.'} />
+        <ServiceStatus title="Remote meter monitoring" available={overview?.services.monitoringAvailable ?? false} detail={overview?.services.monitoringAvailable ? 'A supported monitoring adapter is connected.' : 'Live balance, connectivity, and consumption data are not available yet.'} />
+      </section>
+  );
+
   return (
-    <div className={role === 'tenant' ? "space-y-6" : "mx-auto w-full max-w-7xl space-y-7 px-4 pb-10 pt-6 sm:px-6 lg:px-8"}>
+    <div className={role === 'estate_manager' ? 'em-power space-y-5' : role === 'tenant' ? "space-y-6"  : "mx-auto w-full max-w-7xl space-y-7 px-4 pb-10 pt-6 sm:px-6 lg:px-8"}>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
@@ -345,11 +352,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         </div>
       </header>
 
-      <section aria-label="Electricity service availability" className="grid gap-3 md:grid-cols-2">
-        <ServiceStatus title="Electricity vending" available={overview?.services.vendingAvailable ?? false} detail={overview?.services.vendingAvailable ? 'An authorised vending provider is connected.' : 'Purchases are unavailable until an authorised vending provider and payment flow are connected.'} />
-        <ServiceStatus title="Remote meter monitoring" available={overview?.services.monitoringAvailable ?? false} detail={overview?.services.monitoringAvailable ? 'A supported monitoring adapter is connected.' : 'Live balance, connectivity, and consumption data are not available yet.'} />
-      </section>
-
+      {role !== 'estate_manager' && serviceAvailability}
       {notice && <div role="status" className="rounded-lg border border-emerald-300/50 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-500/10 dark:text-emerald-100">{notice}</div>}
       {loadError && <div role="alert" className="flex flex-col gap-3 rounded-lg border border-red-300/60 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-100"><span>{loadError}</span><Button variant="outline" onClick={() => void load()}>Try again</Button></div>}
 
@@ -373,10 +376,12 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         <Metric icon={<AlertTriangle className="h-4 w-4" />} label="Needs attention" value={overview?.summary.attentionCount} loading={loading} />
       </section>
 
+      {role === 'estate_manager' && serviceAvailability}
+
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.8fr)]">
         <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-900">
           <div className="flex flex-col gap-3 border-b border-zinc-200 p-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-            <div><h2 className="font-semibold text-zinc-950 dark:text-white">Meter register</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{overview?.limited ? 'Showing the latest 200 records.' : 'Shared platform records, filtered to your access.'}</p></div>
+            <div><h2 className="font-semibold text-zinc-950 dark:text-white">Meter register</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{overview?.limited ? 'Showing the latest 200 records.' : role === 'estate_manager' ? 'Meters linked to your properties.' : 'Shared platform records, filtered to your access.'}</p></div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <label className="relative"><span className="sr-only">Search meters</span><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search meters" className="pl-9 sm:w-48" /></label>
               <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter meter status" className="h-10 rounded-md border border-input bg-background px-3 text-sm">

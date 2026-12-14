@@ -6,18 +6,15 @@ import {
   AlertTriangle,
   ArrowRight,
   Building2,
-  CalendarPlus,
   CheckCircle2,
-  CircleDollarSign,
+  ChartPie,
   DoorOpen,
   FileUp,
   Home,
   Layers3,
   Plus,
   ShieldAlert,
-  Sparkles,
   Wrench,
-  X,
 } from 'lucide-react';
 import type { BuildingListResponse, EstateOption, PortfolioTab } from './types';
 import { BuildingsWorkspace } from './BuildingsWorkspace';
@@ -25,38 +22,25 @@ import {
   EmptyState,
   ErrorPanel,
   LoadingPanel,
-  MetricCard,
   primaryButtonClass,
   relativeTime,
   secondaryButtonClass,
   StatusPill,
-  formatNaira,
   formatDate,
   titleCase,
 } from './primitives';
 
 type OverviewProps = {
   orgId: string;
-  organizationName: string;
   estates: EstateOption[];
   onOpenTab: (tab: PortfolioTab, filters?: { unitOccupancy?: string; buildingStatus?: string }) => void;
   onAddUnit: () => void;
 };
 
-export function PortfolioOverview({ orgId, organizationName, estates, onOpenTab, onAddUnit }: OverviewProps) {
+export function PortfolioOverview({ orgId, estates, onOpenTab, onAddUnit }: OverviewProps) {
   const [data, setData] = useState<BuildingListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showGuide, setShowGuide] = useState(true);
-
-  useEffect(() => {
-    try {
-      setShowGuide(localStorage.getItem('propati:portfolio-guide-dismissed') !== 'true');
-    } catch {
-      setShowGuide(true);
-    }
-  }, []);
-
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -99,74 +83,32 @@ export function PortfolioOverview({ orgId, organizationName, estates, onOpenTab,
   const metricCards: Array<{
     label: string;
     value: string;
-    detail: string;
     icon: typeof Home;
     tab: PortfolioTab;
-    tone?: 'success' | 'warning' | 'danger';
     unitOccupancy?: string;
   }> = [
-    { label: 'Buildings', value: String(summary.totalBuildings), detail: 'Physical assets', icon: Building2, tab: 'buildings' },
-    { label: 'Units', value: String(summary.totalUnits), detail: 'Registered', icon: Layers3, tab: 'units' },
-    { label: 'Occupied', value: String(summary.occupiedUnits), detail: `${summary.occupancyRate}% occupancy`, icon: CheckCircle2, tab: 'units', tone: 'success', unitOccupancy: 'OCCUPIED' },
-    { label: 'Vacant', value: String(summary.vacantUnits), detail: 'By occupancy', icon: DoorOpen, tab: 'units', unitOccupancy: 'VACANT' },
-    { label: 'Maintenance', value: String(summary.underMaintenanceUnits), detail: 'Units affected', icon: Wrench, tab: 'units', tone: 'warning', unitOccupancy: 'maintenance' },
-    { label: 'Occupancy', value: `${summary.occupancyRate}%`, detail: 'Portfolio average', icon: CircleDollarSign, tab: 'units', tone: summary.occupancyRate >= 75 ? 'success' : 'warning', unitOccupancy: 'OCCUPIED' },
+    { label: 'Buildings', value: String(summary.totalBuildings), icon: Building2, tab: 'buildings' },
+    { label: 'Units', value: String(summary.totalUnits), icon: Layers3, tab: 'units' },
+    { label: 'Occupied', value: String(summary.occupiedUnits), icon: CheckCircle2, tab: 'units', unitOccupancy: 'OCCUPIED' },
+    { label: 'Vacant', value: String(summary.vacantUnits), icon: DoorOpen, tab: 'units', unitOccupancy: 'VACANT' },
+    { label: 'Maintenance', value: String(summary.underMaintenanceUnits), icon: Wrench, tab: 'units', unitOccupancy: 'maintenance' },
+    { label: 'Occupancy', value: `${summary.occupancyRate}%`, icon: ChartPie, tab: 'units', unitOccupancy: 'OCCUPIED' },
   ];
 
   return (
-    <div className="space-y-7">
-      {showGuide && (
-        <div className="flex items-start gap-3 rounded-xl border border-primary/15 bg-primary/[0.045] px-4 py-3.5">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-foreground">
-              {empty ? 'Start with the physical property, then add inventory.' : `${organizationName} is ready for the next operating decision.`}
-            </p>
-            <p className="mt-0.5 text-sm leading-5 text-muted-foreground">
-              {empty
-                ? 'Create a building first, then register or generate its units. Listings remain a separate publication step.'
-                : 'Use the queues below to resolve occupancy, maintenance, and listing gaps without leaving the portfolio.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Dismiss portfolio guidance"
-            onClick={() => {
-              setShowGuide(false);
-              try {
-                localStorage.setItem('propati:portfolio-guide-dismissed', 'true');
-              } catch {
-                // Local storage may be unavailable in private browsing.
-              }
-            }}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
+    <div className="space-y-5">
+      <section aria-label="Portfolio summary" className="em-stats">
+        {metricCards.map(({label, value, icon: Icon, tab, unitOccupancy}) => (
+          <button key={label} type="button" onClick={() => onOpenTab(tab, {unitOccupancy})}>
+            <span><Icon size={16} />{label}</span>
+            <strong>{value}</strong>
+            {label === 'Occupancy' && <svg className="em-ring" viewBox="0 0 40 40" aria-hidden>
+              <circle cx="20" cy="20" r="16" pathLength="100" />
+              <circle cx="20" cy="20" r="16" pathLength="100" strokeDasharray={`${summary.occupancyRate} 100`} />
+            </svg>}
           </button>
-        </div>
-      )}
-
-          <section aria-labelledby="portfolio-summary-heading">
-            <div className="mb-3 flex items-end justify-between gap-4">
-              <div>
-                <h2 id="portfolio-summary-heading" className="text-base font-semibold text-foreground">Portfolio summary</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">Live totals across registered property records.</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              {metricCards.map((metric) => (
-                <MetricCard
-                  key={metric.label}
-                  label={metric.label}
-                  value={metric.value}
-                  detail={metric.detail}
-                  icon={metric.icon}
-                  tone={metric.tone}
-                  onClick={() => onOpenTab(metric.tab, { unitOccupancy: metric.unitOccupancy })}
-                />
-              ))}
-            </div>
-          </section>
+        ))}
+      </section>
 
       {empty ? (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,.6fr)]">
@@ -205,8 +147,6 @@ export function PortfolioOverview({ orgId, organizationName, estates, onOpenTab,
         </div>
       ) : (
         <>
-
-
           <BuildingsWorkspace orgId={orgId} estates={estates} />
 
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,.75fr)]">
@@ -304,7 +244,7 @@ export function PortfolioOverview({ orgId, organizationName, estates, onOpenTab,
               <div className="flex items-center justify-between border-b border-border px-5 py-4">
                 <div>
                   <h2 id="activity-heading" className="text-sm font-semibold text-foreground">Recent property activity</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Auditable changes across the property registry.</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Latest changes to buildings, units and listings.</p>
                 </div>
               </div>
               <div className="divide-y divide-border">
@@ -326,7 +266,7 @@ export function PortfolioOverview({ orgId, organizationName, estates, onOpenTab,
 
             <section className="rounded-xl border border-border bg-card p-5" aria-labelledby="quick-actions-heading">
               <h2 id="quick-actions-heading" className="text-sm font-semibold text-foreground">Quick management</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">Common property-registry tasks.</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Add records or update marketplace listings.</p>
               <div className="mt-4 space-y-2">
                 <Link href="/dashboard/estate-manager/portfolio/buildings/new" className={`${primaryButtonClass} w-full`}>
                   <Plus className="h-4 w-4" /> Add Building

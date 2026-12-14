@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { estateMenuPath } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import {
   getWorkspaceTabs,
@@ -21,15 +23,17 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
   const pathname = usePathname() || '';
   const context = getWorkspaceContext(userRole, pathname);
   const { group, tabs } = getWorkspaceTabs(userRole, pathname);
-  const estateTab = userRole === 'estate_manager'
-    ? pathname.startsWith('/dashboard/estate-manager/portfolio/buildings/') ? 'buildings'
-      : pathname.startsWith('/dashboard/estate-manager/units/') ? 'units'
-        : pathname.startsWith('/dashboard/estate-manager/listings/') ? 'listings' : null
-    : null;
-  const activeTab = (estateTab && tabs.find((tab) => tab.href.endsWith(`?tab=${estateTab}`))) || tabs
+  const estatePath = userRole === 'estate_manager' ? estateMenuPath(pathname, null) : null;
+  const activeTab = tabs.find(tab => tab.href === estatePath) ?? tabs
     .filter((tab) => isActivePath(pathname, tab.href))
     .sort((a, b) => b.href.split('?')[0].length - a.href.split('?')[0].length)[0];
 
+  const strip = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (userRole !== 'estate_manager' || !strip.current) return;
+    const active = strip.current.querySelector<HTMLElement>('[aria-current="page"]');
+    if (active) strip.current.scrollLeft = active.offsetLeft - (strip.current.clientWidth - active.offsetWidth) / 2;
+  }, [pathname, userRole]);
   if (!context || !group) return null;
   // The building workspace owns its entity tabs.
   if (userRole === 'estate_manager' && /^\/dashboard\/estate-manager\/portfolio\/buildings\/[^/]+$/.test(pathname) && !pathname.endsWith('/new')) return null;
@@ -42,10 +46,10 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
   const isUnitDetail = userRole === 'estate_manager' && /^\/dashboard\/estate-manager\/units\/[^/]+$/.test(pathname);
 
   return (
-    <div className={cn('relative -mx-4 mb-4 overflow-hidden border-b border-border bg-background/95 backdrop-blur-md', userRole === 'landlord' && 'landlord-workspace-nav', isEstateFinance ? 'z-20 shadow-[0_1px_0_rgba(24,24,27,0.04)]' : 'z-10', !isUnitDetail && !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations)(\/|$)/.test(pathname) && 'sticky top-[var(--topbar-height)]')}>
+    <div className={cn('relative -mx-4 mb-4 overflow-hidden border-b border-border bg-background/95 backdrop-blur-md', userRole === 'estate_manager' && 'em-sections', userRole === 'landlord' && 'landlord-workspace-nav', isEstateFinance ? 'z-20 shadow-[0_1px_0_rgba(24,24,27,0.04)]' : 'z-10', !isUnitDetail && !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations)(\/|$)/.test(pathname) && 'sticky top-[var(--topbar-height)]')}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {showTabs ? (
-          <nav
+          <nav ref={strip}
             aria-label={`${group.label} sections`}
             className={cn('-mb-px flex gap-6 overflow-x-auto', isEstateFinance ? 'pb-1' : '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden')}
           >

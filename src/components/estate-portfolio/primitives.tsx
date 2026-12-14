@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComponentType, ReactNode } from 'react';
+import { useEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Inbox, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -64,7 +64,7 @@ export function StatusPill({ value, tone }: { value: string; tone?: Tone }) {
             : 'neutral'
   );
   return (
-    <span className={cn('inline-flex min-h-6 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold', TONE_CLASSES[inferred])}>
+    <span className={cn('em-state inline-flex min-h-6 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold', TONE_CLASSES[inferred])}>
       {titleCase(value.toLowerCase())}
     </span>
   );
@@ -177,9 +177,9 @@ export const fieldClass =
 export const labelClass = 'mb-1.5 block text-xs font-semibold text-foreground';
 
 const TAB_LABELS: Record<PortfolioTab, string> = {
-  portfolio: 'Portfolio',
+  portfolio: 'Overview',
   buildings: 'Buildings',
-  units: 'Units & Spaces',
+  units: 'Units & spaces',
   listings: 'Listings',
 };
 
@@ -192,10 +192,17 @@ export function WorkspaceTabs({
   counts?: Partial<Record<PortfolioTab, number>>;
   onChange: (tab: PortfolioTab) => void;
 }) {
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const selected = strip.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    if (selected && strip.current) {
+      strip.current.scrollLeft = selected.offsetLeft - (strip.current.clientWidth - selected.offsetWidth) / 2;
+    }
+  }, [active, counts]);
   const tabs = Object.keys(TAB_LABELS) as PortfolioTab[];
   return (
     <nav aria-label="Property portfolio sections" className="-mx-px border-b border-border">
-      <div className="flex min-w-full items-stretch overflow-x-auto">
+      <div ref={strip} className="relative flex min-w-full items-stretch overflow-x-auto">
         <div className="flex items-stretch" role="tablist">
         {tabs.map((tab) => {
           const selected = tab === active;
@@ -246,7 +253,8 @@ export function WorkspaceTabs({
           );
         })}
         </div>
-        <Link href="/dashboard/estate-manager/bulk-import" className="inline-flex min-h-12 shrink-0 items-center px-4 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-6">Bulk Import</Link>
+        <Link href="/dashboard/estate-manager/bulk-import" className="inline-flex min-h-12 shrink-0 items-center px-4 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-6">Bulk import</Link>
+        <Link href="/dashboard/estate-manager/electricity" className="inline-flex shrink-0 items-center text-sm text-muted-foreground">Electricity</Link>
       </div>
     </nav>
   );

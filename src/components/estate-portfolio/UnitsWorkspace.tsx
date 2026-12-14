@@ -12,6 +12,7 @@ import {
   FileText,
   MoreHorizontal,
   Plus,
+  SlidersHorizontal,
   Search,
   UserPlus,
   Wrench,
@@ -62,8 +63,8 @@ export function UnitsWorkspace({
   const [buildingId, setBuildingId] = useState(initialBuildingId || '');
   const [type, setType] = useState('');
   const [floor, setFloor] = useState('');
-  const [occupancy, setOccupancy] = useState(initialOccupancy || '');
-  const [maintenance, setMaintenance] = useState('');
+  const [occupancy, setOccupancy] = useState(initialOccupancy === 'maintenance' ? '' : initialOccupancy || '');
+  const [maintenance, setMaintenance] = useState(initialOccupancy === 'maintenance' ? 'under_maintenance' : '');
   const [sort, setSort] = useState('+unitNumber');
   const [page, setPage] = useState(1);
   const [data, setData] = useState<UnitsResponse | null>(null);
@@ -157,7 +158,6 @@ export function UnitsWorkspace({
       if (occupancy) {
         if (occupancy === 'reserved') params.set('availability', 'reserved');
         else if (occupancy === 'available') params.set('availability', 'available');
-        else if (occupancy === 'maintenance') params.set('maintenance', 'under_maintenance');
         else params.set('occupancy', occupancy);
       }
       if (maintenance) params.set('maintenance', maintenance);
@@ -246,37 +246,31 @@ export function UnitsWorkspace({
 
   const units = data?.data || [];
   const pagination = data?.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1 };
+  const [filtersOpen, setFiltersOpen] = useState(Boolean(initialOccupancy || initialBuildingId));
   const activeFilters = Boolean(debouncedQuery || estateId || buildingId || type || floor || occupancy || maintenance);
 
   return (
     <div className="space-y-4">
       {availabilityError && <p role="alert" className="rounded-lg border border-red-500/25 bg-red-500/5 p-3 text-sm text-red-700">{availabilityError}</p>}
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-foreground">Unit inventory</h2>
-            <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">{pagination.total}</span>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">Unit records, availability, current residents and maintenance status.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/dashboard/estate-manager/bulk-import" className={secondaryButtonClass}>
-            <Archive className="h-4 w-4" /> Import
-          </Link>
-          <button type="button" onClick={openComposer} className={primaryButtonClass}>
-            <Plus className="h-4 w-4" /> Add Unit
-          </button>
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-border bg-card p-3">
-        <div className="flex flex-col gap-2 xl:flex-row">
+      <div className="em-filters">
+        <div className="em-tools">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search units</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search unit number, building, resident or address" className={cn(fieldClass, 'pl-9')} />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search units, buildings or residents" className={cn(fieldClass, 'pl-9')} />
           </label>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:flex">
+          <button type="button" aria-expanded={filtersOpen} aria-controls="inventory-filters" className={secondaryButtonClass} onClick={() => setFiltersOpen(!filtersOpen)}>
+            <SlidersHorizontal size={15} /> Filters
+          </button>
+          <select aria-label="Sort units" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} className={cn(fieldClass, 'w-40')}>
+            <option value="+unitNumber">Unit number</option>
+            <option value="+buildingName">Building A–Z</option>
+            <option value="-rent">Rent high–low</option>
+            <option value="+floor">Floor low–high</option>
+            <option value="-createdAt">Newest first</option>
+          </select>
+        </div>
+        <div id="inventory-filters" hidden={!filtersOpen}>
             <select aria-label="Filter by estate" value={estateId} onChange={(event) => { setEstateId(event.target.value); setBuildingId(''); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')}>
               <option value="">All estates</option>
               {estates.map((estate) => <option key={estate.id} value={estate.id}>{estate.title}</option>)}
@@ -308,27 +302,15 @@ export function UnitsWorkspace({
               <option value="clear">Clear</option>
               <option value="under_maintenance">Under maintenance</option>
             </select>
-          </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+        {activeFilters && <div className="mt-3">
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-            {activeFilters ? (
-              <>
                 <span>{pagination.total} matching records</span>
-                <button type="button" onClick={() => { setQuery(''); setEstateId(''); setBuildingId(''); setType(''); setFloor(''); setOccupancy(''); setMaintenance(''); }} className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+                <button type="button" onClick={() => { setQuery(''); setEstateId(''); setBuildingId(''); setType(''); setFloor(''); setOccupancy(''); setMaintenance(''); setPage(1); }} className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
                   <X className="h-3 w-3" /> Clear filters
                 </button>
-              </>
-            ) : <span>Showing the complete unit register.</span>}
           </div>
-          <select aria-label="Sort units" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} className={cn(fieldClass, 'w-40')}>
-            <option value="+unitNumber">Unit number</option>
-            <option value="+buildingName">Building A–Z</option>
-            <option value="-rent">Rent high–low</option>
-            <option value="+floor">Floor low–high</option>
-            <option value="-createdAt">Newest first</option>
-          </select>
-        </div>
+        </div>}
       </div>
 
       {loading ? (
@@ -352,18 +334,16 @@ export function UnitsWorkspace({
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="overflow-x-auto">
-            <table className="min-w-[1180px] w-full text-left text-sm">
+            <table className="em-table w-full text-left text-sm">
               <thead className="border-b border-border bg-muted/50 text-[11px] text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Unit</th>
                   <th className="px-4 py-3 font-semibold">Building & estate</th>
-                  <th className="px-4 py-3 font-semibold">Type</th>
-                  <th className="px-4 py-3 font-semibold">Configuration</th>
+                  <th className="px-4 py-3 font-semibold">Layout</th>
                   <th className="px-4 py-3 text-right font-semibold">Rent</th>
                   <th className="px-4 py-3 font-semibold">Occupancy</th>
                   <th className="px-4 py-3 font-semibold">Resident</th>
                   <th className="px-4 py-3 font-semibold">Availability</th>
-                  <th className="px-4 py-3 font-semibold">Maintenance</th>
                   <th className="px-4 py-3 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
@@ -376,27 +356,26 @@ export function UnitsWorkspace({
                         <Link href={`/dashboard/estate-manager/units/${unit.id}`} className="font-semibold text-foreground hover:text-primary">{unit.unitNumber}</Link>
                         <p className="mt-0.5 text-[11px] text-muted-foreground">{unit.floor === null || unit.floor === undefined ? 'Floor not set' : unit.floor === 0 ? 'Ground floor' : `Floor ${unit.floor}`}</p>
                       </td>
-                      <td className="max-w-[220px] px-4 py-3">
+                      <td data-label="Building & estate" className="max-w-[220px] px-4 py-3">
                         <p className="truncate text-xs font-medium text-foreground">{unit.building?.name || unit.buildingName || 'Unassigned building'}</p>
                         <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{unit.listing?.title || unit.building?.reference || 'No parent estate'}</p>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Layout" className="px-4 py-3">
                         <span className="rounded-md border border-border bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">{titleCase(unit.unitCategory || unit.type)}</span>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        <div className="mt-1 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1"><BedDouble className="h-3.5 w-3.5" /> {unit.bedrooms}</span>
                         <span className="mx-1.5 text-border">·</span>
                         <span className="inline-flex items-center gap-1"><Bath className="h-3.5 w-3.5" /> {unit.bathrooms}</span>
-                        {unit.sizeSqm && <><span className="mx-1.5 text-border">·</span>{Number(unit.sizeSqm)} m²</>}
+                        {unit.sizeSqm && <><span className="mx-1.5 text-border">·</span>{Number(unit.sizeSqm)} m²</>}</div>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-xs text-foreground">{formatNaira(unit.rent)}</td>
-                      <td className="px-4 py-3"><StatusPill value={unit.occupancyState || unit.occupancy} /></td>
-                      <td className="max-w-[160px] px-4 py-3">
+                      <td data-label="Rent" className="px-4 py-3 text-right font-semibold text-foreground">{formatNaira(unit.rent)}</td>
+                      <td data-label="Occupancy" className="px-4 py-3"><StatusPill value={unit.occupancyState || unit.occupancy} /></td>
+                      <td data-label="Resident" className="max-w-[160px] px-4 py-3">
                         {unit.currentTenant ? (
                           <><p className="truncate text-xs font-medium text-foreground">{unit.currentTenant.fullName || unit.currentTenant.email}</p><p className="mt-0.5 truncate text-[10px] text-muted-foreground">{unit.currentTenant.email}</p></>
                         ) : <span className="text-xs text-muted-foreground">Unassigned</span>}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Availability" className="px-4 py-3">
                         <select
                           aria-label={`Availability for unit ${unit.unitNumber}`}
                           value={unit.occupancyState === 'reserved' ? 'reserved' : unit.occupancyState === 'under_maintenance' ? 'maintenance' : unit.occupancyState === 'out_of_service' ? 'unavailable' : 'available'}
@@ -408,11 +387,9 @@ export function UnitsWorkspace({
                           <option value="maintenance">Maintenance</option>
                           <option value="unavailable">Unavailable</option>
                         </select>
-                      </td>
-                      <td className="px-4 py-3">
-                        {maintenanceActive
+                        <div className="mt-1 text-[11px] text-muted-foreground">Maintenance · {maintenanceActive
                           ? <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300"><Wrench className="h-3.5 w-3.5" /> Active</span>
-                          : <span className="text-xs text-muted-foreground">Clear</span>}
+                          : <span className="text-xs text-muted-foreground">Clear</span>}</div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end">
@@ -428,7 +405,7 @@ export function UnitsWorkspace({
         </div>
       )}
 
-      {!loading && !error && pagination.total > 0 && (
+      {!loading && !error && pagination.totalPages > 1 && (
         <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-row">
           <p className="text-xs text-muted-foreground">Showing {(pagination.page - 1) * pagination.limit + 1}–{Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total}</p>
           <div className="flex items-center gap-1.5">

@@ -1,0 +1,354 @@
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/manrope-latin-wght-normal.woff2') format('woff2');
+}
+
+.shell-estate > .main-area > .content-area {
+  --font-body: Manrope, var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-body);
+  --radius-btn: 9px;
+  --radius-card: 15px;
+  --em-soft: color-mix(in srgb, var(--primary) 9%, var(--card));
+  --em-line: 1px solid var(--border);
+  --em-pad: clamp(18px, 2.6vw, 48px);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+:root:not(.dark) .shell-estate > .main-area > .content-area {
+  --background: #f5f7f7;
+  --bg: var(--background);
+  --card: #fff;
+  --foreground: #152f31;
+  --text: var(--foreground);
+  --muted-foreground: #607173;
+  --muted: #eef3f2;
+  --border: #dce5e3;
+  --primary: #006954;
+  --accent: var(--primary);
+  --accent2: #005541;
+}
+
+.shell-estate:not(.shell-inbox) > .main-area > .content-area {
+  padding: 26px max(var(--em-pad), (100% - 1500px) / 2) 44px;
+}
+.shell-estate .em-sections {margin: -10px 0 22px; background: transparent}
+.shell-estate .em-sections > div {max-width: none; padding-inline: 0}
+.shell-estate :is(.em-sections nav,.em-registry nav > div) {gap: 24px; scrollbar-width: thin}
+.shell-estate :is(.em-sections nav,.em-registry nav) :is(button,a) {
+  font-size: 13px; font-weight: 650; padding: 0 1px; min-height: 44px; white-space: nowrap;
+}
+.em-registry nav [role=tablist] {gap: 24px}
+.shell-estate :is(.em-sections nav,.em-registry nav) :is([aria-current],[aria-selected=true]) {color: var(--primary); font-weight: 800}
+.em-registry nav button span:not([aria-hidden]) {background: var(--card); font: inherit; font-size: 11px; padding: 1px 6px; border: var(--em-line)}
+.em-registry nav [aria-selected=true] span:not([aria-hidden]) {background: var(--em-soft); border-color: transparent}
+.shell-estate :is(.em-registry,.em-dashboard,.em-import,.em-account,.em-settings,.em-power) {
+  container-type: inline-size;
+}
+.shell-estate :is(.em-hero,.em-heading,.em-settings,.em-power) h1 {
+  font-size: clamp(26px,2.35vw,34px); font-weight: 800; letter-spacing: -.045em; line-height: 1.22; color: var(--foreground);
+}
+.em-heading, .em-power > header {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px}
+.em-heading p,.em-power header p {font-size: 14px; color: var(--muted-foreground); margin-top: 6px}
+.em-hero {
+  border-radius: 18px;
+  padding: 25px 28px;
+  background: #e0f1eb url('/estate-skyline.svg') right bottom / auto 100% no-repeat;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.em-hero .em-kicker {max-width: 60%}
+.em-hero::before {content:""; position: absolute; inset: 0; background: linear-gradient(90deg,#e0f1eb 37%, transparent 66%); z-index:-1}
+.dark .em-hero {background-color: #173e38}
+.dark .em-hero::before {background: linear-gradient(90deg,#173e38 38%, #173e3833 70%)}
+.em-kicker {display: flex; gap: 7px; align-items: center; margin-bottom: 7px; font-size: 13px; font-weight: 700; color: var(--primary); overflow-wrap: anywhere}
+.em-actions {display: flex; align-items: center; gap: 9px; flex-wrap: wrap}
+.em-hero .em-actions {margin-top: 21px}
+.shell-estate .em-actions > :is(button,a) {font-size: 13px; font-weight: 700; padding-inline: 15px; min-height: 39px; border-radius: 9px; box-shadow: 0 1px 2px #153b3312}
+.shell-estate [data-variant=outline] {border-radius: 8px;border: var(--em-line); background: var(--card)}
+.shell-estate [data-variant=outline]:hover {background: var(--muted); border-color: var(--muted-foreground)}
+.shell-estate .content-area :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea) {
+  background-color: var(--card); color: var(--foreground); font-family: inherit; font-size: 13px; border-color: var(--border); border-radius: 9px;
+}
+.shell-estate .content-area select {padding-right: 30px}
+.shell-estate .content-area :is(input,select,textarea):focus-visible, .shell-estate .content-area :is(a,button,summary):focus-visible,.em-drop:focus-within {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+.shell-estate .content-area :is(input,select):disabled {background-color: var(--muted); opacity: 1}
+.shell-estate :is(.em-stats,.em-scopes,.em-kpi,.em-upload > *,.em-completion,.em-checks section,.em-dashboard .glass-card,.em-power section.rounded-xl,.em-power [aria-label="Meter overview"] > div,.em-account main section,.em-registry .rounded-xl.border) {
+  background-color: var(--card); border: var(--em-line); border-radius: var(--radius-card); box-shadow: 0 2px 4px #142c2805;
+}
+.shell-estate :is(.em-tools,.em-power,.em-upload,.em-dashboard,.em-checks,.em-import,.em-registry) h2 {font-weight: 750; font-size: 17px; letter-spacing: -.025em}
+.em-stats,.em-scopes {display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); overflow: hidden}
+.em-stats button,.em-scopes button {text-align: left; position: relative; padding: 19px clamp(14px,1.4vw,24px); transition: background .18s; border-left: var(--em-line)}
+.em-stats button:first-child,.em-scopes button:first-child {border-left: none}
+.em-stats button:hover,.em-scopes button:hover,.em-scopes [aria-pressed=true] {background: var(--em-soft)}
+.em-scopes [aria-pressed=true] {box-shadow: inset 0 -3px var(--primary)}
+.em-stats button > span,.em-scopes button > span:first-child {display: flex; align-items: center; gap: 7px; color: var(--muted-foreground); font-size: 13px; font-weight: 650}
+.em-stats svg {color: var(--primary)}
+.em-stats button:nth-child(5) svg {color: #cc8035}
+.em-stats strong,.em-scopes button span + span {display: block; font-size: 27px; margin-top: 9px; font-weight: 800; letter-spacing: -.04em; line-height: 1.15}
+.em-ring {fill: none; stroke-width: 4; stroke: var(--muted); transform: rotate(-90deg)}
+.em-ring circle + circle {stroke: var(--primary)}
+.em-stats .em-ring {width: 34px; position: absolute; right: 14px; bottom: 17px}
+.em-tools {display: flex; gap: 9px; align-items: center; flex-wrap: wrap}
+.em-tools h2 {margin-right: auto}
+.em-tools small {margin-left: 4px; padding: 2px 7px; background: var(--em-soft); color: var(--primary); font-size: 12px; border-radius: 6px}
+.em-tools label {flex: 1 1 240px; max-width: 410px}
+.em-tools > button,.em-tools [aria-label="Building view"] {background: var(--card); font-size: 13px; font-weight: 650}
+.em-tools button:is([aria-expanded=true],[aria-pressed=true]) {background: var(--em-soft); color: var(--primary)}
+#inventory-filters:not([hidden]) {display: grid; grid-template-columns: repeat(auto-fit,minmax(154px,1fr)); gap: 10px; padding-top: 12px}
+#inventory-filters > * {width: 100%; min-width: 0}
+.em-registry .em-table {font-size: 13px; background: var(--card)}
+.em-table :is(th,td) {padding: 16px 13px}
+.em-table th,.em-import th {background: color-mix(in srgb,var(--muted) 65%,var(--card)); font-size: 12px; font-weight: 700; color: var(--muted-foreground); text-align: left; white-space: nowrap; padding-block: 13px}
+.em-table td {overflow-wrap: anywhere}
+.em-table td[data-label="Rent"] {white-space: nowrap}
+.em-table :is(th,td):last-child {text-align: right}
+.em-table td:first-child {font-weight: 750; font-size: 14px}
+.em-table td:first-child p {font-weight: 500}
+.em-table tbody tr:hover {background: color-mix(in srgb,var(--muted) 45%,var(--card))}
+.em-table .font-mono {font-family: inherit; font-size: 12px}
+.em-table .em-state {border: 0; font-weight: 700; white-space: nowrap; gap: 5px; font-size: 11.5px}
+.em-table .em-state::before {content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor}
+.shell-estate .em-table select {font-size: 12px; max-width: 145px}
+.em-table td .truncate {white-space: normal}
+.em-asset {display: flex; align-items: center; gap: 11px}
+.em-asset > svg {flex: none; width: 38px; height: 40px; padding: 9px; color: var(--primary); background: var(--em-soft); border-radius: 9px}
+.em-asset > div {min-width: 0}
+.em-asset a {font-weight: 750}
+.em-table tr > :first-child {padding-left: 20px}
+.em-table tr > :last-child {padding-right: 20px}
+
+
+/* Dashboard */
+.em-filter-toggle {display: none}
+.em-dashboard .em-table tbody tr + tr {border-top: var(--em-line)}
+.em-dashboard .em-table td:first-child {padding-right: 75px}
+.em-table th.text-right {text-align: right}
+.em-dashboard .em-kpi-status span {border-radius: 6px}
+.em-report,.em-report-fields {display: flex; gap: 14px; align-items: end; flex-wrap: wrap}
+.em-report-fields {flex: 1 1 490px; min-width: 0}
+.em-report-fields > * {flex: 1 1 160px; min-width: 0}
+.em-report-fields > div {flex: 1 1 210px}
+.em-report-fields > label {font-weight: 650}
+.em-report-fields > label select {margin-top: 6px}
+.em-kpis {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px}
+.shell-estate .em-dashboard .glass-card {background: var(--card); backdrop-filter:none; min-width: 0}
+.em-dashboard .em-kpi {display: flex; flex-direction: column; padding: 18px; --tint: var(--primary)}
+.em-kpi:nth-child(2) {--tint: #457cb8}
+.em-kpi:nth-child(3) {--tint: #8771b7}
+.em-kpi:nth-child(4) {--tint: #cb8027}
+.em-dashboard a.em-kpi:hover {border-color: var(--tint)}
+.em-kpi-title,.em-kpi-number,.em-kpi-footer {display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px}
+.em-kpi-title svg:first-child,.em-power [aria-label="Meter overview"] svg,.em-check-heading svg {
+  width: 35px; height: 35px; padding: 8px; color: var(--tint,var(--primary)); background: color-mix(in srgb,currentColor 12%,transparent); border-radius: 10px;
+}
+.em-kpi-title svg + svg {margin-left: auto; color: var(--muted-foreground); transform: rotate(-45deg)}
+.em-kpi-number {flex-wrap: wrap; margin: 14px 0 6px; gap: 5px 9px; color: var(--muted-foreground); font-size: 12px; font-weight: 500}
+.em-kpi-number strong {font-size: clamp(23px,2vw,32px); font-weight: 800; letter-spacing: -.04em; color: var(--foreground); line-height: 1.2}
+.em-kpi-status > span {letter-spacing: normal; text-transform: none; font-size: 11px}
+.em-kpi dl {padding-block: 12px; margin-top: 12px}
+.em-kpi-footer {margin-top: auto; justify-content: space-between; background: var(--background); border-radius: 7px; padding: 9px}
+.em-dashboard [data-clear=true] {padding: 0; overflow: hidden}
+.em-dashboard [data-clear=true] > div:first-child {position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden}
+.em-dashboard [data-clear=true] > div:last-child {background: var(--em-soft); color: var(--primary); font-weight: 600; font-size: 13px; padding-inline: 18px}
+.em-occupancy {display: flex; gap: 24px; align-items: center; padding: 12px 0}
+.em-occupancy > div {position: relative; width: 42%; max-width: 168px}
+.em-occupancy strong {position: absolute; inset: 0; display: grid; place-items: center; font-size: 23px}
+.em-occupancy dl {flex: 1; font-size: 13px}
+.em-occupancy dl > div {display: flex; justify-content: space-between; padding-block: 9px; gap: 10px}
+.em-occupancy dl > div + div {border-top: var(--em-line)}
+.em-occupancy dd {font-weight: 750}
+.shell-estate .em-reminder {padding: 12px 16px; border-radius: 12px; gap: 12px}
+.shell-estate section.em-reminder {background: var(--em-soft); border-color: transparent}
+.shell-estate section.em-reminder > div {display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px}
+.shell-estate section.em-reminder p {font-size: 13px}
+.shell-estate section.em-reminder progress {margin: 0; max-width: 145px}
+.shell-estate section.em-reminder > button:first-of-type {border-radius: 8px; border: var(--em-line); background: var(--card); color: var(--foreground)}
+.em-reminder [data-slot=button] {border-radius: 8px; background: var(--card); color: var(--foreground); border: var(--em-line); font-size: 12px}
+.em-reminder [data-slot=button]:hover {color: var(--primary)}
+
+/* File preparation and meter inventory */
+.em-upload {display: grid; grid-template-columns: 1.9fr 1fr; gap: 20px}
+.em-upload > * {padding: clamp(18px,2.2vw,32px); min-width: 0}
+.em-upload section button {display: flex; gap: 9px; align-items: center; font-weight: 700; font-size: 14px; padding: 15px; border: var(--em-line); border-radius: 10px}
+.em-upload section button[aria-pressed=true],.em-drop:hover,.em-drop[data-dragging=true] {color: var(--primary); background: var(--em-soft); border-color: var(--primary)}
+.em-drop {display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; padding: 36px 12px; min-height: 245px; border: 1.5px dashed color-mix(in srgb,var(--primary) 45%,var(--border)); background: var(--background); border-radius: 13px; cursor: pointer; text-align: center; transition: background .2s}
+.em-drop svg {color: var(--primary); margin-bottom: 8px}
+.em-drop strong {font-size: 16px; overflow-wrap: anywhere; max-width: 100%}
+.em-drop span:first-of-type,.em-upload aside p {font-size: 13px; color: var(--muted-foreground); line-height: 1.7}
+.em-drop span:last-of-type {margin-top: 10px}
+.em-upload aside p {margin: 8px 0 16px}
+.em-upload aside h3 {border-top: var(--em-line); padding-top: 20px; margin: 22px 0 12px; font-size: 14px}
+.em-upload aside div span {font-size: 12px; background: var(--muted); padding: 5px 9px; border-radius: 6px}
+.em-steps,.em-steps li,.em-steps span {display: flex; align-items: center; gap: 8px}
+.em-steps li {font-size: 13px; font-weight: 650; color: var(--muted-foreground)}
+.em-steps li + li::before {content: ''; width: 24px; border-top: var(--em-line)}
+.em-steps span {justify-content: center; background: var(--card); border: var(--em-line); width: 26px; height: 26px; border-radius: 50%}
+.em-steps li:is([aria-current],[data-done=true]) {color: var(--primary)}
+.em-steps li:is([aria-current],[data-done=true]) span {color: var(--primary-foreground); background: var(--primary)}
+.em-power header > div:first-child > div {color: var(--primary); font-size: 12px; font-weight: 700}
+.em-power header > div:last-child {flex-wrap: wrap}
+.em-power [aria-label="Meter overview"] {grid-template-columns: repeat(4,minmax(0,1fr))}
+.em-power [aria-label="Meter overview"] > div {position: relative; padding: 20px}
+.em-power [aria-label="Meter overview"] svg {position: absolute; top: 17px; right: 16px}
+.em-power [aria-label="Meter overview"] > div:last-child svg {color: #c5842d}
+.em-power [aria-label="Meter overview"] span {font-weight: 650; font-size: 13px}
+.em-power [aria-label="Meter overview"] p {font-weight: 800; font-size: 28px}
+.em-power [aria-label="Electricity service availability"] {background: var(--card); border: var(--em-line); border-radius: 14px; gap: 0}
+.em-power [aria-label="Electricity service availability"] > div {border: 0; background: transparent; box-shadow: none; padding: 17px 20px}
+.em-power [aria-label="Electricity service availability"] > div + div {border-left: var(--em-line); border-radius: 0}
+.em-power [aria-label="Electricity service availability"] h2 {font-size: 14px}
+.em-power [aria-label="Electricity service availability"] p,.em-power section p.text-sm {font-size: 13px}
+.em-power .text-center > svg {height: 58px; width: 58px; color: var(--primary); padding: 13px; background: var(--em-soft); border-radius: 50%}
+.em-power .text-center h3 {font-size: 17px; font-weight: 750}
+.em-power section > div:has([aria-label="Filter meter status"]) {flex-wrap: wrap}
+
+/* Account and verification */
+.em-account .em-heading {margin-bottom: 22px}
+.em-account nav {padding: 14px; border-radius: 14px; background: var(--card); border: var(--em-line)}
+.em-account nav p {font-size: 10px; font-weight: 750; color: var(--muted-foreground)}
+.em-account nav a {font-size: 13px; font-weight: 600}
+.em-account nav a[aria-current] {background: var(--em-soft); color: var(--primary); font-weight: 750}
+.em-account main section > div:first-child {padding-block: 17px}
+.em-account main h2 {font-size: 18px; font-weight: 750}
+.em-account main label {font-size: 13px; font-weight: 650}
+.em-account main :is(input,select):not([type=checkbox],[type=file]) {min-height: 42px}
+.em-completion {position: relative; width: min(100%,280px); font-size: 13px}
+.em-completion summary {cursor: pointer; padding: 12px 16px; list-style: none}
+.em-completion summary > span {display: flex; gap: 6px; align-items: center}
+.em-completion strong {margin-left: auto; color: var(--primary)}
+.em-completion[open] svg {transform: rotate(90deg)}
+.em-completion progress {margin-top: 9px; width: 100%}
+.em-completion > div {position: absolute; z-index: 3; top: calc(100% + 6px); right: 0; width: 100%; background: var(--card); padding: 16px; border: var(--em-line); border-radius: 13px; box-shadow: 0 9px 28px #0d302e15}
+.shell-estate progress {appearance: none; display: block; height: 7px; border-radius: 5px; overflow: hidden; background: var(--muted); accent-color: var(--primary)}
+.shell-estate progress::-webkit-progress-bar {background: var(--muted)}
+.shell-estate progress::-webkit-progress-value {background: var(--primary); border-radius: 5px}
+.shell-estate progress::-moz-progress-bar {background: var(--primary)}
+.em-settings > div:first-child {border: none; padding-bottom: 0}
+.em-settings > div:first-child p:first-child {display: none}
+.em-check-progress {display: flex; align-items: center; flex-wrap: wrap; gap: 15px; padding: 20px 24px; background: #103f39; color: white; border-radius: 14px}
+.em-check-progress svg {color: #93eac8}
+.em-check-progress p {color: #c1ddd4; font-size: 13px}
+.em-check-progress p:first-child {font-size: 16px; font-weight: 700; color: #fff}
+.em-check-progress progress {margin-left: auto; --muted: #36665d; --primary: #89e3bd}
+.em-checks {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px}
+.em-check-heading {display: grid; grid-template-columns: auto 1fr; column-gap: 12px; border-bottom: var(--em-line); padding-bottom: 16px; margin-bottom: 18px}
+.em-check-heading svg {grid-row: span 2; width: 42px; height: 42px; padding: 10px}
+.em-checks section + section .em-check-heading svg {--tint: #5984be}
+.em-check-heading p,.em-checks p.text-sm {font-size: 13px; line-height: 1.65}
+.em-checks [data-slot=button] {font-size: 13px; padding-inline: 14px; white-space: normal; height: auto; min-height: 38px}
+
+
+@container (max-width: 1060px) {
+  .em-hero {background-size: 53% auto}
+  .em-dashboard .em-kpi {padding: 14px}
+  .em-power [aria-label="Meter overview"] > div {padding: 16px}
+  .em-power [aria-label="Meter overview"] svg {position: static; width: 28px; height: 28px; padding: 6px}
+  .em-stats .em-ring {width: 25px; right: 10px; bottom: 22px}
+  .em-stats button {padding-inline: 12px}
+  .em-stats button > span {font-size: 12px}
+  .em-table :is(td,th) {padding-inline: 8px}
+  .em-asset > svg {display: none}
+}
+@container (max-width: 925px) {
+  .em-kpis {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .em-stats,.em-scopes {grid-template-columns: repeat(3,minmax(0,1fr))}
+  :is(.em-stats,.em-scopes) button:nth-child(4) {border-left: none}
+  :is(.em-stats,.em-scopes) button:nth-child(n+4) {border-top: var(--em-line)}
+  .em-tools label {max-width: none}
+  .em-hero {background-size: 48% auto; padding: 22px}
+  .em-hero .em-actions {max-width: 58%}
+  .em-report-fields {display: grid; grid-template-columns: 1fr 1fr}
+  .em-checks {grid-template-columns: minmax(0,1fr)}
+  .em-power [aria-label="Meter overview"] {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .em-upload {grid-template-columns: 1fr}
+  .em-upload > * {min-width: 0}
+  .shell-estate .em-table,.em-table tbody {display: block}
+  .em-table thead {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+  .em-asset > svg {display: block}
+  .em-table tr {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; padding: 18px; position: relative}
+  .em-table tr td {padding: 0; max-width: none; text-align: left; min-width: 0}
+  .em-table tr td:first-child {grid-column: 1/-1; padding: 0 45px 12px 0; border-bottom: var(--em-line)}
+  .em-table tr td:last-child {position: absolute; top: 14px; right: 14px; padding: 0}
+  .em-table td[data-label]::before {content: attr(data-label); display: block; font-family: var(--font-body); font-size: 11px; font-weight: 650; color: var(--muted-foreground); margin-bottom: 4px}
+}
+@container (max-width: 680px) {
+  .em-filter-toggle {display: flex; width: 100%; padding: 12px; gap: 10px; align-items: center; border: var(--em-line); background: var(--card); font-size: 13px; font-weight: 650; border-radius: 10px}
+  .em-filter-toggle span {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+  .em-filter-toggle svg:last-child {margin-left: auto}
+  .em-filter-toggle[aria-expanded=true] svg:last-child {transform: rotate(180deg)}
+  .em-report .em-report-fields[data-open=false], .em-report:has([data-open=false]) > div:last-of-type {display: none}
+  .em-dashboard .em-table td[data-label="Status"] {grid-column: 1/-1}
+  .em-dashboard .em-charges {font-size: 12px}
+  .em-dashboard .em-charges :is(td,th) {white-space: normal; padding: 8px 4px; overflow-wrap: anywhere}
+  .em-heading {align-items: start}
+  .em-hero {padding: 18px 18px 103px; background-size: 300px auto}
+  .em-hero .em-kicker {max-width: none}
+  .em-hero .em-actions {max-width: none; margin-top: 16px}
+  .em-hero .em-actions > :is(button,a),.em-actions > :is(button,a) {padding-inline: 11px; font-size: 12px}
+  .em-kpis {gap: 10px}
+  .em-dashboard .em-kpi {padding: 13px}
+  .em-kpi-title {flex-wrap: wrap; font-size: 13px}
+  .em-kpi-title svg:first-child {width: 26px; height: 26px; padding: 5px}
+  .em-kpi-title svg + svg {display: none}
+  .em-kpi-footer {flex-wrap: wrap; padding: 7px; gap: 3px}
+  .em-kpi dl > div {flex-wrap: wrap; gap: 3px}
+  .em-check-progress progress {width: 100%}
+  .em-tools h2 {width: 100%}
+  .em-tools label {flex-basis: 100%}
+  .em-tools > div {flex: 1; min-width: 0; justify-content: flex-end}
+  .em-tools > div > select {min-width: 0}
+  .em-tools > select {margin-left: auto}
+  .em-table tr {grid-template-columns: repeat(2,minmax(0,1fr)); padding: 15px; gap: 14px 10px}
+  .em-table tr td {overflow-wrap: anywhere}
+  .em-table td .em-state {max-width: 100%; white-space: normal}
+  .em-table td .em-state::before {flex-shrink: 0}
+  .em-table tr select {width: 100%}
+  .em-table tr td:nth-last-child(2) {max-width: 100%}
+  .em-stats button,.em-scopes button {padding: 13px 10px}
+  .em-stats button > span,.em-scopes button > span:first-child {font-size: 11px; flex-wrap: wrap}
+  .em-stats button > span {flex-direction: column; align-items: start}
+  .em-stats strong,.em-scopes button span + span {font-size: 21px}
+  .em-stats .em-ring {display: none}
+  .em-power [aria-label="Electricity service availability"] {grid-template-columns: 1fr}
+  .em-power [aria-label="Electricity service availability"] > div + div {border-left: 0; border-top: var(--em-line)}
+  .em-power [aria-label="Meter overview"] > div > div {flex-direction: column; align-items: flex-start}
+  .em-power [aria-label="Meter overview"] span {font-size: 12px}
+  .em-power [aria-label="Meter overview"] p {margin-top: 6px}
+  .em-upload section button {padding: 12px 9px; font-size: 12px; gap: 6px}
+  .em-steps li + li::before {width: 12px}
+  .em-steps li {font-size: 12px}
+  .em-account .em-heading {margin-bottom: 14px}
+  .em-completion {width: 100%}
+  .em-account nav {padding: 8px}
+  .em-account nav p {display: none}
+}
+@container (max-width: 430px) {
+  .em-kpis {grid-template-columns: 1fr}
+  .em-report-fields {display: flex}
+  .em-report-fields > * {flex-basis: 100%}
+  .em-dashboard .em-kpi {display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 9px; padding: 16px}
+  .em-kpi-number {grid-column: 1/-1; grid-row: 2; margin: 0}
+  .em-kpi-status {grid-column: 2; grid-row: 1; text-align: right}
+  .em-kpi :is(dl,.em-kpi-footer,[role=meter]) {grid-column: 1/-1; margin-top: 0}
+  .em-kpi dl {padding-block: 9px 2px}
+}
+@media (min-width: 1121px) {
+  .shell-estate .em-account > div:last-child {grid-template-columns: 260px minmax(0,1fr)}
+}
+@media (max-width: 1023px) {
+  .shell-estate:not(.shell-inbox) > .main-area > .content-area {padding: 18px 16px 24px}
+}
+@media (max-width: 640px) {
+  .shell-estate .em-reminder {gap: 6px}
+  .shell-estate section.em-reminder > div {flex-basis: 100%}
+  .shell-estate section.em-reminder > button:first-of-type {margin-left: 0}
+  .shell-estate .em-actions > :is(button,a) {padding-inline: 10px}
+  .shell-estate .em-registry nav > div,.em-registry nav [role=tablist],.shell-estate .em-sections nav {gap: 17px}
+}

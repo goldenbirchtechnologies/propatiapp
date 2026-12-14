@@ -1,5 +1,6 @@
 'use client';
 
+import { Building2, Fingerprint, Files, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useKycStatus } from '@/lib/dojah-client';
@@ -74,9 +75,10 @@ export default function VerificationPage() {
   return (
     <SettingsPage
       title="Verification"
-      description="Verify your business and personal identity. Each review has its own requirements and status."
+      description="Track your business and identity checks separately."
     >
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center">
+      <div className="em-check-progress">
+        <ShieldCheck size={30} />
         <div>
           <p className="font-medium">Account verification</p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -94,9 +96,10 @@ export default function VerificationPage() {
           />
         )}
       </div>
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div className="em-checks">
         <Section
-          title="Business Verification"
+          icon={<Building2 />}
+          title="Business verification"
           description="Registration and document review for your selected organization."
         >
           <LoadState
@@ -217,7 +220,8 @@ export default function VerificationPage() {
           )}
         </Section>
         <Section
-          title="Personal Identity Verification"
+          icon={<Fingerprint />}
+          title="Personal identity verification"
           description="Complete your identity check securely with Dojah."
         >
           <LoadState
@@ -281,6 +285,7 @@ export default function VerificationPage() {
         </Section>
       </div>
       <Section
+        icon={<Files />}
         title="Property and professional verification"
         description="Review verification records associated with your account and selected organization."
       >

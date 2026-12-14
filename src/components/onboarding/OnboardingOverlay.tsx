@@ -192,10 +192,10 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
 
     return (
       <>
-        <section aria-label="Business verification reminder" className="mb-5 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card p-4">
+        <section aria-label="Business verification reminder" className="em-reminder mb-5 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card p-4">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">Business verification · {estateManagerSnapshot.progress}% complete</p>
-            <p className="mt-1 text-sm text-muted-foreground">{estateManagerSnapshot.stages.filter((stage) => !stage.complete).map((stage) => stage.shortTitle).join(' · ') || 'Your application is awaiting review.'}</p>
+            <span className="sr-only">{estateManagerSnapshot.stages.filter((stage) => !stage.complete).map((stage) => stage.shortTitle).join(' · ') || 'Your application is awaiting review.'}</span>
             <progress aria-label="Business verification progress" value={estateManagerSnapshot.progress} max={100} className="mt-2 h-1.5 w-full max-w-sm accent-emerald-700" />
           </div>
           <button

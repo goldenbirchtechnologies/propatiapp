@@ -67,7 +67,7 @@ export function SettingsPage({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6 pb-24 sm:px-2 lg:px-4 lg:pb-8">
+    <div className="em-settings space-y-5">
       <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">
@@ -86,6 +86,7 @@ export function SettingsPage({
 }
 
 export function Section({
+  icon,
   title,
   description,
   children,
@@ -95,6 +96,7 @@ export function Section({
   description?: string;
   children: ReactNode;
   id?: string;
+  icon?: ReactNode;
 }) {
   return (
     <section
@@ -102,7 +104,8 @@ export function Section({
       aria-label={title}
       className="min-w-0 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6"
     >
-      <div className="mb-6">
+      <div className={icon ? "em-check-heading" : "mb-6"}>
+        {icon}
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
         {description && (
           <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>

@@ -19,6 +19,8 @@ import {
   ShieldAlert,
   ArrowRight,
   Megaphone,
+  ChevronDown,
+  ChartPie,
   CalendarDays,
   Clock3,
   CircleCheck,
@@ -35,6 +37,7 @@ import { useActiveOrganization, useActiveOrganizationId } from '@/contexts/Activ
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { NoOrgState } from '@/components/organizations/NoOrgState';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -257,21 +260,12 @@ function KpiCard({
   const safeProgress = progress === null || progress === undefined ? null : Math.max(0, Math.min(progress, 100));
   const content = (
     <>
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15" style={{ color: ACCENT }}>
-          <Icon className="h-5 w-5" />
-        </div>
-        <Pill label={badge} tone={badgeTone} />
+      <div className="em-kpi-title"><Icon size={18} />{label}{href && <ArrowRight size={15} />}</div>
+      <div className="em-kpi-number">
+        <strong>{value}</strong>
+        {valueSuffix && <span>{valueSuffix}</span>}
       </div>
-      <span className="block text-[11px] font-medium " style={{ color: 'var(--muted-foreground)' }}>
-        {label}
-      </span>
-      <div className="mt-1 flex items-baseline gap-2">
-        <span className="text-3xl font-extrabold tracking-tight" style={{ color: 'var(--text)' }}>{value}</span>
-        {valueSuffix && (
-          <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{valueSuffix}</span>
-        )}
-      </div>
+      <div className="em-kpi-status"><Pill label={badge} tone={badgeTone} /></div>
       {safeProgress !== null && (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-container-high" role="meter" aria-label="Occupancy rate" aria-valuemin={0} aria-valuemax={100} aria-valuenow={safeProgress}>
           <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${safeProgress}%` }} />
@@ -287,18 +281,15 @@ function KpiCard({
           ))}
         </dl>
       )}
-      <div className="mt-4 flex items-center justify-between rounded-lg bg-surface-container-lowest/40 px-2.5 py-1.5">
+      <div className="em-kpi-footer">
         <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{footerLeft}</span>
         <span className="text-xs font-bold" style={{ color: footerRightTone === 'success' ? SUCCESS : footerRightTone === 'warn' ? WARN : footerRightTone === 'danger' ? DANGER : ACCENT }}>
           {footerRight}
         </span>
       </div>
-      {href && <span className="mt-3 flex items-center justify-end gap-1 text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-        View details <ArrowRight className="h-3.5 w-3.5" />
-      </span>}
     </>
   );
-  const className = `${CARD} ${href ? 'group cursor-pointer transition-colors hover:bg-surface-container-low/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2' : ''} block p-5`;
+  const className = `em-kpi ${CARD} ${href ? 'group cursor-pointer transition-colors hover:bg-surface-container-low/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2' : ''} block p-5`;
   return href ? <Link href={href} className={className}>{content}</Link> : <div className={className}>{content}</div>;
 }
 
@@ -371,8 +362,8 @@ function UnitsTable({
             Current unit records and the operational details available to your workspace role.
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-1 rounded-xl bg-surface-container-high/60 p-1">
+        <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-surface-container-high/60 p-1">
             {tabs.map((tab) => (
               <button
                 key={tab.key}
@@ -414,13 +405,13 @@ function UnitsTable({
           action={units.length === 0 ? { label: 'Add units', href: '/dashboard/estate-manager/units' } : undefined}
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl">
-          <table className="w-full text-left">
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="em-table w-full text-left">
             <thead>
               <tr className="bg-surface-elevated text-[11px] font-semibold " style={{ color: 'var(--muted-foreground)' }}>
-                <th className="px-4 py-3.5">Unit &amp; Resident</th>
-                <th className="px-4 py-3.5">Estate &amp; Typology</th>
-                <th className="px-4 py-3.5">Rent / Charge</th>
+                <th className="px-4 py-3.5">Unit &amp; resident</th>
+                <th className="px-4 py-3.5">Estate &amp; type</th>
+                <th className="px-4 py-3.5">Rent / charge</th>
                 <th className="px-4 py-3.5">Status</th>
                 <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
@@ -443,7 +434,7 @@ function UnitsTable({
                         <div
                           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
                           style={{
-                            background: u.occupancy === 'OCCUPIED' ? 'bg-accent/20' : 'bg-surface-highlight',
+                            background: u.occupancy === 'OCCUPIED' ? 'var(--em-soft)' : 'var(--muted)',
                             color: u.occupancy === 'OCCUPIED' ? ACCENT : 'var(--text)',
                           }}
                         >
@@ -461,7 +452,7 @@ function UnitsTable({
                     </td>
 
                     {/* Estate & typology */}
-                    <td className="px-4 py-4">
+                    <td data-label="Estate & type" className="px-4 py-4">
                       <p className="text-sm" style={{ color: 'var(--text)' }}>
                         {u.listing?.title ?? u.buildingName ?? 'Unassigned estate'}
                       </p>
@@ -471,7 +462,7 @@ function UnitsTable({
                     </td>
 
                     {/* Service charge */}
-                    <td className="px-4 py-4">
+                    <td data-label="Rent / charge" className="px-4 py-4">
                       {canViewFinance ? <>
                         <p className="text-sm font-semibold font-mono" style={{ color: 'var(--text)' }}>Rent {u.rent === null ? '—' : ngn(u.rent)}</p>
                         <p className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>Service charge {u.serviceCharge === null ? '—' : ngn(u.serviceCharge)}</p>
@@ -479,7 +470,7 @@ function UnitsTable({
                     </td>
 
                     {/* Status */}
-                    <td className="px-4 py-4">
+                    <td data-label="Status" className="px-4 py-4">
                       <div className="flex flex-col gap-1">
                         {canViewMaintenance && isMaintenance ? (
                           <Pill label="Maintenance" tone="warn" />
@@ -863,10 +854,10 @@ function BusinessVerificationBanner({ orgId, isVerified }: { orgId: string; isVe
         ? 'Your submission was rejected. Update the requested details and submit it again.'
         : inReview
           ? 'Your business documents are with the verification team.'
-          : 'Complete business verification to unlock the full estate management workflow.';
+          : 'Submit your business details to finish setting up your workspace.';
 
   return (
-    <div className={`flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${rejected ? 'border-destructive/30 bg-destructive/5' : 'border-amber-300/70 bg-amber-50/70 dark:border-amber-500/20 dark:bg-amber-500/5'}`} role="status">
+    <div className={`em-reminder flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${rejected ? 'border-destructive/30 bg-destructive/5' : 'border-amber-300/70 bg-amber-50/70 dark:border-amber-500/20 dark:bg-amber-500/5'}`} role="status">
       <div className="flex items-start gap-3">
         <ShieldCheck className={`mt-0.5 h-4 w-4 shrink-0 ${rejected ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'}`} />
         <div>
@@ -890,6 +881,7 @@ function BusinessVerificationBanner({ orgId, isVerified }: { orgId: string; isVe
 export default function EstateCommandClient({ userName }: { userName: string }) {
   const { organization, organizations, loading: orgLoading, setOrganization } = useActiveOrganization();
   const { orgId } = useActiveOrganizationId();
+  const [reportOpen, setReportOpen] = useState(false);
   const [propertyId, setPropertyId] = useState('');
   const [rangePreset, setRangePreset] = useState<RangePreset>('month');
   const [customFrom, setCustomFrom] = useState('');
@@ -1019,39 +1011,36 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
 
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName={userName}>
-      <div className="space-y-6">
-        <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-          <div className="max-w-3xl">
-            <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text)' }}>Estate Management Overview</h1>
-            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted-foreground)' }}>
-              Monitor portfolio performance, financial activity, maintenance operations and resident services across your managed estates.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {data?.permissions.canCreateWorkOrders && <>
-              <Button type="button" onClick={() => { setWorkOrderPriority('medium'); setShowWorkOrderForm((open) => !open); }} className="gap-2">
-                <Plus className="h-4 w-4" /> Create work order
-              </Button>
-              <Button type="button" variant="outline" onClick={() => { setWorkOrderPriority('urgent'); setShowWorkOrderForm(true); }} className="gap-2">
-                <AlertTriangle className="h-4 w-4" /> Log urgent issue
-              </Button>
-            </>}
-            {data?.permissions.canViewCommunications && <Button asChild variant="outline" className="gap-2">
-              <Link href="/dashboard/estate-manager/messages"><Megaphone className="h-4 w-4" /> Resident messages</Link>
+      <div className="em-dashboard space-y-5">
+        <header className="em-hero">
+          <span className="em-kicker"><Building2 size={15} />{organization.name}</span>
+          <h1>Estate overview</h1>
+          <div className="em-actions">
+            {data?.permissions.canCreateWorkOrders && <Button onClick={() => { setWorkOrderPriority('medium'); setShowWorkOrderForm(open => !open); }}>
+              <Plus size={16} /> Create work order
             </Button>}
-            {data?.permissions.canManagePortfolio && <>
-              <Button asChild variant="ghost" className="gap-2">
-                <Link href="/dashboard/estate-manager/portfolio/buildings/new"><Building2 className="h-4 w-4" /> Add property</Link>
-              </Button>
-              <Button asChild variant="ghost" className="gap-2">
-                <Link href="/dashboard/estate-manager/units/new"><Plus className="h-4 w-4" /> Add unit</Link>
-              </Button>
-            </>}
+            {data?.permissions.canManagePortfolio && <Button variant={data.permissions.canCreateWorkOrders ? 'outline' : 'default'} asChild>
+              <Link href="/dashboard/estate-manager/portfolio/buildings/new"><Building2 size={16} /> Add building</Link>
+            </Button>}
+            {(data?.permissions.canManagePortfolio || data?.permissions.canViewCommunications || data?.permissions.canCreateWorkOrders) &&
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button variant="outline">More actions <ChevronDown size={14} /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  {data.permissions.canManagePortfolio && <DropdownMenuItem asChild><Link href="/dashboard/estate-manager/units/new"><Plus size={16} /> Add unit</Link></DropdownMenuItem>}
+                  {data.permissions.canViewCommunications && <DropdownMenuItem asChild><Link href="/dashboard/estate-manager/messages"><Megaphone size={16} /> Resident messages</Link></DropdownMenuItem>}
+                  {data.permissions.canCreateWorkOrders && <DropdownMenuItem onSelect={() => { setWorkOrderPriority('urgent'); setShowWorkOrderForm(true); }}><AlertTriangle size={16} /> Log urgent issue</DropdownMenuItem>}
+                </DropdownMenuContent>
+              </DropdownMenu>}
           </div>
         </header>
 
-        <section className="glass-card flex flex-col gap-4 p-4 xl:flex-row xl:items-end xl:justify-between" aria-label="Dashboard filters">
-          <div className="grid flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="em-report" aria-label="Dashboard filters">
+          <button type="button" className="em-filter-toggle" aria-expanded={reportOpen} aria-controls="report-fields" onClick={() => setReportOpen(!reportOpen)}>
+            <CalendarDays size={16} />
+            <span>{data?.buildings.find(building => building.id === propertyId)?.name || 'All properties'}{data?.permissions.canViewFinance && ` · ${period.label}`}</span>
+            <ChevronDown size={16} />
+          </button>
+          <div id="report-fields" className="em-report-fields" data-open={reportOpen}>
             <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
               Workspace
               <select className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={orgId} onChange={(event) => handleOrganizationChange(event.target.value)} disabled={organizations.length < 2}>
@@ -1132,12 +1121,12 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
           <>
             {data.permissions.canViewBusinessVerification && <BusinessVerificationBanner orgId={orgId} isVerified={Boolean(organization.verified)} />}
 
-            <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Portfolio summary">
+            <section className="em-kpis" aria-label="Portfolio summary">
               <KpiCard
                 icon={Building2}
                 badge={!data.permissions.canViewPortfolio ? 'Restricted' : (data.fleet.totalUnits ?? 0) > 0 ? 'Portfolio active' : 'Setup needed'}
                 badgeTone={!data.permissions.canViewPortfolio ? 'muted' : (data.fleet.totalUnits ?? 0) > 0 ? 'success' : 'muted'}
-                label="Portfolio overview"
+                label="Portfolio"
                 value={!data.permissions.canViewPortfolio ? 'Restricted' : String(data.fleet.totalUnits ?? 0)}
                 valueSuffix={!data.permissions.canViewPortfolio ? 'Ask the workspace owner' : 'managed units'}
                 footerLeft="Estates / buildings"
@@ -1149,10 +1138,10 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                 ] : []}
               />
               <KpiCard
-                icon={Building2}
+                icon={ChartPie}
                 badge={!data.permissions.canViewOccupancy ? 'Restricted' : occupancyRate === null ? 'No units registered' : 'Current occupancy'}
                 badgeTone={!data.permissions.canViewOccupancy || occupancyRate === null ? 'muted' : occupancyRate >= 80 ? 'success' : 'warn'}
-                label="Occupancy performance"
+                label="Occupancy"
                 value={!data.permissions.canViewOccupancy ? 'Restricted' : occupancyRate === null ? 'N/A' : `${occupancyRate}%`}
                 valueSuffix={!data.permissions.canViewOccupancy ? 'Ask the workspace owner' : occupancyRate === null ? 'Add units to calculate' : `${data.fleet.occupiedUnits ?? 0} occupied`}
                 footerLeft="Vacant / unavailable"
@@ -1169,7 +1158,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                 icon={Receipt}
                 badge={!data.permissions.canViewFinance ? 'Restricted' : financialQuery.isLoading ? 'Loading report' : financial?.hasActivity ? formatPercentChange(financial.kpis.change?.collected) ?? period.label : 'No records in range'}
                 badgeTone={!data.permissions.canViewFinance || !financial?.hasActivity ? 'muted' : (financial.kpis.change?.collected ?? 0) < 0 ? 'warn' : 'primary'}
-                label="Financial performance"
+                label="Collections"
                 value={!data.permissions.canViewFinance ? 'Restricted' : financial?.hasActivity ? compactNgn(financial.kpis.collected) : 'N/A'}
                 valueSuffix={!data.permissions.canViewFinance ? 'Ask the workspace owner' : financial?.hasActivity ? 'collected' : 'No financial records'}
                 footerLeft={data.permissions.canViewFinance ? 'Collection rate' : 'Financial access'}
@@ -1187,7 +1176,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                 icon={Wrench}
                 badge={!data.permissions.canViewMaintenance ? 'Restricted' : data.workOrders.urgent > 0 ? `${data.workOrders.urgent} urgent` : data.workOrders.open > 0 ? 'Open requests' : 'No open work orders'}
                 badgeTone={!data.permissions.canViewMaintenance ? 'muted' : data.workOrders.urgent > 0 ? 'danger' : data.workOrders.open > 0 ? 'warn' : 'muted'}
-                label="Maintenance operations"
+                label="Maintenance"
                 value={data.permissions.canViewMaintenance ? String(data.workOrders.open) : 'Restricted'}
                 valueSuffix={data.permissions.canViewMaintenance ? 'open work orders' : 'Ask the workspace owner'}
                 footerLeft="Overdue / critical"
@@ -1201,7 +1190,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
               />
             </section>
 
-            <section className={`${PANEL} p-5`} aria-labelledby="attention-title">
+            <section className={`${PANEL} p-5`} data-clear={!alerts.length && !financialQuery.isError} aria-labelledby="attention-title">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
                   <h2 id="attention-title" className="text-lg font-semibold" style={{ color: 'var(--text)' }}>Attention required</h2>
@@ -1214,7 +1203,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                 <div className="flex items-center gap-2 rounded-md bg-emerald-50/70 px-3 py-3 text-sm text-emerald-900 dark:bg-emerald-500/5 dark:text-emerald-200">
                   <CircleCheck className="h-4 w-4 shrink-0" />
                   {data.permissions.canViewFinance || data.permissions.canViewMaintenance || data.permissions.canViewInspections || data.permissions.canViewIncidents || data.permissions.canViewLeases
-                    ? 'No open exceptions were found in the records available to your role.'
+                    ? 'No issues need your attention.'
                     : 'Exception details are restricted for this workspace role.'}
                 </div>
               ) : (
@@ -1243,7 +1232,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
               <div className={`${PANEL} p-5 xl:col-span-5`}>
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Occupancy by estate</h2>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{data.estates.length ? 'Occupancy by estate' : 'Unit occupancy'}</h2>
                     <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Current unit status across the selected property scope.</p>
                   </div>
                   {data.permissions.canViewPortfolio && <Button asChild variant="ghost" size="sm" className="gap-1">
@@ -1252,6 +1241,19 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                 </div>
                 {!data.permissions.canViewOccupancy ? (
                   <p className="rounded-md bg-surface-container-low p-3 text-sm" style={{ color: 'var(--muted-foreground)' }}>Occupancy details are restricted for this workspace role.</p>
+                ) : data.estates.length === 0 && (data.fleet.totalUnits ?? 0) > 0 ? (
+                  <div className="em-occupancy">
+                    <div>
+                      <svg className="em-ring" viewBox="0 0 40 40" aria-hidden>
+                        <circle cx="20" cy="20" r="16" pathLength="100" />
+                        <circle cx="20" cy="20" r="16" pathLength="100" strokeDasharray={`${occupancyRate ?? 0} 100`} />
+                      </svg>
+                      <strong>{occupancyRate === null ? '—' : `${occupancyRate}%`}</strong>
+                    </div>
+                    <dl>{[['Occupied',data.fleet.occupiedUnits], ['Vacant',data.fleet.vacantUnits], ['Unavailable',data.fleet.unavailableUnits]].map(([label, count]) =>
+                      <div key={label}><dt>{label}</dt><dd>{count ?? '—'}</dd></div>
+                    )}</dl>
+                  </div>
                 ) : data.estates.length === 0 ? (
                   <EmptyPanel icon={Building2} title="Your portfolio is not configured yet" description="Add properties and units to start tracking occupancy and tenancy." action={{ label: 'Add a property', href: '/dashboard/estate-manager/portfolio/buildings/new' }} />
                 ) : (
@@ -1472,7 +1474,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                 <EmptyPanel icon={Receipt} title="No service charge records yet" description="Service charge cycles will appear once a billing record is created." action={{ label: 'Open service charges', href: '/dashboard/estate-manager/service-charges' }} />
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
+                  <table className="em-charges w-full text-left text-sm">
                     <thead><tr className="border-b border-border bg-surface-container-low text-xs" style={{ color: 'var(--muted-foreground)' }}><th scope="col" className="px-3 py-3 font-medium">Cycle</th><th scope="col" className="px-3 py-3 font-medium">Property</th><th scope="col" className="px-3 py-3 font-medium">Amount</th><th scope="col" className="px-3 py-3 font-medium">Status</th><th scope="col" className="px-3 py-3 font-medium">Due date</th></tr></thead>
                     <tbody className="divide-y divide-border/70">
                       {data.recentCharges.map((charge) => (

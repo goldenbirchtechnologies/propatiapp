@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Building2, FileUp, Landmark, Plus, RefreshCw } from 'lucide-react';
+import { FileUp, Landmark, Plus, RefreshCw } from 'lucide-react';
 import { useActiveOrganization, useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
 import { NoOrgState } from '@/components/organizations/NoOrgState';
 import { BuildingsWorkspace } from './BuildingsWorkspace';
@@ -31,7 +31,8 @@ export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId
 
   useEffect(() => {
     setTab(initialTab);
-  }, [initialTab]);
+    setUnitComposerRequest(openUnitComposer ? 1 : 0);
+  }, [initialTab, openUnitComposer]);
 
   useEffect(() => {
     const refresh = () => setDirectoryVersion((value) => value + 1);
@@ -85,6 +86,7 @@ export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId
 
   function selectTab(next: PortfolioTab, filters?: { unitOccupancy?: string; buildingStatus?: string }) {
     setTab(next);
+    if (next !== 'units') setUnitComposerRequest(0);
     if (next === 'units') setUnitFilter(filters?.unitOccupancy);
     window.history.replaceState(null, '', `${window.location.pathname}?tab=${next}`);
   }
@@ -123,33 +125,29 @@ export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId
   }
 
   return (
-    <main className="w-full">
-      <header className="w-full">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground">Portfolio & property registry</h1>
-              <span className="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/[0.06] px-2.5 text-[11px] font-semibold text-primary">
-                <Landmark className="h-3 w-3" /> {organization.name}
-              </span>
-            </div>
-            <p className="mt-1.5 max-w-[72ch] text-sm leading-6 text-muted-foreground">
-              Manage physical buildings, unit inventory, occupancy and marketplace publication from one operating workspace.
-            </p>
+    <main className="em-registry">
+      <header>
+        <div className={tab === 'portfolio' ? 'em-hero' : 'em-heading'}>
+          <div>
+            <span className="em-kicker"><Landmark size={15} />{organization.name}</span>
+            <h1>{{portfolio: 'Property portfolio', buildings: 'Buildings', units: 'Units & spaces', listings: 'Listings'}[tab]}</h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/dashboard/estate-manager/bulk-import" className={secondaryButtonClass}>
-              <FileUp className="h-4 w-4" /> Import
+          <div className="em-actions">
+            <Link href={`/dashboard/estate-manager/bulk-import${tab === 'units' ? '?type=units' : ''}`} className={secondaryButtonClass}>
+              <FileUp size={16} /> Import
             </Link>
-            <button type="button" onClick={requestUnitComposer} className={secondaryButtonClass}>
-              <Plus className="h-4 w-4" /> Add Unit
-            </button>
-            <Link href="/dashboard/estate-manager/portfolio/buildings/new" className={primaryButtonClass}>
-              <Building2 className="h-4 w-4" /> Add Building
-            </Link>
+            {['portfolio', 'units'].includes(tab) && <button type="button" onClick={requestUnitComposer} className={tab === 'units' ? primaryButtonClass : secondaryButtonClass}>
+              <Plus size={16} /> Add unit
+            </button>}
+            {['portfolio', 'buildings'].includes(tab) && <Link href="/dashboard/estate-manager/portfolio/buildings/new" className={primaryButtonClass}>
+              <Plus size={16} /> Add building
+            </Link>}
+            {tab === 'listings' && <Link href="/dashboard/estate-manager/listings/new" className={primaryButtonClass}>
+              <Plus size={16} /> Create listing
+            </Link>}
           </div>
         </div>
-        <div className="mt-5">
+        <div className="mt-3">
           <WorkspaceTabs active={tab} counts={counts} onChange={selectTab} />
         </div>
       </header>
@@ -158,7 +156,7 @@ export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId
         id={`${tab}-panel`}
         role="tabpanel"
         aria-labelledby={`${tab}-tab`}
-        className="min-w-0 pt-6"
+        className="min-w-0 pt-5"
       >
         {directoryError && (
           <div className="mb-5">
@@ -172,7 +170,6 @@ export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId
         {tab === 'portfolio' && (
           <PortfolioOverview
             orgId={orgId}
-            organizationName={organization.name}
             estates={estates}
             onOpenTab={selectTab}
             onAddUnit={requestUnitComposer}
@@ -181,7 +178,7 @@ export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId
         {tab === 'buildings' && (
           directoryLoading
             ? <DirectorySkeleton />
-            : <BuildingsWorkspace orgId={orgId} estates={estates} />
+            : <BuildingsWorkspace orgId={orgId} estates={estates} standalone />
         )}
         {tab === 'units' && (
           directoryLoading

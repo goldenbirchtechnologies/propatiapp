@@ -11,7 +11,7 @@ import type { NavItem, NavSection } from '@/lib/navigation';
 import styles from './tenant-workspace.module.css';
 
 type Props = {
-  role?: 'tenant' | 'agent' | 'landlord';
+  role?: 'tenant' | 'agent' | 'landlord' | 'estate_manager';
   navigation: Array<NavSection | NavItem>;
   activeHref: string | null;
   mobileOpen: boolean;
@@ -139,7 +139,12 @@ function SidebarContent({ role, navigation, activeHref, compact = false, toggle,
 }
 
 export default function TenantWorkspaceSidebar({ role = 'tenant', navigation, activeHref, mobileOpen, onMobileChange }: Props) {
-  const label = role === 'landlord' ? 'Landlord navigation' : role === 'agent' ? 'Agent navigation' : 'Tenant navigation';
+  const label = {
+    landlord: 'Landlord navigation',
+    agent: 'Agent navigation',
+    tenant: 'Tenant navigation',
+    estate_manager: 'Estate manager navigation',
+  }[role];
   const storageKey = `propati:${role}-sidebar-collapsed`;
   const [compact, setCompact] = useState(false);
   useEffect(() => {

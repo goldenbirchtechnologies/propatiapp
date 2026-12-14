@@ -1,3 +1,4 @@
+import './estate.css';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { ActiveOrganizationProvider } from '@/contexts/ActiveOrganizationContext';

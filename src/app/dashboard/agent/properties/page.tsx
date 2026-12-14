@@ -8,7 +8,7 @@ import { loadAgentPortfolio } from '@/lib/agent-workspace';
 import AgentPropertiesClient from './AgentPropertiesClient';
 
 export const metadata: Metadata = {
-  title: 'Managed Properties | PROPATI',
+  title: 'Assigned properties',
   description: 'Manage assigned properties, units, mandates and marketplace activity.',
 };
 
@@ -27,7 +27,6 @@ export default async function AgentPropertiesPage() {
       userRole={user.role}
       userName={user.fullName}
       userAvatar={user.avatarUrl || undefined}
-      hideGlobalSearch
     >
       <ErrorBoundary>
         <AgentPropertiesClient estates={estates} />

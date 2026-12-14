@@ -121,7 +121,7 @@ const ACTIVE_WINDOW = () => {
 };
 
 const toNumber = (value: unknown): number =>
-  typeof value === 'number' ? value : typeof value === 'string' ? Number(value) || 0 : 0;
+  Number.isFinite(Number(value)) ? Number(value) : 0;
 
 const iso = (value: Date | null | undefined): string | null => (value ? value.toISOString() : null);
 
@@ -579,6 +579,10 @@ export interface PortfolioEstate {
 }
 
 export async function loadAgentPortfolio(userId: string): Promise<PortfolioEstate[]> {
+  const bookingCount = {
+    select: { inspectionBookings: { where: { status: { in: ['pending', 'confirmed'] } } } },
+  };
+  const listingSummary = { id: true, status: true, _count: bookingCount } as const;
   const [listingAssignments, propertyAssignments] = await Promise.all([
     prisma.agentAssignment.findMany({
       where: { agentId: userId, ...ACTIVE_WINDOW() },
@@ -586,9 +590,9 @@ export async function loadAgentPortfolio(userId: string): Promise<PortfolioEstat
         listing: {
           include: {
             owner: { select: { id: true, fullName: true, email: true } },
-            images: { where: { isCover: true }, take: 1 },
+            images: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }], take: 1, select: { url: true } },
             units: { select: { id: true, occupancy: true, isListed: true } },
-            _count: { select: { inspectionBookings: true, applications: true } },
+            _count: bookingCount,
           },
         },
       },
@@ -600,8 +604,9 @@ export async function loadAgentPortfolio(userId: string): Promise<PortfolioEstat
         property: {
           include: {
             owner: { select: { id: true, fullName: true, email: true } },
-            photos: { where: { isCover: true }, take: 1 },
-            spaces: { select: { id: true, operationalStatus: true, listings: { select: { id: true, status: true } } } },
+            photos: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }], take: 1, select: { url: true } },
+            listings: { select: listingSummary },
+            spaces: { select: { id: true, operationalStatus: true, listings: { select: listingSummary } } },
           },
         },
       },
@@ -612,11 +617,15 @@ export async function loadAgentPortfolio(userId: string): Promise<PortfolioEstat
   const byProperty = new Map<string, PortfolioEstate>();
 
   for (const assignment of propertyAssignments) {
-    const property = assignment.property as any;
+    const property = assignment.property;
     const scope = buildPermissionSet(assignment.permissions, assignment.unitIds);
     const spaces = property.spaces ?? [];
-    const listed = spaces.filter((space: any) => (space.listings ?? []).some((listing: any) => listing.status === 'active')).length;
-    const occupied = spaces.filter((space: any) => space.operationalStatus === 'occupied').length;
+    // A listing can point at the property, a space, or both.
+    const listings = Array.from(new Map(
+      [...property.listings, ...spaces.flatMap((space) => space.listings)].map((item) => [item.id, item])
+    ).values());
+    const listed = spaces.filter((space) => (space.listings ?? []).some((listing) => listing.status === 'active')).length;
+    const occupied = spaces.filter((space) => space.operationalStatus === 'occupied').length;
     byProperty.set(property.id, {
       id: property.id,
       kind: 'property',
@@ -639,17 +648,17 @@ export async function loadAgentPortfolio(userId: string): Promise<PortfolioEstat
       vacantUnitCount: spaces.length - occupied,
       occupiedUnitCount: occupied,
       listedUnitCount: listed,
-      activeListingCount: spaces.reduce((total: number, space: any) => total + (space.listings ?? []).filter((listing: any) => listing.status === 'active').length, 0),
-      pendingInspectionCount: 0,
+      activeListingCount: listings.filter((listing) => listing.status === 'active').length,
+      pendingInspectionCount: listings.reduce((sum, item) => sum + item._count.inspectionBookings, 0),
       occupancyRate: spaces.length === 0 ? 0 : Math.round((occupied / spaces.length) * 100),
       owner: property.owner ?? null,
       updatedAt: property.updatedAt.toISOString(),
-      restrictedUnitCount: scope.restrictedUnitIds.length,
+      restrictedUnitCount: spaces.filter((space) => !scope.unitInScope(space.id)).length,
     });
   }
 
   for (const assignment of listingAssignments) {
-    const listing = assignment.listing as any;
+    const listing = assignment.listing;
     const scope = buildPermissionSet(assignment.permissions, assignment.unitIds);
     const units = listing.units ?? [];
     const existing = listing.propertyId ? byProperty.get(listing.propertyId) : undefined;
@@ -673,15 +682,15 @@ export async function loadAgentPortfolio(userId: string): Promise<PortfolioEstat
       permissionLabels: scope.labels,
       capabilities: scope.capabilities,
       unitCount: units.length,
-      vacantUnitCount: units.filter((unit: any) => unit.occupancy !== 'OCCUPIED').length,
-      occupiedUnitCount: units.filter((unit: any) => unit.occupancy === 'OCCUPIED').length,
-      listedUnitCount: units.filter((unit: any) => unit.isListed).length,
+      vacantUnitCount: units.filter((unit) => unit.occupancy !== 'OCCUPIED').length,
+      occupiedUnitCount: units.filter((unit) => unit.occupancy === 'OCCUPIED').length,
+      listedUnitCount: units.filter((unit) => unit.isListed).length,
       activeListingCount: listing.status === 'active' ? 1 : 0,
       pendingInspectionCount: listing._count?.inspectionBookings ?? 0,
-      occupancyRate: units.length === 0 ? 0 : Math.round((units.filter((unit: any) => unit.occupancy === 'OCCUPIED').length / units.length) * 100),
+      occupancyRate: units.length === 0 ? 0 : Math.round((units.filter((unit) => unit.occupancy === 'OCCUPIED').length / units.length) * 100),
       owner: listing.owner ?? null,
       updatedAt: listing.updatedAt.toISOString(),
-      restrictedUnitCount: scope.restrictedUnitIds.length,
+      restrictedUnitCount: units.filter((unit) => !scope.unitInScope(unit.id)).length,
     });
   }
 

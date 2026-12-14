@@ -12,7 +12,6 @@ import AgentWorkspaceNavigation from './AgentWorkspaceNavigation';
 import WorkspaceNavigation from './WorkspaceNavigation';
 import { SidebarOverlay } from '@/components/layout/sidebar';
 import { LandlordSidebar } from '@/components/layout/LandlordSidebar';
-import { TenantSidebar } from '@/components/layout/TenantSidebar';
 import TenantWorkspaceSidebar from './TenantWorkspaceSidebar';
 import styles from './tenant-workspace.module.css';
 import { OnboardingOverlay } from '@/components/onboarding/OnboardingOverlay';
@@ -70,7 +69,15 @@ export default function TenantRailShell({
   const isInbox = /^\/dashboard\/[^/]+\/messages\/?$/.test(pathname);
   const portfolioView = userRole === 'landlord' && !pathname.endsWith('/new') &&
     /^\/dashboard\/landlord(?:\/properties(?:\/[^/]+(?:\/units\/[^/]+)?)?)?$/.test(pathname);
-  const isTenantShell = userRole === 'tenant' || userRole === 'agent';
+  const agent = userRole === 'agent';
+  const isTenantShell = tenant || agent;
+  const agentPortfolio = agent && /^\/dashboard\/agent(?:\/properties(?:\/.*)?)?$/.test(pathname);
+  const scrollArea = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Nested property routes share the shell, including its scroll position.
+    if (agentPortfolio) scrollArea.current?.scrollTo(0, 0);
+  }, [agentPortfolio, pathname]);
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
 
@@ -139,7 +146,7 @@ export default function TenantRailShell({
   );
   const currentLabel = activeItem?.children?.find((item) => item.href === tenantActiveHref)?.label ?? activeItem?.label;
   const bottomItems = items.filter((item) => tenant ? item.mobileLabel : !isTenantShell || item.href).slice(0, 4);
-  const MainArea = tenant ? 'div' : 'main';
+  const MainArea = isTenantShell ? 'div' : 'main';
 
   const railButton = (item: NavItem) => {
     const active = item.children
@@ -173,21 +180,11 @@ export default function TenantRailShell({
   };
 
   return (
-    <div className={cn('app-layout theme-tenant shell-tenant isolate', tenant && styles.workspace, userRole === 'landlord' && 'shell-landlord', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
-      {tenant ? (
-        <TenantWorkspaceSidebar navigation={navigation} activeHref={tenantActiveHref} mobileOpen={drawerOpen} onMobileChange={setDrawerOpen} />
+    <div className={cn('app-layout theme-tenant shell-tenant isolate', isTenantShell && styles.workspace, agent && styles.agent, userRole === 'landlord' && 'shell-landlord', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
+      {isTenantShell ? (
+        <TenantWorkspaceSidebar role={agent ? 'agent' : 'tenant'} navigation={navigation} activeHref={tenantActiveHref} mobileOpen={drawerOpen} onMobileChange={setDrawerOpen} />
       ) : (
         <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
-      )}
-
-      {userRole === 'agent' && (
-        <TenantSidebar
-          navigation={navigation}
-          pathname={pathname}
-          mobileOpen={drawerOpen}
-          onMobileClose={() => setDrawerOpen(false)}
-          roleLabel="Agent"
-        />
       )}
 
       {/* Icon rail — desktop only, non-tenant roles except landlord */}
@@ -242,7 +239,7 @@ export default function TenantRailShell({
       <MainArea className="main-area bg-background flex-1 min-w-0">
         {/* Minimal topbar */}
         <header
-          className={cn("topbar sticky top-0 z-30 h-[var(--topbar-height)] min-h-[var(--topbar-height)] shrink-0 overflow-visible border-b border-border bg-background/95 dark:border-white/[0.07]", tenant ? styles.header : "backdrop-blur-md", userRole === 'landlord' && 'landlord-topbar')}
+          className={cn("topbar sticky top-0 z-30 h-[var(--topbar-height)] min-h-[var(--topbar-height)] shrink-0 overflow-visible border-b border-border bg-background/95 dark:border-white/[0.07]", isTenantShell ? styles.header : "backdrop-blur-md", userRole === 'landlord' && 'landlord-topbar')}
         >
           <button
             className="rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 lg:hidden dark:text-zinc-400 dark:hover:bg-white/[0.06]"
@@ -251,16 +248,16 @@ export default function TenantRailShell({
           >
             <Menu className="h-5 w-5" />
           </button>
-          {tenant && (
+          {isTenantShell && (
             <div className={styles.crumb}>
-              <span>Tenant</span><ChevronRight size={14} aria-hidden />
+              <span>{agent ? 'Agent' : 'Tenant'}</span><ChevronRight size={14} aria-hidden />
               <strong>{currentLabel || 'Dashboard'}</strong>
             </div>
           )}
           {!hideGlobalSearch && <GlobalSearch userRole={userRole} />}
           <CommandPalette userRole={userRole} />
 
-          <div className={tenant ? styles.tools : 'ml-auto flex shrink-0 items-center gap-1 sm:gap-2'}>
+          <div className={isTenantShell ? styles.tools : 'ml-auto flex shrink-0 items-center gap-1 sm:gap-2'}>
             {messagesHref ? (
               <Link
                 href={messagesHref}
@@ -271,7 +268,7 @@ export default function TenantRailShell({
                 <MessageSquare className="h-[18px] w-[18px]" />
               </Link>
             ) : null}
-            {!tenant && <Link
+            {!isTenantShell && <Link
               href="/support"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
               aria-label="Contact help and support"
@@ -303,7 +300,7 @@ export default function TenantRailShell({
           </div>
         </header>
 
-        <div id={tenant ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && pathname === '/dashboard/tenant' && styles.home, userRole === 'landlord' && 'landlord-content')}>
+        <div ref={scrollArea} id={isTenantShell ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && pathname === '/dashboard/tenant' && styles.home, agentPortfolio && styles.agentContent, userRole === 'landlord' && 'landlord-content')}>
           {!isInbox && (userRole === 'agent' ? (
             <AgentWorkspaceNavigation userRole={userRole} />
           ) : (
@@ -311,7 +308,7 @@ export default function TenantRailShell({
           ))}
           {!isInbox && !hideOnboardingOverlay && userRole === 'estate_manager' && <OnboardingOverlay />}
           {children}
-          {!isInbox && !hideOnboardingOverlay && (isTenantFinance || userRole === 'tenant' || portfolioView) && <OnboardingOverlay inline />}
+          {!isInbox && !hideOnboardingOverlay && (isTenantShell || portfolioView) && <OnboardingOverlay inline />}
         </div>
 
         {/* Minimal mobile bottom nav: 4 primary items + menu */}
@@ -350,7 +347,7 @@ export default function TenantRailShell({
         </nav>
       </MainArea>
 
-      {!isInbox && !hideOnboardingOverlay && userRole !== 'estate_manager' && userRole !== 'tenant' && !isTenantFinance && !portfolioView && <OnboardingOverlay />}
+      {!isInbox && !hideOnboardingOverlay && userRole !== 'estate_manager' && !isTenantShell && !portfolioView && <OnboardingOverlay />}
     </div>
   );
 }

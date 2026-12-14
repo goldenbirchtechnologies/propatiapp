@@ -3,15 +3,14 @@ import { redirect } from 'next/navigation';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
+import { loadAgentPortfolio } from '@/lib/agent-workspace';
+import { parseKoboToNaira } from '@/lib/utils';
 import { prisma } from '@/lib/prisma';
 import AgentDashboardClient, {
   type AgentDealRow,
   type AgentPipelineSegment,
   type AgentScheduleItem,
 } from './AgentDashboardClient';
-
-const toNumber = (v: unknown): number =>
-  typeof v === 'number' ? v : typeof v === 'string' ? Number(v) || 0 : 0;
 
 const ACTIVE_AGREEMENT_STATUSES = [
   'pending_landlord',
@@ -32,24 +31,14 @@ export default async function AgentDashboardPage() {
 
   const displayName = user.fullName || 'User';
 
-  const agentListingFilter = {
-    OR: [
-      { agentId: user.id },
-      { assignments: { some: { agentId: user.id, status: 'active' } } },
-    ],
-  };
-
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const prevMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
   const monthEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
   const [
-    managedProperties,
-    totalUnits,
-    occupiedUnits,
-    vacantUnits,
-    activeDeals,
+    properties,
+    activeAgreements,
     totalAgreements,
     pendingInvites,
     enquiries,
@@ -57,17 +46,18 @@ export default async function AgentDashboardPage() {
     agreements,
     transactions,
     verifications,
-    agentAreasRaw,
+    viewings,
     activeMarketingListings,
     newLeads,
     upcomingViewings,
   ] = await Promise.all([
-    prisma.listing.count({ where: agentListingFilter }),
-    prisma.unit.count({ where: { listing: agentListingFilter } }),
-    prisma.unit.count({ where: { listing: agentListingFilter, occupancy: 'OCCUPIED' } }),
-    prisma.unit.count({ where: { listing: agentListingFilter, occupancy: 'VACANT' } }),
-    prisma.agreement.count({
+    loadAgentPortfolio(user.id),
+    prisma.agreement.findMany({
       where: { agentId: user.id, status: { in: [...ACTIVE_AGREEMENT_STATUSES] } },
+      select: {
+        rentAmount: true,
+        listing: { select: { price: true, listingType: true, propertyType: true } },
+      },
     }),
     prisma.agreement.count({ where: { agentId: user.id } }),
     prisma.agentInvite.count({ where: { email: user.email, status: 'pending' } }),
@@ -77,16 +67,16 @@ export default async function AgentDashboardPage() {
     }),
     prisma.agreement.findMany({
       where: { agentId: user.id },
-      include: {
+      select: {
+        id: true,
+        rentAmount: true,
+        rentPeriod: true,
+        updatedAt: true,
+        createdAt: true,
+        status: true,
         listing: {
           select: {
-            id: true,
             title: true,
-            address: true,
-            area: true,
-            state: true,
-            listingType: true,
-            propertyType: true,
             price: true,
             pricePeriod: true,
             images: { where: { isCover: true }, take: 1, select: { url: true } },
@@ -96,36 +86,57 @@ export default async function AgentDashboardPage() {
         landlord: { select: { id: true, fullName: true } },
       },
       orderBy: { updatedAt: 'desc' },
-      take: 100,
+      take: 5,
     }),
     prisma.transaction.findMany({
-      where: { agentId: user.id },
+      where: {
+        agentId: user.id,
+        OR: [
+          { agentCommissionStatus: { in: ['held', 'pending'] } },
+          {
+            agentCommissionStatus: 'released',
+            agentCommissionReleasedAt: { gte: prevMonthStart, lt: monthEnd },
+          },
+        ],
+      },
       select: {
-        id: true,
         agentCommission: true,
         agentCommissionStatus: true,
         agentCommissionReleasedAt: true,
-        createdAt: true,
       },
     }),
     prisma.verification.findMany({
-      where: { l4AgentId: user.id },
+      where: { l4AgentId: user.id, l4Status: 'pending', l4ScheduledAt: { gte: now } },
       select: {
         id: true,
-        l4Status: true,
         l4ScheduledAt: true,
-        updatedAt: true,
-        listing: { select: { id: true, title: true, address: true, area: true, state: true } },
+        listing: { select: { title: true } },
       },
       orderBy: { l4ScheduledAt: 'asc' },
-      take: 20,
+      take: 3,
     }),
-    Promise.resolve(user.agentAreas),
+    prisma.agentViewing.findMany({
+      where: { agentId: user.id, status: 'scheduled', startAt: { gte: now } },
+      orderBy: { startAt: 'asc' },
+      take: 3,
+      select: {
+        id: true,
+        startAt: true,
+        title: true,
+        appointmentType: true,
+        listing: { select: { title: true } },
+      },
+    }),
     prisma.marketingListing.count({ where: { agentId: user.id, status: 'published' } }),
     prisma.agentLead.count({ where: { agentId: user.id, createdAt: { gte: monthStart } } }),
-    prisma.agentViewing.count({ where: { agentId: user.id, status: 'scheduled', startAt: { gte: now } } }),
+    prisma.agentViewing.count({
+      where: { agentId: user.id, status: 'scheduled', startAt: { gte: now } },
+    }),
   ]);
 
+  const totalUnits = properties.reduce((sum, property) => sum + property.unitCount, 0);
+  const occupiedUnits = properties.reduce((sum, property) => sum + property.occupiedUnitCount, 0);
+  const vacantUnits = properties.reduce((sum, property) => sum + property.vacantUnitCount, 0);
   const occupancyRate = totalUnits > 0 ? Math.round((occupiedUnits / totalUnits) * 100) : 0;
 
   // ---- Commission / escrow figures -------------------------------------
@@ -133,7 +144,7 @@ export default async function AgentDashboardPage() {
     (t) => t.agentCommissionStatus === 'pending' || t.agentCommissionStatus === 'held'
   );
   const pendingCommissionAmount = pendingTransactions.reduce(
-    (sum, t) => sum + toNumber(t.agentCommission),
+    (sum, t) => sum + parseKoboToNaira(Number(t.agentCommission)),
     0
   );
   const pendingCommissionCount = pendingTransactions.length;
@@ -143,7 +154,10 @@ export default async function AgentDashboardPage() {
     const at = t.agentCommissionReleasedAt.getTime();
     return at >= monthStart.getTime() && at < monthEnd.getTime();
   });
-  const monthEarnings = releasedThisMonth.reduce((sum, t) => sum + toNumber(t.agentCommission), 0);
+  const monthEarnings = releasedThisMonth.reduce(
+    (sum, t) => sum + parseKoboToNaira(Number(t.agentCommission)),
+    0
+  );
 
   const releasedPrevMonth = transactions.filter((t) => {
     if (t.agentCommissionStatus !== 'released' || !t.agentCommissionReleasedAt) return false;
@@ -151,109 +165,71 @@ export default async function AgentDashboardPage() {
     return at >= prevMonthStart.getTime() && at < monthStart.getTime();
   });
   const previousMonthEarnings = releasedPrevMonth.reduce(
-    (sum, t) => sum + toNumber(t.agentCommission),
+    (sum, t) => sum + parseKoboToNaira(Number(t.agentCommission)),
     0
   );
 
-  // ---- Active deal value ------------------------------------------------
-  const activeAgreements = agreements.filter((a) =>
-    (ACTIVE_AGREEMENT_STATUSES as readonly string[]).includes(a.status)
-  );
-  const activeDealsValue = activeAgreements.reduce(
-    (sum, a) => sum + toNumber(a.rentAmount) || toNumber(a.listing?.price),
-    0
-  );
-
-  // ---- Pipeline composition by asset class -------------------------------
-  const SEGMENT_DEFS: Array<{
-    key: string;
-    label: string;
-    match: (listingType: string | null, propertyType: string | null) => boolean;
-    colorClass: string;
-    barClass: string;
-  }> = [
-    {
-      key: 'lease',
-      label: 'Lease',
-      match: (lt) => lt === 'rent' || lt === 'short_let' || lt === 'share',
-      colorClass: 'bg-[var(--sovereign-hover)] dark:bg-primary',
-      barClass: 'bg-[var(--sovereign-hover)] dark:bg-primary',
-    },
-    {
-      key: 'sale',
-      label: 'Sale',
-      match: (lt) => lt === 'sale',
-      colorClass: 'bg-primary dark:bg-[#4edea3]',
-      barClass: 'bg-primary dark:bg-[#4edea3]',
-    },
-    {
-      key: 'commercial',
-      label: 'Commercial',
-      match: (lt, pt) => lt === 'commercial' || pt === 'office' || pt === 'shop' || pt === 'warehouse',
-      colorClass: 'bg-zinc-400 dark:bg-zinc-500',
-      barClass: 'bg-zinc-400 dark:bg-zinc-500',
-    },
-  ];
-
-  const pipelineSegments: AgentPipelineSegment[] = SEGMENT_DEFS.map((def) => {
-    const matched = activeAgreements.filter((a) =>
-      def.match(a.listing?.listingType ?? null, a.listing?.propertyType ?? null)
-    );
-    const value = matched.reduce(
-      (sum, a) => sum + toNumber(a.rentAmount) || toNumber(a.listing?.price),
-      0
-    );
-    return {
-      key: def.key,
-      label: def.label,
-      detail: `${matched.length} Active ${matched.length === 1 ? 'Record' : 'Records'}`,
-      value,
-      count: matched.length,
-      colorClass: def.colorClass,
-      barClass: def.barClass,
-    };
-  }).filter((s) => s.count > 0);
-
-  const pipelineTotalValue = pipelineSegments.reduce((sum, s) => sum + s.value, 0);
+  // Each active agreement contributes to exactly one segment, including commercial leases.
+  const pipelineSegments: AgentPipelineSegment[] = [];
+  for (const { rentAmount, listing } of activeAgreements) {
+    const commercial =
+      listing?.listingType === 'commercial' ||
+      ['office', 'shop', 'warehouse'].includes(listing?.propertyType ?? '');
+    const label = commercial
+      ? 'Commercial'
+      : listing?.listingType === 'sale'
+        ? 'Sale'
+        : ['rent', 'share', 'short_let'].includes(listing?.listingType ?? '')
+          ? 'Lease'
+          : 'Other';
+    let segment = pipelineSegments.find((entry) => entry.label === label);
+    if (!segment) {
+      segment = { label, value: 0, count: 0 };
+      pipelineSegments.push(segment);
+    }
+    segment.count++;
+    segment.value += Number(rentAmount) || Number(listing?.price) || 0;
+  }
 
   // ---- Recent deals table ------------------------------------------------
   const recentDeals: AgentDealRow[] = agreements.slice(0, 5).map((a) => ({
     id: a.id,
-    listingId: a.listingId,
     propertyTitle: a.listing?.title ?? 'Unknown Property',
-    propertyAddress:
-      a.listing?.address ??
-      [a.listing?.area, a.listing?.state].filter(Boolean).join(', ') ??
-      '—',
     coverImage: a.listing?.images?.[0]?.url ?? null,
     clientName: a.tenant?.fullName ?? a.landlord?.fullName ?? '—',
     clientType: a.tenant?.fullName ? 'Tenant' : 'Landlord',
     status: a.status,
-    type: a.listing?.listingType ?? a.type,
-    dealValue: toNumber(a.rentAmount) || toNumber(a.listing?.price),
+    dealValue: Number(a.rentAmount) || Number(a.listing?.price) || 0,
     rentPeriod: a.rentPeriod ?? a.listing?.pricePeriod ?? null,
     activityAt: (a.updatedAt ?? a.createdAt).toISOString(),
   }));
 
-  // ---- Field schedule (L4 inspections) ----------------------------------
-  const schedule: AgentScheduleItem[] = verifications.map((v) => ({
-    id: v.id,
-    kind: 'Physical Site Inspection',
-    listingTitle: v.listing?.title ?? 'Unassigned listing',
-    location:
-      v.listing?.address ??
-      [v.listing?.area, v.listing?.state].filter(Boolean).join(', ') ??
-      '—',
-    scheduledAt: (v.l4ScheduledAt ?? v.updatedAt).toISOString(),
-    status: v.l4Status,
-    reference: v.listing?.id ?? null,
-  }));
+  const schedule: AgentScheduleItem[] = [
+    ...verifications.flatMap((v) =>
+      v.l4ScheduledAt
+        ? [
+            {
+              id: 'inspection-' + v.id,
+              kind: 'Site inspection',
+              listingTitle: v.listing?.title ?? 'Unassigned listing',
+              scheduledAt: v.l4ScheduledAt.toISOString(),
+            },
+          ]
+        : []
+    ),
+    ...viewings.map((v) => ({
+      id: 'viewing-' + v.id,
+      kind: v.title || v.appointmentType.replaceAll('_', ' '),
+      listingTitle: v.listing.title,
+      scheduledAt: v.startAt.toISOString(),
+    })),
+  ]
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
+    .slice(0, 3);
 
-  const agentAreas: string[] = Array.isArray(agentAreasRaw)
-    ? (agentAreasRaw as unknown[]).filter((a): a is string => typeof a === 'string')
+  const agentAreas = Array.isArray(user.agentAreas)
+    ? user.agentAreas.filter((area): area is string => typeof area === 'string')
     : [];
-
-  const lastSyncedAt = new Date().toISOString();
 
   return (
     <DashboardShell
@@ -268,33 +244,39 @@ export default async function AgentDashboardPage() {
           agentTier={user.agentTier}
           agentApproved={user.agentApproved}
           agentAreas={agentAreas}
-          verificationTier={
-            verifications.some((v) => v.l4Status === 'approved') ? 'certified' : 'verified'
-          }
-          managedProperties={managedProperties}
+          managedProperties={properties.length}
+          properties={properties
+            .slice(0, 3)
+            .map(({ id, name, category, area, state, coverImage, unitCount, vacantUnitCount }) => ({
+              id,
+              name,
+              category,
+              area,
+              state,
+              coverImage,
+              unitCount,
+              vacantUnitCount,
+            }))}
           totalUnits={totalUnits}
           occupiedUnits={occupiedUnits}
           vacantUnits={vacantUnits}
           occupancyRate={occupancyRate}
-          activeDeals={activeDeals}
-          activeDealsValue={activeDealsValue}
+          activeDeals={activeAgreements.length}
           pendingCommissionAmount={pendingCommissionAmount}
           pendingCommissionCount={pendingCommissionCount}
           monthEarnings={monthEarnings}
           previousMonthEarnings={previousMonthEarnings}
           pipelineSegments={pipelineSegments}
-          pipelineTotalValue={pipelineTotalValue}
           recentDeals={recentDeals}
           totalDeals={totalAgreements}
           schedule={schedule}
-          totalScheduled={verifications.length}
           enquiryCount={enquiries}
           clientCount={clientCount}
           pendingInvites={pendingInvites}
           activeMarketingListings={activeMarketingListings}
           newLeads={newLeads}
           upcomingViewings={upcomingViewings}
-          lastSyncedAt={lastSyncedAt}
+          today={now.toISOString()}
         />
       </ErrorBoundary>
     </DashboardShell>

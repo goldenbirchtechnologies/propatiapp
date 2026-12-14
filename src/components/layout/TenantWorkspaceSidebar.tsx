@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
@@ -10,13 +11,12 @@ import type { NavItem, NavSection } from '@/lib/navigation';
 import styles from './tenant-workspace.module.css';
 
 type Props = {
+  role?: 'tenant' | 'agent';
   navigation: Array<NavSection | NavItem>;
   activeHref: string | null;
   mobileOpen: boolean;
   onMobileChange: (open: boolean) => void;
 };
-
-const storageKey = 'propati:tenant-sidebar-collapsed';
 
 function MenuItem({ item, activeHref, compact, close }: {
   item: NavItem;
@@ -39,6 +39,29 @@ function MenuItem({ item, activeHref, compact, close }: {
       {!compact && <span>{item.label}</span>}
     </Link>
   );
+
+  if (compact && item.children?.some((child) => !child.icon)) {
+    return (
+      <Dropdown.Root>
+        <Dropdown.Trigger aria-label={item.label} title={item.label} className={styles.navLink}
+          data-active={active || childActive}>
+          {item.icon}
+        </Dropdown.Trigger>
+        <Dropdown.Portal>
+          <Dropdown.Content side="right" sideOffset={10} className={styles.flyout} collisionPadding={8}>
+            <Dropdown.Label>{item.label}</Dropdown.Label>
+            {item.children.map((child) => (
+              <Dropdown.Item key={child.href} asChild>
+                <Link href={child.href!} aria-current={child.href === activeHref ? 'page' : undefined}>
+                  {child.label}
+                </Link>
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Content>
+        </Dropdown.Portal>
+      </Dropdown.Root>
+    );
+  }
 
   if (compact) {
     return (
@@ -78,8 +101,8 @@ function MenuItem({ item, activeHref, compact, close }: {
   );
 }
 
-function SidebarContent({ navigation, activeHref, compact = false, toggle, close }:
-  Pick<Props, 'navigation' | 'activeHref'> & { compact?: boolean; toggle?: () => void; close?: () => void }
+function SidebarContent({ role, navigation, activeHref, compact = false, toggle, close }:
+  Pick<Props, 'role' | 'navigation' | 'activeHref'> & { compact?: boolean; toggle?: () => void; close?: () => void }
 ) {
   const toggleLabel = compact ? 'Expand sidebar' : 'Collapse sidebar';
   return (
@@ -96,10 +119,10 @@ function SidebarContent({ navigation, activeHref, compact = false, toggle, close
         )}
         {close && <Dialog.Close aria-label="Close menu"><X size={20} /></Dialog.Close>}
       </div>
-      <nav aria-label="Workspace navigation" className={styles.menu}>
+      <nav aria-label="Workspace navigation" className={styles.menu} data-role={role}>
         {navigation.map((section) => {
           const group = 'items' in section ? section : { title: '', items: [section] };
-          const items = compact
+          const items = compact && role !== 'agent'
             ? group.items.flatMap((item) => [item, ...(item.children ?? [])])
             : group.items;
           return (
@@ -116,11 +139,13 @@ function SidebarContent({ navigation, activeHref, compact = false, toggle, close
   );
 }
 
-export default function TenantWorkspaceSidebar({ navigation, activeHref, mobileOpen, onMobileChange }: Props) {
+export default function TenantWorkspaceSidebar({ role = 'tenant', navigation, activeHref, mobileOpen, onMobileChange }: Props) {
+  const label = role === 'agent' ? 'Agent navigation' : 'Tenant navigation';
+  const storageKey = `propati:${role}-sidebar-collapsed`;
   const [compact, setCompact] = useState(false);
   useEffect(() => {
     try { setCompact(localStorage.getItem(storageKey) === 'true'); } catch { /* Private browsing */ }
-  }, []);
+  }, [storageKey]);
   useEffect(() => {
     if (!mobileOpen) return;
     const desktop = window.matchMedia('(min-width: 1024px)');
@@ -136,17 +161,17 @@ export default function TenantWorkspaceSidebar({ navigation, activeHref, mobileO
 
   return (
     <>
-      <aside className={styles.rail} aria-label="Tenant navigation" data-compact={compact}>
+      <aside className={styles.rail} aria-label={label} data-compact={compact}>
         <Tooltip.Provider delayDuration={200}>
-          <SidebarContent navigation={navigation} activeHref={activeHref} compact={compact} toggle={toggle} />
+          <SidebarContent role={role} navigation={navigation} activeHref={activeHref} compact={compact} toggle={toggle} />
         </Tooltip.Provider>
       </aside>
       <Dialog.Root open={mobileOpen} onOpenChange={onMobileChange}>
         <Dialog.Portal>
           <Dialog.Overlay className={styles.scrim} />
           <Dialog.Content className={styles.drawer} aria-describedby={undefined}>
-            <Dialog.Title className="sr-only">Tenant navigation</Dialog.Title>
-            <SidebarContent navigation={navigation} activeHref={activeHref} close={() => onMobileChange(false)} />
+            <Dialog.Title className="sr-only">{label}</Dialog.Title>
+            <SidebarContent role={role} navigation={navigation} activeHref={activeHref} close={() => onMobileChange(false)} />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

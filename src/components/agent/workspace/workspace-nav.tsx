@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { cn } from '@/lib/utils';
+import { useParams, usePathname } from 'next/navigation';
+import * as Menu from '@radix-ui/react-dropdown-menu';
+import { ChevronDown, Ellipsis } from 'lucide-react';
+import styles from './agent.module.css';
 
 export interface WorkspaceNavItem {
   label: string;
@@ -10,40 +12,96 @@ export interface WorkspaceNavItem {
   count?: number;
 }
 
-export function WorkspaceNav({ items }: { items: WorkspaceNavItem[] }) {
-  const pathname = usePathname();
+/** The property layout persists on unit routes. Only one entity owns the page header. */
+export function PropertyHeader({ children }: { children: React.ReactNode }) {
+  const { unitId } = useParams();
+  return unitId ? null : children;
+}
 
+export function SectionAction({
+  href,
+  children,
+  className,
+}: {
+  href: string;
+  children: React.ReactNode;
+  className: string;
+}) {
+  const pathname = usePathname();
+  return pathname === href ? null : (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+export function SectionMenu({
+  items,
+  label,
+  current,
+  iconOnly,
+}: {
+  items: WorkspaceNavItem[];
+  label: string;
+  current?: string;
+  iconOnly?: boolean;
+}) {
   return (
-    <nav
-      aria-label="Workspace sections"
-      className="sticky top-0 z-20 -mx-1 flex gap-1 overflow-x-auto border-b border-zinc-200 bg-white/95 px-1 py-2 backdrop-blur dark:border-[#27272a] dark:bg-[#0b0b0c]/95"
-    >
-      {items.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+    <Menu.Root>
+      <Menu.Trigger
+        className={iconOnly ? styles.icon : styles.tab}
+        aria-label={iconOnly ? label : undefined}
+        data-active={Boolean(current)}
+      >
+        {iconOnly ? (
+          <Ellipsis size={17} />
+        ) : (
+          <>
+            {label}
+            <ChevronDown size={15} />
+          </>
+        )}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content className={styles.menu} align="end" sideOffset={6} collisionPadding={10}>
+          {items.map(({ href, label: name, count }) => (
+            <Menu.Item key={href} asChild>
+              <Link href={href} aria-current={current === href ? 'page' : undefined}>
+                {name}
+                {count != null && <span className="ml-auto text-xs">{count}</span>}
+              </Link>
+            </Menu.Item>
+          ))}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+export function WorkspaceNav({ items, label }: { items: WorkspaceNavItem[]; label: string }) {
+  const pathname = usePathname();
+  // Keep the first two links visible at every width. The menu always names
+  // the current section when it falls outside the visible set.
+  return (
+    <nav aria-label={label} className={styles.tabs}>
+      {items.slice(0, 5).map(({ href, label: name, count }) => (
+        <Link
+          key={href}
+          href={href}
+          className={styles.tab}
+          aria-current={pathname === href ? 'page' : undefined}
+        >
+          {name}
+          {count != null && <span>{count}</span>}
+        </Link>
+      ))}
+      {[2, 5].map((limit) => {
+        const extra = items.slice(limit);
+        const active = extra.find((item) => item.href === pathname);
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition-colors',
-              active
-                ? 'bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
-                : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900'
-            )}
-          >
-            {item.label}
-            {typeof item.count === 'number' && (
-              <span
-                className={cn(
-                  'rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
-                  active ? 'bg-emerald-600 text-white' : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'
-                )}
-              >
-                {item.count}
-              </span>
-            )}
-          </Link>
+          <div key={limit} className={limit === 2 ? styles.smallMenu : styles.wideMenu}>
+            <SectionMenu items={extra} current={active?.href} label={active?.label ?? 'More'} />
+          </div>
         );
       })}
     </nav>

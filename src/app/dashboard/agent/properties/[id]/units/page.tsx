@@ -1,7 +1,9 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { getCachedAgentEstate } from '@/lib/agent-workspace';
-import { ReadOnlyNotice, SectionCard } from '@/components/agent/workspace/workspace-ui';
+import { DoorOpen, House, ListChecks, ListX, Lock, Users } from 'lucide-react';
+import styles from '@/components/agent/workspace/agent.module.css';
+import { ReadOnlyNotice, MetricBand } from '@/components/agent/workspace/workspace-ui';
 import EstateUnitsTable from './EstateUnitsTable';
 
 export const dynamic = 'force-dynamic';
@@ -17,34 +19,66 @@ export default async function EstateUnitsPage({ params }: { params: Promise<{ id
   const { stats } = estate;
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        {[
-          { label: 'Total units', value: stats.totalUnits },
-          { label: 'Occupied', value: stats.occupiedUnits },
-          { label: 'Vacant', value: stats.vacantUnits },
-          { label: 'Listed', value: stats.listedUnits },
-          { label: 'Unlisted', value: stats.unlistedUnits },
-          { label: 'Restricted', value: estate.units.filter((unit) => !unit.managed).length },
-        ].map((item) => (
-          <div key={item.label} className="rounded-lg border border-zinc-200 bg-white px-4 py-3 dark:border-[#27272a] dark:bg-[#121214]">
-            <p className="text-[11px] text-zinc-500">{item.label}</p>
-            <p className="mt-1 text-xl font-bold text-zinc-900 dark:text-white">{item.value}</p>
-          </div>
-        ))}
-      </div>
-
+    <>
+      <MetricBand
+        items={[
+          { label: 'Total units', value: stats.totalUnits, icon: House },
+          { label: 'Occupied', value: stats.occupiedUnits, icon: Users },
+          { label: 'Vacant', value: stats.vacantUnits, icon: DoorOpen },
+          { label: 'Listed', value: stats.listedUnits, icon: ListChecks },
+          { label: 'Unlisted', value: stats.unlistedUnits, icon: ListX },
+          {
+            label: 'Restricted',
+            value: estate.units.filter((unit) => !unit.managed).length,
+            icon: Lock,
+          },
+        ]}
+      />
       {!estate.permissions.can('manage_units') && (
-        <ReadOnlyNotice message="Your mandate allows you to view units but not to change their status, pricing or listing state." />
+        <ReadOnlyNotice message="You can view these units. The owner controls rent and availability." />
       )}
-
-      <SectionCard title="Units" description="Open a unit workspace to manage its listing, inspections, applicants, tenancy and documents.">
-        {estate.units.length === 0 ? (
-          <p className="text-sm text-zinc-500">No units have been registered on this estate yet.</p>
-        ) : (
-          <EstateUnitsTable estateId={estate.id} units={estate.units} />
-        )}
-      </SectionCard>
-    </div>
+      {estate.units.length === 0 ? (
+        <div className={styles.panel}>
+          <div className={styles.empty}>
+            <House />
+            No units registered yet.
+          </div>
+        </div>
+      ) : (
+        <EstateUnitsTable
+          estateId={estate.id}
+          canManage={estate.permissions.can('manage_units')}
+          units={estate.units.map(
+            ({
+              id,
+              ref,
+              name,
+              type,
+              occupancy,
+              isListed,
+              listingStatus,
+              managed,
+              floor,
+              rent,
+              pricePeriod,
+              photo,
+            }) => ({
+              id,
+              ref,
+              name,
+              type,
+              occupancy,
+              isListed,
+              listingStatus,
+              managed,
+              floor,
+              rent,
+              pricePeriod,
+              photo,
+            })
+          )}
+        />
+      )}
+    </>
   );
 }

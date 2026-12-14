@@ -152,16 +152,16 @@ export function getActiveNavHref(
 
 export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
   {
-    title: 'Main',
+    title: 'Workspace',
     items: [
-      { label: 'Dashboard', href: '/dashboard/agent', icon: <Home className="h-5 w-5" /> },
-      { label: 'Assigned properties', href: '/dashboard/agent/properties', icon: <Building2 className="h-5 w-5" /> },
-      { label: 'Calendar & viewings', href: '/dashboard/agent/schedule', icon: <CalendarDays className="h-5 w-5" /> },
-      { label: 'Invitations', href: '/dashboard/agent/invites', icon: <Mail className="h-5 w-5" /> },
+      { label: 'Dashboard', mobileLabel: 'Home', href: '/dashboard/agent', icon: <Home className="h-5 w-5" /> },
+      { label: 'Assigned properties', mobileLabel: 'Properties', href: '/dashboard/agent/properties', icon: <Building2 className="h-5 w-5" /> },
+      { label: 'Calendar & viewings', mobileLabel: 'Calendar', href: '/dashboard/agent/schedule', icon: <CalendarDays className="h-5 w-5" /> },
+      { label: 'Invitations', mobileLabel: 'Invites', href: '/dashboard/agent/invites', icon: <Mail className="h-5 w-5" /> },
     ],
   },
   {
-    title: 'Business management',
+    title: 'Business',
     items: [
       {
         label: 'Marketing',
@@ -200,7 +200,7 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
         ],
       },
       {
-        label: 'Shortlet management',
+        label: 'Short lets',
         href: '/dashboard/agent/short-let',
         icon: <CalendarDays className="h-5 w-5" />,
         children: [
@@ -214,7 +214,7 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
     ],
   },
   {
-    title: 'Financials',
+    title: 'Finance & inbox',
     items: [
       {
         label: 'Finance',
@@ -229,11 +229,6 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
           { label: 'Payment records', href: '/dashboard/agent/payments' },
         ],
       },
-    ],
-  },
-  {
-    title: 'Communication',
-    items: [
       { label: 'Messages', href: '/dashboard/agent/messages', icon: <MessageSquare className="h-5 w-5" /> },
     ],
   },

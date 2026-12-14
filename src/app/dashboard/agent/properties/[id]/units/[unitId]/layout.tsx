@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ChevronLeft, Home } from 'lucide-react';
+import { ChevronRight, ListChecks, CalendarDays } from 'lucide-react';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { getCachedAgentEstate, unitById, formatNaira } from '@/lib/agent-workspace';
-import { WorkspaceNav } from '@/components/agent/workspace/workspace-nav';
-import { AccessRestricted, StatusPill, statusTone } from '@/components/agent/workspace/workspace-ui';
+import { SectionAction, WorkspaceNav } from '@/components/agent/workspace/workspace-nav';
+import { PropertyArt } from '@/components/agent/workspace/property-art';
+import styles from '@/components/agent/workspace/agent.module.css';
+import { AccessRestricted, StatusPill } from '@/components/agent/workspace/workspace-ui';
 
 export default async function UnitWorkspaceLayout({
   children,
@@ -34,54 +36,67 @@ export default async function UnitWorkspaceLayout({
   }
 
   const navItems = [
-    { label: 'Unit overview', href: `${base}/overview` },
-    { label: 'Listing management', href: `${base}/listing` },
-    { label: 'Inspections & viewings', href: `${base}/inspections` },
-    { label: 'Applicants & enquiries', href: `${base}/applications` },
+    { label: 'Overview', href: `${base}/overview` },
+    { label: 'Listing', href: `${base}/listing` },
+    { label: 'Inspections', href: `${base}/inspections` },
+    { label: 'Applicants', href: `${base}/applications` },
     { label: 'Tenant & lease', href: `${base}/tenancy` },
     { label: 'Documents', href: `${base}/documents` },
     { label: 'Activity', href: `${base}/activity` },
   ];
+  const property = `/dashboard/agent/properties/${estate.id}`;
+  const canList =
+    unit.managed &&
+    (estate.permissions.can('add_listings') || estate.permissions.can('publish_listings'));
 
   return (
-    <div className="space-y-4">
-      <div>
-        <Link href={`/dashboard/agent/properties/${estate.id}/units`} className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
-          <ChevronLeft className="h-3.5 w-3.5" /> {estate.name} units
-        </Link>
-      </div>
-
-      <header className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-[#27272a] dark:bg-[#121214] sm:flex-row sm:items-center">
-        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-900">
-          {unit.photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={unit.photo} alt={unit.ref} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <Home className="h-6 w-6 text-emerald-600/50" />
+    <>
+      <nav className={styles.crumbs} aria-label="Breadcrumb">
+        <Link href="/dashboard/agent/properties">Assigned properties</Link>
+        <ChevronRight size={14} />
+        <Link href={`${property}/overview`}>{estate.name}</Link>
+        <ChevronRight size={14} />
+        <Link href={`${property}/units`}>Units</Link>
+        <ChevronRight size={14} />
+        {unit.ref}
+      </nav>
+      <header className={styles.entity}>
+        <PropertyArt src={unit.photo} name={unit.ref} category="unit" className={styles.cover} />
+        <div className={styles.header}>
+          <div>
+            <div className={styles.title}>
+              <h1>{unit.ref}</h1>
+              <StatusPill tone={unit.occupancy === 'OCCUPIED' ? 'success' : 'info'}>
+                {unit.occupancy.toLowerCase()}
+              </StatusPill>
+              {!unit.managed && <StatusPill tone="warning">Restricted</StatusPill>}
             </div>
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl text-lg font-semibold text-zinc-900 dark:text-white tracking-tight">{unit.ref}</h1>
-            <StatusPill tone={unit.occupancy === 'OCCUPIED' ? 'success' : 'info'}>{unit.occupancy.toLowerCase()}</StatusPill>
-            <StatusPill tone={unit.isListed ? 'success' : unit.listingStatus ? 'warning' : 'neutral'}>
-              {unit.isListed ? 'listed' : unit.listingStatus?.replaceAll('_', ' ') ?? 'not listed'}
-            </StatusPill>
-            {!unit.managed && <StatusPill tone="danger">restricted</StatusPill>}
+            <p className={styles.meta}>
+              {[
+                unit.name !== unit.ref && unit.name,
+                unit.type.replaceAll('_', ' '),
+                unit.rent > 0 &&
+                  `${formatNaira(unit.rent)}${unit.pricePeriod ? ' / ' + unit.pricePeriod : ''}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
           </div>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            {unit.name} · {unit.type.replaceAll('_', ' ')} · {formatNaira(unit.rent)}{unit.pricePeriod ? ` /${unit.pricePeriod}` : ''}
-          </p>
+          <div className={styles.actions}>
+            {unit.managed && estate.permissions.can('manage_inspections') && (
+              <SectionAction href={`${base}/inspections`} className={styles.secondary}>
+                <CalendarDays size={16} /> Inspections
+              </SectionAction>
+            )}
+            <SectionAction href={`${base}/listing`} className={styles.primary}>
+              <ListChecks size={16} />
+              {canList ? 'Manage listing' : 'View listing'}
+            </SectionAction>
+          </div>
         </div>
-        <Link href={`${base}/listing`} className="inline-flex h-9 shrink-0 items-center rounded-lg bg-emerald-600 px-3.5 text-sm font-medium text-white hover:bg-emerald-500">
-          Manage listing
-        </Link>
       </header>
-
-      <WorkspaceNav items={navItems} />
-      <div>{children}</div>
-    </div>
+      <WorkspaceNav items={navItems} label="Unit sections" />
+      {children}
+    </>
   );
 }

@@ -284,3 +284,51 @@
   .header > button[aria-label="Open quick navigation"] { padding: .5rem; }
   .header > button[aria-label="Open quick navigation"] svg { height: 1.125rem; width: 1.125rem; }
 }
+
+/* Agent workspace shares the shell's viewport, search, drawer and theme. */
+.agent > :global(.main-area) > .agentContent {
+  --foreground: var(--ink);
+  --muted-foreground: var(--quiet);
+  --border: var(--divider);
+  --surface: var(--bar);
+  --accent: var(--action);
+  --accent2: var(--ink);
+  --tint: color-mix(in srgb, var(--action) 9%, var(--bar));
+  padding: clamp(1.25rem, 2vw, 2rem) var(--gutter) 2rem;
+  background: var(--canvas);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.agentContent > :last-child:has([aria-controls="onboarding-checklist"]) { margin: 1.25rem auto 0; }
+.agentContent [id="onboarding-checklist"] { max-width: 100%; margin-left: auto; }
+.agent > :global(.main-area) > nav a[aria-current] > svg {
+  background: var(--tint, #1689611c);
+  border-radius: .625rem;
+  padding: .25rem .875rem;
+  width: 3rem;
+  height: 1.75rem;
+}
+.agent > :global(.main-area) > nav a[aria-current] { gap: 0; }
+.agent > :global(.main-area) > nav a[aria-current] > span:first-child { display: none; }
+.menu[data-role="agent"] .navRow:has([aria-current]) { background: #b5f2cf; color: var(--nav-ink); }
+.menu[data-role="agent"] .navLink[data-active="true"] { background: var(--nav-active); color: var(--nav-ink); }
+.menu[data-role="agent"] .navLink { min-width: 0; }
+.menu[data-role="agent"] .navLink span { overflow-wrap: anywhere; }
+.flyout {
+  z-index: 60;
+  min-width: 12rem;
+  padding: .375rem;
+  border-radius: .75rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: 0 8px 36px #0e261d1f;
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+.flyout > * { display: block; padding: .55rem .75rem; font-size: .8125rem; color: var(--foreground); border-radius: .45rem; }
+.flyout > :first-child { font-size: .75rem; font-weight: 600; color: var(--muted-foreground); }
+.flyout > a:is([aria-current], [data-highlighted]) { background: var(--muted); outline: none; }
+@media (max-width: 639px) {
+  .agent .crumb { font-size: .8125rem; }
+  .agent > :global(.main-area) > .agentContent { padding-inline: .875rem; }
+}

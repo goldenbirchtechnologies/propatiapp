@@ -77,7 +77,13 @@ export function maintenanceTicketFilters(params: URLSearchParams): Prisma.Mainte
 }
 
 export function tenantTicketWhere(tenantId: string, params: URLSearchParams): Prisma.MaintenanceTicketWhereInput {
-  return { AND: [{ tenantId }, maintenanceTicketFilters(params)] };
+  const filters = maintenanceTicketFilters(params).AND;
+  return {
+    AND: [
+      { tenantId },
+      ...(Array.isArray(filters) ? filters : [maintenanceTicketFilters(params)]),
+    ],
+  };
 }
 
 export function ticketOrderBy(sort: string | null): Prisma.MaintenanceTicketOrderByWithRelationInput[] {

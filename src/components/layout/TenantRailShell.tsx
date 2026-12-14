@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Sun, Moon, Menu, LifeBuoy, MessageSquare } from 'lucide-react';
+import { Sun, Moon, Menu, LifeBuoy, MessageSquare, ChevronRight } from 'lucide-react';
 import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 import { NotificationsBell } from '@/components/notifications/notifications-bell';
 import GlobalSearch from './GlobalSearch';
@@ -13,13 +13,15 @@ import WorkspaceNavigation from './WorkspaceNavigation';
 import { SidebarOverlay } from '@/components/layout/sidebar';
 import { LandlordSidebar } from '@/components/layout/LandlordSidebar';
 import { TenantSidebar } from '@/components/layout/TenantSidebar';
+import TenantWorkspaceSidebar from './TenantWorkspaceSidebar';
+import styles from './tenant-workspace.module.css';
 import { OnboardingOverlay } from '@/components/onboarding/OnboardingOverlay';
 import { HeaderOverlayProvider } from '@/components/layout/header-overlay-context';
 import AccountMenu from '@/components/navigation/AccountMenu';
 import { cn } from '@/lib/utils';
 import { getDashboardPageTitle } from '@/lib/dashboard-titles';
 import { useTheme } from '@/components/providers/ThemeProvider';
-import { getActiveNavHref, TENANT_MOBILE_NAV_HREFS } from '@/lib/navigation';
+import { getActiveNavHref } from '@/lib/navigation';
 import type { NavItem, NavSection } from '@/lib/navigation';
 
 interface TenantRailShellProps {
@@ -63,6 +65,7 @@ export default function TenantRailShell({
   const { resolvedTheme, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
+  const tenant = userRole === 'tenant';
   const isTenantFinance = userRole === 'tenant' && /^\/dashboard\/tenant\/(payments|receipts)(\/|$)/.test(pathname || '');
   const isInbox = /^\/dashboard\/[^/]+\/messages\/?$/.test(pathname);
   const isTenantShell = userRole === 'tenant' || userRole === 'agent';
@@ -128,22 +131,13 @@ export default function TenantRailShell({
     () => (isTenantShell ? getActiveNavHref(navigation, pathname) : null),
     [isTenantShell, navigation, pathname]
   );
-
-  const bottomItems = useMemo(
-    () =>
-      isTenantShell
-        ? navigation
-            .flatMap((entry) => ('items' in entry ? entry.items : [entry]))
-            .filter(
-              (item): item is NavItem =>
-                !!item.href && (userRole === 'tenant' ? TENANT_MOBILE_NAV_HREFS.includes(item.href) : true)
-            )
-            .slice(0, 4)
-        : navigation
-            .flatMap((entry) => ('items' in entry ? entry.items : [entry]))
-            .slice(0, 4),
-    [navigation, isTenantShell, userRole]
+  const items = navigation.flatMap((entry) => 'items' in entry ? entry.items : [entry]);
+  const activeItem = items.find((item) =>
+    item.href === tenantActiveHref || item.children?.some((child) => child.href === tenantActiveHref)
   );
+  const currentLabel = activeItem?.children?.find((item) => item.href === tenantActiveHref)?.label ?? activeItem?.label;
+  const bottomItems = items.filter((item) => tenant ? item.mobileLabel : !isTenantShell || item.href).slice(0, 4);
+  const MainArea = tenant ? 'div' : 'main';
 
   const railButton = (item: NavItem) => {
     const active = item.children
@@ -177,16 +171,20 @@ export default function TenantRailShell({
   };
 
   return (
-    <div className={cn('app-layout theme-tenant shell-tenant isolate', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
-      <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
+    <div className={cn('app-layout theme-tenant shell-tenant isolate', tenant && styles.workspace, userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
+      {tenant ? (
+        <TenantWorkspaceSidebar navigation={navigation} activeHref={tenantActiveHref} mobileOpen={drawerOpen} onMobileChange={setDrawerOpen} />
+      ) : (
+        <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      )}
 
-      {isTenantShell && (
+      {userRole === 'agent' && (
         <TenantSidebar
           navigation={navigation}
           pathname={pathname}
           mobileOpen={drawerOpen}
           onMobileClose={() => setDrawerOpen(false)}
-          roleLabel={userRole === 'agent' ? 'Agent' : 'Tenant'}
+          roleLabel="Agent"
         />
       )}
 
@@ -238,10 +236,10 @@ export default function TenantRailShell({
         />
       )}
 
-      <main className="main-area bg-background flex-1 min-w-0">
+      <MainArea className="main-area bg-background flex-1 min-w-0">
         {/* Minimal topbar */}
         <header
-          className="topbar sticky top-0 z-30 h-[var(--topbar-height)] min-h-[var(--topbar-height)] shrink-0 overflow-visible border-b border-border bg-background/95 backdrop-blur-md dark:border-white/[0.07]"
+          className={cn("topbar sticky top-0 z-30 h-[var(--topbar-height)] min-h-[var(--topbar-height)] shrink-0 overflow-visible border-b border-border bg-background/95 dark:border-white/[0.07]", tenant ? styles.header : "backdrop-blur-md")}
         >
           <button
             className="rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 lg:hidden dark:text-zinc-400 dark:hover:bg-white/[0.06]"
@@ -250,10 +248,16 @@ export default function TenantRailShell({
           >
             <Menu className="h-5 w-5" />
           </button>
+          {tenant && (
+            <div className={styles.crumb}>
+              <span>Tenant</span><ChevronRight size={14} aria-hidden />
+              <strong>{currentLabel || 'Dashboard'}</strong>
+            </div>
+          )}
           {!hideGlobalSearch && <GlobalSearch userRole={userRole} />}
           <CommandPalette userRole={userRole} />
 
-          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className={tenant ? styles.tools : 'ml-auto flex shrink-0 items-center gap-1 sm:gap-2'}>
             {messagesHref ? (
               <Link
                 href={messagesHref}
@@ -264,14 +268,14 @@ export default function TenantRailShell({
                 <MessageSquare className="h-[18px] w-[18px]" />
               </Link>
             ) : null}
-            <Link
+            {!tenant && <Link
               href="/support"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
               aria-label="Contact help and support"
               title="Help and support"
             >
               <LifeBuoy className="h-[18px] w-[18px]" />
-            </Link>
+            </Link>}
             <button
               onClick={toggleTheme}
               className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
@@ -296,7 +300,7 @@ export default function TenantRailShell({
           </div>
         </header>
 
-        <div id="main-content" className="content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6">
+        <div id={tenant ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && pathname === '/dashboard/tenant' && styles.home)}>
           {!isInbox && (userRole === 'agent' ? (
             <AgentWorkspaceNavigation userRole={userRole} />
           ) : (
@@ -314,13 +318,13 @@ export default function TenantRailShell({
         >
           {bottomItems.map((item) => {
             const active = isTenantShell
-              ? item.href === tenantActiveHref
+              ? item.href === activeItem?.href
               : isActive(item.href || '');
             return (
               <Link
                 key={item.href}
                 href={item.href || '#'}
-                aria-current={active ? 'true' : undefined}
+                aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors',
                   active ? 'text-primary dark:text-[#4edea3]' : 'text-zinc-500 dark:text-zinc-400'
@@ -328,7 +332,7 @@ export default function TenantRailShell({
               >
                 {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />}
                 {item.icon}
-                <span className="leading-none">{item.label.split(' ')[0]}</span>
+                <span className="leading-none">{item.mobileLabel ?? item.label.split(' ')[0]}</span>
               </Link>
             );
           })}
@@ -341,7 +345,7 @@ export default function TenantRailShell({
             <span className="leading-none">More</span>
           </button>
         </nav>
-      </main>
+      </MainArea>
 
       {!isInbox && !hideOnboardingOverlay && userRole !== 'estate_manager' && userRole !== 'tenant' && !isTenantFinance && <OnboardingOverlay />}
     </div>

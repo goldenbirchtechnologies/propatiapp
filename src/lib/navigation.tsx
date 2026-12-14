@@ -5,11 +5,12 @@ import {
   Users, Gavel, Cog, Briefcase, AlertTriangle,
   CalendarDays, Zap, Bell, Mail, RefreshCw,
   Landmark, CircleDollarSign, Wallet, KeyRound, FileCheck2, BookOpen,
-  Heart, LifeBuoy, Megaphone, UserCheck, Layers3
+  Heart, LifeBuoy, Megaphone, UserCheck
 } from 'lucide-react';
 
 export interface NavItem {
   label: string;
+  mobileLabel?: string;
   href?: string;
   icon?: React.ReactNode;
   children?: NavItem[];
@@ -67,72 +68,63 @@ export const LANDLORD_NAVIGATION: Array<NavItem | NavSection> = [
 
 export const TENANT_NAVIGATION: Array<NavItem | NavSection> = [
   {
-    title: 'Overview',
+    title: 'Workspace',
     items: [
-      { label: 'Dashboard', href: '/dashboard/tenant', icon: <Home className="h-5 w-5" /> },
-    ],
-  },
-  {
-    title: 'My Tenancy',
-    items: [
-      { label: 'My Agreements', href: '/dashboard/tenant/agreements', icon: <FileText className="h-5 w-5" /> },
-      { label: 'Applications', href: '/dashboard/tenant/applications', icon: <Briefcase className="h-5 w-5" /> },
-      { label: 'Shortlet reservations', href: '/dashboard/tenant/reservations', icon: <CalendarDays className="h-5 w-5" /> },
-    ],
-  },
-  {
-    title: 'Financial Management',
-    items: [
-      { label: 'Rent & Payments', href: '/dashboard/tenant/payments', icon: <DollarSign className="h-5 w-5" /> },
-      { label: 'Overdue Payments', href: '/dashboard/tenant/payments/overdue', icon: <AlertTriangle className="h-5 w-5" /> },
-      { label: 'Auto-Pay', href: '/dashboard/tenant/payments/auto-pay', icon: <Zap className="h-5 w-5" /> },
-      { label: 'Statements', href: '/dashboard/tenant/payments/statements', icon: <FileText className="h-5 w-5" /> },
-      { label: 'Receipts', href: '/dashboard/tenant/receipts', icon: <Receipt className="h-5 w-5" /> },
-    ],
-  },
-  {
-    title: 'Property Services',
-    items: [
-      { label: 'Electricity', href: '/dashboard/tenant/electricity', icon: <Zap className="h-5 w-5" /> },
-      { label: 'Maintenance', href: '/dashboard/tenant/maintenance', icon: <Wrench className="h-5 w-5" /> },
-      { label: 'Emergency Assistance', href: '/dashboard/tenant/maintenance/emergency', icon: <AlertTriangle className="h-5 w-5" /> },
-      { label: 'Maintenance Protocol', href: '/dashboard/tenant/maintenance/protocol', icon: <BookOpen className="h-5 w-5" /> },
-    ],
-  },
-  {
-    title: 'Communication',
-    items: [
+      { label: 'Dashboard', mobileLabel: 'Home', href: '/dashboard/tenant', icon: <Home className="h-5 w-5" /> },
+      { label: 'Search properties', href: '/dashboard/tenant/search', icon: <Search className="h-5 w-5" /> },
+      { label: 'Saved properties', href: '/dashboard/tenant/saved', icon: <Heart className="h-5 w-5" /> },
       { label: 'Messages', href: '/dashboard/tenant/messages', icon: <MessageSquare className="h-5 w-5" /> },
     ],
   },
   {
-    title: 'Account management',
+    title: 'My tenancy',
     items: [
-      { label: 'My Profile', href: '/dashboard/tenant/profile', icon: <User className="h-5 w-5" /> },
-      { label: 'Verification centre', href: '/dashboard/tenant/verification', icon: <ShieldCheck className="h-5 w-5" /> },
+      { label: 'Applications', href: '/dashboard/tenant/applications', icon: <Briefcase className="h-5 w-5" /> },
+      { label: 'My agreements', mobileLabel: 'Agreements', href: '/dashboard/tenant/agreements', icon: <FileText className="h-5 w-5" /> },
+      { label: 'Shortlet reservations', href: '/dashboard/tenant/reservations', icon: <CalendarDays className="h-5 w-5" /> },
+      {
+        label: 'Rent & payments', mobileLabel: 'Payments', href: '/dashboard/tenant/payments', icon: <Landmark className="h-5 w-5" />,
+        children: [
+          { label: 'Overdue payments', href: '/dashboard/tenant/payments/overdue', icon: <AlertTriangle /> },
+          { label: 'Auto-pay', href: '/dashboard/tenant/payments/auto-pay', icon: <Zap /> },
+          { label: 'Statements', href: '/dashboard/tenant/payments/statements', icon: <FileText /> },
+          { label: 'Receipts', href: '/dashboard/tenant/receipts', icon: <Receipt /> },
+          { label: 'Invoices', href: '/dashboard/tenant/invoices', icon: <FileCheck2 /> },
+          { label: 'Payment methods', href: '/dashboard/tenant/payments/methods', icon: <Landmark /> },
+        ],
+      },
       { label: 'Wallet', href: '/dashboard/tenant/wallet', icon: <Wallet className="h-5 w-5" /> },
-      { label: 'Payment methods', href: '/dashboard/tenant/payments/methods', icon: <Landmark className="h-5 w-5" /> },
-      { label: 'My documents', href: '/dashboard/tenant/documents', icon: <FileCheck2 className="h-5 w-5" /> },
-      { label: 'Notifications', href: '/dashboard/tenant/notifications', icon: <Bell className="h-5 w-5" /> },
+    ],
+  },
+  {
+    title: 'Property services',
+    items: [
+      {
+        label: 'Maintenance', mobileLabel: 'Repairs', href: '/dashboard/tenant/maintenance', icon: <Wrench className="h-5 w-5" />,
+        children: [
+          { label: 'Emergency assistance', href: '/dashboard/tenant/maintenance/emergency', icon: <AlertTriangle /> },
+          { label: 'Maintenance protocol', href: '/dashboard/tenant/maintenance/protocol', icon: <BookOpen /> },
+        ],
+      },
+      { label: 'Electricity', href: '/dashboard/tenant/electricity', icon: <Zap className="h-5 w-5" /> },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [
+      {
+        label: 'My profile', href: '/dashboard/tenant/profile', icon: <User className="h-5 w-5" />,
+        children: [
+          { label: 'Verification centre', href: '/dashboard/tenant/verification', icon: <ShieldCheck /> },
+          { label: 'My documents', href: '/dashboard/tenant/documents', icon: <FileCheck2 /> },
+          { label: 'Screening', href: '/dashboard/tenant/screening', icon: <ShieldCheck /> },
+          { label: 'Notifications', href: '/dashboard/tenant/notifications', icon: <Bell /> },
+        ],
+      },
       { label: 'Settings', href: '/dashboard/tenant/settings', icon: <Cog className="h-5 w-5" /> },
       { label: 'Help & support', href: '/support', icon: <LifeBuoy className="h-5 w-5" /> },
     ],
   },
-  {
-    title: 'Discover',
-    items: [
-      { label: 'Saved Properties', href: '/dashboard/tenant/saved', icon: <Heart className="h-5 w-5" /> },
-      { label: 'Search', href: '/dashboard/tenant/search', icon: <Search className="h-5 w-5" /> },
-      { label: 'Screening', href: '/dashboard/tenant/screening', icon: <ShieldCheck className="h-5 w-5" /> },
-    ],
-  },
-];
-
-export const TENANT_MOBILE_NAV_HREFS = [
-  '/dashboard/tenant',
-  '/dashboard/tenant/payments',
-  '/dashboard/tenant/agreements',
-  '/dashboard/tenant/maintenance',
 ];
 
 export function getActiveNavHref(
@@ -143,10 +135,11 @@ export function getActiveNavHref(
   let active: string | null = null;
 
   const consider = (item: NavItem) => {
+    // Related destinations (e.g. receipts under payments) can be sibling routes.
+    item.children?.forEach(consider);
     const href = item.href;
     if (!href || (pathname !== href && !pathname.startsWith(`${href}/`))) return;
     if (active === null || href.length > active.length) active = href;
-    item.children?.forEach(consider);
   };
 
   navigation.forEach((entry) => {

@@ -1,0 +1,286 @@
+/* The top and bottom bars get their own space outside the scrolling page. */
+.workspace {
+  --topbar-height: 4.25rem;
+  --gutter: clamp(1.25rem, 2.35vw, 2.75rem);
+  --canvas: #f5f8f7;
+  --bar: #fff;
+  --divider: #e1e8e5;
+  --quiet: #5a6b65;
+  --ink: #192e26;
+  --action: #006b4e;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+:global(.dark) .workspace {
+  --canvas: #101714;
+  --bar: #17221d;
+  --divider: #2d3b35;
+  --quiet: #acc0b6;
+  --ink: #eef7f2;
+  --action: #78e1ba;
+}
+.workspace > :global(.main-area) { min-height: 0; overflow: visible; }
+.workspace > :global(.main-area) > .header {
+  position: relative;
+  top: auto;
+  gap: 1.125rem;
+  padding-inline: var(--gutter);
+  background: var(--bar);
+  border-color: var(--divider);
+}
+.workspace:not(:global(.shell-inbox)) > :global(.main-area) > :global(.content-area) {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.workspace > :global(.main-area) > .home {
+  padding: clamp(1.25rem, 2vw, 2rem) var(--gutter) 0;
+  background: var(--canvas);
+}
+.workspace > :global(.main-area) > nav {
+  position: relative;
+  flex-shrink: 0;
+  z-index: 20;
+  background: var(--bar);
+  border-color: var(--divider);
+}
+.workspace > :global(.main-area) > nav :is(a, button) { color: var(--quiet); }
+.workspace > :global(.main-area) > nav a[aria-current] { color: var(--action); font-weight: 600; }
+
+.crumb, .tools { display: flex; align-items: center; }
+.crumb {
+  gap: .625rem;
+  margin-right: auto;
+  font-size: .875rem;
+  color: var(--quiet);
+  min-width: 0;
+}
+.crumb svg { opacity: .65; }
+.crumb strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-weight: 600;
+}
+.header > button[aria-label="Search workspace pages"] {
+  height: 2.5rem;
+  width: min(29vw, 23rem);
+  background: var(--canvas);
+  border: 1px solid var(--divider);
+  border-radius: .675rem;
+  color: var(--quiet);
+  font-size: .8125rem;
+}
+.header > button[aria-label="Search workspace pages"]:hover { border-color: var(--quiet); }
+.header kbd {
+  font: 500 .6875rem/1.6 var(--font-body);
+  background: var(--bar);
+  border-color: var(--divider);
+  color: var(--quiet);
+  border-radius: .35rem;
+}
+.tools { flex-shrink: 0; gap: .375rem; }
+.tools > :is(button, a), .header > button[aria-label="Open quick navigation"] {
+  color: var(--quiet);
+  background: transparent;
+  border: 0;
+  border-radius: .625rem;
+}
+.tools > :is(button, a):hover, .header > button[aria-label="Open quick navigation"]:hover {
+  color: var(--ink);
+  background: var(--canvas);
+}
+.tools > button[aria-label^="Notifications"] > span {
+  color: #fff;
+  background: #007558;
+  font-size: .625rem;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding-inline: .25rem;
+  border: 2px solid var(--bar);
+}
+.tools > button:last-child {
+  position: relative;
+  margin-left: 1.125rem;
+  color: var(--ink);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.tools > button:last-child::before {
+  content: "";
+  position: absolute;
+  left: -.75rem;
+  height: 1.625rem;
+  width: 1px;
+  background: var(--divider);
+}
+.tools > button:last-child > span:first-child {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--action) 12%, var(--bar));
+  color: var(--action);
+}
+.tools svg { stroke-width: 1.8; }
+
+.rail, .drawer, .tip {
+  --nav-muted: #9ebcb2;
+  --nav-text: #dfede7;
+  --nav-active: #b5f2cf;
+  --nav-ink: #0a382e;
+  --nav-hover: #ffffff12;
+  background: #0d372f;
+  color: var(--nav-text);
+  letter-spacing: -.01em;
+}
+.rail, .drawer {
+  display: flex;
+  flex-direction: column;
+  width: 15.25rem;
+  flex: none;
+  height: 100dvh;
+}
+.rail[data-compact="true"] { width: 4.75rem; }
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 .95rem 0 1.25rem;
+  min-height: 4.25rem;
+  border-bottom: 1px solid #ffffff18;
+}
+.brand, .brand:hover {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: #f7fffb;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+.brand svg { width: 2rem; }
+.brand svg :is(path, rect):not([fill="#8CC63F"]) { fill: #f6fff9; }
+.brand svg [fill="#8CC63F"] { fill: #a0eb9b; }
+.brandRow button, .navRow button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: .5rem;
+  color: var(--nav-muted);
+  transition: background 150ms, color 150ms;
+}
+.brandRow button:hover, .navRow button:hover { background: var(--nav-hover); color: #fff; }
+.menu {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff36 transparent;
+  padding: 1.375rem .875rem 1rem;
+  gap: clamp(1.25rem, 3.25vh, 2.25rem);
+}
+.group { display: grid; gap: .15rem; }
+.group:last-child {
+  margin-top: auto;
+  border-top: 1px solid #ffffff20;
+  padding-top: 1rem;
+}
+.group > p {
+  margin: 0 0 .35rem .875rem;
+  font-weight: 600;
+  font-size: .65625rem;
+  text-transform: uppercase;
+  color: var(--nav-muted);
+  letter-spacing: .115em;
+}
+.navRow, .navLink {
+  display: flex;
+  align-items: center;
+  color: var(--nav-text);
+  border-radius: .625rem;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.navRow { padding-right: .375rem; }
+.navLink {
+  flex: 1;
+  min-height: 2.55rem;
+  padding: .5rem .25rem .5rem .875rem;
+  gap: .8125rem;
+  font-size: .84375rem;
+  line-height: 1.35;
+}
+.navLink svg { width: 1.125rem; height: 1.125rem; stroke-width: 1.7; flex-shrink: 0; }
+.navLink:hover { color: #fff; }
+.navRow:hover, .group > .navLink:hover { background: var(--nav-hover); }
+.navRow[data-current="true"] { background: #ffffff10; color: var(--nav-active); }
+.navRow:has([aria-current]), .group > .navLink[aria-current] {
+  background: var(--nav-active);
+  color: var(--nav-ink);
+  font-weight: 600;
+}
+.navRow[data-current="true"] :is(a, button) { color: inherit; }
+.navRow:has([aria-current]) button:hover { background: #0d372f14; }
+.navRow button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.subMenu {
+  margin: .25rem 0 .5rem 1.4rem;
+  padding-left: .75rem;
+  border-left: 1px solid #ffffff2e;
+}
+.subMenu a {
+  display: block;
+  padding: .5rem .625rem;
+  border-radius: .375rem;
+  color: var(--nav-text);
+  font-size: .8125rem;
+}
+.subMenu a:hover { background: var(--nav-hover); }
+.subMenu a[aria-current] { color: var(--nav-active); font-weight: 600; }
+:is(.rail, .drawer) :focus-visible { outline: 2px solid #92ddbb; outline-offset: 2px; }
+.rail[data-compact="true"] .brandRow { padding: .875rem 0 .5rem; flex-direction: column; gap: .375rem; }
+.rail[data-compact="true"] .navLink { padding: 0; justify-content: center; }
+.rail[data-compact="true"] .menu { padding-block: .75rem; gap: .875rem; }
+.tip {
+  z-index: 50;
+  padding: .45rem .75rem;
+  border-radius: .5rem;
+  font-size: .8125rem;
+}
+.scrim, .drawer { position: fixed; inset: 0; z-index: 60; }
+.scrim { background: #071d18a6; }
+.drawer {
+  width: min(87vw, 20rem);
+  padding-bottom: env(safe-area-inset-bottom);
+  animation: enter 180ms ease-out;
+}
+.drawer .navLink { min-height: 2.875rem; font-size: .9375rem; }
+.drawer .navRow button { width: 2.75rem; height: 2.75rem; }
+@keyframes enter { from { transform: translateX(-100%); } }
+
+@media (min-width: 1024px) and (max-height: 880px) {
+  .menu { padding-block: 1rem; gap: 1rem; }
+  .navLink { min-height: 2.25rem; padding-block: .375rem; }
+  .group:last-child { padding-top: .75rem; }
+}
+@media (max-width: 1023px) {
+  .rail { display: none; }
+  .workspace { --topbar-height: 3.875rem; }
+  .workspace > :global(.main-area) > .header { gap: .625rem; padding-inline: 1rem; }
+  .workspace:global(.shell-inbox) > :global(.main-area) > :global(.content-area) { padding-bottom: 0; }
+  .crumb span, .crumb svg { display: none; }
+  .tools { gap: .25rem; }
+  .tools > button:last-child { padding-inline: .25rem; margin-left: .625rem; }
+  .tools > button:last-child::before { left: -.5rem; }
+  .tools > button:last-child > svg:last-child { display: none; }
+}
+@media (max-width: 639px) {
+  .workspace { --gutter: 1rem; }
+  .workspace > :global(.main-area) > .header { gap: .25rem; padding-inline: .5rem .75rem; }
+  .tools { gap: .125rem; }
+  .header > button[aria-label="Open quick navigation"] { padding: .5rem; }
+  .header > button[aria-label="Open quick navigation"] svg { height: 1.125rem; width: 1.125rem; }
+}

@@ -410,7 +410,7 @@ export interface SettlementPreview {
 export async function previewSettlementAccount(
   userId: string,
   input: { accountNumber: string; bankCode?: string | null; bankName?: string | null },
-  opts?: { requireNameMatch?: boolean }
+  opts?: { requireNameMatch?: boolean; requireBothNames?: boolean }
 ): Promise<SettlementPreview> {
   const requireNameMatch = opts?.requireNameMatch ?? true;
   const bank = await resolveBank({ bankCode: input.bankCode, bankName: input.bankName });
@@ -457,7 +457,15 @@ export async function previewSettlementAccount(
       };
     }
 
-    const matchesIdentity = payer ? nameMatchesIdentity(resolvedName, payer) : false;
+    // Personal wallet payouts need both verified names as whole words, in
+    // either order. A shared surname alone cannot identify the beneficiary.
+    const words = resolvedName.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    const matchesIdentity = opts?.requireBothNames
+      ? [payer?.firstName, payer?.lastName].every(name => {
+          const parts = name?.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+          return parts?.length && parts.every(part => words.includes(part));
+        })
+      : payer ? nameMatchesIdentity(resolvedName, payer) : false;
 
     return {
       state: requireNameMatch && !matchesIdentity ? 'mismatch' : 'verified',

@@ -1,9 +1,51 @@
-'use client';
-
+import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { SectionLabel } from '@/components/ui/section-label';
-import { ArrowRight, Shield, Users, Heart, Award, MapPin, Building2, Scale, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowRight, ArrowUpRight, Award, BadgeCheck, Building2, FileCheck2,
+  Fingerprint, MapPin, Scale, Wallet,
+} from 'lucide-react';
+import styles from './about.module.css';
+
+const illustration = '/images/about/lagos-neighbourhood.webp';
+const description =
+  'PropatiBox connects tenants, landlords, agents and estate managers across Nigeria through verified listings, secure payments and clear tenancy agreements.';
+
+export const metadata: Metadata = {
+  title: 'About us',
+  description,
+  alternates: { canonical: '/about-us' },
+  openGraph: {
+    title: 'About PropatiBox',
+    description,
+    url: '/about-us',
+    images: [{ url: illustration, alt: 'A couple walking past homes along the Lagos waterfront' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'About PropatiBox',
+    description,
+    images: [illustration],
+  },
+};
+
+const audiences = [
+  {
+    title: 'For tenants',
+    text: 'Find verified homes, check who you’re renting from and get a receipt for every payment.',
+    art: styles.map,
+  },
+  {
+    title: 'For landlords',
+    text: 'Confirm tenant identities, sign and stamp agreements, and track rent payments.',
+    art: styles.document,
+  },
+  {
+    title: 'For agents and estate managers',
+    text: 'Show clients which checks a property has passed and manage the handover in one place.',
+    art: styles.keys,
+  },
+];
 
 const teamMembers = [
   { name: 'Chidi Okafor', role: 'Chief Executive Officer', initials: 'CO' },
@@ -12,149 +54,137 @@ const teamMembers = [
   { name: 'Fatima Yusuf', role: 'General Counsel', initials: 'FY' },
 ];
 
-const compliancePoints = [
-  { title: 'Data Protection', description: 'Your data is handled under the Nigeria Data Protection Regulation.' },
-  { title: 'Stamp Duty', description: 'Stamp duty remitted through the official government gateway.' },
-  { title: 'Payment Protected', description: 'Rent and deposits held securely until tenancy conditions are met — not released on a timer.' },
-  { title: 'Verification Steps', description: 'Document, identity, video, inspection, and certification checks before a listing goes live.' },
+const protections = [
+  {
+    icon: BadgeCheck,
+    title: 'Property verification',
+    text: 'Certification covers ownership documents, identity checks, a live video tour, an on-site inspection and a final review.',
+  },
+  {
+    icon: Wallet,
+    title: 'Payment protection',
+    text: 'We hold rent and deposits until the agreed tenancy conditions are met and handover is confirmed.',
+  },
+  {
+    icon: FileCheck2,
+    title: 'Stamp duty',
+    text: 'We process stamp duty through the official government gateway and include the certificate in your agreement.',
+  },
+  {
+    icon: Fingerprint,
+    title: 'Data protection',
+    text: 'We handle personal information under Nigerian data protection rules. You can contact our data protection officer directly.',
+  },
 ];
 
 export default function AboutUsPage() {
   return (
-    <div className="public-page bg-background min-h-screen pt-16">
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#002113] via-black to-black" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(0, 108, 73,0.12),transparent_60%)]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-24 relative">
-          <div className="max-w-3xl">
-            <SectionLabel>About PropatiBox</SectionLabel>
-            <h1 className="mt-4 text-3xl md:text-4xl lg:text-5xl font-bold leading-tight text-foreground tracking-tight">
-              Building trust in Nigerian property transactions
-            </h1>
-            <p className="mt-4 text-lg text-zinc-400 max-w-2xl leading-relaxed">
-              PropatiBox connects tenants, landlords, agents, and estate managers through verified listings, secure payments, and clear tenancy agreements — so no one rents blind.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="gap-2">
-                <Link href="/listings">
-                  Browse verified listings <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="border-border text-white hover:bg-card">
-                <Link href="/contact-us">Talk to us</Link>
-              </Button>
-            </div>
+    <div className={styles.page}>
+      <section className={styles.hero} aria-labelledby="about-heading">
+        <div className={styles.container}>
+          <p className={styles.eyebrow}>About PropatiBox</p>
+          <h1 id="about-heading">Building trust in<br /> <em>Nigerian property.</em></h1>
+          <p className={styles.description}>{description}</p>
+          <div className={styles.actions}>
+            <Link className={styles.primary} href="/properties?verifiedOnly=true">
+              Browse verified listings <ArrowRight size={18} aria-hidden />
+            </Link>
+            <Link className={styles.link} href="/contact-us">
+              Talk to us <ArrowUpRight size={17} aria-hidden />
+            </Link>
           </div>
         </div>
+        <div className={styles.scene} aria-hidden />
       </section>
 
-      {/* Mission */}
-      <section className="py-16 md:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="max-w-2xl mx-auto text-center mb-12">
-            <SectionLabel>Our mission</SectionLabel>
-            <h2 className="mt-3 text-2xl md:text-3xl font-bold text-foreground tracking-tight">Secure, transparent, and accessible for every Nigerian</h2>
-            <p className="mt-3 text-sm text-zinc-500 leading-relaxed">
-              Fraud and misrepresentation are the country&apos;s top property risks. PropatiBox was built to close that gap — not with slogans, but with verification, secure payments, and enforceable agreements.
-            </p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="glass-card p-6">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-[#4edea3]">
-                <Users className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 text-sm font-semibold text-foreground">For tenants</h3>
-              <p className="mt-1.5 text-sm text-zinc-500 leading-relaxed">Verified listings, vetted landlords, and rent collection with a receipt for every payment.</p>
-            </div>
-            <div className="glass-card p-6">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-[#4edea3]">
-                <Shield className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 text-sm font-semibold text-foreground">For landlords</h3>
-              <p className="mt-1.5 text-sm text-zinc-500 leading-relaxed">Identity-verified tenants, stamped agreements, and secure payment until handover is confirmed.</p>
-            </div>
-            <div className="glass-card p-6">
-              <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-[#4edea3]">
-                <Heart className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 text-sm font-semibold text-foreground">For the market</h3>
-              <p className="mt-1.5 text-sm text-zinc-500 leading-relaxed">A single source of truth where a certified badge actually means something.</p>
-            </div>
-          </div>
+      <section className={styles.split} aria-labelledby="mission-heading">
+        <div>
+          <p className={styles.eyebrow}>Our mission</p>
+          <h2 id="mission-heading">A safer rental market for every Nigerian.</h2>
+          <p className={styles.body}>
+            Before you sign a lease, you should know who owns the home, what you’ll pay
+            and when you’ll get the keys. We help everyone involved put those details in writing.
+          </p>
         </div>
+        <ul className={styles.audiences}>
+          {audiences.map(({ title, text, art }) => (
+            <li key={title}>
+              <span className={art} aria-hidden />
+              <div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* Team */}
-      <section className="py-16 md:py-20 border-t border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">Leadership</h2>
-            <p className="mt-2 text-sm text-zinc-500">Operators from property, engineering, and legal — not a stock-photo team.</p>
+      <section className={styles.trust} aria-labelledby="trust-heading">
+        <div className={styles.container}>
+          <p className={styles.eyebrow}>Built for trust</p>
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <h2 id="trust-heading">How we protect you</h2>
+            <Link className={styles.link} href="/verification">
+              How verification works <ArrowRight size={17} aria-hidden />
+            </Link>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {teamMembers.map((m) => (
-              <div key={m.name} className="glass-card p-6 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-muted border border-border text-foreground font-semibold">
-                  {m.initials}
-                </div>
-                <p className="mt-3 text-sm font-semibold text-foreground">{m.name}</p>
-                <p className="mt-1 text-xs text-zinc-500">{m.role}</p>
-              </div>
+          <ul className="mt-8 grid gap-8 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4 lg:gap-10">
+            {protections.map(({ icon: Icon, title, text }) => (
+              <li key={title}>
+                <Icon className="mb-4" size={30} strokeWidth={1.6} aria-hidden />
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
-      {/* Compliance */}
-      <section className="py-16 md:py-20 border-t border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="max-w-2xl mb-8">
-            <h2 className="text-2xl font-bold text-foreground tracking-tight">Built for trust</h2>
-            <p className="mt-2 text-sm text-zinc-500">Trust is the standard, not a marketing word. Every flow is built around it.</p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            {compliancePoints.map((c) => (
-              <div key={c.title} className="glass-card p-5 flex gap-3">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-[#4edea3] shrink-0 mt-0.5">
-                  <CheckCircle2 className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{c.title}</p>
-                  <p className="mt-1 text-sm text-zinc-500 leading-relaxed">{c.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+      <section className={styles.split} aria-labelledby="team-heading">
+        <div>
+          <p className={styles.eyebrow}>Leadership</p>
+          <h2 id="team-heading">The people behind PropatiBox</h2>
         </div>
+        <ul className="grid gap-x-6 gap-y-7 sm:grid-cols-2">
+          {teamMembers.map(({ name, role, initials }) => (
+            <li key={name} className="flex items-center gap-3">
+              <span className={styles.initials} aria-hidden>{initials}</span>
+              <div>
+                <h3>{name}</h3>
+                <p>{role}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* Address + CTA */}
-      <section className="py-12 md:py-16 border-t border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="glass-card p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div>
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                <MapPin className="h-3.5 w-3.5" /> Lagos · Nigeria
-              </div>
-              <h3 className="mt-2 text-lg font-bold text-foreground">PropatiBox Technologies Ltd.</h3>
-              <p className="mt-1 text-sm text-zinc-500">15 Akin Adesola Street, Victoria Island, Lagos.</p>
-              <p className="text-sm text-zinc-500">support@propati.ng · dpo@propati.ng</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Button asChild><Link href="/contact-us">Contact us</Link></Button>
-              <Button asChild variant="outline" className="border-border text-white hover:bg-card">
-                <Link href="/verification">How verification works</Link>
-              </Button>
-            </div>
-          </div>
-          <div className="mt-8 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5" /> Business Registered</span>
-            <span className="inline-flex items-center gap-1.5"><Scale className="h-3.5 w-3.5" /> Stamp Duty Compliant</span>
-            <span className="inline-flex items-center gap-1.5"><Award className="h-3.5 w-3.5" /> NDPA 2023</span>
-          </div>
+      <section className={styles.contact} aria-labelledby="contact-heading">
+        <div className={styles.container}>
+          <p className={styles.eyebrow}><MapPin size={16} aria-hidden /> Lagos, Nigeria</p>
+          <h2 id="contact-heading">PropatiBox Technologies Ltd.</h2>
+          <address className="mt-4 flex flex-wrap gap-x-5 gap-y-1 not-italic">
+            <p className="w-full">15 Akin Adesola Street, Victoria Island, Lagos.</p>
+            <a href="mailto:support@propati.ng">support@propati.ng</a>
+            <a href="mailto:dpo@propati.ng">dpo@propati.ng</a>
+          </address>
+          <Link className={styles.primary} href="/contact-us">
+            Contact us <ArrowUpRight size={18} aria-hidden />
+          </Link>
         </div>
+        <Image
+          className={styles.bridge}
+          src="/images/press/lagos-waterfront.webp"
+          alt=""
+          width={1942}
+          height={809}
+        />
       </section>
+
+      <ul className={styles.credentials}>
+        <li><Building2 size={16} aria-hidden /> Business registered</li>
+        <li><Scale size={16} aria-hidden /> Stamp duty compliant</li>
+        <li><Award size={16} aria-hidden /> NDPA 2023</li>
+      </ul>
     </div>
   );
 }

@@ -81,8 +81,11 @@ export default function TenantRailShell({
   const documentsView = landlordGroup === '/dashboard/landlord/agreements';
   const operationsView = landlordGroup === '/dashboard/landlord/electricity';
   const landlordFinance = landlordGroup === '/dashboard/landlord/financials';
-  const inlineOnboarding = isTenantShell || portfolioView || peopleView || rentalView || documentsView || operationsView || landlordFinance;
-  const navigationPath = documentsView || rentalView || landlordFinance ? landlordGroup
+  const shortLetView = landlordGroup === '/dashboard/landlord/short-let';
+  const accountView = landlordGroup === '/dashboard/landlord/profile';
+  const landlordInspections = userRole === 'landlord' && pathname === '/dashboard/landlord/inspections';
+  const inlineOnboarding = shortLetView || accountView || landlordInspections || isTenantShell || portfolioView || peopleView || rentalView || documentsView || operationsView || landlordFinance;
+  const navigationPath = shortLetView || accountView || documentsView || rentalView || landlordFinance ? landlordGroup
     : operationsView && pathname === '/dashboard/landlord/turnover' ? '/dashboard/landlord/maintenance'
     : propertyWorkspace ? '/dashboard/landlord/properties'
     : peopleView && !pathname.startsWith('/dashboard/landlord/agents') ? '/dashboard/landlord/tenants' : pathname;
@@ -90,8 +93,8 @@ export default function TenantRailShell({
 
   useEffect(() => {
     // Nested property routes share the shell, including its scroll position.
-    if (agentPortfolio || propertyWorkspace || rentalView || peopleView || tenant || documentsView || operationsView || landlordFinance) scrollArea.current?.scrollTo(0, 0);
-  }, [agentPortfolio, propertyWorkspace, rentalView, peopleView, pathname, tenant, documentsView, operationsView, landlordFinance]);
+    if (shortLetView || accountView || landlordInspections || agentPortfolio || propertyWorkspace || rentalView || peopleView || tenant || documentsView || operationsView || landlordFinance) scrollArea.current?.scrollTo(0, 0);
+  }, [shortLetView, accountView, landlordInspections, agentPortfolio, propertyWorkspace, rentalView, peopleView, pathname, tenant, documentsView, operationsView, landlordFinance]);
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
 

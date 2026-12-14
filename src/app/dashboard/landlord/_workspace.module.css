@@ -1,0 +1,545 @@
+.columns,
+.calendarLayout,
+.profile,
+.builder {
+  display: grid;
+  gap: var(--gap);
+  align-items: start;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+.calendarLayout,
+.builder {
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 30%);
+}
+.profile {
+  grid-template-columns: 14rem minmax(0, 1fr);
+}
+.toolbar,
+.filters,
+.legend,
+.detail,
+.account,
+.accountAction,
+.inspection,
+.entry > summary,
+.stage,
+.stepper button,
+.property {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toolbar {
+  padding-bottom: 1rem;
+}
+.toolbar label:first-child {
+  flex: 1 1 17rem;
+  margin: 0;
+}
+.toolbar label:not(:first-child) {
+  max-width: min(100%, 17rem);
+}
+.filters {
+  gap: 0.4rem;
+  padding-bottom: 1rem;
+}
+.filters button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.78rem;
+  border-radius: 0.55rem;
+  color: var(--secondary-ink);
+}
+.filters button:hover,
+.entry > summary:hover,
+.property:hover {
+  background: var(--subtle);
+}
+.filters button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--tint-ink);
+  font-weight: 600;
+}
+.filters b {
+  font-size: 0.73rem;
+}
+.result {
+  color: var(--secondary-ink);
+  font-size: 0.8rem;
+  padding-block: 0.25rem 0.9rem;
+}
+.entry,
+.inspection,
+.asset {
+  border-top: 1px solid var(--line);
+  container-type: inline-size;
+}
+.entry > summary,
+.property {
+  list-style: none;
+  padding: 1rem 0.45rem;
+  cursor: pointer;
+  font-size: 0.84rem;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+}
+.entry > summary::-webkit-details-marker {
+  display: none;
+}
+.entry[open] > summary > svg:last-child,
+.property[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.entry > summary > svg,
+.property > svg {
+  color: var(--secondary-ink);
+  margin-left: auto;
+}
+.detail {
+  padding: 1rem;
+  background: var(--canvas);
+  border-radius: 0.75rem;
+  font-size: 0.81rem;
+  margin-bottom: 0.75rem;
+}
+.detail p {
+  margin-top: 0.5rem;
+}
+.detail fieldset {
+  min-width: 0;
+}
+.initial,
+.date,
+.thumb,
+.stepper button > span:first-child,
+.number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--tint);
+  color: var(--tint-ink);
+  border-radius: 0.7rem;
+  font-weight: 600;
+  width: 2.35rem;
+  height: 2.35rem;
+}
+.date {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 0.8rem;
+  text-align: center;
+}
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(0.22rem, 1cqi, 0.6rem);
+  margin: 1.4rem 0;
+  text-align: center;
+}
+.month span,
+.legend {
+  color: var(--secondary-ink);
+  font-size: 0.76rem;
+}
+.month button,
+.legend i {
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+.month button {
+  height: clamp(2.45rem, 9cqi, 4.5rem);
+  font-weight: 500;
+  font-size: 0.86rem;
+}
+.month [data-state='booked'],
+.legend [data-state='booked'] {
+  background: var(--tint);
+  color: var(--tint-ink);
+  border-color: var(--aqua);
+}
+.month [data-state='blocked'],
+.legend [data-state='blocked'] {
+  background: repeating-linear-gradient(-45deg, var(--subtle) 0 3px, var(--line) 3px 5px);
+  text-decoration: line-through;
+}
+.month button:hover,
+.month button[aria-pressed='true'] {
+  outline: 2px solid var(--brand);
+  outline-offset: 0;
+}
+.month [aria-current='date'] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.legend i {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 0.25rem;
+}
+.inspection {
+  padding: 1.25rem 0;
+  gap: 1.1rem;
+}
+.inspection:last-child {
+  padding-bottom: 0;
+}
+.inspection .date {
+  font-size: 1.35rem;
+  line-height: 1;
+  align-content: center;
+  gap: 0.3rem;
+}
+.date span {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.visit {
+  flex: 2 1 14rem;
+  min-width: 0;
+}
+.visitor {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.inspection p {
+  margin-top: 0.45rem;
+  color: var(--secondary-ink);
+  font-size: 0.8rem;
+}
+.thumb {
+  height: 3.1rem;
+  width: 3.8rem;
+  object-fit: cover;
+}
+.track {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+}
+.track i {
+  height: 0.32rem;
+  flex: 1;
+  border-radius: 1rem;
+  background: var(--line);
+}
+.track i[data-done='true'] {
+  background: var(--active);
+}
+.stage {
+  padding: 0.9rem 0;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+}
+.stage small {
+  max-width: 60ch;
+}
+.number,
+.stepper button > span:first-child {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.8rem;
+  border-radius: 50%;
+  background: var(--subtle);
+  color: var(--secondary-ink);
+}
+.number[data-done='true'] {
+  background: var(--tint);
+  color: var(--brand);
+}
+.account {
+  gap: 1.2rem;
+}
+.accountAction {
+  text-align: left;
+  padding: 0.5rem 1.2rem;
+  border-left: 1px solid var(--line);
+  color: var(--brand);
+}
+.accountAction:hover {
+  text-decoration: underline;
+}
+.accountAction svg {
+  flex: none;
+}
+.accountAction strong {
+  display: block;
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+.accountAction span {
+  font-size: 0.78rem;
+}
+.profile > nav {
+  position: static;
+}
+.records {
+  grid-column: 2;
+  min-width: 0;
+}
+.records > summary {
+  cursor: pointer;
+  color: var(--brand);
+  font-weight: 600;
+  margin-block: 0.25rem 1rem;
+}
+.records > aside {
+  gap: var(--gap);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  align-items: start;
+  position: static;
+}
+.records > aside > div:nth-child(n) {
+  margin: 0;
+}
+.formPage {
+  --primary: var(--button);
+  --primary-foreground: var(--on-button);
+  --radius-btn: 0.6rem;
+  overflow-wrap: anywhere;
+}
+.formPage [data-slot='button'],
+.formPage :is(input, select, textarea) {
+  border-radius: 0.6rem;
+}
+.formPage :is(select, input, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+.formPage :is(select, input[type='date']) {
+  padding-right: 2.15rem;
+}
+.formPage [data-slot='button'].submit,
+.formPage .submit {
+  background: var(--button);
+  color: var(--on-button);
+}
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+.stepper button {
+  position: relative;
+  flex-wrap: nowrap;
+  text-align: left;
+  padding: 1rem 0.6rem;
+  color: var(--secondary-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.stepper button[aria-current='step'] {
+  color: var(--brand);
+}
+.stepper button[aria-current='step']:after {
+  position: absolute;
+  content: '';
+  bottom: 0;
+  left: 0.5rem;
+  right: 0.5rem;
+  height: 3px;
+  background: var(--brand);
+  border-radius: 1rem;
+}
+.stepper button[aria-current='step'] > span:first-child {
+  background: var(--button);
+  color: var(--on-button);
+}
+.stepper button:not(:disabled):hover {
+  background: var(--canvas);
+}
+.builder section {
+  min-width: 0;
+  container-type: inline-size;
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+.footer button:last-child {
+  margin-left: auto;
+}
+.footer p {
+  font-size: 0.78rem;
+  color: var(--secondary-ink);
+}
+@container (max-width:54rem) {
+  .columns,
+  .calendarLayout,
+  .builder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .accountAction {
+    padding: 0.35rem 0.5rem;
+    border: 0;
+  }
+}
+@media (max-width: 1023px) {
+  .profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .records {
+    grid-column: 1;
+  }
+  .account > div:nth-child(2) {
+    flex-basis: calc(100% - 6rem);
+  }
+}
+@container (max-width:42rem) {
+  .entry > summary {
+    gap: 0.65rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .entry > summary > div:first-child {
+    grid-column: 1/3;
+    grid-row: 1;
+  }
+  .entry > summary > svg:last-child {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .entry > summary > .initial {
+    display: none;
+  }
+  .entry > summary > div:nth-child(3) {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .entry > summary > .initial ~ div:nth-child(3) {
+    grid-row: 2;
+  }
+  .entry > summary > div:nth-child(2) {
+    grid-column: 1/3;
+  }
+  .entry > summary > span:not(.initial) {
+    grid-column: 2/4;
+    justify-self: end;
+    grid-row: 3;
+  }
+  .stepper button {
+    flex-direction: column;
+    gap: 0.4rem;
+    align-items: center;
+    text-align: center;
+    font-size: 0.75rem;
+    padding: 0.8rem 0.2rem;
+  }
+  .stepper button small {
+    display: none;
+  }
+  .toolbar label:not(:first-child) {
+    flex: 1 1 9rem;
+    max-width: 100%;
+  }
+  .stage > a {
+    margin-left: 3rem;
+  }
+  .footer p {
+    order: -1;
+    width: 100%;
+  }
+}
+@container (max-width:30rem) {
+  .property,
+  .stage,
+  .inspection {
+    gap: 0.7rem;
+  }
+  .property > span:nth-child(2) {
+    flex-basis: calc(100% - 5rem);
+  }
+  .property > span:nth-child(4) {
+    flex: 1;
+  }
+  .stage > div:nth-child(2) {
+    flex-basis: calc(100% - 3rem);
+  }
+  .stage > span:nth-child(3) {
+    margin-left: 2.7rem;
+  }
+  .stage > a {
+    margin-left: 0;
+  }
+  .visitor {
+    flex-basis: 100%;
+  }
+  .filters button {
+    padding: 0.35rem 0.5rem;
+  }
+  .stepper {
+    padding: 0 0.2rem;
+  }
+  .footer {
+    padding: 0.85rem;
+  }
+  .footer button {
+    padding: 0.5rem;
+  }
+  .builder section :global(.md\:grid-cols-2),
+  .builder section :global(.sm\:grid-cols-2) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .builder section :global(.md\:col-span-2) {
+    grid-column: auto;
+  }
+}
+
+/* Keep every destination visible on small screens. */
+@media (max-width: 43rem) {
+  :global(.shell-landlord):has(.formPage, .toolbar, .shortLet)
+    :global(.landlord-workspace-nav)
+    nav {
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+  }
+  :global(.shell-landlord):has(.formPage, .toolbar, .shortLet)
+    :global(.landlord-workspace-nav)
+    nav
+    a {
+    padding: 0.35rem 0;
+    min-height: 2.25rem;
+  }
+}
+.formPage [role='radio'][aria-checked='true'] {
+  background: var(--tint);
+  border-color: var(--brand);
+}
+.formPage [role='radiogroup'] {
+  margin-top: 0.6rem;
+}
+.formPage [role='radio'] span:last-of-type {
+  font-size: 0.76rem;
+}
+
+.formPage :is(input, textarea)::placeholder {
+  color: var(--secondary-ink);
+}
+.formPage button:disabled {
+  opacity: 0.68;
+}

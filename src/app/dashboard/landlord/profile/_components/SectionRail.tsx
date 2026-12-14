@@ -91,7 +91,7 @@ export function SectionRail({
           })}
         </ol>
 
-        <div className="-mx-px flex gap-2 overflow-x-auto p-3 lg:hidden">
+        <div className="-mx-px flex flex-wrap gap-2 p-3 lg:hidden">
           {items.map((item) => {
             const isActive = item.sectionId === activeId;
             return (

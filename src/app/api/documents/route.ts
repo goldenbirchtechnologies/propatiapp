@@ -69,8 +69,11 @@ export async function POST(request: NextRequest) {
     }
 
     const allowedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+    const isWordAgreement = user.role === 'landlord' && type === 'agreement' &&
+      file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' &&
+      file.name.toLowerCase().endsWith('.docx');
     const maxBytes = 10 * 1024 * 1024;
-    if (!allowedMimeTypes.includes(file.type)) {
+    if (!isWordAgreement && !allowedMimeTypes.includes(file.type)) {
       return NextResponse.json(
         { error: 'Only PDF, JPG, PNG and WebP documents are supported' },
         { status: 400 }
@@ -119,7 +122,7 @@ export async function POST(request: NextRequest) {
       url = `private:cloudinary:${uploaded.public_id}:${extension}`;
       secureAccess = true;
     } else {
-      const resourceType = file.type === 'application/pdf' ? 'raw' : 'image';
+      const resourceType = isWordAgreement || file.type === 'application/pdf' ? 'raw' : 'image';
       const uploaded = await uploadToCloudinary(file, folder, resourceType);
       url = uploaded.url;
     }

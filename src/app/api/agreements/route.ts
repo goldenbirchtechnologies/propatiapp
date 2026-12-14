@@ -225,9 +225,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Check tenant exists
+    // Resolve an exact account email only after verifying ownership of the listing.
     const tenant = await prisma.user.findUnique({
-      where: { id: validated.tenantId },
+      where: user.role === 'landlord' && validated.tenantId.includes('@')
+        ? { email: validated.tenantId.trim().toLowerCase() }
+        : { id: validated.tenantId },
       select: { id: true, role: true, fullName: true, email: true },
     });
 
@@ -336,7 +338,7 @@ export async function POST(request: NextRequest) {
     const agreement = await prisma.agreement.create({
       data: {
         listingId: validated.listingId,
-        tenantId: validated.tenantId,
+        tenantId: tenant.id,
         type: validated.type,
         startDate: validated.startDate,
         endDate: validated.endDate,
@@ -366,7 +368,7 @@ export async function POST(request: NextRequest) {
 
     // Create notification for tenant
     notificationService.notifyUsersForEvent({
-      userIds: [validated.tenantId],
+      userIds: [tenant.id],
       type: 'agreement',
       title: 'New Agreement Draft',
       message: `A new ${validated.type} agreement for ${agreement.listing.title} has been created and is ready for your review.`,

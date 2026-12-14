@@ -3,18 +3,9 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import {
-  ArrowRight,
-  BadgeCheck,
-  Building2,
-  CircleCheck,
-  FileCheck2,
-  Landmark,
-  ShieldCheck,
-  UserRound,
-} from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { ArrowRight, FileCheck2, Landmark } from 'lucide-react';
+import { PageHead, s } from '../_portfolio/Workspace';
+import ui from '../_workspace.module.css';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -86,11 +77,11 @@ function AccountAvatar({ account }: { account: LandlordWorkspace['account'] }) {
     <img
       src={account.avatarUrl}
       alt={name}
-      className="h-16 w-16 rounded-2xl object-cover ring-1 ring-black/5 dark:ring-white/10 sm:h-20 sm:w-20"
+      className="h-16 w-16 rounded-2xl object-cover ring-1 ring-black/5 dark:ring-white/10 shrink-0"
     />
   ) : (
     <div
-      className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-xl font-semibold text-primary ring-1 ring-primary/15 dark:bg-primary/15 sm:h-20 sm:w-20"
+      className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-xl font-semibold text-primary ring-1 ring-primary/15 dark:bg-primary/15 shrink-0"
       aria-label={`${name} avatar`}
     >
       {name
@@ -99,43 +90,6 @@ function AccountAvatar({ account }: { account: LandlordWorkspace['account'] }) {
         .join('')
         .slice(0, 2)
         .toUpperCase()}
-    </div>
-  );
-}
-
-function ReadinessCard({
-  icon: Icon,
-  label,
-  value,
-  detail,
-  tone = 'neutral',
-}: {
-  icon: typeof ShieldCheck;
-  label: string;
-  value: string;
-  detail: string;
-  tone?: 'neutral' | 'positive' | 'warning';
-}) {
-  return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900/60 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</p>
-        <span
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${
-            tone === 'positive'
-              ? 'bg-primary/10 text-primary'
-              : tone === 'warning'
-                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                : 'bg-zinc-100 text-zinc-500 dark:bg-white/[0.06] dark:text-zinc-400'
-          }`}
-        >
-          <Icon className="h-4 w-4" aria-hidden />
-        </span>
-      </div>
-      <p className="mt-4 text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">
-        {value}
-      </p>
-      <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">{detail}</p>
     </div>
   );
 }
@@ -403,7 +357,9 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
   const isFirst = activeIndex <= 0;
   const isLast = activeIndex === LANDLORD_SECTIONS.length - 1;
   const accountName = displayName(workspace.account);
-  const verifiedDocuments = workspace.documents.filter((document) => document.status === 'verified').length;
+  const verifiedDocuments = workspace.documents.filter(
+    (document) => document.status === 'verified',
+  ).length;
   const settlementLabel =
     workspace.settlement.state === 'verified'
       ? 'Verified'
@@ -412,91 +368,47 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
         : 'Not linked';
 
   return (
-    <div className="mx-auto min-w-0 max-w-[1240px]">
-      <header className="mb-6">
-
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-primary">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-              Landlord account
-            </p>
-            <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-[28px]">
-              Profile & compliance
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-              Keep the ownership record behind your properties accurate for verification, agreements, tax, and payouts.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={workspace.completion.percent === 100 ? 'success' : 'outline'}>
-              {workspace.completion.percent}% complete
-            </Badge>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/dashboard/landlord">
-                <Building2 className="h-3.5 w-3.5" aria-hidden />
-                Dashboard
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <section className="mb-5 overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900/60" aria-labelledby="account-summary-title">
-        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex min-w-0 items-center gap-4">
-            <AccountAvatar account={workspace.account} />
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Account summary</p>
-              <h2 id="account-summary-title" className="mt-1 truncate text-lg font-semibold text-zinc-950 dark:text-white sm:text-xl">
-                {accountName}
-              </h2>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-                <span className="inline-flex items-center gap-1"><UserRound className="h-3.5 w-3.5" aria-hidden /> Landlord</span>
-                <span className="hidden h-1 w-1 rounded-full bg-zinc-300 dark:bg-zinc-600 sm:block" aria-hidden />
-                <span className="truncate">{workspace.account.email}</span>
-              </div>
-            </div>
-          </div>
-          <div className="flex min-w-[220px] items-center gap-4 sm:max-w-xs">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-3 text-xs">
-                <span className="font-medium text-zinc-700 dark:text-zinc-300">Profile readiness</span>
-                <span className="tabular-nums text-zinc-500 dark:text-zinc-400">{workspace.completion.percent}%</span>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-white/[0.08]">
-                <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${workspace.completion.percent}%` }} />
-              </div>
-              <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">{workspace.completion.completedCount} of {workspace.completion.total} sections complete</p>
-            </div>
-            <Badge variant="success" className="shrink-0"><BadgeCheck className="h-3 w-3" aria-hidden /> Active</Badge>
-          </div>
-        </div>
-      </section>
-
-      <section className="mb-6 grid gap-3 sm:grid-cols-3" aria-label="Account overview">
-        <ReadinessCard icon={CircleCheck} label="Profile readiness" value={`${workspace.completion.percent}%`} detail="Based on saved account records" tone={workspace.completion.percent === 100 ? 'positive' : 'neutral'} />
-        <ReadinessCard icon={Landmark} label="Settlement status" value={settlementLabel} detail={workspace.settlement.bankName || 'Payout account configuration'} tone={workspace.settlement.state === 'verified' ? 'positive' : 'warning'} />
-        <ReadinessCard icon={FileCheck2} label="Documents" value={`${workspace.documents.length} uploaded`} detail={verifiedDocuments > 0 ? `${verifiedDocuments} verified` : 'Awaiting document review'} tone={verifiedDocuments > 0 ? 'positive' : 'neutral'} />
-      </section>
-
-      {workspace.onboarding.required && !workspace.onboarding.completed && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-4 py-3 dark:border-amber-500/25 dark:bg-amber-500/10">
-          <p className="text-xs text-zinc-700 dark:text-zinc-300">
-            {workspace.onboarding.remaining} onboarding{' '}
-            {workspace.onboarding.remaining === 1 ? 'step is' : 'steps are'} still outstanding for
-            your owner account.
-          </p>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/dashboard/landlord?onboarding=1">
-              Resume onboarding
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+    <main className={s.workspace + ' ' + ui.formPage}>
+      <PageHead
+        title="Profile & compliance"
+        description="Manage ownership details, identity documents and your payout account."
+        actions={
+          workspace.onboarding.required && !workspace.onboarding.completed ? (
+            <Link className={s.btn} href="/dashboard/landlord?onboarding=1">
+              Resume onboarding · {workspace.onboarding.remaining} left <ArrowRight size={15} />
             </Link>
-          </Button>
+          ) : (
+            <Link className={s.btn} href="/dashboard/landlord">
+              Dashboard <ArrowRight size={15} />
+            </Link>
+          )
+        }
+      />
+      <section className={s.panel + ' ' + ui.account} aria-label="Landlord account">
+        <AccountAvatar account={workspace.account} />
+        <div className={s.grow}>
+          <h2>{accountName}</h2>
+          <small>{workspace.account.email}</small>
         </div>
-      )}
-
-      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[232px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)_292px]">
+        <button className={ui.accountAction} onClick={() => requestNav('documents')}>
+          <FileCheck2 size={19} />
+          <span>
+            Documents
+            <strong>
+              {workspace.documents.length} uploaded · {verifiedDocuments} verified
+            </strong>
+          </span>
+          <ArrowRight size={15} />
+        </button>
+        <button className={ui.accountAction} onClick={() => requestNav('financial')}>
+          <Landmark size={19} />
+          <span>
+            Payout account<strong>{settlementLabel}</strong>
+          </span>
+          <ArrowRight size={15} />
+        </button>
+      </section>
+      <div className={ui.profile}>
         <SectionRail
           items={railItems}
           activeId={activeId}
@@ -505,7 +417,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
           completedCount={workspace.completion.completedCount}
         />
 
-        <div className="min-w-0 scroll-mt-4" ref={mainRef}>
+        <div className="min-w-0 scroll-mt-24" ref={mainRef}>
           <SectionPanel
             index={activeIndex + 1}
             title={activeMeta.title}
@@ -568,7 +480,8 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
           </p>
         </div>
 
-        <div className="hidden min-w-0 xl:block">
+        <details className={ui.records}>
+          <summary>Ownership record, bank details and fees</summary>
           <OwnerSummaryPanel
             profile={draft}
             settlement={workspace.settlement}
@@ -577,20 +490,8 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
             fees={workspace.platformFees}
             onGoToSection={requestNav}
           />
-        </div>
+        </details>
       </div>
-
-      <div className="mt-5 xl:hidden">
-        <OwnerSummaryPanel
-          profile={draft}
-          settlement={workspace.settlement}
-          documents={workspace.documents}
-          completion={workspace.completion}
-          fees={workspace.platformFees}
-          onGoToSection={requestNav}
-        />
-      </div>
-
       <AlertDialog
         open={pendingNav !== null}
         onOpenChange={(open) => {
@@ -620,6 +521,6 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </main>
   );
 }

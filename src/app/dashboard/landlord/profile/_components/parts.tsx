@@ -300,7 +300,7 @@ export function ActionBar({
   const saving = state === 'saving';
 
   return (
-    <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 bg-white/95 px-5 py-3.5 backdrop-blur dark:border-white/[0.08] dark:bg-zinc-900/95 sm:px-6">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 bg-white/95 px-5 py-3.5 backdrop-blur dark:border-white/[0.08] dark:bg-zinc-900/95 sm:px-6">
       <p aria-live="polite" className="text-xs">
         {saving && (
           <span className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
@@ -362,7 +362,7 @@ export function KeyValue({
   return (
     <div className="flex items-start justify-between gap-3 py-1.5">
       <span className="text-xs text-zinc-500 dark:text-zinc-400">{label}</span>
-      <span className="text-right text-xs font-medium text-zinc-800 dark:text-zinc-200">{children}</span>
+      <span className="min-w-0 [overflow-wrap:anywhere] text-right text-xs font-medium text-zinc-800 dark:text-zinc-200">{children}</span>
     </div>
   );
 }

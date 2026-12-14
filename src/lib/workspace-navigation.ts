@@ -74,8 +74,14 @@ const LANDLORD_WORKSPACE: WorkspaceDefinition = {
     },
     {
       label: 'Shortlet Management',
-      match: ['/dashboard/landlord/short-let'],
-      tabs: [{ label: 'Shortlet overview', href: '/dashboard/landlord/short-let' }],
+      match: ['/dashboard/landlord/short-let', '/dashboard/landlord/earnings/short-let'],
+      tabs: [
+        { label: 'Overview', href: '/dashboard/landlord/short-let' },
+        { label: 'Reservations', href: '/dashboard/landlord/short-let/reservations' },
+        { label: 'Availability', href: '/dashboard/landlord/short-let/calendar' },
+        { label: 'Guests', href: '/dashboard/landlord/short-let/guests' },
+        { label: 'Payments & earnings', href: '/dashboard/landlord/earnings/short-let' },
+      ],
     },
     {
       label: 'Property Operations',

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse } from '@/lib/api-auth';
 import { createCalendarSlotSchema, bulkCalendarSlotsSchema } from '@/lib/validators.short-let';
@@ -70,19 +71,33 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const start = new Date(validated.startDate);
       const end = new Date(validated.endDate);
       const days: string[] = [];
-      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
         days.push(new Date(d).toISOString().split('T')[0]);
       }
 
-      const results = await prisma.$transaction(
-        days.map((date) =>
-          prisma.calendarSlot.upsert({
+      const results = await prisma.$transaction(async (tx) => {
+        // Check the same half-open stay interval as booking creation, including pending requests.
+        const overlap = await tx.booking.findFirst({
+          where: {
+            listingId: id,
+            status: { not: 'cancelled' },
+            checkIn: { lte: validated.endDate },
+            checkOut: { gt: validated.startDate },
+          },
+          select: { id: true },
+        });
+        if (overlap) return null;
+        return Promise.all(days.map((date) =>
+          tx.calendarSlot.upsert({
             where: { listingId_date: { listingId: id, date } },
             update: { status: validated.status, price: validated.price ?? undefined, reason: validated.reason },
             create: { listingId: id, date, status: validated.status, price: validated.price ?? undefined, reason: validated.reason },
           })
-        )
-      );
+        ));
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      if (!results) {
+        return NextResponse.json({ error: 'A reservation covers this night. Refresh the calendar.' }, { status: 409 });
+      }
 
       return NextResponse.json({ slots: results }, { status: 201 });
     }

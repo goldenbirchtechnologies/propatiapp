@@ -82,7 +82,7 @@ export function SectionLegalOwnership({
                 aria-checked={selected}
                 onClick={() => onChange({ legalEntityType: option.value })}
                 className={cn(
-                  'relative rounded-lg border p-3 text-left transition-colors',
+                  'relative flex flex-col items-start rounded-lg border p-3 text-left transition-colors',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   selected
                     ? 'border-primary/50 bg-primary/[0.06] dark:border-primary/40 dark:bg-primary/10'
@@ -93,7 +93,7 @@ export function SectionLegalOwnership({
                   className={cn(
                     'inline-flex h-7 w-7 items-center justify-center rounded-md',
                     selected
-                      ? 'bg-primary text-white'
+                      ? 'bg-primary text-primary-foreground'
                       : 'bg-zinc-100 text-zinc-500 dark:bg-white/[0.06] dark:text-zinc-400',
                   )}
                 >

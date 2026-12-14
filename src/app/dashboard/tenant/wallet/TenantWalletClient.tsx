@@ -1,24 +1,180 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, Search, WalletCards } from 'lucide-react';
 import Link from 'next/link';
-import { AccountSection, MetricTile, StatusPill } from '@/components/tenant-account/AccountUI';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import {
+  ArrowDownLeft, ArrowUpRight, CheckCircle2, ChevronDown, CircleAlert,
+  Clock3, Eye, EyeOff, Landmark, LockKeyhole, RefreshCw, X,
+} from 'lucide-react';
+import PaystackDedicatedAccountCard from '@/components/payments/PaystackDedicatedAccountCard';
+import { canCheckStatus, formatMoney, type WalletResult } from '@/lib/tenant-wallet';
+import type { TenantWalletData } from '@/lib/tenant-wallet-data';
+import WalletActivity from './WalletActivity';
+import WalletActions, { walletRequest } from './WalletActions';
+import styles from './wallet.module.css';
 
-export type WalletTransactionRow = { id: string; type: string; status: string; amount: number; fee: number; currency: string; reference: string | null; channel: string | null; description: string | null; createdAt: string };
+function BalanceLines() {
+  return (
+    <svg className={styles.lines} viewBox="0 0 660 265" preserveAspectRatio="none" aria-hidden>
+      <g fill="none" stroke="currentColor" strokeWidth=".8">
+        {Array.from({ length: 55 }, (_, i) => (
+          <path key={i} d={`M ${75 + 7 * i} 290 C ${420 + 4 * i} ${280 - i * 2.5}, ${425 - i * 1.2} ${-22 + i * 5}, 690 ${-25 + i * 3.5}`} />
+        ))}
+      </g>
+    </svg>
+  );
+}
 
-const money = (value: number, currency = 'NGN') => new Intl.NumberFormat('en-NG', { style: 'currency', currency, minimumFractionDigits: 2 }).format(value);
-const label = (value: string) => value.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
+function Overview({ data, onComplete }: { data: TenantWalletData; onComplete: (result: WalletResult) => void }) {
+  const [hidden, setHidden] = useState(false);
+  const [recent, setRecent] = useState(false);
+  const { summary } = data;
+  const totals = recent ? data.month : summary;
+  const money = (value: number) => hidden ? '••••••' : formatMoney(value, summary.currency);
+  const metrics = [
+    { title: 'Money in', amount: totals.incoming, icon: ArrowDownLeft, tone: styles.incoming },
+    { title: 'Money out', amount: totals.outgoing, icon: ArrowUpRight, tone: styles.outgoing },
+    { title: 'Pending deposits', amount: totals.pendingDeposits, icon: Clock3, tone: styles.pending },
+  ];
+  return (
+    <>
+      <div className={styles.overview}>
+        <section className={styles.balance} aria-label="Wallet balance">
+          <BalanceLines />
+          <div className={styles.balanceTop}>
+            <h2>Available balance</h2>
+            <button
+              type="button"
+              className={styles.eye}
+              aria-label={hidden ? 'Show balances' : 'Hide balances'}
+              onClick={() => setHidden(!hidden)}
+            >
+              {hidden ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+            <span className={styles.currency}>
+              {summary.currency === 'NGN' && <span className={styles.flag} aria-hidden />}
+              {summary.currency}
+            </span>
+          </div>
+          <strong className={styles.amount} data-long={money(summary.available).length > 14}>
+            {money(summary.available)}
+          </strong>
+          <p className={styles.hold}><LockKeyhole size={14} /> On hold <strong>{money(summary.reserved)}</strong></p>
+          <WalletActions summary={summary} onComplete={onComplete} />
+        </section>
 
-export default function TenantWalletClient({ balance, reservedBalance, transactions }: { balance: number; reservedBalance: number; transactions: WalletTransactionRow[] }) {
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('');
-  const [type, setType] = useState('');
-  const [selected, setSelected] = useState<WalletTransactionRow | null>(null);
-  const pending = transactions.filter((item) => item.status === 'pending').reduce((sum, item) => sum + item.amount, 0);
-  const credited = transactions.filter((item) => ['deposit', 'refund', 'escrow_credit', 'adjustment'].includes(item.type) && item.status === 'success').reduce((sum, item) => sum + item.amount, 0);
-  const debited = transactions.filter((item) => ['withdrawal', 'transfer'].includes(item.type) && item.status === 'success').reduce((sum, item) => sum + item.amount, 0);
-  const filtered = useMemo(() => transactions.filter((item) => (!status || item.status === status) && (!type || item.type === type) && `${item.reference || ''} ${item.description || ''} ${item.type}`.toLowerCase().includes(query.toLowerCase().trim())), [query, status, type, transactions]);
+        <section className={styles.summary} aria-labelledby="wallet-summary">
+          <div className={styles.sectionHeading}>
+            <h2 id="wallet-summary">Wallet summary</h2>
+            <label className={styles.period}>
+              <select aria-label="Summary period" value={recent ? 'month' : 'all'}
+                onChange={event => setRecent(event.target.value === 'month')}>
+                <option value="all">All time</option>
+                <option value="month">This month</option>
+              </select>
+              <ChevronDown size={15} aria-hidden />
+            </label>
+          </div>
+          <dl>
+            {metrics.map(({ title, amount, icon: Icon, tone }) => (
+              <div className={styles.metric} key={title}>
+                <dt><span className={tone}><Icon size={18} /></span>{title}</dt>
+                <dd>{money(amount)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
+      {(summary.locked || summary.currency !== 'NGN') && (
+        <p className={styles.notice} role="status">
+          {summary.locked ? 'This wallet is locked. Deposits and withdrawals are unavailable.' : 'Deposits and withdrawals are available for NGN wallets only.'}
+          <Link href="/support">Contact support</Link>
+        </p>
+      )}
+    </>
+  );
+}
 
-  return <div className="space-y-6"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><MetricTile label="Available balance" value={money(balance)} tone="green" note="Spendable wallet funds" /><MetricTile label="Pending balance" value={money(pending)} tone="blue" note="Awaiting final status" /><MetricTile label="On hold" value={money(reservedBalance)} tone="amber" note="Reserved by the wallet" /><MetricTile label="Credited / debited" value={`${money(credited)} / ${money(debited)}`} note="Recorded wallet activity" /></div><section className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-5 dark:border-emerald-500/20 dark:bg-emerald-500/[0.07]"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-emerald-950 dark:text-emerald-100">Wallet funds are separate from rent history</p><p className="mt-1 text-sm leading-6 text-emerald-900/75 dark:text-emerald-100/70">Use Payments for rent and invoice activity. This view only reports wallet records created by the wallet service.</p></div><Link href="/dashboard/tenant/payments" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-emerald-900 hover:underline dark:text-emerald-200">Open payments <ArrowRight className="h-4 w-4" /></Link></div></section><AccountSection title="Wallet activity" description="Search and filter recorded wallet transactions. Amounts are shown in Nigerian naira."><div className="flex flex-col gap-3 border-b border-zinc-200 p-5 dark:border-white/[0.08] md:flex-row"><label className="relative min-w-0 flex-1"><span className="sr-only">Search wallet activity</span><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search reference or description" className="h-10 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-white/10 dark:bg-zinc-950 dark:text-white" /></label><label className="relative"><span className="sr-only">Filter wallet transaction status</span><select value={status} onChange={(event) => setStatus(event.target.value)} className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-white px-3 pr-9 text-sm text-zinc-700 outline-none focus:border-emerald-600 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200"><option value="">All statuses</option><option value="pending">Pending</option><option value="success">Successful</option><option value="failed">Failed</option><option value="reversed">Reversed</option></select><ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-zinc-400" /></label><label className="relative"><span className="sr-only">Filter wallet transaction type</span><select value={type} onChange={(event) => setType(event.target.value)} className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-white px-3 pr-9 text-sm text-zinc-700 outline-none focus:border-emerald-600 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200"><option value="">All types</option>{Array.from(new Set(transactions.map((item) => item.type))).map((item) => <option key={item} value={item}>{label(item)}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 text-zinc-400" /></label></div>{filtered.length ? <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">{filtered.map((item) => <button key={item.id} type="button" onClick={() => setSelected(item)} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 dark:hover:bg-white/[0.03]"><div className="flex min-w-0 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300"><WalletCards className="h-4 w-4" /></span><span className="min-w-0"><span className="block truncate text-sm font-medium text-zinc-900 dark:text-white">{item.description || label(item.type)}</span><span className="mt-1 block truncate text-xs text-zinc-500">{item.reference || item.id} · {new Date(item.createdAt).toLocaleString('en-NG')}</span></span></div><span className="flex shrink-0 flex-col items-end gap-1"><span className="text-sm font-semibold tabular-nums text-zinc-900 dark:text-white">{money(item.amount, item.currency)}</span><StatusPill status={item.status === 'success' ? 'verified' : item.status === 'pending' ? 'pending' : item.status === 'reversed' ? 'attention' : 'rejected'}>{label(item.status)}</StatusPill></span></button>)}</div> : <div className="p-10 text-center"><WalletCards className="mx-auto h-8 w-8 text-zinc-300 dark:text-zinc-700" /><p className="mt-3 text-sm font-medium text-zinc-900 dark:text-white">{transactions.length ? 'No matching wallet activity' : 'No wallet transactions yet'}</p><p className="mt-1 text-sm text-zinc-500">{transactions.length ? 'Try a different search or filter.' : 'Wallet records will appear here after a supported wallet operation.'}</p></div>}</AccountSection>{selected && <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-zinc-900/60" aria-label="Transaction details"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-semibold tracking-[0.12em] text-zinc-500">TRANSACTION DETAILS</p><h2 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-white">{selected.description || label(selected.type)}</h2></div><button type="button" onClick={() => setSelected(null)} className="text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white">Close</button></div><dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2"><div><dt className="text-xs text-zinc-500">Amount</dt><dd className="mt-1 font-semibold tabular-nums text-zinc-900 dark:text-white">{money(selected.amount, selected.currency)}</dd></div><div><dt className="text-xs text-zinc-500">Status</dt><dd className="mt-1"><StatusPill status={selected.status === 'success' ? 'verified' : selected.status === 'pending' ? 'pending' : selected.status === 'reversed' ? 'attention' : 'rejected'}>{label(selected.status)}</StatusPill></dd></div><div><dt className="text-xs text-zinc-500">Reference</dt><dd className="mt-1 break-all font-mono text-xs text-zinc-800 dark:text-zinc-200">{selected.reference || 'Not recorded'}</dd></div><div><dt className="text-xs text-zinc-500">Channel</dt><dd className="mt-1 text-zinc-800 dark:text-zinc-200">{selected.channel || 'Not recorded'}</dd></div></dl></section>}</div>;
+type Notice = { text: string; error?: boolean };
+
+export default function TenantWalletClient({ data }: { data: TenantWalletData | null }) {
+  const router = useRouter();
+  const [refreshing, startTransition] = useTransition();
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [checking, setChecking] = useState(false);
+  const handled = useRef('');
+  const refresh = useCallback(() => startTransition(() => router.refresh()), [router]);
+  const complete = useCallback((result: WalletResult) => {
+    const deposit = result.reference.startsWith('wdep-');
+    const type = deposit ? 'Deposit' : 'Withdrawal';
+    const text = {
+      success: deposit ? 'Deposit confirmed. Your wallet has been credited.' : 'Withdrawal confirmed.',
+      pending: deposit ? 'Deposit awaiting confirmation. Check its status in transaction history before paying again.'
+        : 'Withdrawal submitted. The funds are on hold until Paystack confirms the transfer.',
+      failed: deposit ? 'Deposit unsuccessful. No funds were added.' : 'Withdrawal failed. The hold has been released.',
+      reversed: type + ' reversed. Check your wallet balance.',
+    };
+    setNotice({ text: text[result.status], error: result.status === 'failed' });
+    refresh();
+  }, [refresh]);
+
+  const check = useCallback(async (reference: string) => {
+    setChecking(true);
+    try {
+      const result = reference.startsWith('wdep-')
+        ? await walletRequest<WalletResult>('/api/wallet/deposit/verify?reference=' + encodeURIComponent(reference))
+        : await walletRequest<WalletResult>('/api/wallet/tenant/withdraw', { action: 'check', reference });
+      complete(result);
+    } catch (error) {
+      setNotice({ text: error instanceof Error ? error.message : 'Check your wallet activity before trying again.', error: true });
+    } finally {
+      setChecking(false);
+    }
+  }, [complete]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const ref = url.searchParams.get('reference') || url.searchParams.get('trxref');
+    if (!ref || !canCheckStatus(ref) || !ref.startsWith('wdep-') || handled.current === ref) return;
+    handled.current = ref;
+    url.searchParams.delete('reference');
+    url.searchParams.delete('trxref');
+    window.history.replaceState(window.history.state, '', url);
+    void check(ref);
+  }, [check]);
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.heading}>
+        <h1>Wallet</h1>
+        <Link href="/dashboard/tenant/payments" className={styles.secondary}>
+          <Landmark size={17} /> Rent &amp; payments <ArrowUpRight size={16} />
+        </Link>
+      </header>
+      {checking ? <p className={styles.notice} role="status">Checking with Paystack…</p> : notice && (
+        <div className={styles.notice} data-error={notice.error} role="status">
+          {notice.error ? <CircleAlert size={18} /> : <CheckCircle2 size={18} />}
+          {notice.text}
+          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message"><X size={17} /></button>
+        </div>
+      )}
+      {data ? (
+        <>
+          <Overview data={data} onComplete={complete} />
+          <WalletActivity initial={data.activity} onRefresh={refresh} refreshing={refreshing || checking} onCheck={check} />
+          <PaystackDedicatedAccountCard />
+        </>
+      ) : (
+        <section className={styles.empty} role="alert">
+          <CircleAlert size={28} />
+          <h2>We couldn’t load your wallet</h2>
+          <p>Check your connection and try again.</p>
+          <button type="button" className={styles.secondary} disabled={refreshing} onClick={refresh}>
+            <RefreshCw size={16} /> {refreshing ? 'Retrying…' : 'Try again'}
+          </button>
+        </section>
+      )}
+    </div>
+  );
 }

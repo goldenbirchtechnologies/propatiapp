@@ -6,6 +6,8 @@ import { prisma } from '@/lib/prisma';
 import { syncShortletBookingPayment } from '@/lib/shortlet-bookings';
 import { applyProviderTransferStatus } from '@/lib/agent-withdrawals';
 import { confirmPaystackPayment } from '@/lib/confirm-paystack-payment';
+import { canCheckStatus } from '@/lib/tenant-wallet';
+import { settleWalletPayment } from '@/lib/wallet-payments';
 import { jsonRecord } from '@/lib/tenant-payments';
 
 const chargeSchema = z.object({
@@ -61,6 +63,15 @@ export async function POST(request: NextRequest) {
   console.log(`[Webhook] Received Paystack event: ${event.event}`);
 
   try {
+    const reference = event.data?.reference;
+    if (typeof reference === 'string' && canCheckStatus(reference)) {
+      const deposit = reference.startsWith('wdep-');
+      const prefix = deposit ? 'charge.' : 'transfer.';
+      if (event.event === prefix + 'success') await settleWalletPayment(event.data, 'success');
+      if (event.event === prefix + 'failed') await settleWalletPayment(event.data, 'failed');
+      if (!deposit && event.event === 'transfer.reversed') await settleWalletPayment(event.data, 'reversed');
+      return NextResponse.json({ received: true, event: event.event });
+    }
     switch (event.event) {
       case 'charge.success':
         await handleChargeSuccess(event.data);

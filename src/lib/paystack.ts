@@ -287,7 +287,8 @@ class PaystackClient {
   /** Turns an axios failure into an error that keeps Paystack's own explanation. */
   private failure(operation: string, error: unknown): PaystackApiError {
     const response = (error as { response?: { status?: number; data?: { message?: string } } })?.response;
-    console.error(`[Paystack] ${operation} error:`, error);
+    // Axios errors contain the Authorization header and can include bank details.
+    console.error(`[Paystack] ${operation} failed`, response?.status ?? 'network error');
     const paystackMessage = response?.data?.message;
     return new PaystackApiError(
       paystackMessage
@@ -310,7 +311,7 @@ class PaystackClient {
         metadata: params.metadata,
         callback_url: params.callback_url,
         channels: params.channels || ['card', 'bank', 'ussd', 'bank_transfer'],
-      });
+      }, { timeout: 15000 });
       return response.data;
     } catch (error) {
       throw this.failure('initialize payment', error);
@@ -323,7 +324,7 @@ class PaystackClient {
       return this.mockVerifyPayment(reference);
     }
     try {
-      const response = await this.client.get(`/transaction/verify/${reference}`);
+      const response = await this.client.get(`/transaction/verify/${reference}`, { timeout: 15000 });
       return response.data;
     } catch (error) {
       throw this.failure('verify payment', error);
@@ -537,7 +538,7 @@ class PaystackClient {
         account_number: params.account_number,
         bank_code: params.bank_code,
         currency: params.currency || 'NGN',
-      });
+      }, { timeout: 15000 });
       return response.data;
     } catch (error) {
       throw this.failure('create a transfer recipient', error);
@@ -553,7 +554,7 @@ class PaystackClient {
         recipient: params.recipient,
         reason: params.reason || 'Escrow release',
         reference: params.reference,
-      });
+      }, { timeout: 15000 });
       return response.data;
     } catch (error) {
       throw this.failure('initiate a transfer', error);
@@ -570,7 +571,7 @@ class PaystackClient {
     if (!this.isConfigured()) this.unavailable('verify a transfer');
     try {
       const response = await this.client.get(
-        `/transfer/verify/${encodeURIComponent(reference)}`
+        `/transfer/verify/${encodeURIComponent(reference)}`, { timeout: 15000 }
       );
       return response.data;
     } catch (error) {
@@ -579,16 +580,24 @@ class PaystackClient {
   }
 
   async listBanks(country = 'nigeria') {
-    const response = await this.client.get('/bank', { params: { country } });
-    return response.data;
+    try {
+      const response = await this.client.get('/bank', { params: { country }, timeout: 8000 });
+      return response.data;
+    } catch (error) {
+      throw this.failure('list banks', error);
+    }
   }
 
   async resolveAccountNumber(accountNumber: string, bankCode: string) {
     if (!this.isConfigured()) this.unavailable('resolve a bank account');
-    const response = await this.client.get('/bank/resolve', {
-      params: { account_number: accountNumber, bank_code: bankCode },
-    });
-    return response.data;
+    try {
+      const response = await this.client.get('/bank/resolve', {
+        params: { account_number: accountNumber, bank_code: bankCode }, timeout: 10000,
+      });
+      return response.data;
+    } catch (error) {
+      throw this.failure('verify bank account', error);
+    }
   }
 
   async createSubscription(data: { customer: string; plan: string; authorization?: string; start_date?: string }) {

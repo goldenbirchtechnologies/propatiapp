@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { reconcileWalletPayments } from '@/lib/wallet-payments';
 import {
   reconcilePendingAgentWithdrawals,
   reconcileRecentAgentWithdrawals,
@@ -30,15 +31,17 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [withdrawals, recentSettlements] = await Promise.all([
+    const [withdrawals, recentSettlements, walletPayments] = await Promise.all([
       reconcilePendingAgentWithdrawals(40),
       reconcileRecentAgentWithdrawals(25),
+      reconcileWalletPayments(),
     ]);
 
     return NextResponse.json({
       success: true,
       withdrawals,
       recentSettlements,
+      walletPayments,
     });
   } catch (error) {
     console.error('[cron/paystack-reconcile] failed:', error);

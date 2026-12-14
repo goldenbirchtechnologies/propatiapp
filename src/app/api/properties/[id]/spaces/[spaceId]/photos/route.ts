@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { withAuth } from '@/lib/api-auth';
+import { managePhoto } from '../../../photos/manage';
+
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string; spaceId: string }> }) {
+  return managePhoto(request, await params);
+}
+
+export const DELETE = PATCH;
 
 const photoSchema = z.object({ url: z.string().url(), publicId: z.string().optional(), isCover: z.boolean().default(false), sortOrder: z.number().int().nonnegative().default(0) });
 

@@ -175,7 +175,7 @@ function SidebarBody({
   return (
     <>
       {/* Brand Header */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
+      <div className="landlord-brand flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
         <Tooltip label="PropatiBox" enabled={collapsed}>
           <div className={cn('flex items-center gap-2', collapsed && 'justify-center')}>
             <div className="flex h-7 w-7 items-center justify-center rounded bg-sidebar-primary text-sidebar-primary-foreground">
@@ -192,7 +192,7 @@ function SidebarBody({
       </div>
 
       {/* Navigation */}
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3" aria-label={`${roleLabel} navigation`}>
+      <nav className="landlord-nav-scroll min-h-0 flex-1 overflow-y-auto px-3 py-3" aria-label={`${roleLabel} navigation`}>
         <div className="space-y-0.5">
           {entries.map((entry) => {
             if (entry.kind === 'item') {
@@ -308,6 +308,8 @@ export function LandlordSidebar({
     <aside
       className={cn(
         'sticky top-0 hidden h-screen min-h-0 w-[260px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out lg:flex motion-reduce:transition-none',
+        className === 'landlord-sidebar' && !collapsed && 'landlord-sidebar-expanded',
+        className === 'landlord-sidebar' && collapsed && 'landlord-sidebar-collapsed',
         collapsed && 'w-[72px]',
         className
       )}

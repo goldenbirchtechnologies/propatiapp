@@ -29,7 +29,7 @@ export const LANDLORD_NAVIGATION: Array<NavItem | NavSection> = [
     title: 'Main',
     items: [
       { label: 'Dashboard', href: '/dashboard/landlord', icon: <Home className="h-5 w-5" /> },
-      { label: 'My Properties', href: '/dashboard/landlord/properties', icon: <Building2 className="h-5 w-5" /> },
+      { label: 'My Properties', mobileLabel: 'Properties', href: '/dashboard/landlord/properties', icon: <Building2 className="h-5 w-5" /> },
       { label: 'Tenants', href: '/dashboard/landlord/tenants', icon: <Users className="h-5 w-5" /> },
       { label: 'Agents', href: '/dashboard/landlord/agents', icon: <UserCheck className="h-5 w-5" /> },
     ],

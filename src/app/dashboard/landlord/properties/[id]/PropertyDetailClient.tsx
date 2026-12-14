@@ -1,80 +1,347 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { toast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/modal';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Building2, Camera, Check, CheckCircle2, ChevronRight, FileText, Images, Layers3, MapPin, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  Check,
+  ChevronRight,
+  Ellipsis,
+  Images,
+  Layers,
+  Megaphone,
+  Plus,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Activity,
+  Empty,
+  Facts,
+  PageHead,
+  Panel,
+  Payments,
+  Sections,
+  Status,
+  s,
+} from '../../_portfolio/Workspace';
+import { EditRecord, DeleteProperties } from '../../_portfolio/RecordActions';
+import Gallery from '../../_portfolio/Gallery';
+import type { PropertyView } from '../../_portfolio/property';
+import {
+  count,
+  date,
+  label,
+  money,
+  newListing,
+  percent,
+  period,
+  propertyPath,
+  reference,
+  root,
+  unitPath,
+} from '../../_portfolio/model';
 
-type Unit = { id: string; unitNumber: string; buildingName: string | null; type: string; listingType: string; pricePeriod: string | null; rent: number; cautionDeposit: number | null; serviceCharge: number | null; status: string; occupancy: string; isListed: boolean; bedrooms: number; bathrooms: number; sizeSqm: number | null; photoCount?: number; listings: { id: string; title: string; status: string; listingType: string; price: number; pricePeriod: string | null }[] };
-type Listing = { id: string; title: string; address: string; area: string; state: string; status: string; listingType: string; propertyType: string; price: number; pricePeriod: string; allowShortlet: boolean; amenities: string[]; description: string; viewsCount: number; createdAt: string; verification: { id: string; overallStatus: string; currentLayer: number; l1Status: string; l2Status: string; l3Status: string; l4Status: string; l5Status: string } | null; images: { id: string; url: string; isCover: boolean }[]; units: Unit[]; mediaEndpoint?: string; isRegistered?: boolean };
-type TabKey = 'overview' | 'units' | 'listings' | 'financials' | 'verification' | 'activity';
-
-const humanize = (value?: string | null) => (value || 'Not set').replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
-const formatMoney = (value: number) => value > 0 ? `₦${value.toLocaleString()}` : '—';
-const isOccupied = (unit: Unit) => unit.status.toLowerCase() === 'occupied' || unit.occupancy.toUpperCase() === 'OCCUPIED';
-const isLive = (unit: Unit) => unit.listings.some((listing) => ['active', 'published'].includes(listing.status.toLowerCase())) || unit.isListed;
-
-function Status({ children, tone = 'neutral' }: { children: React.ReactNode; tone?: 'neutral' | 'success' | 'warning' }) {
-  const styles = tone === 'success' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : tone === 'warning' ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${styles}`}>{children}</span>;
+function Units({ property: p, limit }: { property: PropertyView; limit?: number }) {
+  const add = propertyPath(p.id) + '/units/new';
+  return (
+    <Panel
+      title={`Units (${p.units.length})`}
+      icon={Layers}
+      action={
+        <Link className={s.link} href={add}>
+          <Plus size={15} />
+          Add unit
+        </Link>
+      }
+    >
+      {p.units.length ? (
+        <div className={s.units}>
+          <div className={s.unitLabels}>
+            <span>Unit</span>
+            <span>Status</span>
+            <span>Photos</span>
+            <span>Live listings</span>
+            <span />
+          </div>
+          {p.units.slice(0, limit).map((unit) => (
+            <Link key={unit.id} className={s.unitRow} href={unitPath(p.id, unit.id)}>
+              <div className={s.grow}>
+                <strong>{unit.identifier}</strong>
+                <small>{label(unit.type)}</small>
+              </div>
+              <Status value={unit.status} />
+              <span>
+                <Images size={15} />
+                {count(unit.photos, 'photo')}
+              </span>
+              <span>{count(unit.live, 'live listing')}</span>
+              <span className={s.link}>
+                Manage <ChevronRight size={14} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <Empty title="No units yet" icon={Layers} detail="Add the spaces you want to manage or list." />
+      )}
+    </Panel>
+  );
 }
 
-export default function PropertyDetailClient({ listing }: { listing: Listing }) {
-  const router = useRouter();
-  const [tab, setTab] = useState<TabKey>('overview');
-  const [images, setImages] = useState(listing.images);
-  const [uploading, setUploading] = useState(false);
-  const [showDelete, setShowDelete] = useState(false);
-  const [activeImage, setActiveImage] = useState(0);
-  const hero = images[activeImage]?.url || images[0]?.url;
-  const occupied = listing.units.filter(isOccupied).length;
-  const liveListings = listing.units.filter(isLive).length;
-  const available = Math.max(listing.units.length - occupied, 0);
-  const tabs: { key: TabKey; label: string }[] = [
-    { key: 'overview', label: 'Overview' }, { key: 'units', label: `Units (${listing.units.length})` }, { key: 'listings', label: 'Listings' }, { key: 'financials', label: 'Financials & payouts' }, { key: 'verification', label: 'Verification' }, { key: 'activity', label: 'Activity' },
+export default function PropertyDetailClient({ property: p }: { property: PropertyView }) {
+  const [tab, setTab] = useState('Overview');
+  const [remove, setRemove] = useState(false);
+  const { units, occupied, available, live } = p.summary;
+  const active = p.listings.filter((l) => l.status === 'active');
+  const eligible = p.units.filter((u) => u.status === 'available' && !u.live);
+  const add = propertyPath(p.id) + '/units/new';
+  const listingAction =
+    eligible.length === 1 ? (
+      <Link className={s.primary} href={newListing + '?spaceId=' + eligible[0].id}>
+        <Plus size={16} />
+        Create listing
+      </Link>
+    ) : eligible.length > 1 ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger className={s.primary}>
+          <Plus size={16} />
+          Create listing
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-h-72">
+          {eligible.map((u) => (
+            <DropdownMenuItem key={u.id} asChild>
+              <Link href={newListing + '?spaceId=' + u.id}>Unit {u.identifier}</Link>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ) : (
+      <Link className={s.primary} href={add}>
+        <Plus size={16} />
+        Add unit
+      </Link>
+    );
+  const events = [
+    { title: 'Property registered', detail: p.name, at: p.createdAt },
+    ...(p.updatedAt !== p.createdAt
+      ? [{ title: 'Property updated', detail: p.name, at: p.updatedAt }]
+      : []),
+    ...p.units.map((u) => ({
+      title: 'Unit added',
+      detail: u.identifier,
+      at: u.createdAt,
+      href: unitPath(p.id, u.id),
+    })),
+    ...p.listings.map((l) => ({ title: 'Listing created', detail: l.title, at: l.createdAt })),
+    ...p.payments.map((t) => ({
+      title: label(t.type),
+      detail: money(t.amount) + ' · ' + label(t.status),
+      at: t.at,
+    })),
   ];
-  const amenities = useMemo(() => listing.amenities || [], [listing.amenities]);
-
-  const uploadPhoto = async (file: File) => {
-    setUploading(true);
-    const body = new FormData(); body.append('file', file); body.append('setCover', images.length === 0 ? 'true' : 'false');
-    try {
-      const response = await fetch(listing.mediaEndpoint || `/api/listings/${listing.id}/images`, { method: 'POST', body }); const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Could not upload photo');
-      setImages((current) => [...current, data.image || data.photo]); toast({ title: 'Photo added', description: 'The property gallery has been updated.' });
-    } catch (error) { toast({ title: 'Upload failed', description: error instanceof Error ? error.message : 'Could not upload photo', variant: 'destructive' }); } finally { setUploading(false); }
-  };
-
-  const deleteListing = async () => {
-    try { const response = await fetch(`/api/properties/${listing.id}`, { method: 'DELETE' }); if (!response.ok) throw new Error('Could not delete property'); toast({ title: 'Property removed', description: 'The registered property and its spaces were deleted.' }); router.push('/dashboard/landlord/properties'); } catch (error) { toast({ title: 'Delete failed', description: error instanceof Error ? error.message : 'Could not delete property', variant: 'destructive' }); }
-  };
-
-  return <main className="min-h-full bg-[#fbfaf7] px-4 py-6 dark:bg-zinc-950 sm:px-6 lg:px-8"><div className="mx-auto w-full max-w-[1320px]">
-    <div className="flex flex-wrap items-center justify-between gap-3 text-sm"><div className="text-sm text-zinc-600 dark:text-zinc-400"><span className="font-semibold text-emerald-700">Asset ref:</span><span className="ml-2 font-mono text-zinc-900 dark:text-white">{listing.id.slice(0, 12).toUpperCase()}</span></div></div>
-    <header className="mt-5 flex flex-col gap-3 border-b border-zinc-200 pb-5 dark:border-zinc-800 sm:flex-row sm:items-end sm:justify-between"><div><div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{listing.title}</h1><Status tone={listing.status === 'published' || listing.status === 'active' ? 'success' : 'neutral'}><span className="h-1.5 w-1.5 rounded-full bg-current" />{humanize(listing.status)}</Status></div><p className="mt-2 flex items-center gap-2 text-base text-zinc-600 dark:text-zinc-400"><MapPin size={18} className="text-zinc-800 dark:text-zinc-200" />{listing.address}, {listing.area}, {listing.state}</p></div><div className="flex items-center gap-2"><Link href={`/dashboard/landlord/properties/${listing.id}/edit`}><Button variant="outline" className="gap-2 rounded-full bg-white px-4 dark:bg-zinc-900"><Pencil size={15} />Edit property</Button></Link><Link href={`/dashboard/landlord/listing/new?propertyId=${listing.id}`}><Button className="gap-2 rounded-full bg-emerald-700 px-5 text-white hover:bg-emerald-800"><Plus size={16} />Create listing</Button></Link><DropdownMenu><DropdownMenuTrigger asChild><button aria-label="More property actions" className="rounded-full border border-zinc-200 bg-white p-2.5 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"><MoreHorizontal size={18} /></button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem asChild><Link href={`/dashboard/landlord/properties/${listing.id}/units/new`}>Add unit</Link></DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => setShowDelete(true)}><Trash2 size={14} />Delete property</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div></header>
-    <div className="mt-5 flex gap-1 overflow-x-auto border-b border-zinc-200 dark:border-zinc-800">{tabs.map((item) => <button key={item.key} onClick={() => setTab(item.key)} className={`whitespace-nowrap border-b-2 px-3 pb-3 text-sm font-medium transition ${tab === item.key ? 'border-emerald-700 text-emerald-800 dark:text-emerald-300' : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white'}`}>{item.label}</button>)}</div>
-
-    {tab === 'overview' && <section className="mt-5 overflow-hidden rounded-[20px] border border-zinc-200 bg-white shadow-[0_2px_10px_rgba(25,45,35,0.06)] dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[280px_minmax(0,1fr)]"><div className="aspect-[4/3] overflow-hidden rounded-2xl bg-zinc-100 dark:bg-zinc-800">{hero ? <img src={hero} alt={listing.title} className="h-full w-full object-cover" /> : <div className="flex h-full flex-col items-center justify-center gap-2 text-zinc-400"><Building2 size={34} /><span className="text-xs">No property photos</span></div>}</div><div className="min-w-0"><div className="flex flex-col justify-between gap-4 sm:flex-row"><div><h2 className="text-2xl font-semibold text-zinc-950 dark:text-white">{listing.title}</h2><p className="mt-1 flex items-center gap-2 text-sm text-zinc-500"><MapPin size={15} />{listing.address}, {listing.area}</p><Status tone="success"><Building2 size={13} />{humanize(listing.propertyType)} · {humanize(listing.listingType)}</Status></div><div className="flex shrink-0 items-start gap-2"><label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-dashed border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-600 hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-300"><Camera size={16} />{uploading ? 'Uploading…' : 'Add photo'}<input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file); event.currentTarget.value = ''; }} /></label></div></div><div className="mt-5 grid divide-x divide-zinc-200 rounded-2xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-4"><Metric icon={<Layers3 size={18} />} value={listing.units.length} label="Units" /><Metric icon={<Images size={18} />} value={liveListings} label="Active listings" /><Metric icon={<CheckCircle2 size={18} />} value={available ? `${available} available` : 'Occupied'} label="Availability" /><Metric icon={<span className="text-lg font-semibold">₦</span>} value={formatMoney(listing.price)} label="Asking price" /></div></div></div>
-      <div className="flex gap-2 overflow-x-auto px-4 pb-4 sm:px-5">{images.slice(0, 4).map((image, index) => <button key={image.id} onClick={() => setActiveImage(index)} className={`relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border-2 ${activeImage === index ? 'border-emerald-600' : 'border-transparent'}`}><img src={image.url} alt={`${listing.title} photo ${index + 1}`} className="h-full w-full object-cover" /></button>)}<label className="flex h-20 w-28 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-zinc-300 text-sm font-medium text-zinc-600 hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-700 dark:text-zinc-300"><Camera size={18} />Add photo<input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file); event.currentTarget.value = ''; }} /></label><button onClick={() => setTab('overview')} className="ml-auto flex shrink-0 items-center gap-2 self-center px-3 text-sm font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-300"><Images size={17} />View gallery <ChevronRight size={16} /></button></div>
-      <div className="border-t border-zinc-100 p-4 sm:p-5 dark:border-zinc-800"><div className="flex items-center gap-2"><Layers3 size={18} className="text-zinc-800 dark:text-zinc-200" /><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">Units &amp; listings</h2></div><UnitsTable listing={listing} compact /><div className="mt-4 grid gap-4 lg:grid-cols-2"><InfoPanel icon={<FileText size={18} />} title="Description"><p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">{listing.description || 'No description provided.'}</p></InfoPanel><InfoPanel icon={<ShieldCheck size={18} />} title="Amenities"><div className="flex flex-wrap gap-2">{amenities.length ? amenities.map((amenity) => <span key={amenity} className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"><Check size={13} className="text-emerald-600" />{humanize(amenity)}</span>) : <span className="text-sm text-zinc-500">No amenities added.</span>}</div></InfoPanel></div></div>
-      <div className="flex items-center gap-2 border-t border-zinc-100 px-4 py-3 text-xs text-zinc-500 sm:px-5 dark:border-zinc-800"><CheckCircle2 size={15} className="text-emerald-600" />Last updated {new Date(listing.createdAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
-    </section>}
-    {tab === 'units' && <section className="mt-5 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><SectionHeader title="Units & listings" description={`${occupied} occupied · ${available} available`} action={<Link href={`/dashboard/landlord/properties/${listing.id}/units/new`}><Button className="gap-2 bg-emerald-700 text-white hover:bg-emerald-800"><Plus size={16} />Add unit</Button></Link>} /><UnitsTable listing={listing} /></section>}
-    {tab === 'listings' && <section className="mt-5 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><SectionHeader title="Listings" description="Marketplace publications connected to this property." action={<Link href={`/dashboard/landlord/listing/new?propertyId=${listing.id}`}><Button className="gap-2 bg-emerald-700 text-white hover:bg-emerald-800"><Plus size={16} />Create listing</Button></Link>} /><div className="mt-5 divide-y divide-zinc-100 dark:divide-zinc-800">{listing.units.flatMap((unit) => unit.listings.map((child) => ({ ...child, unitNumber: unit.unitNumber }))).map((child) => <div key={child.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-medium text-zinc-900 dark:text-white">{child.title}</p><p className="text-xs text-zinc-500">Unit {child.unitNumber} · {humanize(child.listingType)}</p></div><div className="flex items-center gap-4"><span className="font-semibold text-zinc-900 dark:text-white">{formatMoney(child.price)}</span><Status tone={child.status === 'active' ? 'success' : 'neutral'}>{humanize(child.status)}</Status></div></div>)}{!listing.units.some((unit) => unit.listings.length) && <EmptyState title="No listings yet" description="Create a listing when a unit is ready for the marketplace." />}</div></section>}
-    {tab === 'financials' && <section className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{['Annual gross rent', 'Service charge pool', 'Payouts', 'Net cap yield'].map((item) => <InfoPanel key={item} title={item}><p className="text-2xl font-semibold tabular-nums text-zinc-950 dark:text-white">—</p><p className="mt-1 text-xs text-zinc-500">No financial data yet</p></InfoPanel>)}</section>}
-    {tab === 'verification' && <section className="mt-5 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><SectionHeader title="Verification" description="Asset verification and listing publication are separate states." /><div className="mt-5 space-y-2">{[['Layer 1', listing.verification?.l1Status], ['Layer 2', listing.verification?.l2Status], ['Layer 3', listing.verification?.l3Status], ['Layer 4', listing.verification?.l4Status], ['Layer 5', listing.verification?.l5Status]].map(([name, value]) => <div key={name} className="flex items-center justify-between rounded-xl bg-zinc-50 px-4 py-3 dark:bg-zinc-800/60"><span className="text-sm font-medium text-zinc-900 dark:text-white">{name}</span><Status tone={value === 'approved' || value === 'passed' ? 'success' : 'warning'}>{humanize(value as string || 'pending')}</Status></div>)}</div></section>}
-    {tab === 'activity' && <section className="mt-5 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><SectionHeader title="Activity" description="Property, unit, and listing changes will appear here." /><EmptyState title="No activity yet" description="Actions on this property will be recorded in this timeline." /></section>}
-    <ConfirmDialog open={showDelete} onOpenChange={setShowDelete} title="Delete this property?" description={`${listing.title} will be removed from the portfolio. This action cannot be undone.`} confirmLabel="Delete property" confirmVariant="destructive" onConfirm={deleteListing} />
-  </div></main>;
+  return (
+    <div className={s.workspace}>
+      <PageHead
+        title={p.name}
+        status={<Status value={p.onboardingStatus} />}
+        description={[p.address, p.city, p.state].filter(Boolean).join(', ')}
+        actions={
+          <>
+            <EditRecord record={p} />
+            {listingAction}
+            <DropdownMenu>
+              <DropdownMenuTrigger className={s.iconBtn} aria-label="More property actions">
+                <Ellipsis size={18} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {eligible.length > 0 && (
+                  <DropdownMenuItem asChild>
+                    <Link href={add}>
+                      <Plus />
+                      Add unit
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem variant="destructive" onSelect={() => setRemove(true)}>
+                  <Trash2 />
+                  Delete property
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        }
+      />
+      <Sections
+        tab={tab}
+        onChange={setTab}
+        items={{
+          Overview: (
+            <>
+              <div className={s.split}>
+                <Gallery propertyId={p.id} photos={p.photos} name={p.name} category={p.category} />
+                <Panel
+                  title="Property overview"
+                  icon={Building2}
+                  action={
+                    <button className={s.link} onClick={() => setTab('Verification')}>
+                      <ShieldCheck size={15} />
+                      {label(p.verificationStatus)}
+                    </button>
+                  }
+                >
+                  {units > 0 ? (
+                    <>
+                      <div className={s.amount}>
+                        {percent(occupied, units)}{' '}
+                        <small>
+                          occupied · {occupied} of {count(units, 'unit')}
+                        </small>
+                      </div>
+                      <div className={s.meter}>
+                        <span style={{ width: percent(occupied, units) }} />
+                      </div>
+                    </>
+                  ) : (
+                    <p className={s.copy}>Occupancy will appear after you add a unit.</p>
+                  )}
+                  <Facts
+                    items={[
+                      ['Property type', label(p.subtype || p.category)],
+                      ['Available units', available],
+                      ['Live listings', live],
+                      ...(active.length === 1
+                        ? [
+                            [
+                              active[0].listingType === 'sale' ? 'Asking price' : 'Advertised price',
+                              money(active[0].price) + period(active[0].pricePeriod),
+                            ] as [string, string],
+                          ]
+                        : []),
+                      ['Reference', reference(p.id)],
+                    ]}
+                  />
+                </Panel>
+              </div>
+              <Units property={p} limit={5} />
+              {units > 5 && (
+                <button className={s.link} onClick={() => setTab('Units')}>
+                  All {units} units <ArrowRight size={15} />
+                </button>
+              )}
+              <div className={s.pair}>
+                <Panel title="About this property">
+                  <p className={s.copy}>{p.description || 'No description added.'}</p>
+                  <Facts
+                    items={[
+                      ['Category', label(p.category)],
+                      ['Intended use', p.intendedUse || '—'],
+                      ['Last updated', date(p.updatedAt)],
+                    ]}
+                  />
+                </Panel>
+                <Panel title="Amenities">
+                  {p.amenities.length ? (
+                    <div className={s.amenities}>
+                      {p.amenities.map((a) => (
+                        <span key={a}>
+                          <Check size={15} />
+                          {a}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className={s.copy}>No amenities recorded.</p>
+                  )}
+                </Panel>
+              </div>
+            </>
+          ),
+          Units: <Units property={p} />,
+          Listings: (
+            <Panel title="Marketplace listings" icon={Megaphone} action={listingAction}>
+              {p.listings.length ? (
+                p.listings.map((l) => (
+                  <div className={s.row} key={l.id}>
+                    <div className={s.grow}>
+                      <strong>{l.title}</strong>
+                      <small>
+                        {l.unit ? `Unit ${l.unit} · ` : ''}
+                        {label(l.listingType)}
+                      </small>
+                    </div>
+                    <strong>
+                      {money(l.price)}
+                      {period(l.pricePeriod)}
+                    </strong>
+                    <Status value={l.status} />
+                    {l.status === 'active' && (
+                      <Link className={s.link} href={'/listings/' + l.id}>
+                        View <ArrowUpRight size={14} />
+                      </Link>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <Empty
+                  icon={Megaphone}
+                  title="No listings yet"
+                  detail="You can list available units on the marketplace."
+                />
+              )}
+            </Panel>
+          ),
+          Financials: <Payments rows={p.payments} />,
+          Verification: (
+            <Panel
+              title="Verification"
+              icon={ShieldCheck}
+              action={
+                <Link className={s.link} href={root + '/verification'}>
+                  Verification centre <ArrowUpRight size={14} />
+                </Link>
+              }
+            >
+              <Facts
+                items={[
+                  ['Registration', <Status key="reg" value={p.onboardingStatus} />],
+                  ['Property verification', <Status key="status" value={p.verificationStatus} />],
+                ]}
+              />
+              {p.listings.map((l) => (
+                <details className={s.details} key={l.id}>
+                  <summary>
+                    {l.title} · {label(l.verification?.overallStatus || 'not_started')}
+                  </summary>
+                  {l.verification ? (
+                    <Facts
+                      items={Object.entries(l.verification)
+                        .filter(([key]) => key !== 'overallStatus')
+                        .map(([key, v]) => [`Layer ${key[1]}`, label(v)])}
+                    />
+                  ) : (
+                    <p>Verification hasn’t started for this listing.</p>
+                  )}
+                </details>
+              ))}
+            </Panel>
+          ),
+          Activity: (
+            <Panel title="Property activity">
+              <Activity items={events} />
+            </Panel>
+          ),
+        }}
+      />
+      {remove && <DeleteProperties detail records={[p]} onClose={() => setRemove(false)} />}
+    </div>
+  );
 }
-
-function Metric({ icon, value, label }: { icon: React.ReactNode; value: React.ReactNode; label: string }) { return <div className="flex min-w-0 items-center gap-3 px-3 py-3 sm:px-4"><span className="text-zinc-500">{icon}</span><div className="min-w-0"><p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">{value}</p><p className="text-xs text-zinc-500">{label}</p></div></div>; }
-function InfoPanel({ icon, title, children }: { icon?: React.ReactNode; title: string; children: React.ReactNode }) { return <section className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800"><h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-950 dark:text-white">{icon}<span>{title}</span></h3><div className="mt-3">{children}</div></section>; }
-function SectionHeader({ title, description, action }: { title: string; description?: string; action?: React.ReactNode }) { return <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">{title}</h2>{description && <p className="mt-1 text-sm text-zinc-500">{description}</p>}</div>{action}</div>; }
-function EmptyState({ title, description }: { title: string; description: string }) { return <div className="py-10 text-center"><Building2 className="mx-auto text-zinc-300" size={26} /><p className="mt-3 text-sm font-semibold text-zinc-800 dark:text-zinc-200">{title}</p><p className="mt-1 text-sm text-zinc-500">{description}</p></div>; }
-function UnitsTable({ listing, compact = false }: { listing: Listing; compact?: boolean }) { return <div className={`mt-4 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 ${compact ? 'text-sm' : ''}`}><div className="hidden grid-cols-[minmax(150px,1.2fr)_minmax(130px,1fr)_minmax(110px,0.8fr)_minmax(140px,1fr)_auto] gap-4 bg-zinc-50 px-4 py-3 text-xs font-semibold text-zinc-500 dark:bg-zinc-800/60 lg:grid"><span>Unit</span><span>Occupancy</span><span>Photos</span><span>Active listings</span><span className="text-right">Actions</span></div>{listing.units.map((unit) => <div key={unit.id} className="grid gap-3 border-t border-zinc-100 px-4 py-3 first:border-t-0 dark:border-zinc-800 lg:grid-cols-[minmax(150px,1.2fr)_minmax(130px,1fr)_minmax(110px,0.8fr)_minmax(140px,1fr)_auto] lg:items-center"><div><Link href={`/dashboard/landlord/properties/${listing.id}/units/${unit.id}`} className="font-semibold text-zinc-900 hover:text-emerald-700 dark:text-white dark:hover:text-emerald-300">{unit.unitNumber}</Link><p className="mt-1 text-xs text-zinc-500">{humanize(unit.type)}</p></div><div><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${isOccupied(unit) ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{isOccupied(unit) ? 'Occupied' : 'Available'}</span></div><div className="text-sm text-zinc-600 dark:text-zinc-400">— photos</div><div className="text-sm text-zinc-600 dark:text-zinc-400">{unit.listings.filter((item) => item.status === 'active').length} active listings</div><div className="flex justify-start lg:justify-end"><Link href={`/dashboard/landlord/properties/${listing.id}/units/${unit.id}`} className="inline-flex items-center gap-2 rounded-full border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300 dark:hover:bg-emerald-500/10">Manage <ChevronRight size={14} /></Link></div></div>)}{listing.units.length === 0 && <EmptyState title="No units registered" description="Add a unit to start managing occupancy and listings." />}</div>; }

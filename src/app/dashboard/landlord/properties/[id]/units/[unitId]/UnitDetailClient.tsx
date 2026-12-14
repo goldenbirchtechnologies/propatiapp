@@ -1,63 +1,411 @@
-// @ts-nocheck
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { Bath, BedDouble, CalendarDays, ChevronRight, CircleDollarSign, ClipboardList, Clock3, Download, Edit3, ExternalLink, FileText, Image as ImageIcon, LayoutGrid, MapPin, MoreHorizontal, Plus, Ruler, ShieldCheck, Upload, UserRound, Wrench, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  Check,
+  Clock3,
+  Copy,
+  Download,
+  FileText,
+  KeyRound,
+  Plus,
+  ReceiptText,
+  UserRound,
+  Wallet,
+  Wrench,
+} from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
+import Gallery from '../../../../_portfolio/Gallery';
+import { EditRecord } from '../../../../_portfolio/RecordActions';
+import {
+  Activity,
+  Empty,
+  Facts,
+  PageHead,
+  Panel,
+  Payments,
+  Sections,
+  Status,
+  s,
+} from '../../../../_portfolio/Workspace';
+import {
+  count,
+  date,
+  label,
+  money,
+  newListing,
+  openStatuses,
+  period,
+  reference,
+  root,
+} from '../../../../_portfolio/model';
+import type { UnitView } from '../../../../_portfolio/unit';
 
-type ImageItem = { id: string; url: string; isCover: boolean };
-type Tenant = { id: string; fullName: string; email: string; phone?: string | null };
-type Agreement = { id: string; status: string; type: string; startDate: string | null; endDate: string | null; rentAmount: number | null; rentPeriod: string | null; pdfUrl: string | null; tenant: Tenant };
-type DocumentItem = { id: string; name: string; type: string; mimeType: string | null; sizeBytes: number | null; createdAt: string; uploadedBy: string };
-type Transaction = { id: string; type: string; status: string; amount: number; paidAt: string | null; createdAt: string; description: string | null };
-type Ticket = { id: string; title: string; description: string | null; category: string; priority: string; status: string; createdAt: string; updatedAt: string; resolvedAt: string | null };
-type ListingContext = { id: string; title: string; address: string; area: string; state: string; status: string; images: ImageItem[]; documents: DocumentItem[]; agreements: Agreement[]; transactions: Transaction[]; maintenanceTickets: Ticket[] };
-type Unit = { id: string; unitNumber: string; type: string; unitCategory: string; rentalArrangement: string; listingMethod: string; occupancyModel: string; occupancyState: string; categoryAttributes: Record<string, unknown> | null; parentUnitId: string | null; listingType: string; pricePeriod: string | null; rent: number; cautionDeposit: number | null; serviceCharge: number | null; status: string; occupancy: string; isListed: boolean; bedrooms: number; bathrooms: number; sizeSqm: number | null; leaseStartDate: string | null; leaseEndDate: string | null; currentTenantId: string | null; currentTenant: Tenant | null; createdAt?: string };
+function Tenancy({ unit, full = false, open }: { unit: UnitView; full?: boolean; open?: () => void }) {
+  const tenant = unit.currentTenant;
+  const agreement = unit.agreements.find(
+    (a) => a.tenant.id === tenant?.id && !['terminated', 'expired'].includes(a.status)
+  );
+  return (
+    <Panel
+      title="Tenancy"
+      icon={UserRound}
+      action={
+        open && (
+          <button className={s.link} onClick={open}>
+            Details <ArrowRight size={14} />
+          </button>
+        )
+      }
+    >
+      {tenant ? (
+        <>
+          <div className={s.row}>
+            <span className={s.symbol}>{tenant.fullName.charAt(0)}</span>
+            <div className={s.grow}>
+              <strong>{tenant.fullName}</strong>
+              <small>
+                {tenant.email}
+                {tenant.phone && ' · ' + tenant.phone}
+              </small>
+            </div>
+          </div>
+          <Facts
+            items={[
+              ['Lease starts', date(unit.leaseStartDate || agreement?.startDate)],
+              ['Lease ends', date(unit.leaseEndDate || agreement?.endDate)],
+              ['Agreement', agreement ? label(agreement.status) : 'None recorded'],
+            ]}
+          />
+          {full && (
+            <>
+              <Facts
+                items={[
+                  ['Agreed rent', money(agreement?.rentAmount)],
+                  ['Frequency', agreement?.rentPeriod],
+                ]}
+              />
+              <div className={s.actions}>
+                <Link className={s.btn} href={root + '/tenants/' + tenant.id}>
+                  View tenant
+                </Link>
+                {agreement?.pdfUrl && (
+                  <a className={s.link} href={agreement.pdfUrl} target="_blank" rel="noreferrer">
+                    Lease agreement <ArrowUpRight size={15} />
+                  </a>
+                )}
+              </div>
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <p className={s.lead}>No tenant assigned</p>
+          <p className={s.copy}>
+            {unit.operationalStatus === 'available'
+              ? 'This unit is available for a new tenancy.'
+              : `Unit status · ${label(unit.operationalStatus)}`}
+          </p>
+          <Link className={s.btn} href={root + '/tenants'}>
+            <UserRound size={15} />
+            Manage tenants
+          </Link>
+        </>
+      )}
+    </Panel>
+  );
+}
 
-const tabs = [
-  { id: 'overview', label: 'Overview', icon: LayoutGrid }, { id: 'tenancy', label: 'Tenancy', icon: UserRound }, { id: 'financials', label: 'Financials', icon: CircleDollarSign }, { id: 'maintenance', label: 'Maintenance', icon: Wrench }, { id: 'documents', label: 'Documents', icon: FileText }, { id: 'photos', label: 'Photos & media', icon: ImageIcon }, { id: 'activity', label: 'Activity', icon: Clock3 },
-] as const;
+function Pricing({ unit, open }: { unit: UnitView; open?: () => void }) {
+  const active = unit.active;
+  return (
+    <Panel
+      title="Advertised price"
+      icon={Wallet}
+      action={
+        open && (
+          <button className={s.link} onClick={open}>
+            Financials <ArrowRight size={14} />
+          </button>
+        )
+      }
+    >
+      {active ? (
+        <>
+          <div className={s.amount}>
+            {money(active.price)}
+            <small>{period(active.period)}</small>
+          </div>
+          <Facts
+            items={[
+              ...(active.period === 'year'
+                ? [['Monthly equivalent', money(active.price / 12)] as [string, string]]
+                : []),
+              ['Caution deposit', money(active.deposit)],
+              ['Service charge', money(active.service)],
+              ['Payment records', unit.payments.length],
+            ]}
+          />
+        </>
+      ) : (
+        <p className={s.copy}>No active listing for this unit.</p>
+      )}
+    </Panel>
+  );
+}
 
-function money(value: number | null | undefined) { return value == null ? 'Not configured' : `₦${value.toLocaleString('en-NG')}`; }
-function date(value: string | null | undefined) { return value ? new Date(value).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not recorded'; }
-function label(value: string | null | undefined) { return value ? value.toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Not provided'; }
-function statusTone(value: string) { const v = value.toLowerCase(); return v.includes('occupied') || v.includes('paid') || v.includes('complete') || v.includes('signed') ? 'success' : v.includes('overdue') || v.includes('urgent') || v.includes('open') ? 'warning' : 'secondary'; }
-
-function Section({ title, eyebrow, action, children, className = '' }: { title: string; eyebrow?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) { return <section className={`rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_10px_30px_rgba(20,40,30,0.04)] dark:border-white/[0.08] dark:bg-zinc-900 ${className}`}><div className="mb-5 flex items-start justify-between gap-3"><div>{eyebrow && <p className="mb-1 text-[11px] font-semibold tracking-[0.14em] text-emerald-700">{eyebrow}</p>}<h2 className="text-base font-semibold text-zinc-950 dark:text-white">{title}</h2></div>{action}</div>{children}</section>; }
-function EmptyState({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) { return <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 px-5 py-8 text-center dark:border-white/10 dark:bg-white/[0.03]"><p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">{title}</p><p className="mx-auto mt-1 max-w-sm text-sm text-zinc-500">{text}</p>{action && <div className="mt-4">{action}</div>}</div>; }
-function Line({ label: name, value }: { label: string; value: string }) { return <div className="flex items-center justify-between gap-4"><span className="text-zinc-500">{name}</span><span className="text-right font-medium text-zinc-800 dark:text-zinc-200">{value}</span></div>; }
-function Metric({ label: name, value, detail, tone = 'default' }: { label: string; value: string; detail: string; tone?: 'default' | 'amber' }) { return <div className={`rounded-2xl border p-5 ${tone === 'amber' ? 'border-amber-200 bg-amber-50/70' : 'border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900'}`}><p className="text-xs text-zinc-500">{name}</p><p className="mt-2 text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">{value}</p><p className="mt-1 text-xs text-zinc-500">{detail}</p></div>; }
-function HomeIcon(props: React.SVGProps<SVGSVGElement>) { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></svg>; }
-function Activity({ items }: { items: { label: string; date: string; detail: string }[] }) { return items.length ? <div className="space-y-4">{items.map((item, index) => <div key={`${item.label}-${index}`} className="flex gap-3"><div className="relative flex w-5 justify-center"><span className="mt-1.5 h-2.5 w-2.5 rounded-full bg-emerald-600" />{index < items.length - 1 && <span className="absolute top-4 h-full w-px bg-emerald-100 dark:bg-emerald-900/40" />}</div><div className="pb-1"><p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">{item.label}</p><p className="mt-0.5 text-xs text-zinc-500">{item.detail} · {date(item.date)}</p></div></div>)}</div> : <EmptyState title="No activity recorded" text="Activity will appear here as unit details, payments, documents, and maintenance records change." />; }
-function activityItems(listing: ListingContext, unit: Unit) { return [{ label: 'Unit created', date: unit.createdAt ?? '', detail: 'Property record' }, ...listing.transactions.map((transaction) => ({ label: `${label(transaction.type)} recorded`, date: transaction.createdAt, detail: label(transaction.status) })), ...listing.maintenanceTickets.map((ticket) => ({ label: 'Maintenance request created', date: ticket.createdAt, detail: ticket.title })), ...listing.documents.map((document) => ({ label: 'Document uploaded', date: document.createdAt, detail: document.name }))].filter((item) => item.date).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 20); }
-
-export default function UnitDetailClient({ listing, unit, activeAgreement }: { listing: ListingContext; unit: Unit; activeAgreement: Agreement | null }) {
-  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]['id']>('overview'); const [images, setImages] = useState(listing.images); const [activeImage, setActiveImage] = useState<ImageItem | null>(images[0] ?? null); const [uploading, setUploading] = useState(false); const inputRef = useRef<HTMLInputElement>(null);
-  const category = unit.unitCategory || unit.type; const arrangement = unit.rentalArrangement || 'long_term'; const occupancyState = unit.occupancyState || unit.occupancy.toLowerCase(); const isShared = ['shared_accommodation', 'individual_room', 'room'].includes(category) || ['room_share', 'bed_space'].includes(arrangement); const isHospitality = ['hotel_room', 'suite', 'guest_room', 'serviced_apartment', 'short_stay'].includes(category) || arrangement === 'hospitality'; const isCommercial = ['shop', 'retail_space', 'office', 'commercial_suite', 'showroom', 'restaurant_space'].includes(category); const isIndustrial = ['warehouse', 'storage_unit', 'factory_space', 'industrial_facility'].includes(category); const isOccupied = ['occupied', 'checked_in', 'leased', 'partially_occupied', 'fully_occupied'].includes(occupancyState) && Boolean(unit.currentTenant); const paidTransactions = listing.transactions.filter((t) => ['success', 'paid'].includes(t.status.toLowerCase())); const totalCollected = paidTransactions.reduce((sum, t) => sum + t.amount, 0); const outstanding = paidTransactions.length > 0 ? Math.max(0, unit.rent - paidTransactions[0].amount) : null;
-  async function uploadFiles(files: FileList | null) { if (!files?.length) return; setUploading(true); try { for (const file of Array.from(files)) { const form = new FormData(); form.append('file', file); form.append('setCover', String(images.length === 0)); const response = await fetch(`/api/listings/${listing.id}/images`, { method: 'POST', body: form }); if (!response.ok) throw new Error('Upload failed'); const result = await response.json(); const next = { ...result.image, url: result.image.url } as ImageItem; setImages((current) => [...current, next]); setActiveImage((current) => current ?? next); } } finally { setUploading(false); } }
-  async function setCover(image: ImageItem) { await fetch(`/api/listings/${listing.id}/images`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imageId: image.id, setCover: true }) }); setImages((current) => current.map((item) => ({ ...item, isCover: item.id === image.id }))); }
-  async function removeImage(image: ImageItem) { if (!window.confirm('Delete this property photo?')) return; const response = await fetch(`/api/listings/${listing.id}/images`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imageId: image.id }) }); if (response.ok) { const next = images.filter((item) => item.id !== image.id); setImages(next); setActiveImage(next[0] ?? null); } }
-
-  const specs: Array<[React.ComponentType<{ className?: string }>, string, string]> = isShared ? [[HomeIcon, 'Unit category', label(category)], [Ruler, 'Floor area', unit.sizeSqm ? `${unit.sizeSqm} m²` : 'Not provided'], [BedDouble, 'Total beds', String(unit.categoryAttributes?.totalBeds ?? 'Not provided')], [UserRound, 'Available beds', String(unit.categoryAttributes?.availableBeds ?? 'Not recorded')], [ShieldCheck, 'Shared facilities', String(unit.categoryAttributes?.sharedFacilities ?? 'Not provided')], [ClipboardList, 'Rental arrangement', label(arrangement)]] : isHospitality ? [[HomeIcon, 'Room category', label(category)], [Ruler, 'Floor area', unit.sizeSqm ? `${unit.sizeSqm} m²` : 'Not provided'], [BedDouble, 'Bed configuration', String(unit.categoryAttributes?.bedConfiguration ?? 'Not provided')], [UserRound, 'Maximum occupancy', String(unit.categoryAttributes?.maxOccupancy ?? 'Not provided')], [ShieldCheck, 'Housekeeping', label(occupancyState)], [ClipboardList, 'Rental arrangement', label(arrangement)]] : isCommercial || isIndustrial ? [[HomeIcon, isIndustrial ? 'Industrial space' : 'Commercial space', label(category)], [Ruler, 'Floor area', unit.sizeSqm ? `${unit.sizeSqm} m²` : 'Not provided'], [BedDouble, 'Floor level', String(unit.categoryAttributes?.floorLevel ?? 'Not provided')], [UserRound, isIndustrial ? 'Ceiling height' : 'Business usage', String(unit.categoryAttributes?.ceilingHeight ?? unit.categoryAttributes?.businessUsage ?? 'Not provided')], [ShieldCheck, 'Utilities', String(unit.categoryAttributes?.utilities ?? 'Not recorded')], [ClipboardList, 'Rental arrangement', label(arrangement)]] : [[HomeIcon, 'Property type', label(category)], [Ruler, 'Floor area', unit.sizeSqm ? `${unit.sizeSqm} m²` : 'Not provided'], [BedDouble, 'Bedrooms', String(unit.bedrooms)], [Bath, 'Bathrooms', String(unit.bathrooms)], [ShieldCheck, 'Condition', 'Not recorded'], [ClipboardList, 'Rental arrangement', label(arrangement)]];
-
-  return <main className="mx-auto w-full max-w-[1480px] px-4 py-6 sm:px-6 lg:px-8">
-    <header className="mb-6 flex flex-col justify-between gap-5 lg:flex-row lg:items-end"><div><div className="mb-2 flex flex-wrap items-center gap-2"><Badge variant={unit.occupancy === 'OCCUPIED' ? 'default' : 'success'}>{label(unit.occupancy)}</Badge><span className="text-xs text-zinc-500">{label(unit.type)} · {unit.isListed ? 'Listed on marketplace' : 'Not listed'}</span></div><h1 className="text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight">Unit {unit.unitNumber}</h1><p className="mt-2 flex items-center gap-1.5 text-sm text-zinc-500"><MapPin className="h-4 w-4 text-emerald-700" />{listing.address}, {listing.area}, {listing.state}</p><p className="mt-2 text-xs text-zinc-400">Reference {unit.id}</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" asChild><Link href={`/dashboard/landlord/properties/${listing.id}/edit`}><Edit3 className="mr-2 h-4 w-4" />Edit property</Link></Button><Button variant="outline" size="sm" onClick={() => navigator.clipboard?.writeText(window.location.href)}><ExternalLink className="mr-2 h-4 w-4" />Copy link</Button><Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreHorizontal className="h-5 w-5" /></Button></div></header>
-    <div className="mb-6 -mx-4 overflow-x-auto border-y border-zinc-200 bg-white px-4 dark:border-white/[0.08] dark:bg-zinc-950 sm:mx-0 sm:rounded-xl sm:border"><div className="flex min-w-max gap-1">{tabs.map((tab) => { const Icon = tab.icon; return <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-medium transition-colors ${activeTab === tab.id ? 'border-emerald-700 text-emerald-800' : 'border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-white'}`}><Icon className="h-4 w-4" />{tab.label}</button>; })}</div></div>
-
-    {activeTab === 'overview' && <div className="space-y-6"><div className="grid gap-6 lg:grid-cols-[1.4fr_0.9fr]"><Section title="Property photos" eyebrow="Gallery" action={<Button variant="outline" size="sm" onClick={() => inputRef.current?.click()} disabled={uploading}><Upload className="mr-2 h-4 w-4" />{uploading ? 'Uploading…' : 'Upload photos'}</Button>}><input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => uploadFiles(event.target.files)} />{images.length ? <div className="grid h-[310px] grid-cols-3 gap-2"><button className="relative col-span-2 overflow-hidden rounded-xl bg-zinc-100 text-left" onClick={() => setActiveImage(images[0])}><img src={images[0].url} alt={`Unit ${unit.unitNumber}`} className="h-full w-full object-cover" />{images[0].isCover && <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2 py-1 text-[11px] font-semibold text-zinc-700">Cover photo</span>}<span className="absolute bottom-3 right-3 rounded-md bg-black/65 px-2 py-1 text-xs text-white">{images.length} photo{images.length === 1 ? '' : 's'}</span></button><div className="grid gap-2">{images.slice(1, 3).map((image) => <button key={image.id} onClick={() => setActiveImage(image)} className="overflow-hidden rounded-xl bg-zinc-100"><img src={image.url} alt="Property detail" className="h-full w-full object-cover" /></button>)}{images.length < 3 && <button onClick={() => inputRef.current?.click()} className="flex items-center justify-center rounded-xl border border-dashed border-zinc-300 text-xs font-medium text-zinc-500 hover:border-emerald-500 hover:text-emerald-700"><Plus className="mr-1 h-4 w-4" />Add photo</button>}</div></div> : <EmptyState title="No property photos yet" text="Upload photos to showcase this unit to prospective tenants." action={<Button size="sm" onClick={() => inputRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Upload photos</Button>} />}</Section><Section title="Unit overview" eyebrow="Specifications" action={<Link href={`/dashboard/landlord/properties/${listing.id}/edit`} className="text-sm font-medium text-emerald-700 hover:text-emerald-800">Edit details</Link>}><div className="grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-3">{[[HomeIcon, 'Property type', label(unit.type)], [Ruler, 'Floor area', unit.sizeSqm ? `${unit.sizeSqm} m²` : 'Not provided'], [BedDouble, 'Bedrooms', String(unit.bedrooms)], [Bath, 'Bathrooms', String(unit.bathrooms)], [ShieldCheck, 'Condition', 'Not recorded'], [ClipboardList, 'Listing intent', label(unit.listingType)]].map(([Icon, key, value]) => { const Component = Icon as typeof Ruler; return <div key={String(key)}><p className="flex items-center gap-2 text-xs text-zinc-500"><Component className="h-4 w-4 text-emerald-700" />{key}</p><p className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">{value}</p></div>; })}</div></Section></div><div className="grid gap-6 lg:grid-cols-3"><Section title="Financial summary" eyebrow="Advertised pricing"><div className="mb-5"><p className="text-xs text-zinc-500">Advertised rent</p><p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{money(unit.rent)} <span className="text-sm font-normal text-zinc-400">/ {unit.pricePeriod || 'period'}</span></p></div><div className="space-y-3 text-sm"><Line label="Monthly equivalent" value={unit.pricePeriod === 'year' ? money(unit.rent / 12) : 'Not calculated'} /><Line label="Caution deposit" value={money(unit.cautionDeposit)} /><Line label="Service charge" value={money(unit.serviceCharge)} /><Line label="Payment records" value={String(listing.transactions.length)} /></div><button onClick={() => setActiveTab('financials')} className="mt-5 text-sm font-medium text-emerald-700">View financials <ChevronRight className="inline h-4 w-4" /></button></Section><Section title="Occupancy & tenancy" eyebrow="Live status">{isOccupied && unit.currentTenant ? <div><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 font-semibold text-emerald-800">{unit.currentTenant.fullName.slice(0, 1)}</div><div><p className="font-semibold text-zinc-900 dark:text-white">{unit.currentTenant.fullName}</p><p className="text-xs text-zinc-500">{unit.currentTenant.email}</p></div></div><div className="mt-5 space-y-3 text-sm"><Line label="Lease period" value={`${date(unit.leaseStartDate)} → ${date(unit.leaseEndDate)}`} /><Line label="Agreement" value={activeAgreement ? label(activeAgreement.status) : 'Not created'} /></div><button onClick={() => setActiveTab('tenancy')} className="mt-5 text-sm font-medium text-emerald-700">View tenancy <ChevronRight className="inline h-4 w-4" /></button></div> : <div><p className="text-lg font-semibold text-zinc-950 dark:text-white">Unit vacant</p><p className="mt-1 text-sm text-zinc-500">There is currently no active tenant assigned to this unit.</p><div className="mt-5 flex flex-wrap gap-2"><Button size="sm" asChild><Link href="/dashboard/landlord/tenants"><UserRound className="mr-2 h-4 w-4" />Assign tenant</Link></Button><Button size="sm" variant="outline" asChild><Link href={`/dashboard/landlord/listing/new?unitId=${unit.id}`}>Create listing</Link></Button></div></div>}</Section><Section title="Maintenance" eyebrow="Property condition"><div className="flex items-end justify-between"><div><p className="text-2xl font-semibold text-zinc-950 dark:text-white">{listing.maintenanceTickets.filter((ticket) => ticket.status !== 'completed').length}</p><p className="text-sm text-zinc-500">Open requests</p></div><Wrench className="h-7 w-7 text-emerald-700" /></div><div className="mt-5 space-y-3 text-sm"><Line label="Last inspection" value="Not recorded" /><Line label="Next inspection" value="Not scheduled" /></div><button onClick={() => setActiveTab('maintenance')} className="mt-5 text-sm font-medium text-emerald-700">Open maintenance <ChevronRight className="inline h-4 w-4" /></button></Section></div><Section title="Recent activity" eyebrow="Audit history"><Activity items={activityItems(listing, unit)} /><button onClick={() => setActiveTab('activity')} className="mt-4 text-sm font-medium text-emerald-700">View all activity <ChevronRight className="inline h-4 w-4" /></button></Section></div>}
-
-    {activeTab === 'tenancy' && <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]"><Section title={isOccupied ? 'Current tenant' : 'Unit vacant'} eyebrow="Occupancy"><div className="mb-5 flex items-center justify-between"><Badge variant={isOccupied ? 'default' : 'success'}>{label(unit.occupancy)}</Badge>{!isOccupied && <Button size="sm" asChild><Link href="/dashboard/landlord/tenants">Assign tenant</Link></Button>}</div>{isOccupied && unit.currentTenant ? <><div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-lg font-semibold text-emerald-800">{unit.currentTenant.fullName.slice(0, 1)}</div><div><h3 className="font-semibold text-zinc-900 dark:text-white">{unit.currentTenant.fullName}</h3><p className="text-sm text-zinc-500">{unit.currentTenant.email}{unit.currentTenant.phone ? ` · ${unit.currentTenant.phone}` : ''}</p></div></div><div className="mt-6 grid gap-4 sm:grid-cols-2"><Line label="Lease starts" value={date(unit.leaseStartDate)} /><Line label="Lease ends" value={date(unit.leaseEndDate)} /><Line label="Agreed rent" value={activeAgreement?.rentAmount ? money(activeAgreement.rentAmount) : 'Not recorded'} /><Line label="Payment frequency" value={activeAgreement?.rentPeriod ? label(activeAgreement.rentPeriod) : 'Not recorded'} /></div><div className="mt-6 flex flex-wrap gap-2"><Button variant="outline" size="sm" asChild><Link href={`/dashboard/landlord/tenants/${unit.currentTenant.id}`}>View tenant profile</Link></Button>{activeAgreement?.pdfUrl && <Button variant="outline" size="sm" asChild><a href={activeAgreement.pdfUrl} target="_blank" rel="noreferrer"><FileText className="mr-2 h-4 w-4" />Lease agreement</a></Button>}</div></> : <EmptyState title="Available for letting" text="Create a tenancy or publish a listing when you are ready to place a tenant." action={<Button size="sm" asChild><Link href={`/dashboard/landlord/listing/new?unitId=${unit.id}`}>Create rental listing</Link></Button>} />}</Section><Section title="Tenancy history" eyebrow="Previous occupants">{listing.agreements.length ? <div className="space-y-3">{listing.agreements.map((agreement) => <div key={agreement.id} className="flex items-center justify-between gap-3 border-b border-zinc-100 pb-3 last:border-0 dark:border-white/[0.06]"><div><p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">{agreement.tenant.fullName}</p><p className="text-xs text-zinc-500">{date(agreement.startDate)} → {date(agreement.endDate)}</p></div><Badge variant={statusTone(agreement.status) as 'default' | 'success' | 'secondary' | 'warning'}>{label(agreement.status)}</Badge></div>)}</div> : <EmptyState title="No tenancy history" text="Previous lease records will appear here when they exist." />}</Section></div>}
-
-    {activeTab === 'financials' && <div className="space-y-6"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Metric label="Advertised rent" value={money(unit.rent)} detail={`Per ${unit.pricePeriod || 'period'}`} /><Metric label="Collected" value={money(totalCollected)} detail={`${paidTransactions.length} successful payment${paidTransactions.length === 1 ? '' : 's'}`} /><Metric label="Outstanding" value={outstanding == null ? 'Not calculated' : money(outstanding)} detail={outstanding == null ? 'No payment baseline' : 'Based on latest payment record'} tone={outstanding ? 'amber' : 'default'} /><Metric label="Last payment" value={date(paidTransactions[0]?.paidAt)} detail="Actual payment records only" /></div><Section title="Payment history" eyebrow="Recorded transactions" action={<Button variant="outline" size="sm" asChild><Link href="/dashboard/landlord/financials"><ExternalLink className="mr-2 h-4 w-4" />Open rent collection</Link></Button>}>{listing.transactions.length ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="border-b border-zinc-200 text-xs text-zinc-500 dark:border-white/[0.08]"><tr><th className="pb-3 font-medium">Description</th><th className="pb-3 font-medium">Date</th><th className="pb-3 font-medium">Status</th><th className="pb-3 text-right font-medium">Amount</th></tr></thead><tbody>{listing.transactions.map((transaction) => <tr key={transaction.id} className="border-b border-zinc-100 last:border-0 dark:border-white/[0.06]"><td className="py-3 font-medium text-zinc-800 dark:text-zinc-200">{transaction.description || label(transaction.type)}</td><td className="py-3 text-zinc-500">{date(transaction.paidAt || transaction.createdAt)}</td><td className="py-3"><Badge variant={statusTone(transaction.status) as 'default' | 'success' | 'secondary' | 'warning'}>{label(transaction.status)}</Badge></td><td className="py-3 text-right font-semibold tabular-nums">{money(transaction.amount)}</td></tr>)}</tbody></table></div> : <EmptyState title="No payment records" text="Payment status and outstanding balances will appear once actual transactions are recorded." />}</Section></div>}
-
-    {activeTab === 'maintenance' && <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]"><Section title="Property condition" eyebrow="Inspections"><div className="rounded-xl bg-amber-50 p-4 text-amber-950"><p className="text-sm font-semibold">Condition not recorded</p><p className="mt-1 text-sm text-amber-900/70">Add an inspection record to track this unit’s condition over time.</p></div><div className="mt-5 space-y-3 text-sm"><Line label="Last inspection" value="Not recorded" /><Line label="Next inspection" value="Not scheduled" /></div><Button className="mt-5" size="sm" variant="outline" asChild><Link href="/dashboard/landlord/maintenance"><CalendarDays className="mr-2 h-4 w-4" />Open maintenance workspace</Link></Button></Section><Section title="Maintenance requests" eyebrow="Repairs and service"><div className="mb-4 flex justify-end"><Button size="sm" asChild><Link href="/dashboard/landlord/maintenance"><Plus className="mr-2 h-4 w-4" />Create request</Link></Button></div>{listing.maintenanceTickets.length ? <div className="space-y-3">{listing.maintenanceTickets.map((ticket) => <div key={ticket.id} className="rounded-xl border border-zinc-200 p-4 dark:border-white/[0.08]"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-zinc-900 dark:text-white">{ticket.title}</p><p className="mt-1 text-sm text-zinc-500">{ticket.description || 'No description provided'}</p></div><Badge variant={statusTone(ticket.status) as 'default' | 'success' | 'secondary' | 'warning'}>{label(ticket.status)}</Badge></div><p className="mt-3 text-xs text-zinc-400">{label(ticket.category)} · {label(ticket.priority)} · {date(ticket.createdAt)}</p></div>)}</div> : <EmptyState title="No maintenance records" text="Requests, repairs, and inspection notes will appear here when recorded." />}</Section></div>}
-
-    {activeTab === 'documents' && <Section title="Property documents" eyebrow="Document management" action={<Button size="sm" asChild><Link href="/dashboard/landlord/documents"><Upload className="mr-2 h-4 w-4" />Upload document</Link></Button>}><div className="mb-5 flex flex-wrap gap-2"><span className="rounded-md bg-zinc-100 px-2.5 py-1 text-xs text-zinc-600">All documents</span><span className="px-2.5 py-1 text-xs text-zinc-500">Lease agreements</span><span className="px-2.5 py-1 text-xs text-zinc-500">Ownership</span><span className="px-2.5 py-1 text-xs text-zinc-500">Inspection reports</span></div>{listing.documents.length ? <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">{listing.documents.map((document) => <div key={document.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-center gap-3"><div className="rounded-lg bg-emerald-50 p-2 text-emerald-700"><FileText className="h-5 w-5" /></div><div><p className="text-sm font-semibold text-zinc-900 dark:text-white">{document.name}</p><p className="text-xs text-zinc-500">{label(document.type)} · {date(document.createdAt)} · {document.uploadedBy}</p></div></div><Button variant="ghost" size="sm" asChild><a href={`/api/landlord/documents/${document.id}`} download><Download className="mr-2 h-4 w-4" />Download</a></Button></div>)}</div> : <EmptyState title="No documents uploaded" text="Lease agreements, inspection reports, receipts, and ownership records will appear here." />}</Section>}
-
-    {activeTab === 'photos' && <Section title="Photos & media" eyebrow="Gallery management" action={<Button size="sm" onClick={() => inputRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Upload photos</Button>}><input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => uploadFiles(event.target.files)} />{images.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{images.map((image) => <div key={image.id} className="group relative overflow-hidden rounded-xl border border-zinc-200 dark:border-white/[0.08]"><button onClick={() => setActiveImage(image)} className="block aspect-[4/3] w-full bg-zinc-100"><img src={image.url} alt="Property media" className="h-full w-full object-cover transition-transform group-hover:scale-[1.02]" /></button><div className="flex items-center justify-between gap-2 p-3"><button onClick={() => setCover(image)} className="text-xs font-medium text-emerald-700">{image.isCover ? 'Cover photo' : 'Set as cover'}</button><button onClick={() => removeImage(image)} className="text-xs text-zinc-400 hover:text-red-600">Delete</button></div></div>)}</div> : <EmptyState title="No property photos yet" text="Upload photos to build a complete media library for this unit." />}</Section>}
-    {activeTab === 'activity' && <Section title="Activity history" eyebrow="Recorded events"><Activity items={activityItems(listing, unit)} /></Section>}
-    {activeImage && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-label="Photo preview"><button onClick={() => setActiveImage(null)} className="absolute right-5 top-5 rounded-full bg-white/10 p-2 text-white hover:bg-white/20" aria-label="Close preview"><X className="h-5 w-5" /></button><img src={activeImage.url} alt="Full-size property preview" className="max-h-[88vh] max-w-[92vw] rounded-xl object-contain" /></div>}
-  </main>;
+export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
+  const [tab, setTab] = useState('Overview');
+  const { property: p, active } = u;
+  const title = 'Unit ' + u.identifier;
+  const gallery = {
+    propertyId: p.id,
+    spaceId: u.id,
+    name: title,
+    category: p.category,
+    photos: u.photos,
+  };
+  const open = u.tickets.filter((t) => openStatuses.some((status) => t.status === status));
+  const events = [
+    { title: 'Unit registered', detail: u.name, at: u.createdAt },
+    ...(active ? [{ title: 'Listing created', detail: active.title, at: active.createdAt }] : []),
+    ...u.tickets.map((t) => ({ title: 'Maintenance requested', detail: t.title, at: t.createdAt })),
+    ...u.documents.map((d) => ({ title: 'Document uploaded', detail: d.name, at: d.createdAt })),
+    ...u.payments.map((t) => ({
+      title: label(t.type),
+      detail: money(t.amount) + ' · ' + label(t.status),
+      at: t.at,
+    })),
+  ];
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({ title: 'Unit link copied' });
+    } catch {
+      toast({
+        title: 'Could not copy the link',
+        description: 'Copy the address from your browser.',
+        variant: 'destructive',
+      });
+    }
+  };
+  const show = (name: string) => (
+    <button className={s.link} onClick={() => setTab(name)}>
+      View all <ArrowRight size={14} />
+    </button>
+  );
+  return (
+    <div className={s.workspace}>
+      <PageHead
+        parent={p}
+        title={title}
+        description={[p.address, p.city, p.state].filter(Boolean).join(', ')}
+        status={<Status value={u.operationalStatus} />}
+        actions={
+          <>
+            <button
+              className={s.iconBtn}
+              onClick={copy}
+              title="Copy unit link"
+              aria-label="Copy unit link"
+            >
+              <Copy size={16} />
+            </button>
+            <EditRecord record={u} propertyId={p.id} />
+            {active ? (
+              <Link className={s.primary} href={'/listings/' + active.id}>
+                View listing <ArrowUpRight size={16} />
+              </Link>
+            ) : (
+              u.operationalStatus === 'available' && (
+                <Link className={s.primary} href={newListing + '?spaceId=' + u.id}>
+                  <Plus size={16} />
+                  Create listing
+                </Link>
+              )
+            )}
+          </>
+        }
+      />
+      <Sections
+        tab={tab}
+        onChange={setTab}
+        items={{
+          Overview: (
+            <>
+              <div className={s.split}>
+                <Gallery {...gallery} />
+                <Panel
+                  title="Unit details"
+                  icon={Building2}
+                  action={
+                    <Status
+                      value={active ? 'active' : 'not_listed'}
+                      text={active ? 'Live listing' : 'Not listed'}
+                    />
+                  }
+                >
+                  <Facts
+                    items={[
+                      ['Unit name', u.name],
+                      ['Type', label(u.category.spaceType)],
+                      ['Floor area', u.size == null ? '—' : u.size + ' m²'],
+                      ...(p.category === 'residential'
+                        ? ([
+                            ['Bedrooms', u.bedrooms],
+                            ['Bathrooms', u.bathrooms],
+                          ] as [string, number | null][])
+                        : [['Capacity', u.capacity] as [string, number | null]]),
+                      ['Listing type', active ? label(active.type) : '—'],
+                      ['Reference', reference(u.id)],
+                    ]}
+                  />
+                  {u.amenities.length > 0 && (
+                    <div className={s.amenities}>
+                      {u.amenities.map((a) => (
+                        <span key={a}>
+                          <Check size={14} />
+                          {a}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </Panel>
+              </div>
+              <div className={s.pair}>
+                <Pricing unit={u} open={() => setTab('Financials')} />
+                <Tenancy unit={u} open={() => setTab('Tenancy')} />
+              </div>
+              <div className={s.pair}>
+                <Panel title="Maintenance" icon={Wrench} action={show('Maintenance')}>
+                  {open.length ? (
+                    open.slice(0, 3).map((t) => (
+                      <div className={s.row} key={t.id}>
+                        <strong>{t.title}</strong>
+                        <Status value={t.status} />
+                      </div>
+                    ))
+                  ) : (
+                    <Empty title="No open requests" />
+                  )}
+                </Panel>
+                <Panel title="Recent activity" icon={Clock3} action={show('Activity')}>
+                  <Activity items={events} limit={3} />
+                </Panel>
+              </div>
+            </>
+          ),
+          Tenancy: (
+            <div className={s.pair}>
+              <Tenancy unit={u} full />
+              <Panel title="Tenancy history" icon={KeyRound}>
+                {u.agreements.length ? (
+                  u.agreements.map((a) => (
+                    <div key={a.id} className={s.row}>
+                      <div className={s.grow}>
+                        <strong>{a.tenant.fullName}</strong>
+                        <small>
+                          {date(a.startDate)} – {date(a.endDate)}
+                        </small>
+                      </div>
+                      <Status value={a.status} />
+                    </div>
+                  ))
+                ) : (
+                  <Empty title="No agreements recorded" icon={FileText} />
+                )}
+              </Panel>
+            </div>
+          ),
+          Financials: (
+            <>
+              <Pricing unit={u} />
+              <Payments rows={u.payments} />
+            </>
+          ),
+          Maintenance: (
+            <Panel
+              title="Maintenance requests"
+              icon={Wrench}
+              action={
+                <Link className={s.link} href={root + '/maintenance'}>
+                  Manage requests <ArrowUpRight size={15} />
+                </Link>
+              }
+            >
+              <p className={s.copy}>
+                {count(open.length, 'open request')} ·{' '}
+                <Link className={s.link} href={root + '/inspections'}>
+                  Inspections <ArrowUpRight size={14} />
+                </Link>
+              </p>
+              {u.tickets.length ? (
+                u.tickets.map((t) => (
+                  <div key={t.id} className={s.row}>
+                    <div className={s.grow}>
+                      <strong>{t.title}</strong>
+                      <small>
+                        {label(t.priority)} · {date(t.createdAt)}
+                      </small>
+                      {t.description && <p>{t.description}</p>}
+                    </div>
+                    <Status value={t.status} />
+                  </div>
+                ))
+              ) : (
+                <Empty title="No requests recorded" />
+              )}
+            </Panel>
+          ),
+          Documents: (
+            <Panel
+              title="Listing documents"
+              icon={ReceiptText}
+              action={
+                <Link className={s.link} href={root + '/agreements'}>
+                  Agreements <ArrowUpRight size={14} />
+                </Link>
+              }
+            >
+              {u.documents.length ? (
+                u.documents.map((d) => (
+                  <div key={d.id} className={s.row}>
+                    <FileText size={18} />
+                    <div className={s.grow}>
+                      <strong>{d.name}</strong>
+                      <small>
+                        {label(d.type)} · {date(d.createdAt)} · {d.uploadedBy.fullName}
+                      </small>
+                    </div>
+                    {d.href && (
+                      <a className={s.link} href={d.href} download target="_blank" rel="noreferrer">
+                        <Download size={15} />
+                        Download
+                      </a>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <Empty
+                  title="No documents yet"
+                  detail="Files linked to this unit’s listings appear here."
+                  icon={FileText}
+                />
+              )}
+            </Panel>
+          ),
+          Photos: <Gallery {...gallery} expanded />,
+          Activity: (
+            <Panel title="Unit activity">
+              <Activity items={events} />
+            </Panel>
+          ),
+        }}
+      />
+    </div>
+  );
 }

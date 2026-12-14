@@ -1,45 +1,377 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { Building2, Check, Eye, Grid2X2, List, MapPin, MoreHorizontal, Plus, Search, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
-import { ConfirmDialog } from '@/components/ui/modal';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useSearchParams } from 'next/navigation';
+import {
+  ArrowRight,
+  ArrowUpDown,
+  Building2,
+  ChartPie,
+  Check,
+  ChevronDown,
+  DoorOpen,
+  Ellipsis,
+  Grid2X2,
+  ImageOff,
+  Layers,
+  List,
+  MapPin,
+  Megaphone,
+  Plus,
+  ShieldCheck,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Cover, Empty, PageHead, SearchBox, Stats, Status, s } from '../_portfolio/Workspace';
+import { DeleteProperties } from '../_portfolio/RecordActions';
+import {
+  count,
+  label,
+  newListing,
+  percent,
+  propertiesPath,
+  propertyPath,
+  reference,
+  root,
+  summary,
+  verified,
+  type Asset,
+} from '../_portfolio/model';
 
-type Unit = { id: string; unitNumber: string; type: string; rent: number; occupancy: string; isListed: boolean; listings: { id: string; status: string }[] };
-type Listing = { id: string; title: string; address?: string; area: string; state: string; listingType: string; propertyType: string | null; status: string; verificationStatus?: string; listingStatus?: string; price: number; pricePeriod: string | null; viewsCount: number; images: { url: string }[]; verification: { overallStatus: string; currentLayer: number } | null; unitCount: number; listedUnitCount: number; occupiedUnitCount: number; units: Unit[]; registryOnly?: boolean; registryHref?: string };
-type Props = { listings: Listing[] };
+function Select({
+  title,
+  options,
+  value,
+  onChange,
+  sort = false,
+}: {
+  title: string;
+  options: [string, string][];
+  value: string;
+  onChange: (v: string) => void;
+  sort?: boolean;
+}) {
+  return (
+    <label className={s.select}>
+      {sort && <ArrowUpDown size={15} />}
+      <select aria-label={title} value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map(([id, name]) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={14} />
+    </label>
+  );
+}
 
-const label = (value?: string | null) => (value || 'Not set').replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
-const hrefFor = (item: Listing) => item.registryOnly && item.registryHref ? item.registryHref : `/dashboard/landlord/properties/${item.id}`;
-const registrationTone = (item: Listing) => { const status = (item.verificationStatus || item.verification?.overallStatus || item.status).toLowerCase(); return ['verified', 'certified', 'approved'].includes(status) ? 'success' : status === 'rejected' ? 'danger' : ['submitted', 'pending', 'pending_verification', 'in_review'].includes(status) ? 'warning' : 'neutral'; };
-const listingTone = (item: Listing) => item.listedUnitCount > 0 || item.listingStatus === 'live' || item.status === 'published' || item.status === 'active' ? 'success' : 'neutral';
+function PropertyCard({
+  item,
+  selected,
+  toggle,
+  remove,
+}: {
+  item: Asset;
+  selected: boolean;
+  toggle: () => void;
+  remove: () => void;
+}) {
+  const href = propertyPath(item.id);
+  return (
+    <article className={s.asset} data-selected={selected}>
+      <Link className={s.photo} href={href} aria-label={`View ${item.name}`}>
+        <Cover src={item.cover} category={item.category} name={item.name} />
+        {!item.cover && (
+          <span>
+            <ImageOff size={12} />
+            No photo
+          </span>
+        )}
+      </Link>
+      <button
+        className={s.checkbox}
+        role="checkbox"
+        aria-checked={selected}
+        aria-label={'Select ' + item.name}
+        onClick={toggle}
+      >
+        {selected && <Check size={14} />}
+      </button>
+      <div className={s.more}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button aria-label={'Actions for ' + item.name} className={s.iconBtn}>
+              <Ellipsis size={18} />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem asChild>
+              <Link href={href}>Manage property</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={href + '/units/new'}>Add unit</Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={remove}>
+              <Trash2 />
+              Delete property
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div className={s.identity}>
+        <div className={s.category}>
+          {label(item.category)}
+          <span title={'Verification · ' + label(item.verificationStatus)}>
+            <ShieldCheck size={13} />{' '}
+            {verified(item.verificationStatus) ? 'Verified' : label(item.verificationStatus)}
+          </span>
+        </div>
+        <h2>
+          <Link href={href}>{item.name}</Link>
+        </h2>
+        <p>
+          <MapPin size={14} />
+          {item.city}, {item.state}
+        </p>
+      </div>
+      <dl className={s.numbers}>
+        <div>
+          <dt>Units</dt>
+          <dd>{item.units}</dd>
+        </div>
+        <div>
+          <dt>Live listings</dt>
+          <dd>{item.live}</dd>
+        </div>
+        <div>
+          <dt>Occupied</dt>
+          <dd>{percent(item.occupied, item.units)}</dd>
+        </div>
+      </dl>
+      <footer className={s.cardFoot}>
+        <Status value={item.live ? 'active' : 'not_listed'} text={item.live ? 'Live' : 'Not listed'} />
+        <Link className={s.link} href={href} title={'Ref ' + reference(item.id)}>
+          Manage <ArrowRight size={14} />
+        </Link>
+      </footer>
+    </article>
+  );
+}
 
-function StatusPill({ tone, children }: { tone: string; children: React.ReactNode }) { const styles: Record<string, string> = { neutral: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300', success: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300', warning: 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300', danger: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' }; return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${styles[tone] || styles.neutral}`}>{children}</span>; }
-
-function SelectionBox({ selected, label: ariaLabel, onClick }: { selected: boolean; label: string; onClick: () => void }) { return <button type="button" aria-label={`${selected ? 'Deselect' : 'Select'} ${ariaLabel}`} aria-pressed={selected} onClick={(event) => { event.preventDefault(); event.stopPropagation(); onClick(); }} className={`flex h-8 w-8 items-center justify-center rounded-lg border shadow-sm transition-colors ${selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-white/80 bg-white/90 text-zinc-500 hover:bg-white'}`}>{selected ? <Check size={16} /> : <span className="h-3.5 w-3.5 rounded border border-zinc-400" />}</button>; }
-
-function PropertyCard({ item, selected, onToggle, onUnlist, onDelete }: { item: Listing; selected: boolean; onToggle: (id: string) => void; onUnlist: (id: string) => void; onDelete: (id: string) => void }) { const image = item.images?.[0]?.url; const location = [item.area, item.state].filter(Boolean).join(', '); return <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"><div className="relative aspect-[16/9] overflow-hidden bg-zinc-100 dark:bg-zinc-800">{image ? <img src={image} alt={item.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" /> : <div className="flex h-full flex-col items-center justify-center gap-2 text-zinc-400"><Building2 size={28} /><span className="text-xs">No property photos</span></div>}<div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2"><div className="flex items-center gap-2"><SelectionBox selected={selected} label={item.title} onClick={() => onToggle(item.id)} /><StatusPill tone={registrationTone(item)}><ShieldCheck size={12} />{label(item.verificationStatus || item.verification?.overallStatus || item.status)}</StatusPill></div><DropdownMenu><DropdownMenuTrigger asChild><button aria-label={`More actions for ${item.title}`} className="rounded-full bg-white/90 p-2 text-zinc-700 shadow-sm backdrop-blur hover:bg-white dark:bg-zinc-900/90 dark:text-zinc-200"><MoreHorizontal size={16} /></button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem asChild><Link href={hrefFor(item)}>Manage property</Link></DropdownMenuItem><DropdownMenuItem asChild><Link href={item.registryOnly ? hrefFor(item) : `/dashboard/landlord/properties/${item.id}/units/new`}>{item.registryOnly ? 'Manage spaces' : 'Add unit'}</Link></DropdownMenuItem>{!item.registryOnly && <><DropdownMenuSeparator /><DropdownMenuItem onClick={() => onUnlist(item.id)}>Unlist from marketplace</DropdownMenuItem></>}<DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={() => onDelete(item.id)}><Trash2 size={14} className="mr-2" />Delete property</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div><span className="absolute bottom-3 left-3 rounded-md bg-zinc-950/70 px-2 py-1 text-[11px] font-medium text-white">{label(item.propertyType || item.listingType)}</span></div><div className="flex flex-1 flex-col gap-4 p-4"><div className="min-w-0"><h2 className="truncate text-base font-semibold text-zinc-950 dark:text-white">{item.title}</h2><p className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-sm text-zinc-500"><MapPin size={14} className="shrink-0" />{location || 'Location not provided'}</p></div><div className="grid grid-cols-3 gap-2 border-y border-zinc-100 py-3 text-xs dark:border-zinc-800"><div><p className="text-zinc-500">Units</p><p className="mt-1 font-semibold text-zinc-900 dark:text-zinc-100">{item.unitCount}</p></div><div><p className="text-zinc-500">Live listings</p><p className="mt-1 font-semibold text-zinc-900 dark:text-zinc-100">{item.listedUnitCount}</p></div><div><p className="text-zinc-500">Occupancy</p><p className="mt-1 font-semibold text-zinc-900 dark:text-zinc-100">{item.unitCount ? `${Math.round((item.occupiedUnitCount / item.unitCount) * 100)}%` : '—'}</p></div></div><div className="mt-auto flex items-end justify-between gap-3"><div><p className="text-xs text-zinc-500">Publication</p><div className="mt-1"><StatusPill tone={listingTone(item)}>{item.listedUnitCount > 0 || item.listingStatus === 'live' ? 'Live' : 'Not listed'}</StatusPill></div></div><p className="text-right text-xs text-zinc-500">Ref {item.id.slice(0, 8).toUpperCase()}</p></div></div><div className="flex items-center justify-between border-t border-zinc-100 px-4 py-3 dark:border-zinc-800"><Link href={hrefFor(item)} className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700"><Eye size={15} />Manage property</Link></div></article>; }
-
-export default function PropertiesClient({ listings }: Props) {
-  const router = useRouter(); const [query, setQuery] = useState(''); const [status, setStatus] = useState('all'); const [type, setType] = useState('all'); const [sort, setSort] = useState('recent'); const [view, setView] = useState<'grid' | 'list'>('grid'); const [location, setLocation] = useState('all'); const [selectedIds, setSelectedIds] = useState<string[]>([]); const [unlistId, setUnlistId] = useState<string | null>(null); const [deleteIds, setDeleteIds] = useState<string[]>([]); const [deleting, setDeleting] = useState(false);
-  const locations = useMemo(() => Array.from(new Set(listings.map((item) => item.area).filter(Boolean))).sort(), [listings]); const counts = useMemo(() => ({ properties: listings.length, units: listings.reduce((sum, item) => sum + item.unitCount, 0), live: listings.reduce((sum, item) => sum + item.listedUnitCount, 0), occupied: listings.reduce((sum, item) => sum + item.occupiedUnitCount, 0) }), [listings]);
-  const filtered = useMemo(() => { const needle = query.trim().toLowerCase(); const result = listings.filter((item) => { const searchText = [item.title, item.address, item.area, item.state, item.id, item.propertyType].join(' ').toLowerCase(); const isLive = item.listedUnitCount > 0 || item.listingStatus === 'live' || item.status === 'published' || item.status === 'active'; const isVerified = ['verified', 'certified', 'approved'].includes((item.verificationStatus || item.verification?.overallStatus || '').toLowerCase()); if (needle && !searchText.includes(needle)) return false; if (location !== 'all' && item.area !== location) return false; if (type !== 'all' && !(item.propertyType || '').toLowerCase().includes(type)) return false; if (status === 'live' && !isLive) return false; if (status === 'verified' && !isVerified) return false; if (status === 'needs_action' && isLive && isVerified) return false; return true; }); return result.sort((a, b) => sort === 'occupancy' ? (b.occupiedUnitCount / Math.max(b.unitCount, 1)) - (a.occupiedUnitCount / Math.max(a.unitCount, 1)) : sort === 'listings' ? b.listedUnitCount - a.listedUnitCount : 0); }, [listings, location, query, sort, status, type]);
-  const allSelected = filtered.length > 0 && filtered.every((item) => selectedIds.includes(item.id));
-  const toggleSelected = (id: string) => setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
-  const selectAll = () => setSelectedIds(allSelected ? selectedIds.filter((id) => !filtered.some((item) => item.id === id)) : Array.from(new Set([...selectedIds, ...filtered.map((item) => item.id)])));
-  const unlist = async (id: string) => { try { const response = await fetch(`/api/listings/${id}`, { method: 'DELETE' }); const data = await response.json().catch(() => null); if (!response.ok || !data?.success) throw new Error(data?.error || 'Could not unlist property'); toast({ title: 'Property unlisted', description: 'The property and its units remain in your portfolio.' }); router.refresh(); } catch (error) { toast({ title: 'Unlisting failed', description: error instanceof Error ? error.message : 'Unexpected error', variant: 'destructive' }); } };
-  const deleteOne = async (item: Listing) => { const endpoint = item.registryOnly ? `/api/properties/${item.id}` : `/api/listings/${item.id}?mode=delete`; const response = await fetch(endpoint, { method: 'DELETE' }); const data = await response.json().catch(() => null); if (!response.ok || !data?.success) throw new Error(data?.error || `Could not delete ${item.title}`); };
-  const deleteSelected = async () => { setDeleting(true); try { for (const item of listings.filter((candidate) => deleteIds.includes(candidate.id))) await deleteOne(item); toast({ title: deleteIds.length > 1 ? 'Properties deleted' : 'Property deleted', description: 'Deleted properties are no longer in your portfolio or marketplace.' }); setSelectedIds((current) => current.filter((id) => !deleteIds.includes(id))); setDeleteIds([]); router.refresh(); } catch (error) { toast({ title: 'Delete failed', description: error instanceof Error ? error.message : 'Unexpected error', variant: 'destructive' }); } finally { setDeleting(false); } };
-  const clearFilters = () => { setQuery(''); setStatus('all'); setType('all'); setLocation('all'); }; const hasFilters = Boolean(query || status !== 'all' || type !== 'all' || location !== 'all');
-
-  return <main className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8"><header className="flex flex-col gap-5 border-b border-zinc-200 pb-6 dark:border-zinc-800 lg:flex-row lg:items-end lg:justify-between"><div><p className="text-sm font-medium text-emerald-700">Property management</p><h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">My properties</h1><p className="mt-2 max-w-2xl text-sm text-zinc-500">Keep registered assets, units, and live listings organised in one workspace.</p><div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-zinc-600"><span><strong className="text-zinc-950 dark:text-white">{counts.properties}</strong> properties</span><span><strong className="text-zinc-950 dark:text-white">{counts.units}</strong> units</span><span><strong className="text-zinc-950 dark:text-white">{counts.live}</strong> live listings</span><span><strong className="text-zinc-950 dark:text-white">{counts.units ? Math.round((counts.occupied / counts.units) * 100) : 0}%</strong> occupied</span></div></div><div className="flex flex-wrap gap-2"><button className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-700"><Upload size={15} />Import</button><Link href="/dashboard/landlord/listing/new" className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-700">Create listing</Link><Link href="/dashboard/landlord/properties/new" className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2.5 text-sm font-semibold text-white"><Plus size={16} />Add property</Link></div></header>
-    <section aria-label="Property filters" className="mt-6 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex flex-col gap-3 lg:flex-row lg:items-center"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, address, or asset reference" className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-3 text-sm outline-none focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white" /></div><div className="flex flex-wrap gap-2"><select aria-label="Filter by status" value={status} onChange={(event) => setStatus(event.target.value)} className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"><option value="all">All status</option><option value="live">Live listings</option><option value="verified">Verified assets</option><option value="needs_action">Needs action</option></select><select aria-label="Filter by type" value={type} onChange={(event) => setType(event.target.value)} className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"><option value="all">All types</option><option value="residential">Residential</option><option value="commercial">Commercial</option><option value="land">Land</option></select><select aria-label="Filter by location" value={location} onChange={(event) => setLocation(event.target.value)} className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"><option value="all">All locations</option>{locations.map((item) => <option key={item} value={item}>{item}</option>)}</select><select aria-label="Sort properties" value={sort} onChange={(event) => setSort(event.target.value)} className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"><option value="recent">Recently added</option><option value="listings">Most listings</option><option value="occupancy">Highest occupancy</option></select>{hasFilters && <button onClick={clearFilters} className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-zinc-500"><X size={14} />Clear</button>}</div><div className="flex items-center gap-1 lg:border-l lg:border-zinc-200 lg:pl-2"><button aria-label="Grid view" onClick={() => setView('grid')} className={`rounded-md p-2 ${view === 'grid' ? 'bg-zinc-100 text-emerald-700' : 'text-zinc-400'}`}><Grid2X2 size={16} /></button><button aria-label="List view" onClick={() => setView('list')} className={`rounded-md p-2 ${view === 'list' ? 'bg-zinc-100 text-emerald-700' : 'text-zinc-400'}`}><List size={16} /></button></div></div></section>
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-500"><span>{filtered.length} {filtered.length === 1 ? 'property' : 'properties'}{hasFilters ? ' · Filtered view' : ''}</span><div className="flex items-center gap-2"><button type="button" onClick={selectAll} className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">{allSelected ? 'Clear selection' : 'Select all'}</button>{selectedIds.length > 0 && <button type="button" onClick={() => setDeleteIds(selectedIds)} className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700"><Trash2 size={14} />Delete selected ({selectedIds.length})</button>}</div></div>
-    {filtered.length === 0 ? <section className="mt-4 rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900"><Building2 className="mx-auto text-zinc-400" size={28} /><h2 className="mt-4 text-base font-semibold text-zinc-900 dark:text-white">{listings.length ? 'No properties match these filters' : 'Your portfolio is ready for its first property'}</h2><p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">{listings.length ? 'Try clearing a filter or searching for another asset.' : 'Register an asset to start organising spaces, occupancy, and listings.'}</p></section> : view === 'grid' ? <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-4 xl:gap-5">{filtered.map((item) => <PropertyCard key={item.id} item={item} selected={selectedIds.includes(item.id)} onToggle={toggleSelected} onUnlist={setUnlistId} onDelete={(id) => setDeleteIds([id])} />)}</div> : <div className="mt-4 overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"><div className="hidden grid-cols-[38px_minmax(220px,1.5fr)_140px_120px_140px_80px] gap-4 border-b border-zinc-200 bg-zinc-50 px-5 py-3 text-xs font-semibold text-zinc-500 lg:grid"><span /><span>Property</span><span>Registration</span><span>Units</span><span>Publication</span><span /></div>{filtered.map((item) => <div key={item.id} className="grid gap-3 border-b border-zinc-100 px-5 py-4 last:border-0 dark:border-zinc-800 lg:grid-cols-[38px_minmax(220px,1.5fr)_140px_120px_140px_80px] lg:items-center"><SelectionBox selected={selectedIds.includes(item.id)} label={item.title} onClick={() => toggleSelected(item.id)} /><div className="min-w-0"><Link href={hrefFor(item)} className="truncate text-sm font-semibold text-zinc-900 hover:text-emerald-700 dark:text-white">{item.title}</Link><p className="mt-1 truncate text-xs text-zinc-500">{[item.area, item.state].filter(Boolean).join(', ') || 'Location not provided'}</p></div><div><StatusPill tone={registrationTone(item)}>{label(item.verificationStatus || item.verification?.overallStatus || item.status)}</StatusPill></div><div className="text-sm text-zinc-700 dark:text-zinc-300">{item.unitCount} total · {item.occupiedUnitCount} occupied</div><div><StatusPill tone={listingTone(item)}>{item.listedUnitCount ? `${item.listedUnitCount} live` : 'Not listed'}</StatusPill></div><div className="flex justify-end"><Link aria-label={`Manage ${item.title}`} href={hrefFor(item)} className="rounded-md p-2 text-zinc-400 hover:bg-zinc-100 hover:text-emerald-700"><Eye size={16} /></Link></div></div>)}</div>}
-    <ConfirmDialog open={Boolean(unlistId)} onOpenChange={(open) => !open && setUnlistId(null)} title="Unlist from marketplace?" description="The property and its units will remain in your portfolio. Only marketplace visibility will change." confirmLabel="Unlist property" confirmVariant="destructive" onConfirm={async () => { if (unlistId) await unlist(unlistId); setUnlistId(null); }} />
-    <ConfirmDialog open={deleteIds.length > 0} onOpenChange={(open) => !open && !deleting && setDeleteIds([])} title={deleteIds.length > 1 ? `Delete ${deleteIds.length} properties?` : 'Delete this property?'} description="This permanently removes the selected property records and their units. This is different from unlisting and cannot be undone." confirmLabel={deleting ? 'Deleting…' : 'Delete permanently'} confirmVariant="destructive" onConfirm={deleteSelected} />
-  </main>;
+export default function PropertiesClient({ assets }: { assets: Asset[] }) {
+  const params = useSearchParams();
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState(params.get('status') === 'live' ? 'live' : 'all');
+  const [category, setCategory] = useState('all');
+  const [city, setCity] = useState('all');
+  const [sort, setSort] = useState('recent');
+  const [expanded, setExpanded] = useState(false);
+  const [list, setList] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [remove, setRemove] = useState<string[]>([]);
+  const totals = summary(assets);
+  const categories = [...new Set(assets.map((p) => p.category))].sort();
+  const cities = [...new Set(assets.map((p) => p.city))].sort();
+  const needle = query.trim().toLowerCase();
+  const filtered = assets
+    .filter((p) => {
+      if (
+        needle &&
+        ![p.name, p.id, p.address, p.state, p.city, p.category].join(' ').toLowerCase().includes(needle)
+      )
+        return false;
+      if (category !== 'all' && p.category !== category) return false;
+      if (city !== 'all' && p.city !== city) return false;
+      if (status === 'live') return p.live > 0;
+      if (status === 'unlisted') return !p.live;
+      if (status === 'verified') return verified(p.verificationStatus);
+      if (status === 'needs_action') return !p.live || !verified(p.verificationStatus);
+      return true;
+    })
+    .sort((a, b) =>
+      sort === 'occupancy'
+        ? b.occupied / Math.max(b.units, 1) - a.occupied / Math.max(a.units, 1)
+        : sort === 'live'
+          ? b.live - a.live
+          : sort === 'name'
+            ? a.name.localeCompare(b.name)
+            : 0
+    );
+  const filters = [category, city, status].filter((v) => v !== 'all').length;
+  const clear = () => {
+    setQuery('');
+    setCategory('all');
+    setStatus('all');
+    setCity('all');
+  };
+  const checked = filtered.filter((p) => selected.includes(p.id)).map((p) => p.id);
+  const all = filtered.length > 0 && checked.length === filtered.length;
+  return (
+    <div className={s.workspace}>
+      <PageHead
+        title="My properties"
+        description="Manage units, availability and marketplace listings."
+        actions={
+          <>
+            <Link className={s.btn} href={newListing}>
+              <Megaphone size={16} />
+              Create listing
+            </Link>
+            <Link className={s.primary} href={propertiesPath + '/new'}>
+              <Plus size={17} />
+              Add property
+            </Link>
+          </>
+        }
+      />
+      <Stats
+        items={[
+          { title: 'Properties', value: assets.length, icon: Building2 },
+          { title: 'Total units', value: totals.units, icon: Layers },
+          { title: 'Live listings', value: totals.live, icon: DoorOpen },
+          {
+            title: 'Occupancy',
+            value: percent(totals.occupied, totals.units),
+            icon: ChartPie,
+            href: root + '/portfolio',
+          },
+        ]}
+      />
+      <section aria-label="Property filters" className={s.tools}>
+        <div className={s.bar}>
+          <SearchBox placeholder="Search name, address or reference" query={query} setQuery={setQuery} />
+          <button className={s.btn} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            <SlidersHorizontal size={15} />
+            Filters{filters ? ` (${filters})` : ''}
+          </button>
+          <Select
+            sort
+            title="Sort properties"
+            value={sort}
+            onChange={setSort}
+            options={[
+              ['recent', 'Last updated'],
+              ['name', 'Name A–Z'],
+              ['live', 'Most listings'],
+              ['occupancy', 'Highest occupancy'],
+            ]}
+          />
+          <div className={s.switcher}>
+            <button aria-label="Grid view" aria-pressed={!list} onClick={() => setList(false)}>
+              <Grid2X2 size={17} />
+            </button>
+            <button aria-label="List view" aria-pressed={list} onClick={() => setList(true)}>
+              <List size={18} />
+            </button>
+          </div>
+        </div>
+        {expanded && (
+          <div className={s.bar}>
+            <Select
+              title="Filter by status"
+              options={[
+                ['all', 'All statuses'],
+                ['live', 'Live listings'],
+                ['unlisted', 'Not listed'],
+                ['verified', 'Verified'],
+                ['needs_action', 'Needs action'],
+              ]}
+              value={status}
+              onChange={setStatus}
+            />
+            <Select
+              title="Filter by type"
+              options={[['all', 'All types'], ...categories.map((v): [string, string] => [v, label(v)])]}
+              value={category}
+              onChange={setCategory}
+            />
+            <Select
+              title="Filter by city"
+              options={[['all', 'All cities'], ...cities.map((v): [string, string] => [v, v])]}
+              value={city}
+              onChange={setCity}
+            />
+          </div>
+        )}
+        <div className={s.resultLine}>
+          <span aria-live="polite">
+            {count(filtered.length, 'property', 'properties')}
+            {status !== 'all' && ` · ${label(status)}`}
+          </span>
+          {filtered.length > 0 && !!(query || filters) && (
+            <button className={s.link} onClick={clear}>
+              <X size={14} />
+              Clear filters
+            </button>
+          )}
+          {!!filtered.length && (
+            <button className={s.link} onClick={() => setSelected(all ? [] : filtered.map((p) => p.id))}>
+              {all ? 'Clear selection' : 'Select all'}
+            </button>
+          )}
+          {!!checked.length && (
+            <button className={s.danger} onClick={() => setRemove(checked)}>
+              <Trash2 size={14} />
+              Delete ({checked.length})
+            </button>
+          )}
+        </div>
+      </section>
+      {filtered.length ? (
+        <div className={list ? s.list : s.grid}>
+          {filtered.map((p) => (
+            <PropertyCard
+              key={p.id}
+              item={p}
+              selected={selected.includes(p.id)}
+              toggle={() =>
+                setSelected((current) =>
+                  current.includes(p.id) ? current.filter((id) => id !== p.id) : [...current, p.id]
+                )
+              }
+              remove={() => setRemove([p.id])}
+            />
+          ))}
+        </div>
+      ) : assets.length ? (
+        <Empty
+          title="No matching properties"
+          icon={Building2}
+          action={
+            <button className={s.btn} onClick={clear}>
+              Clear filters
+            </button>
+          }
+        />
+      ) : (
+        <Empty
+          title="Add your first property"
+          icon={Building2}
+          detail="Register a building or site, then add the units you manage."
+          action={
+            <Link className={s.primary} href={propertiesPath + '/new'}>
+              Add property
+            </Link>
+          }
+        />
+      )}
+      {remove.length > 0 && (
+        <DeleteProperties
+          records={assets.filter((p) => remove.includes(p.id))}
+          onClose={() => setRemove([])}
+        />
+      )}
+    </div>
+  );
 }

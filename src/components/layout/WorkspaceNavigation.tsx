@@ -42,7 +42,7 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
   const isUnitDetail = userRole === 'estate_manager' && /^\/dashboard\/estate-manager\/units\/[^/]+$/.test(pathname);
 
   return (
-    <div className={cn('relative -mx-4 mb-4 overflow-hidden border-b border-border bg-background/95 backdrop-blur-md', isEstateFinance ? 'z-20 shadow-[0_1px_0_rgba(24,24,27,0.04)]' : 'z-10', !isUnitDetail && !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations)(\/|$)/.test(pathname) && 'sticky top-[var(--topbar-height)]')}>
+    <div className={cn('relative -mx-4 mb-4 overflow-hidden border-b border-border bg-background/95 backdrop-blur-md', userRole === 'landlord' && 'landlord-workspace-nav', isEstateFinance ? 'z-20 shadow-[0_1px_0_rgba(24,24,27,0.04)]' : 'z-10', !isUnitDetail && !/^\/dashboard\/estate-manager\/(profile|verification|onboarding|subscription|organizations)(\/|$)/.test(pathname) && 'sticky top-[var(--topbar-height)]')}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {showTabs ? (
           <nav

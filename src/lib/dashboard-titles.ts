@@ -14,6 +14,8 @@ const TITLE_MAP: Array<[RegExp, string]> = [
   [/^\/dashboard\/landlord\/properties$/, 'My Properties'],
   [/^\/dashboard\/landlord\/properties\/new$/, 'Add Property'],
   [/^\/dashboard\/landlord\/properties\/[^/]+$/, 'Property Details'],
+  [/^\/dashboard\/landlord\/properties\/[^/]+\/units\/new$/, 'Add Unit'],
+  [/^\/dashboard\/landlord\/properties\/[^/]+\/units\/[^/]+$/, 'Unit Details'],
   [/^\/dashboard\/landlord\/listing\/new$/, 'List to Marketplace'],
   [/^\/dashboard\/landlord\/listing\/[^/]+$/, 'Marketplace Listing'],
   [/^\/dashboard\/landlord\/applications$/, 'Applications'],

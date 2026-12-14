@@ -166,7 +166,7 @@ export default function AccountMenu({
         <button
           type="button"
           aria-label={`Open account menu for ${displayName}`}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="landlord-account-trigger inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary/10 text-primary">
             {avatarUrl ? (

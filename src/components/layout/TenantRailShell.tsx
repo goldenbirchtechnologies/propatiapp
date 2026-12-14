@@ -68,6 +68,8 @@ export default function TenantRailShell({
   const tenant = userRole === 'tenant';
   const isTenantFinance = userRole === 'tenant' && /^\/dashboard\/tenant\/(payments|receipts)(\/|$)/.test(pathname || '');
   const isInbox = /^\/dashboard\/[^/]+\/messages\/?$/.test(pathname);
+  const portfolioView = userRole === 'landlord' && !pathname.endsWith('/new') &&
+    /^\/dashboard\/landlord(?:\/properties(?:\/[^/]+(?:\/units\/[^/]+)?)?)?$/.test(pathname);
   const isTenantShell = userRole === 'tenant' || userRole === 'agent';
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
@@ -171,7 +173,7 @@ export default function TenantRailShell({
   };
 
   return (
-    <div className={cn('app-layout theme-tenant shell-tenant isolate', tenant && styles.workspace, userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
+    <div className={cn('app-layout theme-tenant shell-tenant isolate', tenant && styles.workspace, userRole === 'landlord' && 'shell-landlord', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
       {tenant ? (
         <TenantWorkspaceSidebar navigation={navigation} activeHref={tenantActiveHref} mobileOpen={drawerOpen} onMobileChange={setDrawerOpen} />
       ) : (
@@ -232,6 +234,7 @@ export default function TenantRailShell({
           pathname={pathname}
 		    mobileOpen={drawerOpen}
 		    onMobileClose={() => setDrawerOpen(false)}
+          className={userRole === 'landlord' ? 'landlord-sidebar' : undefined}
           roleLabel={userRole === 'estate_manager' ? 'Estate manager' : 'Landlord'}
         />
       )}
@@ -239,7 +242,7 @@ export default function TenantRailShell({
       <MainArea className="main-area bg-background flex-1 min-w-0">
         {/* Minimal topbar */}
         <header
-          className={cn("topbar sticky top-0 z-30 h-[var(--topbar-height)] min-h-[var(--topbar-height)] shrink-0 overflow-visible border-b border-border bg-background/95 dark:border-white/[0.07]", tenant ? styles.header : "backdrop-blur-md")}
+          className={cn("topbar sticky top-0 z-30 h-[var(--topbar-height)] min-h-[var(--topbar-height)] shrink-0 overflow-visible border-b border-border bg-background/95 dark:border-white/[0.07]", tenant ? styles.header : "backdrop-blur-md", userRole === 'landlord' && 'landlord-topbar')}
         >
           <button
             className="rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 lg:hidden dark:text-zinc-400 dark:hover:bg-white/[0.06]"
@@ -300,7 +303,7 @@ export default function TenantRailShell({
           </div>
         </header>
 
-        <div id={tenant ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && pathname === '/dashboard/tenant' && styles.home)}>
+        <div id={tenant ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && pathname === '/dashboard/tenant' && styles.home, userRole === 'landlord' && 'landlord-content')}>
           {!isInbox && (userRole === 'agent' ? (
             <AgentWorkspaceNavigation userRole={userRole} />
           ) : (
@@ -308,7 +311,7 @@ export default function TenantRailShell({
           ))}
           {!isInbox && !hideOnboardingOverlay && userRole === 'estate_manager' && <OnboardingOverlay />}
           {children}
-          {!isInbox && !hideOnboardingOverlay && (isTenantFinance || userRole === 'tenant') && <OnboardingOverlay inline />}
+          {!isInbox && !hideOnboardingOverlay && (isTenantFinance || userRole === 'tenant' || portfolioView) && <OnboardingOverlay inline />}
         </div>
 
         {/* Minimal mobile bottom nav: 4 primary items + menu */}
@@ -347,7 +350,7 @@ export default function TenantRailShell({
         </nav>
       </MainArea>
 
-      {!isInbox && !hideOnboardingOverlay && userRole !== 'estate_manager' && userRole !== 'tenant' && !isTenantFinance && <OnboardingOverlay />}
+      {!isInbox && !hideOnboardingOverlay && userRole !== 'estate_manager' && userRole !== 'tenant' && !isTenantFinance && !portfolioView && <OnboardingOverlay />}
     </div>
   );
 }

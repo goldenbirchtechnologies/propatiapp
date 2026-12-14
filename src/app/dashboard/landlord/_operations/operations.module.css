@@ -1,0 +1,297 @@
+.page {
+  overflow-wrap: anywhere;
+}
+@container (min-width: 45.01rem) {
+  .page > header:first-child > div:first-child {
+    flex: 1 1 24rem;
+  }
+}
+.page :where(button, a):active:not(:disabled) {
+  transform: translateY(1px);
+}
+.page :global(.sr-only) {
+  white-space: nowrap;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--paper);
+  border-radius: var(--radius-panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.summary > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(1rem, 2cqi, 1.6rem);
+  gap: 0.8rem;
+}
+.summary > div:first-child {
+  background: linear-gradient(113deg, #064936, #00674e);
+  color: white;
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+.elevation {
+  position: absolute;
+  width: 46%;
+  max-height: 100%;
+  bottom: -2px;
+  right: -3px;
+  color: #a3f6d2;
+  opacity: 0.35;
+  mask-image: linear-gradient(0deg, black 15%, transparent 94%);
+}
+.summary > div:nth-child(n + 3):before {
+  content: '';
+  position: absolute;
+  inset: 22% auto 22% 0;
+  width: 1px;
+  background: var(--line);
+}
+.summary dt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--secondary-ink);
+}
+.summary dt svg {
+  color: var(--brand);
+  flex: none;
+}
+.summary > div:first-child dt {
+  color: #e3fff4;
+}
+.summary > div:first-child dt svg {
+  color: #98ecc6;
+}
+.summary dd {
+  position: relative;
+  font-size: clamp(1.7rem, 3cqi, 2.15rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+.error,
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1rem;
+  font-size: 0.84rem;
+  border-radius: 0.8rem;
+  color: var(--danger);
+  background: color-mix(in srgb, currentColor 6%, var(--paper));
+}
+.notice {
+  color: var(--brand);
+}
+.loading {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+.loading i {
+  display: block;
+  background: var(--subtle);
+  height: 3.4rem;
+  border-radius: 0.6rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loading i {
+    animation: fade 1s alternate infinite;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0.48;
+    }
+  }
+}
+.title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  padding: 1.15rem var(--pad) 0;
+}
+.title + div {
+  padding-top: 0.85rem;
+}
+.page .open {
+  color: var(--brand);
+  text-align: left;
+  font-weight: 600;
+}
+.open:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.queue {
+  display: grid;
+  grid-template-columns: minmax(16rem, 36%) minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+}
+.list {
+  border-right: 1px solid var(--line);
+  max-height: 37rem;
+  overflow: auto;
+}
+.list button {
+  display: grid;
+  gap: 0.45rem;
+  text-align: left;
+  padding: 1.15rem var(--pad);
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.list button:hover {
+  background: var(--canvas);
+}
+.list button[aria-pressed='true'] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--active);
+}
+.list button:focus-visible {
+  outline-offset: -3px;
+}
+.detail {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: var(--pad);
+}
+.detail h3 {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+.detail p {
+  white-space: pre-line;
+}
+.between {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.approval {
+  display: grid;
+  gap: 0.85rem;
+  padding: var(--pad);
+  border-top: 1px solid var(--line);
+}
+.title + .approval {
+  margin-top: 1rem;
+}
+.approval p {
+  font-size: 0.84rem;
+  color: var(--secondary-ink);
+}
+.services {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  min-width: 0;
+}
+.services > * {
+  min-width: 0;
+}
+.meters article {
+  border-top: 1px solid var(--line);
+}
+.meters button,
+.register button {
+  border-radius: 0.6rem;
+  font-size: 0.805rem;
+}
+.meters button[type='submit'],
+.register button[type='submit'] {
+  background: var(--button);
+  color: var(--on-button);
+}
+.register :is(select, input:not([type='checkbox'])),
+.meters form :is(select, input) {
+  border-color: var(--line);
+  color: var(--ink);
+  background-color: var(--canvas);
+  border-radius: 0.6rem;
+  min-height: 2.5rem;
+}
+@container (max-width: 40rem) {
+  .page .title + div > label:has(select) {
+    flex: 1 1 40%;
+  }
+}
+@container (min-width:55rem) {
+  .meters article {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: center;
+  }
+  .meters article > div:nth-child(2) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    flex-wrap: wrap;
+  }
+}
+@container (max-width:47rem) {
+  .services,
+  .queue {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    max-height: 15rem;
+  }
+  .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .summary > div:nth-child(3):before {
+    display: none;
+  }
+  .summary > div {
+    gap: 0.6rem;
+    padding: 0.95rem;
+  }
+  .summary dt {
+    font-size: 0.76rem;
+    gap: 0.35rem;
+  }
+  .summary > div:nth-child(4) {
+    border-top: 1px solid var(--line);
+  }
+}
+@container (max-width:22rem) {
+  .summary > div {
+    padding: 0.85rem 0.66rem;
+  }
+  .summary dt svg {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  :global(.landlord-content):has(.page) :global(.landlord-workspace-nav) nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.2rem 0.6rem;
+  }
+  :global(.landlord-content):has(.page)
+    :global(.landlord-workspace-nav)
+    nav:has(a:last-child:nth-child(3)) {
+    grid-template-columns: repeat(3, auto);
+  }
+  :global(.landlord-content):has(.page) :global(.landlord-workspace-nav) nav a {
+    padding: 0.3rem 0;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.77rem;
+  }
+}

@@ -1,5 +1,7 @@
-import ElectricityDashboardPage from '@/components/electricity/ElectricityDashboardPage';
+import ElectricityWorkspace from '@/components/electricity/ElectricityWorkspace';
+
+export const metadata = { title: 'Electricity' };
 
 export default function LandlordElectricityPage() {
-  return <ElectricityDashboardPage role="landlord" />;
+  return <ElectricityWorkspace role="landlord" />;
 }

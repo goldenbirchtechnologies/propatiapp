@@ -1,13 +1,7 @@
-import { redirect } from 'next/navigation';
-import { getCurrentUserWithProfile } from '@/lib/auth';
-import LandlordAgreementsClient from './LandlordAgreementsClient';
+import AgreementPage from '@/app/dashboard/landlord/agreements/AgreementPage';
 
-export default async function LandlordAgreementsPage() {
-  const user = await getCurrentUserWithProfile();
+export const metadata = { title: 'Agreements' };
 
-  if (!user || user.role !== 'landlord') {
-    redirect('/dashboard');
-  }
-
-  return <LandlordAgreementsClient />;
+export default function Page() {
+  return <AgreementPage view="agreements" />;
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Check, Clipboard, Gauge, RefreshCw, Search, Settings2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import LandlordElectricity from '@/app/dashboard/landlord/electricity/LandlordElectricity';
 
 type Role = 'tenant' | 'landlord' | 'agent' | 'estate_manager' | 'admin';
 type LocationKind = 'listing' | 'unit' | 'building' | 'property';
@@ -72,7 +73,7 @@ type Provider = {
   lastSuccessfulCallAt: string | null;
   capabilities: Array<{ capability: string; enabled: boolean }>;
 };
-type Overview = {
+export type Overview = {
   meters: ElectricityMeter[];
   transactions: ElectricityTransaction[];
   requests: MeterRequest[];
@@ -248,6 +249,65 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         ? 'Provider configuration, platform meter records, and operational transaction status.'
         : 'Meter inventory and service status within properties you are authorised to manage.';
 
+  const registration = formOpen && (
+    <form onSubmit={submitMeter} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="Meter number" required><Input name="meterNumber" minLength={4} maxLength={40} autoComplete="off" required /></Field>
+            {!isRequestRole && <Field label="Meter type"><select name="meterType" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="unknown">Not confirmed</option><option value="prepaid">Prepaid</option><option value="postpaid">Postpaid</option></select></Field>}
+            <Field label="DisCo (optional)"><Input name="disco" maxLength={80} placeholder="Enter as printed on the bill" /></Field>
+            {!isRequestRole && <>
+              <Field label="Brand (optional)"><Input name="brand" maxLength={80} /></Field>
+              <Field label="Model (optional)"><Input name="model" maxLength={80} /></Field>
+              <Field label="Serial number (optional)"><Input name="serialNumber" maxLength={80} /></Field>
+              <Field label="Property, unit, or common area" required>
+                <select name="location" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                  <option value="">Choose a location</option>
+                  {(overview?.locations ?? []).map((location) => <option key={`${location.kind}-${location.id}`} value={`${location.kind === 'listing' ? 'listingId' : `${location.kind}Id`}:${location.id}`}>{location.label}</option>)}
+                </select>
+              </Field>
+              <Field label="Purpose (optional)"><Input name="purpose" maxLength={120} placeholder="For example, common area lighting" /></Field>
+              <label className="flex items-center gap-2 self-end pb-2 text-sm text-zinc-700 dark:text-zinc-300"><input type="checkbox" name="isShared" className="h-4 w-4 rounded border-zinc-300 accent-emerald-700" /> Shared or common-area meter</label>
+            </>}
+            {role === 'tenant' && <Field label="Your current unit" required>
+              <select name="location" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">Choose your current unit</option>
+                {(overview?.locations ?? []).map((location) => <option key={`${location.kind}-${location.id}`} value={`${location.kind === 'listing' ? 'listingId' : `${location.kind}Id`}:${location.id}`}>{location.label}</option>)}
+              </select>
+            </Field>}
+            {role === 'agent' && <Field label="Assigned property or unit" required>
+              <select name="location" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">Choose an assigned location</option>
+                {(overview?.locations ?? []).map((location) => <option key={`${location.kind}-${location.id}`} value={`${location.kind === 'listing' ? 'listingId' : `${location.kind}Id`}:${location.id}`}>{location.label}</option>)}
+              </select>
+            </Field>}
+            {isRequestRole && <Field label="Reason or correction needed"><Input name="reason" maxLength={500} placeholder="Optional note for the property manager" /></Field>}
+            {formError && <p role="alert" className="text-sm text-red-700 sm:col-span-2 lg:col-span-3">{formError}</p>}
+            {canManage && overview?.locations.length === 0 && <p className="text-sm text-amber-800 sm:col-span-2 lg:col-span-3 dark:text-amber-200">No managed properties or units are available to select.</p>}
+            {role === 'tenant' && overview?.locations.length === 0 && <p className="text-sm text-amber-800 sm:col-span-2 lg:col-span-3 dark:text-amber-200">No active unit is linked to your account. Contact the property manager to update your tenancy before submitting a meter request.</p>}
+            {role === 'agent' && overview?.locations.length === 0 && <p className="text-sm text-amber-800 sm:col-span-2 lg:col-span-3 dark:text-amber-200">No assigned units with electricity management access are available.</p>}
+            <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
+              <Button type="submit" disabled={saving || (canManage && !overview?.locations.length) || (isRequestRole && !overview?.locations.length)}>{saving ? 'Saving…' : isRequestRole ? 'Submit request' : 'Save meter record'}</Button>
+              <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button>
+            </div>
+          </form>
+  );
+  const requests = overview?.requests.length ? <div className="mt-4 space-y-3">{overview.requests.map((item) => <div key={item.id} className="border-t border-zinc-100 pt-3 dark:border-white/10"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm text-zinc-900 dark:text-white">{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{formattedDate(item.createdAt)}{(role === 'admin' || role === 'landlord' || role === 'estate_manager') && item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</p>{item.reason && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{item.reason}</p>}</div><StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} /></div>{canManage && item.status === 'pending' && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => void reviewMeterRequest(item.id, 'approved')}>{reviewingRequestId === item.id ? 'Saving…' : 'Add as unverified meter'}</Button><Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => void reviewMeterRequest(item.id, 'rejected')}>Reject</Button>{!item.unitId && <p className="basis-full text-xs text-amber-700 dark:text-amber-300">No active unit is linked. Administrator review is required.</p>}</div>}</div>)}</div> : <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No open requests.</p>;
+  const purchases = !overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} />)}</div>;
+  const options = <><option value="all">All statuses</option><option value="verified">Verified</option><option value="pending">Pending verification</option><option value="active">Monitoring active</option><option value="offline">Offline</option><option value="failed">Failed</option></>;
+  const meterRows = filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'tenant' || role === 'admin'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} />);
+
+  if (role === 'landlord') {
+    return (
+      <LandlordElectricity
+        summary={overview?.summary} services={overview?.services} limited={overview?.limited}
+        loading={loading} error={loadError} notice={notice} reload={load}
+        open={() => { setFormError(''); setFormOpen(true); }}
+        close={() => setFormOpen(false)} saving={saving} registration={registration}
+        query={query} search={setQuery} status={statusFilter} filter={setStatusFilter}
+        meters={meterRows} requests={requests} purchases={purchases} options={options}
+      />
+    );
+  }
+
   return (
     <div className={role === 'tenant' ? "space-y-6" : "mx-auto w-full max-w-7xl space-y-7 px-4 pb-10 pt-6 sm:px-6 lg:px-8"}>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -289,45 +349,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
             </div>
             <button type="button" className="text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-white" onClick={() => setFormOpen(false)}>Close</button>
           </div>
-          <form onSubmit={submitMeter} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="Meter number" required><Input name="meterNumber" minLength={4} maxLength={40} autoComplete="off" required /></Field>
-            {!isRequestRole && <Field label="Meter type"><select name="meterType" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="unknown">Not confirmed</option><option value="prepaid">Prepaid</option><option value="postpaid">Postpaid</option></select></Field>}
-            <Field label="DisCo (optional)"><Input name="disco" maxLength={80} placeholder="Enter as printed on the bill" /></Field>
-            {!isRequestRole && <>
-              <Field label="Brand (optional)"><Input name="brand" maxLength={80} /></Field>
-              <Field label="Model (optional)"><Input name="model" maxLength={80} /></Field>
-              <Field label="Serial number (optional)"><Input name="serialNumber" maxLength={80} /></Field>
-              <Field label="Property, unit, or common area" required>
-                <select name="location" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                  <option value="">Choose a location</option>
-                  {(overview?.locations ?? []).map((location) => <option key={`${location.kind}-${location.id}`} value={`${location.kind === 'listing' ? 'listingId' : `${location.kind}Id`}:${location.id}`}>{location.label}</option>)}
-                </select>
-              </Field>
-              <Field label="Purpose (optional)"><Input name="purpose" maxLength={120} placeholder="For example, common area lighting" /></Field>
-              <label className="flex items-center gap-2 self-end pb-2 text-sm text-zinc-700 dark:text-zinc-300"><input type="checkbox" name="isShared" className="h-4 w-4 rounded border-zinc-300 accent-emerald-700" /> Shared or common-area meter</label>
-            </>}
-            {role === 'tenant' && <Field label="Your current unit" required>
-              <select name="location" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="">Choose your current unit</option>
-                {(overview?.locations ?? []).map((location) => <option key={`${location.kind}-${location.id}`} value={`${location.kind === 'listing' ? 'listingId' : `${location.kind}Id`}:${location.id}`}>{location.label}</option>)}
-              </select>
-            </Field>}
-            {role === 'agent' && <Field label="Assigned property or unit" required>
-              <select name="location" required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="">Choose an assigned location</option>
-                {(overview?.locations ?? []).map((location) => <option key={`${location.kind}-${location.id}`} value={`${location.kind === 'listing' ? 'listingId' : `${location.kind}Id`}:${location.id}`}>{location.label}</option>)}
-              </select>
-            </Field>}
-            {isRequestRole && <Field label="Reason or correction needed"><Input name="reason" maxLength={500} placeholder="Optional note for the property manager" /></Field>}
-            {formError && <p role="alert" className="text-sm text-red-700 sm:col-span-2 lg:col-span-3">{formError}</p>}
-            {canManage && overview?.locations.length === 0 && <p className="text-sm text-amber-800 sm:col-span-2 lg:col-span-3 dark:text-amber-200">No managed properties or units are available to select.</p>}
-            {role === 'tenant' && overview?.locations.length === 0 && <p className="text-sm text-amber-800 sm:col-span-2 lg:col-span-3 dark:text-amber-200">No active unit is linked to your account. Contact the property manager to update your tenancy before submitting a meter request.</p>}
-            {role === 'agent' && overview?.locations.length === 0 && <p className="text-sm text-amber-800 sm:col-span-2 lg:col-span-3 dark:text-amber-200">No assigned units with electricity management access are available.</p>}
-            <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
-              <Button type="submit" disabled={saving || (canManage && !overview?.locations.length) || (isRequestRole && !overview?.locations.length)}>{saving ? 'Saving…' : isRequestRole ? 'Submit request' : 'Save meter record'}</Button>
-              <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button>
-            </div>
-          </form>
+          {registration}
         </section>
       )}
 
@@ -345,14 +367,14 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
             <div className="flex flex-col gap-2 sm:flex-row">
               <label className="relative"><span className="sr-only">Search meters</span><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search meters" className="pl-9 sm:w-48" /></label>
               <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter meter status" className="h-10 rounded-md border border-input bg-background px-3 text-sm">
-                <option value="all">All statuses</option><option value="verified">Verified</option><option value="pending">Pending verification</option><option value="active">Monitoring active</option><option value="offline">Offline</option><option value="failed">Failed</option>
+                {options}
               </select>
             </div>
           </div>
           {loading ? <div className="space-y-3 p-5" aria-busy="true">{[1, 2, 3].map((row) => <div key={row} className="h-16 animate-pulse rounded-lg bg-zinc-100 dark:bg-white/[0.04]" />)}</div>
             : filteredMeters.length === 0 ? <div className="px-6 py-12 text-center"><Gauge className="mx-auto h-8 w-8 text-zinc-400" /><h3 className="mt-3 font-medium text-zinc-950 dark:text-white">{overview?.meters.length ? 'No meters match these filters' : 'No meter records yet'}</h3><p className="mx-auto mt-1 max-w-md text-sm text-zinc-500 dark:text-zinc-400">{overview?.meters.length ? 'Try a different search or status.' : 'Registered meter details will appear here. Monitoring data and purchases are shown only when verified provider records exist.'}</p></div>
               : <div className="divide-y divide-zinc-200 dark:divide-white/10">
-                {filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'tenant' || role === 'admin'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} />)}
+                {meterRows}
               </div>}
         </section>
 
@@ -370,14 +392,14 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
           <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-zinc-900">
             <h2 className="font-semibold text-zinc-950 dark:text-white">Meter requests</h2>
             <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Registration and correction requests.</p>
-            {overview?.requests.length ? <div className="mt-4 space-y-3">{overview.requests.map((item) => <div key={item.id} className="border-t border-zinc-100 pt-3 dark:border-white/10"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm text-zinc-900 dark:text-white">{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{formattedDate(item.createdAt)}{(role === 'admin' || role === 'landlord' || role === 'estate_manager') && item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</p>{item.reason && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{item.reason}</p>}</div><StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} /></div>{canManage && item.status === 'pending' && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => void reviewMeterRequest(item.id, 'approved')}>{reviewingRequestId === item.id ? 'Saving…' : 'Add as unverified meter'}</Button><Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => void reviewMeterRequest(item.id, 'rejected')}>Reject</Button>{!item.unitId && <p className="basis-full text-xs text-amber-700 dark:text-amber-300">No active unit is linked. Administrator review is required.</p>}</div>}</div>)}</div> : <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No open requests.</p>}
+                {requests}
           </section>
         </div>
       </div>
 
       <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-900">
         <div className="border-b border-zinc-200 p-4 dark:border-white/10"><h2 className="font-semibold text-zinc-950 dark:text-white">Electricity purchases</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Payment, vending, and token delivery have separate statuses.</p></div>
-        {!overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} />)}</div>}
+                {purchases}
       </section>
 
       {role === 'admin' && <ProviderConfiguration />}

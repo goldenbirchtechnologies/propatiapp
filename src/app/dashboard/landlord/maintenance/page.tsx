@@ -1,29 +1,23 @@
 import { redirect } from 'next/navigation';
-import { getCurrentUserWithProfile } from '@/lib/auth';
-import { DashboardShell } from '@/components/layout/DashboardShell';
+import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
-import { LANDLORD_NAVIGATION } from '@/lib/navigation';
+import { prisma } from '@/lib/prisma';
 import LandlordMaintenanceClient from './LandlordMaintenanceClient';
 
-export const metadata = {
-  title: 'Maintenance Requests',
-  description: 'Track and manage maintenance requests across your properties.',
-};
+export const metadata = { title: 'Maintenance requests' };
 
 export default async function LandlordMaintenancePage() {
   const user = await getCurrentUserWithProfile();
-  if (!user || user.role !== 'landlord') redirect('/dashboard');
-
+  if (!user) redirect('/sign-in');
+  if (user.role !== 'landlord') redirect(getRoleRedirectPath(user.role));
+  const properties = await prisma.listing.findMany({
+    where: { ownerId: user.id },
+    select: { id: true, title: true, area: true },
+    orderBy: { title: 'asc' },
+  });
   return (
-    <DashboardShell
-      navigation={LANDLORD_NAVIGATION}
-      userRole="landlord"
-      userName={user.fullName}
-      userAvatar={user.avatarUrl || undefined}
-    >
-      <ErrorBoundary>
-        <LandlordMaintenanceClient />
-      </ErrorBoundary>
-    </DashboardShell>
+    <ErrorBoundary>
+      <LandlordMaintenanceClient properties={properties} />
+    </ErrorBoundary>
   );
 }

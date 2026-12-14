@@ -1,380 +1,482 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState, useTransition } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
-  FileText,
-  Gavel,
+  ArrowRight,
+  Building2,
+  CalendarClock,
   CheckCircle2,
-  Clock,
-  XCircle,
-  Search,
-  Download,
-  Eye,
+  Clock3,
+  FileCheck2,
+  FileDown,
+  Files,
+  FileText,
+  History,
+  MessagesSquare,
   PenLine,
   Plus,
-  ShieldCheck,
-  Building2,
   RefreshCw,
+  Archive,
+  ArrowUpDown,
 } from 'lucide-react';
-import { useAgreements } from '@/hooks/useAgreements';
+import { PageHead, SearchBox, Status, Facts, s } from '../_portfolio/Workspace';
+import { date, label, money, root, count } from '../_portfolio/model';
+import { Blank, Export, Picker, Sheet, Message, downloadCsv, d } from '../_people/Directory';
+import { Overview, o } from '../_operations/Overview';
+import type { AgreementRow, View } from './AgreementPage';
 
-type AgreementRow = {
-  id: string;
-  type: string;
-  status: string;
-  startDate: string | null;
-  endDate: string | null;
-  rentAmount: number | null;
-  rentPeriod: string | null;
-  createdAt: string;
-  listing: { id: string; title: string; area: string | null } | null;
-  tenant: { id: string; fullName: string | null; email: string | null } | null;
+const pages = {
+  agreements: [
+    'Agreements',
+    'Manage rental documents, signatures and key dates.',
+    'Agreement register',
+    'No agreements yet',
+    'Choose a property and tenant to prepare your first agreement.',
+  ],
+  leases: [
+    'Commercial leases',
+    'Track rent, service charges and upcoming renewals.',
+    'Lease schedule',
+    'No commercial leases yet',
+    'Agreements for commercial properties will appear here.',
+  ],
+  negotiation: [
+    'Lease negotiation',
+    'Compare proposed terms and discuss changes with tenants.',
+    'Lease proposals',
+    'No proposals yet',
+    'Create an agreement for a commercial property to start discussing terms.',
+  ],
+  review: [
+    'Agreement review',
+    'Check terms and signatures before you sign.',
+    'Review queue',
+    'Nothing to review',
+    'Agreements will appear here when they need your signature or a tenant has signed.',
+  ],
 };
 
-const STATUS_META: Record<string, { label: string; cls: string; dot: string }> = {
-  draft: { label: 'Draft', cls: 'bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700', dot: 'bg-zinc-400' },
-  pending_landlord: { label: 'Pending Landlord', cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30', dot: 'bg-amber-500' },
-  pending_tenant: { label: 'Pending Tenant', cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30', dot: 'bg-amber-500' },
-  tenant_signed: { label: 'Tenant Signed', cls: 'bg-[var(--sovereign-container-bg)] text-[var(--sovereign-hover)] border-primary dark:bg-primary/10 dark:text-[#4edea3] dark:border-primary/30', dot: 'bg-primary' },
-  landlord_signed: { label: 'Landlord Signed', cls: 'bg-[var(--sovereign-container-bg)] text-[var(--sovereign-hover)] border-primary dark:bg-primary/10 dark:text-[#4edea3] dark:border-primary/30', dot: 'bg-primary' },
-  fully_signed: { label: 'Active', cls: 'bg-[var(--sovereign-container-bg)] text-[var(--sovereign-hover)] border-primary dark:bg-primary/10 dark:text-[#4edea3] dark:border-primary/30', dot: 'bg-primary' },
-  terminated: { label: 'Terminated', cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/30', dot: 'bg-rose-500' },
-  expired: { label: 'Expired', cls: 'bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700', dot: 'bg-zinc-400' },
-};
+const ref = (a: AgreementRow) => 'AGR-' + a.id.slice(-8).toUpperCase();
+const path = (a: AgreementRow) => root + '/agreements/' + a.id;
+const needsReview = (a: AgreementRow) => ['pending_landlord', 'tenant_signed'].includes(a.status);
+const ended = (a: AgreementRow) => ['terminated', 'expired'].includes(a.status);
+const pending = (a: AgreementRow) =>
+  !ended(a) && a.status !== 'fully_signed' && a.status !== 'draft';
+const typeName = (a: AgreementRow) =>
+  a.listing.listingType === 'commercial' ? 'Commercial' : label(a.type);
+const tenantName = (a: AgreementRow) => a.tenant.fullName || a.tenant.email || 'Tenant';
 
-function formatDate(value: string | null): string {
-  if (!value) return '—';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' });
+function State({ row }: { row: AgreementRow }) {
+  const text =
+    row.status === 'pending_landlord'
+      ? 'Awaiting you'
+      : row.status === 'pending_tenant'
+        ? 'Awaiting tenant'
+        : label(row.status);
+  return <Status value={pending(row) ? 'pending' : row.status} text={text} />;
 }
 
-function ngn(amount: number | null): string {
-  if (amount === null || amount === undefined) return '—';
-  return `₦${Math.round(amount).toLocaleString('en-NG')}`;
-}
-
-function deedRef(id: string) {
-  return `AGR-${id.slice(-8).toUpperCase()}`;
-}
-
-export default function LandlordAgreementsClient() {
-  const { data, isLoading, refetch } = useAgreements();
-  const agreements = useMemo(() => {
-    const raw = (data as any)?.data ?? (Array.isArray(data) ? data : []);
-    return raw as AgreementRow[];
-  }, [data]);
-
-  const [q, setQ] = useState('');
-
-  const counts = useMemo(() => {
-    const c: Record<string, number> = {};
-    for (const a of agreements) c[a.status] = (c[a.status] ?? 0) + 1;
-    const total = agreements.length;
-    const active = c.fully_signed ?? 0;
-    const pending = (c.pending_landlord ?? 0) + (c.pending_tenant ?? 0) + (c.tenant_signed ?? 0) + (c.landlord_signed ?? 0) + (c.draft ?? 0);
-    const lapsed = (c.terminated ?? 0) + (c.expired ?? 0);
-    return { total, active, pending, lapsed };
-  }, [agreements]);
-
-  const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return agreements.filter((a) => {
-      if (!term) return true;
-      return [a.listing?.title, a.listing?.area, a.tenant?.fullName, a.tenant?.email, a.type, deedRef(a.id)]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(term));
-    });
-  }, [agreements, q]);
-
-  const exportCsv = () => {
-    const header = ['Reference', 'Type', 'Property', 'Area', 'Tenant', 'Rent', 'Period', 'Status', 'Created'];
-    const rows = filtered.map((a) => [
-      deedRef(a.id),
-      a.type,
-      a.listing?.title ?? '',
-      a.listing?.area ?? '',
-      a.tenant?.fullName ?? '',
-      a.rentAmount ?? '',
-      a.rentPeriod ?? '',
-      a.status,
-      a.createdAt,
-    ]);
-    const csv = [header, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'agreements.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
+function Terms({ row: a }: { row: AgreementRow }) {
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-      <main className="w-full px-6 py-5 lg:px-10">
-        <div className="flex flex-col w-full max-w-7xl mx-auto">
-          {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-semibold text-primary">Legal &amp; Tenancy Governance</span>
-                <span className="text-zinc-400 text-xs">•</span>
-                <span className="inline-flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-                  <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-                  FIRS Stamp Duty &amp; E-Sign Compliant
-                </span>
-              </div>
-              <h1 className="text-2xl font-semibold tracking-tight">Agreements</h1>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                View, sign, and manage rental agreements for your properties.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                onClick={exportCsv}
-                className="h-10 px-4 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 text-sm font-medium flex items-center gap-2 transition-colors shadow-sm"
-              >
-                <Download className="w-4 h-4" />
-                Export CSV
-              </button>
-              <Link
-                href="/dashboard/landlord/agreements/new"
-                className="h-10 px-5 rounded-lg bg-primary text-white hover:bg-[var(--sovereign-hover)] text-sm font-medium flex items-center gap-2 transition-colors shadow-sm"
-              >
-                <Plus className="w-4 h-4" />
-                Create Agreement
+    <>
+      <div className={o.between}>
+        <h3>{a.listing.title}</h3>
+        <State row={a} />
+      </div>
+      <div>
+        <strong>{tenantName(a)}</strong>
+        <small>
+          {[a.listing.area, a.listing.state].filter(Boolean).join(', ')} · {ref(a)}
+        </small>
+      </div>
+      <Facts
+        items={[
+          ['Rent', money(a.rentAmount)],
+          ['Payment frequency', a.rentPeriod ? label(a.rentPeriod) : '—'],
+          ['Start date', date(a.startDate)],
+          ['End date', date(a.endDate)],
+          ['Service charge', money(a.serviceCharge)],
+          ['Caution deposit', money(a.cautionDeposit)],
+          ['Notice period', count(a.noticePeriodDays, 'day')],
+          ['Stamp duty', a.stampDuty ? label(a.stampDuty.status) : 'No record'],
+        ]}
+      />
+      {a.specialClauses && (
+        <div>
+          <strong>Special clauses</strong>
+          <p className={s.copy}>{a.specialClauses}</p>
+        </div>
+      )}
+      <div className={s.actions}>
+        {needsReview(a) && !a.landlordSignedAt && (
+          <Link className={s.primary} href={path(a) + '/sign'}>
+            <PenLine size={16} />
+            Review and sign
+          </Link>
+        )}
+        <Link className={s.btn} href={path(a)}>
+          Open agreement
+          <ArrowRight size={15} />
+        </Link>
+        <Message tenantId={a.tenant.id} listingId={a.listing.id} />
+        {a.status === 'fully_signed' && (
+          <a className={s.btn} href={'/api/agreements/' + a.id + '/pdf'}>
+            <FileDown size={16} />
+            PDF
+          </a>
+        )}
+      </div>
+    </>
+  );
+}
+
+export default function LandlordAgreementsClient({
+  rows,
+  view,
+}: {
+  rows: AgreementRow[];
+  view: View;
+}) {
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [sort, setSort] = useState('recent');
+  const [selected, setSelected] = useState('');
+  const [detail, setDetail] = useState<AgreementRow | null>(null);
+  const [history, setHistory] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const router = useRouter();
+  const [title, description, register, empty, help] = pages[view];
+  const review = view === 'review',
+    negotiate = view === 'negotiation',
+    leases = view === 'leases';
+  const signed = rows.filter((a) => a.status === 'fully_signed').length;
+  const expiring = rows.filter((a) => a.expiring).length;
+  const toSign = rows.filter(needsReview).length;
+  const draft = rows.filter((a) => a.status === 'draft').length;
+  const waiting = rows.filter(pending).length;
+  const term = q.trim().toLowerCase();
+  const filtered = rows.filter((a) => {
+    if (filter === 'expiring' ? !a.expiring : filter !== 'all' && a.status !== filter) return false;
+    return [
+      a.listing.title,
+      a.listing.area,
+      a.listing.state,
+      a.tenant.fullName,
+      a.tenant.email,
+      ref(a),
+      typeName(a),
+    ]
+      .join(' ')
+      .toLowerCase()
+      .includes(term);
+  });
+  if (sort === 'expiry')
+    filtered.sort((a, b) => (a.endDate || 'z').localeCompare(b.endDate || 'z'));
+  if (sort === 'rent') filtered.sort((a, b) => (b.rentAmount ?? -1) - (a.rentAmount ?? -1));
+  if (sort === 'tenant') filtered.sort((a, b) => tenantName(a).localeCompare(tenantName(b)));
+  const current = filtered.find((a) => a.id === selected) ?? filtered[0];
+  const create = (
+    <Link className={s.primary} href={root + '/agreements/new'}>
+      <Plus size={17} />
+      {leases || negotiate ? 'New lease' : 'New agreement'}
+    </Link>
+  );
+  const exportRows = () =>
+    downloadCsv(view, [
+      [
+        'Reference',
+        'Property',
+        'Area',
+        'Type',
+        'Tenant',
+        'Status',
+        'Rent (NGN)',
+        'Period',
+        'Service charge',
+        'Deposit',
+        'Start',
+        'End',
+        'Created',
+        'Tenant signed',
+        'Landlord signed',
+      ],
+      ...filtered.map((a) => [
+        ref(a),
+        a.listing.title,
+        a.listing.area,
+        typeName(a),
+        tenantName(a),
+        a.status,
+        String(a.rentAmount ?? ''),
+        a.rentPeriod ?? '',
+        String(a.serviceCharge ?? ''),
+        String(a.cautionDeposit ?? ''),
+        a.startDate ?? '',
+        a.endDate ?? '',
+        a.createdAt,
+        a.tenantSignedAt ?? '',
+        a.landlordSignedAt ?? '',
+      ]),
+    ]);
+  return (
+    <div className={s.workspace + ' ' + o.page}>
+      <PageHead
+        title={title}
+        description={description}
+        actions={
+          <>
+            <Export disabled={!filtered.length} onClick={exportRows} />
+            {review ? (
+              <Link className={s.primary} href={root + '/agreements'}>
+                All agreements
+                <ArrowRight size={16} />
               </Link>
-            </div>
-          </div>
-
-          {/* Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm border border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Total Agreements</span>
-                <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-500">
-                  <Gavel className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold">{counts.total}</span>
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">Records</span>
-              </div>
-              <div className="mt-2 flex items-center gap-1 text-xs text-primary">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Indexed to Lagos Land Bureau</span>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm border border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Active &amp; Enforced</span>
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                  <CheckCircle2 className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-primary">{counts.active}</span>
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">Agreements</span>
-              </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-primary">
-                <span className="inline-block w-2 h-2 rounded-full bg-primary" />
-                <span>Enforceable</span>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm border border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Pending Signature</span>
-                <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-900 dark:text-zinc-100">
-                  <PenLine className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold">{counts.pending}</span>
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">Awaiting Execution</span>
-              </div>
-              <div className="mt-2 flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-                <Clock className="w-3.5 h-3.5" />
-                <span>Awaiting signatures</span>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-zinc-900 rounded-xl p-5 shadow-sm border border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">Lapsed &amp; Terminated</span>
-                <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-600">
-                  <XCircle className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-rose-600">{counts.lapsed}</span>
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">Historical Archive</span>
-              </div>
-              <div className="mt-2 flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-                <FileText className="w-3.5 h-3.5" />
-                <span>Full audit logs preserved</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Table */}
-          <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-800 overflow-hidden flex flex-col">
-            <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3 flex-wrap">
-                <span className="text-sm font-semibold">Covenant Ledger</span>
-                <span className="bg-primary/10 text-primary text-xs px-2.5 py-0.5 rounded-full font-medium">
-                  All ({filtered.length} Records)
-                </span>
-                <span className="bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3 text-primary" />
-                  Prisma Decrypted
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 w-4 h-4" />
-                  <input
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    className="w-full h-9 pl-9 pr-3 bg-zinc-100 dark:bg-zinc-800 rounded-lg text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-1 focus:ring-primary"
-                    placeholder="Filter property or tenant..."
-                  />
-                </div>
-                <button
-                  onClick={() => refetch()}
-                  className="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-500 flex items-center justify-center transition-colors"
-                  title="Reload Data"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {isLoading ? (
-              <div className="p-6 space-y-3">
-                {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="h-12 w-full bg-zinc-100 dark:bg-zinc-800 rounded-lg animate-pulse" />
-                ))}
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
-                <div className="w-16 h-16 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-400 mb-4">
-                  <FileText className="w-8 h-8" />
-                </div>
-                <h3 className="text-sm font-semibold">No agreements yet.</h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1 max-w-sm">
-                  No rental agreements match this view. Create or add an agreement to get started.
-                </p>
-                <Link
-                  href="/dashboard/landlord/agreements/new"
-                  className="mt-6 h-10 px-5 rounded-lg bg-primary text-white hover:bg-[var(--sovereign-hover)] text-sm font-medium flex items-center gap-2 transition-colors shadow-sm"
-                >
-                  <Plus className="w-4 h-4" />
-                  Create your first agreement
-                </Link>
-              </div>
             ) : (
-              <div className="overflow-x-auto w-full">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-[11px] font-semibold ">
-                      <th className="py-3 px-6">Title / Property Asset</th>
-                      <th className="py-3 px-4">Tenant &amp; RC / NIN</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4">Executed / Created</th>
-                      <th className="py-3 px-6 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-sm">
-                    {filtered.map((a) => {
-                      const meta = STATUS_META[a.status] ?? STATUS_META.draft;
-                      const propertyTitle = a.listing?.title || deedRef(a.id);
-                      const area = a.listing?.area;
-                      const tenantName = a.tenant?.fullName || 'Not assigned';
-                      const tenantSub = a.tenant?.email || '—';
-                      const signable = ['pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed'].includes(a.status);
-                      const fullySigned = a.status === 'fully_signed';
-                      return (
-                        <tr key={a.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer group border-t border-zinc-100 dark:border-zinc-800">
-                          <td className="py-4 px-6">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-primary">
-                                <Building2 className="w-5 h-5" />
-                              </div>
-                              <div className="flex flex-col">
-                                <span className="text-sm font-semibold group-hover:text-primary transition-colors">{propertyTitle}</span>
-                                <div className="flex items-center gap-1.5 mt-0.5">
-                                  <span className="text-[11px] px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">{a.type}</span>
-                                  {area && <span className="text-[11px] text-zinc-500 dark:text-zinc-400">{area}</span>}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-4 px-4">
-                            <div className="flex flex-col">
-                              <span className="text-sm font-semibold">{tenantName}</span>
-                              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">{tenantSub}</span>
-                            </div>
-                          </td>
-                          <td className="py-4 px-4">
-                            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${meta.cls}`}>
-                              <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-                              {meta.label}
-                            </span>
-                          </td>
-                          <td className="py-4 px-4 font-mono text-xs text-zinc-500 dark:text-zinc-400">
-                            {formatDate(a.createdAt)}
-                          </td>
-                          <td className="py-4 px-6 text-right">
-                            <div className="inline-flex items-center gap-1">
-                              <Link
-                                href={`/dashboard/landlord/agreements/${a.id}`}
-                                className="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 hover:text-primary flex items-center justify-center transition-colors"
-                                title="View Agreement"
-                              >
-                                <Eye className="w-4 h-4" />
-                              </Link>
-                              {signable && (
-                                <Link
-                                  href={`/dashboard/landlord/agreements/${a.id}/sign`}
-                                  className="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center justify-center transition-colors"
-                                  title="Sign"
-                                >
-                                  <PenLine className="w-4 h-4" />
-                                </Link>
-                              )}
-                              {fullySigned && (
-                                <Link
-                                  href={`/api/agreements/${a.id}/pdf`}
-                                  className="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center justify-center transition-colors"
-                                  title="Download PDF"
-                                >
-                                  <Download className="w-4 h-4" />
-                                </Link>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              create
             )}
-
-            <div className="p-4 bg-zinc-50 dark:bg-zinc-800/50 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-primary" />
-                <span>Lagos State Tenancy Law 2011 &amp; Supreme Court Precedent compliant</span>
-              </div>
-              <span>Showing {filtered.length} of {agreements.length} records</span>
-            </div>
+          </>
+        }
+      />
+      <Overview
+        items={
+          review
+            ? [
+                ['To review', rows.length, FileCheck2],
+                [
+                  'Awaiting you',
+                  rows.length - rows.filter((a) => a.status === 'tenant_signed').length,
+                  PenLine,
+                ],
+                [
+                  'Tenant signed',
+                  rows.filter((a) => a.status === 'tenant_signed').length,
+                  CheckCircle2,
+                ],
+                [
+                  'Commercial',
+                  rows.filter((a) => a.listing.listingType === 'commercial').length,
+                  Building2,
+                ],
+              ]
+            : negotiate
+              ? [
+                  ['Total proposals', rows.length, MessagesSquare],
+                  ['Drafts', draft, FileText],
+                  ['Awaiting signatures', waiting, Clock3],
+                  ['Fully signed', signed, CheckCircle2],
+                ]
+              : [
+                  [
+                    leases ? 'Total leases' : 'Total agreements',
+                    rows.length,
+                    leases ? Building2 : Files,
+                  ],
+                  ['Fully signed', signed, FileCheck2],
+                  leases
+                    ? ['Ends within 30 days', expiring, CalendarClock]
+                    : ['Awaiting signatures', waiting, PenLine],
+                  ['Expired or ended', rows.filter(ended).length, Archive],
+                ]
+        }
+      />
+      <section className={d.directory}>
+        <div className={o.title}>
+          <h2>{register}</h2>
+          <div className={s.inline}>
+            {review && (
+              <button
+                className={s.link}
+                disabled={!filtered.length}
+                onClick={() => setHistory(true)}
+              >
+                <History size={16} />
+                Signature history
+              </button>
+            )}
+            {!review && toSign > 0 && (
+              <Link className={s.link} href={root + '/commercial/agreements/review'}>
+                {toSign} to review
+                <ArrowRight size={15} />
+              </Link>
+            )}
+            <button
+              className={s.iconBtn}
+              aria-label="Refresh agreements"
+              disabled={refreshing}
+              onClick={() => startRefresh(() => router.refresh())}
+            >
+              <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+            </button>
           </div>
         </div>
-      </main>
+        <div className={d.toolbar}>
+          <SearchBox query={q} setQuery={setQ} placeholder="Search property, tenant or reference" />
+          <Picker value={filter} onChange={setFilter} label="Agreement status">
+            <option value="all">All statuses</option>
+            {leases && <option value="expiring">Ends within 30 days</option>}
+            {Array.from(new Set(rows.map((a) => a.status))).map((status) => (
+              <option key={status} value={status}>
+                {label(status)}
+              </option>
+            ))}
+          </Picker>
+          <Picker value={sort} onChange={setSort} icon={ArrowUpDown} label="Sort agreements">
+            <option value="recent">Last updated</option>
+            <option value="expiry">Earliest end date</option>
+            <option value="rent">Highest rent</option>
+            <option value="tenant">Tenant name</option>
+          </Picker>
+        </div>
+        {!current ? (
+          <Blank
+            icon={review ? FileCheck2 : negotiate ? MessagesSquare : leases ? Building2 : FileText}
+            title={empty}
+            detail={help}
+            reset={
+              q || filter !== 'all'
+                ? () => {
+                    setQ('');
+                    setFilter('all');
+                  }
+                : undefined
+            }
+          >
+            {review ? (
+              <Link className={s.link} href={root + '/commercial/leases/negotiation'}>
+                View proposals
+                <ArrowRight size={15} />
+              </Link>
+            ) : (
+              create
+            )}
+          </Blank>
+        ) : negotiate || review ? (
+          <div className={o.queue}>
+            <div className={o.list}>
+              {filtered.map((a) => (
+                <button
+                  key={a.id}
+                  aria-pressed={a.id === current.id}
+                  onClick={() => setSelected(a.id)}
+                >
+                  <strong>{tenantName(a)}</strong>
+                  <small>{a.listing.title}</small>
+                  <div className={o.between}>
+                    <State row={a} />
+                    <small>{date(a.updatedAt)}</small>
+                  </div>
+                </button>
+              ))}
+            </div>
+            <article className={o.detail}>
+              <Terms row={current} />
+            </article>
+          </div>
+        ) : (
+          <table className={d.records}>
+            <thead>
+              <tr>
+                <th>Property</th>
+                <th>Tenant</th>
+                <th>Rent</th>
+                <th>Term</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((a) => (
+                <tr key={a.id}>
+                  <td>
+                    <button className={o.open} onClick={() => setDetail(a)}>
+                      {a.listing.title}
+                    </button>
+                    <small>
+                      {typeName(a)} · {ref(a)}
+                    </small>
+                  </td>
+                  <td data-label="Tenant">{tenantName(a)}</td>
+                  <td data-label="Rent">
+                    <strong>{money(a.rentAmount)}</strong>
+                    <small>{a.rentPeriod && label(a.rentPeriod)}</small>
+                  </td>
+                  <td data-label="Term">
+                    {date(a.startDate)}
+                    <small>to {date(a.endDate)}</small>
+                  </td>
+                  <td data-label="Status">
+                    <State row={a} />
+                    {a.expiring && <small>Ending soon</small>}
+                  </td>
+                  <td>
+                    <div className={s.actions}>
+                      <button className={s.btn} onClick={() => setDetail(a)}>
+                        View
+                      </button>
+                      {needsReview(a) && !a.landlordSignedAt && (
+                        <Link
+                          className={s.iconBtn}
+                          aria-label="Review and sign"
+                          href={path(a) + '/sign'}
+                        >
+                          <PenLine size={16} />
+                        </Link>
+                      )}
+                      {a.status === 'fully_signed' && (
+                        <a
+                          className={s.iconBtn}
+                          aria-label="Download PDF"
+                          href={'/api/agreements/' + a.id + '/pdf'}
+                        >
+                          <FileDown size={16} />
+                        </a>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {!!filtered.length && (
+          <footer className={d.footer}>
+            Showing {filtered.length} of {count(rows.length, leases ? 'lease' : 'agreement')}
+          </footer>
+        )}
+      </section>
+      {detail && (
+        <Sheet title="Agreement details" description={ref(detail)} onClose={() => setDetail(null)}>
+          <Terms row={detail} />
+        </Sheet>
+      )}
+      {history && (
+        <Sheet
+          title="Signature history"
+          description="Recorded dates for the agreements in this view."
+          onClose={() => setHistory(false)}
+        >
+          {filtered.map((a) => (
+            <div key={a.id}>
+              <strong>
+                {a.listing.title} · {tenantName(a)}
+              </strong>
+              <small>Created {date(a.createdAt)}</small>
+              <small>
+                {a.tenantSignedAt
+                  ? 'Tenant signed ' + date(a.tenantSignedAt)
+                  : 'No tenant signature recorded'}
+              </small>
+              <small>
+                {a.landlordSignedAt
+                  ? 'Landlord signed ' + date(a.landlordSignedAt)
+                  : 'No landlord signature recorded'}
+              </small>
+            </div>
+          ))}
+        </Sheet>
+      )}
     </div>
   );
 }

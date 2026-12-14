@@ -3,11 +3,10 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Building2, MapPin, Clock, FileText, MessageSquare, Phone, Mail, CheckCircle2, XCircle, Loader2, Gavel, Users, ExternalLink, Info } from 'lucide-react';
+import { Building2, MapPin, Clock, FileText, MessageSquare, Mail, CheckCircle2, XCircle, Loader2, Gavel, Users, ExternalLink, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Separator } from '@/components/ui/separator';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from 'sonner';
@@ -67,8 +66,11 @@ export default function TenantApplicationDetailClient({ application: initial }: 
   const cfg = statusConfig[initial.status] ?? statusConfig.pending;
   const cover = initial.listing.images.find(i=>i.isCover) ?? initial.listing.images[0];
   const isWithdrawable = initial.status === 'pending' || initial.status === 'under_review';
-  const docs = Array.isArray(initial.applicantDocuments) ? initial.applicantDocuments : [];
-  const uploadedDocCount = docs.filter((doc: any) => typeof doc?.url === 'string' && doc.url.length > 0).length;
+  type DocumentItem = { name?: string; fileName?: string; type?: string; url?: string; verified?: boolean };
+  const docs = Array.isArray(initial.applicantDocuments)
+    ? initial.applicantDocuments.filter((item): item is DocumentItem => Boolean(item) && typeof item === 'object')
+    : [];
+  const uploadedDocCount = docs.filter((doc) => typeof doc?.url === 'string' && doc.url.length > 0).length;
   const guarantor = initial.guarantorData as Record<string, string> | null;
   const screening = initial.screeningStatus as Record<string, unknown> | null;
 
@@ -86,8 +88,8 @@ export default function TenantApplicationDetailClient({ application: initial }: 
 
   const stepper = [
     { label: 'Application submitted', date: formatDateLong(initial.createdAt), done: true, icon: CheckCircle2 },
-    ...(initial.reviewedAt ? [{ label: 'Review timestamp recorded', date: formatDateLong(initial.reviewedAt), done: true, icon: Gavel }] : []),
-    ...(initial.requestedInfoAt ? [{ label: 'Follow-up recorded', date: formatDateLong(initial.requestedInfoAt), done: false, active: true, icon: Info }] : []),
+    ...(initial.reviewedAt ? [{ label: 'Application reviewed', date: formatDateLong(initial.reviewedAt), done: true, icon: Gavel }] : []),
+    ...(initial.requestedInfoAt ? [{ label: 'Follow-up requested', date: formatDateLong(initial.requestedInfoAt), done: false, active: true, icon: Info }] : []),
     { label: 'Current status: ' + cfg.label, date: formatDateLong(initial.updatedAt), done: initial.status === 'accepted' || initial.status === 'rejected' || initial.status === 'withdrawn', icon: Clock },
   ];
 
@@ -99,7 +101,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{initial.listing.title}</h1>
-              <StatusBadge status={cfg.badgeStatus} />
+              <StatusBadge status={cfg.badgeStatus}>{cfg.label}</StatusBadge>
             </div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
               <MapPin className="h-4 w-4 text-zinc-400" /> {initial.listing.address} • {initial.listing.area}, {initial.listing.state}
@@ -121,8 +123,8 @@ export default function TenantApplicationDetailClient({ application: initial }: 
         </div>
 
         <Tabs defaultValue="overview" className="mt-5 w-full">
-          <TabsList className="h-auto flex-wrap">
-            <TabsTrigger value="overview">Overview &amp; Profile</TabsTrigger>
+          <TabsList aria-label="Application sections">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="documents">Documents <Badge variant="secondary" className="ml-1 text-[11px]">{docs.length}</Badge></TabsTrigger>
             <TabsTrigger value="timeline">Activity</TabsTrigger>
             <TabsTrigger value="notes">Notes</TabsTrigger>
@@ -244,7 +246,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                   <div className="mt-4 space-y-2">
                     {docs.length === 0 ? (
                       <p className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4 text-center text-sm text-zinc-600 dark:text-zinc-400">No applicant documents uploaded yet.</p>
-                    ) : docs.map((d: any, i:number)=> (
+                    ) : docs.map((d, i) => (
                       <div key={i} className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3">
                         <span className="flex min-w-0 items-center gap-3"><FileText className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0"><p className="truncate text-sm font-medium text-zinc-900 dark:text-white">{d.name ?? d.fileName ?? `Document ${i+1}`}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{d.type ?? 'Type not recorded'} · {d.url ? 'Uploaded' : 'No file attached'}</p></span></span>
                         {d.url ? <Button asChild variant="ghost" size="sm"><a href={d.url} target="_blank" rel="noreferrer" aria-label={`Open ${d.name ?? d.fileName ?? `document ${i+1}`}`}><ExternalLink className="h-4 w-4" /></a></Button> : <Badge variant="outline" className="text-[11px]">No file</Badge>}
@@ -295,7 +297,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                   <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                     {docs.length===0 ? (
                       <tr><td colSpan={4} className="px-3 py-10 text-center text-sm text-zinc-600 dark:text-zinc-400">No documents are attached to this application.</td></tr>
-                    ) : docs.map((d:any,i:number)=> (
+                    ) : docs.map((d, i) => (
                       <tr key={i} className="hover:bg-zinc-50/70 dark:hover:bg-white/[0.03]">
                         <td className="px-3 py-3 font-medium text-zinc-900 dark:text-white">{d.name ?? d.fileName ?? `Document ${i+1}`}</td>
                         <td className="px-3 py-3 text-zinc-600 dark:text-zinc-400">{d.type ?? '—'}</td>

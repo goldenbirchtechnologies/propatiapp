@@ -183,12 +183,12 @@ export default function TenantMaintenanceClient() {
 
       <header className="flex flex-col gap-4 border-b border-zinc-200 pb-6 dark:border-zinc-800 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
-          <h1 className="text-[30px] font-semibold leading-tight tracking-tight text-zinc-950 dark:text-white">Maintenance Requests</h1>
-          <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">Submit maintenance issues, track repairs, communicate about your requests and review completed work across your registered properties.</p>
+          <h1 className="text-[30px] font-semibold leading-tight tracking-tight text-zinc-950 dark:text-white">Maintenance</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">Report a problem, follow repairs and confirm completed work.</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button asChild variant="outline" className="min-h-10"><Link href="/dashboard/tenant/maintenance/emergency">Find facility support</Link></Button>
-          <Button asChild className="min-h-10"><Link href="/dashboard/tenant/maintenance/new"><Plus aria-hidden="true" className="mr-1 h-4 w-4" />New Maintenance Request</Link></Button>
+          <Button asChild variant="outline" className="min-h-10"><Link href="/dashboard/tenant/maintenance/emergency">Emergency assistance</Link></Button>
+          <Button asChild className="min-h-10"><Link href="/dashboard/tenant/maintenance/new"><Plus aria-hidden="true" className="mr-1 h-4 w-4" />New request</Link></Button>
         </div>
       </header>
 
@@ -202,7 +202,7 @@ export default function TenantMaintenanceClient() {
         <div aria-label="Loading maintenance requests" className="space-y-4"><div className="h-28 animate-pulse rounded-xl bg-zinc-200 motion-reduce:animate-none dark:bg-zinc-800" /><div className="h-28 animate-pulse rounded-xl bg-zinc-200 motion-reduce:animate-none dark:bg-zinc-800" /></div>
       ) : (
         <>
-          <section aria-label="Request summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {summary.all > 0 && <section aria-label="Request summary" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             {([
               { key: 'open', title: 'Open Requests', description: 'Submitted, awaiting review', icon: ClipboardList, count: counts.open },
               { key: 'progress', title: 'In Progress', description: 'Assigned or work underway', icon: Wrench, count: counts.progress },
@@ -213,18 +213,17 @@ export default function TenantMaintenanceClient() {
               return <button key={card.key} type="button" onClick={() => update('status', filters.status === card.key ? '' : card.key)} aria-pressed={filters.status === card.key} className="min-h-28 rounded-xl border border-zinc-200 bg-white p-4 text-left transition-colors hover:border-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 aria-pressed:border-emerald-600 aria-pressed:bg-emerald-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-500 dark:aria-pressed:bg-emerald-500/10">
                 <span className="flex items-start justify-between gap-3"><span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">{card.title}</span><Icon aria-hidden="true" className="h-5 w-5 text-emerald-700 dark:text-emerald-400" /></span>
                 <span className="mt-2 block text-3xl font-semibold tabular-nums text-zinc-950 dark:text-white">{card.count}</span>
-                <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">{card.description}</span>
+                <span className="mt-1 hidden text-xs text-zinc-600 sm:block dark:text-zinc-400">{card.description}</span>
               </button>;
             })}
-          </section>
+          </section>}
 
           {summary.all === 0 ? (
             <section className="rounded-xl border border-zinc-200 bg-white px-6 py-10 text-center dark:border-zinc-800 dark:bg-zinc-900">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"><Wrench aria-hidden="true" className="h-6 w-6" /></div>
-              <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">You haven&apos;t submitted any maintenance requests yet.</h2>
-              <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-zinc-600 dark:text-zinc-300">Report a repair or maintenance issue and track its progress directly from your Propatibox account.</p>
-              <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row"><Button asChild><Link href="/dashboard/tenant/maintenance/new">Submit Maintenance Request</Link></Button><Button asChild variant="outline"><Link href="/dashboard/tenant/maintenance/protocol">View Maintenance Guidelines</Link></Button></div>
-              <p className="mx-auto mt-6 max-w-xl border-t border-zinc-200 pt-5 text-xs leading-5 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">After you submit, your request is recorded with a reference. Updates and any assigned person appear on the ticket as they are recorded.</p>
+              <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">No repair requests yet</h2>
+              <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-zinc-600 dark:text-zinc-300">Submit a request to get a reference number and track the repair here.</p>
+              <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row"><Button asChild><Link href="/dashboard/tenant/maintenance/new">Report a repair</Link></Button><Button asChild variant="outline"><Link href="/dashboard/tenant/maintenance/protocol">Maintenance guidelines</Link></Button></div>
             </section>
           ) : (
             <>
@@ -234,7 +233,7 @@ export default function TenantMaintenanceClient() {
                   <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-200"><span>Sort by</span><select value={filters.sort} onChange={(event) => update('sort', event.target.value)} className="mt-1.5 h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:w-44"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="priority">Priority</option><option value="title">Issue title</option><option value="status">Status</option></select></label>
                   <Button asChild variant="outline" className="h-10"><a href={'/api/maintenance/export' + (exportQuery ? '?' + exportQuery : '')}><Download aria-hidden="true" className="mr-1 h-4 w-4" />Export CSV</a></Button>
                 </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
                   <Filter label="Property" value={filters.property} onChange={(value) => { setFilters((current) => ({ ...current, property: value, unit: '', page: 1 })); }} options={properties.map((value) => [value, value])} />
                   <Filter label="Unit" value={filters.unit} onChange={(value) => update('unit', value)} options={units.map((value) => [value, value])} />
                   <Filter label="Category" value={filters.category} onChange={(value) => update('category', value)} options={categories.map((value) => [value, label(CATEGORY_LABELS, value)])} />

@@ -1,21 +1,3 @@
-/* The workspace scrolls below the opaque header, including in edit mode. */
-.workspace :global(.app-layout) {
-  height: 100dvh;
-  overflow: hidden;
-  --profile-canvas: #f6f8f7;
-}
-.workspace :global(.main-area) { background: var(--profile-canvas); min-height: 0; overflow: visible; }
-.workspace :global(.main-area > .topbar) { position: relative; background: var(--card); }
-.workspace :global(.main-area > .content-area) {
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  background: var(--profile-canvas);
-  padding: 0 clamp(1rem, 3vw, 3rem) 2rem;
-}
-.workspace :global(.main-area > nav) { background: var(--card); }
-:global(.dark) .workspace :global(.app-layout) { --profile-canvas: #0e1110; }
-
 .page, .preview {
   --ink: #162820;
   --subtle: #5b6b64;
@@ -45,7 +27,7 @@
   container-type: inline-size;
   max-width: 73rem;
   margin: 0 auto;
-  padding: clamp(1.5rem, 2.4vw, 2.25rem) 0 1.5rem;
+  padding-bottom: 1.5rem;
 }
 .page h1, .page h2, .page strong, .preview strong { font-weight: 600; color: var(--ink); }
 .page h1 { font-size: clamp(1.65rem, 2.3vw, 2rem); letter-spacing: -.045em; line-height: 1.2; }
@@ -295,7 +277,6 @@
 .missing svg { margin-top: .125rem; }
 
 @media (max-width: 1023px) {
-  .workspace :global(.main-area > .content-area) { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 }
 @container (max-width: 58rem) {
   .columns, .editor { gap: 1rem; }

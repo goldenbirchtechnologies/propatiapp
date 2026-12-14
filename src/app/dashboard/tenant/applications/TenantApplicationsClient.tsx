@@ -7,7 +7,6 @@ import {
   ArrowDownToLine,
   ArrowRight,
   Building2,
-  CalendarDays,
   CheckCircle2,
   Clock3,
   FileSearch,
@@ -15,7 +14,6 @@ import {
   Mail,
   MapPin,
   Search,
-  ShieldCheck,
   XCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -153,7 +151,7 @@ function Metric({
         <Icon className="h-4 w-4 shrink-0 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
       </span>
       <span className="mt-3 block text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{count}</span>
-      <span className="mt-1 block text-xs leading-5 text-zinc-600 dark:text-zinc-400">{caption}</span>
+      <span className="mt-1 hidden text-xs leading-5 text-zinc-600 sm:block dark:text-zinc-400">{caption}</span>
     </button>
   );
 }
@@ -279,18 +277,16 @@ export default function TenantApplicationsClient({
 
       <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-3xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">My Applications</h1>
-          <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            Manage your rental applications, complete requested steps and follow each property’s review.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Applications</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">Track each application and see when a landlord needs more information.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => setHelpOpen((open) => !open)} aria-expanded={helpOpen}>
             <Info className="mr-2 h-4 w-4" /> Application help
           </Button>
-          <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
-            <Link href="/listings"><Building2 className="mr-2 h-4 w-4" /> Explore properties</Link>
-          </Button>
+          {applications.length > 0 && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
+            <Link href="/dashboard/tenant/search"><Building2 className="mr-2 h-4 w-4" /> Explore properties</Link>
+          </Button>}
         </div>
       </header>
 
@@ -316,79 +312,78 @@ export default function TenantApplicationsClient({
         </section>
       ) : (
         <>
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Application overview">
-            <Metric title="Submitted" count={counts.pending} caption="Waiting for an initial review" selected={filter === 'pending'} onClick={() => setActiveFilter(filter === 'pending' ? 'all' : 'pending')} icon={Clock3} />
-            <Metric title="In progress" count={counts.underReview} caption="Being reviewed by the property owner" selected={filter === 'under_review'} onClick={() => setActiveFilter(filter === 'under_review' ? 'all' : 'under_review')} icon={FileSearch} />
-            <Metric title="Action required" count={counts.actionRequired} caption="A follow-up was recorded for you" selected={filter === 'action_required'} onClick={() => setActiveFilter(filter === 'action_required' ? 'all' : 'action_required')} icon={Info} />
-            <Metric title="Accepted" count={counts.accepted} caption="Accepted applications" selected={filter === 'accepted'} onClick={() => setActiveFilter(filter === 'accepted' ? 'all' : 'accepted')} icon={CheckCircle2} />
-          </section>
+          {applications.length > 0 && (
+            <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Application overview">
+              <Metric title="Submitted" count={counts.pending} caption="Waiting for an initial review" selected={filter === 'pending'} onClick={() => setActiveFilter(filter === 'pending' ? 'all' : 'pending')} icon={Clock3} />
+              <Metric title="In progress" count={counts.underReview} caption="Being reviewed by the property owner" selected={filter === 'under_review'} onClick={() => setActiveFilter(filter === 'under_review' ? 'all' : 'under_review')} icon={FileSearch} />
+              <Metric title="Action required" count={counts.actionRequired} caption="A follow-up was recorded for you" selected={filter === 'action_required'} onClick={() => setActiveFilter(filter === 'action_required' ? 'all' : 'action_required')} icon={Info} />
+              <Metric title="Accepted" count={counts.accepted} caption="Accepted applications" selected={filter === 'accepted'} onClick={() => setActiveFilter(filter === 'accepted' ? 'all' : 'accepted')} icon={CheckCircle2} />
+            </section>
+          )}
 
           <section className="space-y-4" aria-label="Applications">
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter applications by status">
-                  {([
-                    ['all', 'All', counts.total],
-                    ['pending', 'Awaiting review', counts.pending],
-                    ['under_review', 'In progress', counts.underReview - counts.actionRequired],
-                    ['action_required', 'Action required', counts.actionRequired],
-                    ['accepted', 'Accepted', counts.accepted],
-                    ['closed', 'Closed', counts.closed],
-                  ] as [ApplicationFilter, string, number][]).map(([key, label, count]) => (
-                    <button
-                      type="button"
-                      key={key}
-                      onClick={() => setActiveFilter(key)}
-                      aria-pressed={filter === key}
-                      className={'inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ' +
-                        (filter === key
-                          ? 'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-zinc-950'
-                          : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.1]')}
-                    >
-                      {label}<span className={filter === key ? 'text-white/80 dark:text-zinc-950/70' : 'text-zinc-500'}>{count}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_170px_170px_auto]">
-                  <label className="relative block">
-                    <span className="sr-only">Search applications</span>
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-                    <Input
-                      value={query}
-                      onChange={(event) => { setQuery(event.target.value); setPage(1); }}
-                      placeholder="Search property, landlord, location or reference"
-                      className="h-10 pl-9"
-                    />
-                  </label>
-                  <label className="relative">
-                    <span className="sr-only">Submitted from</span>
-                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-                    <Input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} className="h-10 pl-9" aria-label="Submitted from" />
-                  </label>
-                  <label className="relative">
-                    <span className="sr-only">Submitted through</span>
-                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-                    <Input type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} className="h-10 pl-9" aria-label="Submitted through" />
-                  </label>
-                  <Button type="button" variant="outline" className="h-10" onClick={exportCsv} disabled={filtered.length === 0}>
-                    <ArrowDownToLine className="mr-2 h-4 w-4" /> Export
-                  </Button>
+            {applications.length > 0 && (
+              <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
+                <div className="flex flex-col gap-3">
+                  <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap" role="group" aria-label="Filter applications by status">
+                    {([
+                      ['all', 'All', counts.total],
+                      ['pending', 'Awaiting review', counts.pending],
+                      ['under_review', 'In progress', counts.underReview - counts.actionRequired],
+                      ['action_required', 'Action required', counts.actionRequired],
+                      ['accepted', 'Accepted', counts.accepted],
+                      ['closed', 'Closed', counts.closed],
+                    ] as [ApplicationFilter, string, number][]).map(([key, label, count]) => (
+                      <button
+                        type="button"
+                        key={key}
+                        onClick={() => setActiveFilter(key)}
+                        aria-pressed={filter === key}
+                        className={'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ' +
+                          (filter === key
+                            ? 'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-zinc-950'
+                            : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.1]')}
+                      >
+                        {label}<span className={filter === key ? 'text-white/80 dark:text-zinc-950/70' : 'text-zinc-500'}>{count}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid items-end gap-3 md:grid-cols-[minmax(190px,1fr)_160px_160px_auto]">
+                    <label className="relative block">
+                      <span className="sr-only">Search applications</span>
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+                      <Input
+                        value={query}
+                        onChange={(event) => { setQuery(event.target.value); setPage(1); }}
+                        placeholder="Property, landlord or reference"
+                        className="h-10 pl-9"
+                      />
+                    </label>
+                    <label className="grid gap-1 text-xs text-muted-foreground">Submitted from
+                      <Input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} className="h-10" aria-label="Submitted from" />
+                    </label>
+                    <label className="grid gap-1 text-xs text-muted-foreground">Submitted through
+                      <Input type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} className="h-10" aria-label="Submitted through" />
+                    </label>
+                    <Button type="button" variant="outline" className="h-10" onClick={exportCsv} disabled={filtered.length === 0}>
+                      <ArrowDownToLine className="mr-2 h-4 w-4" /> Export
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-
+            )}
             {filtered.length === 0 ? (
               applications.length === 0 ? (
                 <section className="rounded-xl border border-zinc-200 bg-white px-5 py-12 text-center dark:border-white/[0.08] dark:bg-zinc-900">
                   <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
                     <Building2 className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">You haven’t submitted a rental application yet.</h2>
+                  <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">No applications yet</h2>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                    Discover properties, apply when you find the right fit and follow your rental journey from this page.
+                    Start an application from a property listing. You can track the landlord’s response here.
                   </p>
                   <Button asChild className="mt-5 bg-primary text-white hover:bg-primary/90">
-                    <Link href="/listings">Explore properties <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                    <Link href="/dashboard/tenant/search">Explore properties <ArrowRight className="ml-2 h-4 w-4" /></Link>
                   </Button>
                 </section>
               ) : (

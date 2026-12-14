@@ -8,7 +8,7 @@
   color: var(--finance-ink);
   max-width: 1320px;
   margin: 0 auto;
-  padding: 16px 12px 64px;
+  padding: 0 0 1.5rem;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -51,27 +51,6 @@
   color: var(--finance-muted);
   margin-top: 8px;
   max-width: 64ch;
-}
-.finance-nav {
-  display: flex;
-  gap: 28px;
-  border-bottom: 1px solid var(--finance-line);
-  margin-bottom: 28px;
-  overflow-x: auto;
-}
-.finance-nav a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 0 13px;
-  white-space: nowrap;
-  border-bottom: 2px solid transparent;
-  color: var(--finance-muted);
-  font-weight: 550;
-}
-.finance-nav a[aria-current] {
-  color: var(--finance-green);
-  border-bottom-color: var(--finance-green);
 }
 .tenant-finance .finance-button {
   display: inline-flex;
@@ -157,7 +136,8 @@
   border-radius: 12px;
 }
 .finance-metric {
-  padding: 22px;
+  container-type: inline-size;
+  padding: clamp(14px, 1.5vw, 22px);
 }
 .finance-metric + .finance-metric {
   border-left: 1px solid var(--finance-line);
@@ -168,7 +148,7 @@
   margin-bottom: 9px;
 }
 .finance-metric dd {
-  font-size: 25px;
+  font-size: clamp(1rem, 10cqi, 1.5625rem);
   font-weight: 600;
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
@@ -473,7 +453,7 @@
   background: #33221d;
   color: #ffc5b6;
 }
-@media (max-width: 1050px) {
+@media (max-width: 1199px) {
   .finance-summary {
     grid-template-columns: 1fr 1fr;
   }
@@ -490,7 +470,7 @@
 }
 @media (max-width: 640px) {
   .tenant-finance {
-    padding: 8px 0 40px;
+    padding: 0 0 1rem;
   }
   .tenant-finance h1 {
     font-size: 26px;
@@ -499,17 +479,11 @@
     flex-direction: column;
     gap: 16px;
   }
-  .finance-nav {
-    gap: 22px;
-  }
-  .finance-nav svg {
-    display: none;
-  }
   .finance-metric {
     padding: 16px;
   }
   .finance-metric dd {
-    font-size: 21px;
+    font-size: clamp(.9375rem, 11cqi, 1.3125rem);
   }
   .finance-toolbar {
     padding: 14px;
@@ -544,6 +518,10 @@
   .finance-pagination {
     padding: 14px;
   }
+}
+@media (max-width: 360px) {
+  .tenant-finance .finance-summary { grid-template-columns: 1fr; }
+  .tenant-finance .finance-metric + .finance-metric { border-left: 0; border-top: 1px solid var(--finance-line); }
 }
 @media print {
   body:has(.tenant-finance) {

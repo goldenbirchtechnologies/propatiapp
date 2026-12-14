@@ -93,7 +93,7 @@ export default function TenantReservationDetailClient({ reservation }: { reserva
     router.refresh();
   }
 
-  return <main className="mx-auto w-full max-w-[1320px] px-4 py-5 sm:px-6 lg:px-8">
+  return <main className="mx-auto w-full max-w-[1320px]">
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <Link href="/dashboard/tenant/reservations" className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-zinc-400 dark:hover:text-white"><ArrowLeft className="h-4 w-4" />Back to reservations</Link>
       <span className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold ${statusTone(reservation.status)}`}>{statusName(reservation.status)}</span>

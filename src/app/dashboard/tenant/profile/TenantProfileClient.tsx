@@ -78,7 +78,7 @@ export default function TenantProfileClient({ data: initial }: { data: TenantPro
   useEffect(() => setCompletion(initial.completion), [initial.completion]);
 
   useEffect(() => {
-    const content = panel.current?.closest('#main-content');
+    const content = panel.current?.closest('.content-area');
     if (content) content.scrollTop = 0;
   }, [activeId]);
 

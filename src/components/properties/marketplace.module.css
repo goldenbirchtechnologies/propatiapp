@@ -327,3 +327,17 @@
   .cardActions > * { font-size: 12px; }
   .dates, .amenities { grid-template-columns: minmax(0, 1fr); }
 }
+
+.page.tenant { background: transparent; container: tenant-market / inline-size; }
+.tenant .container { padding-inline: 0; }
+.tenant .hero { padding-top: 0; }
+.tenant .hero::before { display: none; }
+.tenant .hero h1 { margin: 0 0 1.25rem; max-width: none; }
+.tenant .toolbar { margin: 1.5rem 0 1rem; }
+.tenant .titleRow h2 { font-size: 1.125rem; }
+.tenant .searchBar { box-shadow: none; }
+.tenant .results:not(.list) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; }
+@container tenant-market (min-width: 40rem) and (max-width: 65rem) {
+  .tenant .searchBar, .tenant .searchBar[data-stay=true] { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) auto auto; }
+  .tenant .extraFields { display: none; }
+}

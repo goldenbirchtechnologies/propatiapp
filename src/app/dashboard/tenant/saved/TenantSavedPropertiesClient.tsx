@@ -2,181 +2,135 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Heart, BedDouble, Bath, Maximize, MapPin, Trash2, Share2, Eye, Search, Home } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { PageHeader, StatCard, Avatar, StatusBadge } from '@/components/ui';
-import { cn } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
+import { Heart, LayoutGrid, List, Scale, Search } from 'lucide-react';
+import { useCompareListings } from '@/hooks/useCompareListings';
+import PropertyCard from '@/components/properties/MarketplaceCard';
+import type { Listing } from '@/components/properties/marketplace';
+import styles from '@/components/properties/marketplace.module.css';
 
-interface SavedProperty {
-  id: string;
-  title: string;
-  address: string;
-  city: string;
-  price: number;
-  currency: string;
-  pricePeriod?: string;
-  bedrooms: number;
-  bathrooms: number;
-  area: number;
-  propertyType: string;
-  listingType: string;
-  status: string;
-  images: { url: string }[];
-  landlord: { fullName: string; avatarUrl?: string };
-  savedAt: string;
-}
-
-export default function TenantSavedPropertiesClient({ initialSavedProperties }: { initialSavedProperties: SavedProperty[] }) {
-  const [saved, setSaved] = useState<Set<string>>(new Set(initialSavedProperties.map((p) => p.id)));
-  const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-
-  const toggleSave = (id: string) => {
-    setSaved((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const formatPrice = (p: number) =>
-    new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(p);
-
-  const filtered = initialSavedProperties.filter((p) =>
-    p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    p.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    p.address.toLowerCase().includes(searchQuery.toLowerCase())
+export default function TenantSavedPropertiesClient({
+  initialSavedProperties,
+}: {
+  initialSavedProperties: Listing[];
+}) {
+  const [query, setQuery] = useState('');
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const compare = useCompareListings();
+  const router = useRouter();
+  const matches = initialSavedProperties.filter((item) =>
+    [item.title, item.area, item.address, item.state]
+      .join(' ')
+      .toLowerCase()
+      .includes(query.trim().toLowerCase())
   );
 
+  async function remove(id: string) {
+    if (busy) return;
+    setBusy(true);
+    setNotice('Removing property…');
+    try {
+      const response = await fetch('/api/listings/' + id + '/save', { method: 'DELETE' });
+      if (!response.ok || (await response.json()).saved !== false) throw new Error();
+      const remaining = initialSavedProperties.filter((item) => item.id !== id);
+      try {
+        localStorage.setItem('propatibox:saved', JSON.stringify(remaining.map((item) => item.id)));
+      } catch {
+        /* Storage disabled */
+      }
+      setNotice('Property removed from saved properties.');
+      router.refresh();
+    } catch {
+      setNotice('Couldn’t remove this property. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Saved Properties"
-        description="Saved properties."
-      />
-
-      <div className="flex items-center justify-between">
-        <div className="text-sm text-zinc-600 dark:text-zinc-400">{filtered.length} properties saved</div>
-        <div className="flex items-center gap-1">
-          <Button
-            variant={viewMode === 'grid' ? 'default' : 'outline'}
-            size="icon"
-            className={viewMode === 'grid' ? 'bg-primary hover:bg-primary text-zinc-900 dark:text-white' : 'border-zinc-200 dark:border-white/[0.08] text-zinc-600 dark:text-zinc-400 dark:text-zinc-400'}
-            onClick={() => setViewMode('grid')}
-          >
-            <Home className="h-4 w-4" />
-          </Button>
-          <Button
-            variant={viewMode === 'list' ? 'default' : 'outline'}
-            size="icon"
-            className={viewMode === 'list' ? 'bg-primary hover:bg-primary text-zinc-900 dark:text-white' : 'border-zinc-200 dark:border-white/[0.08] text-zinc-600 dark:text-zinc-400 dark:text-zinc-400'}
-            onClick={() => setViewMode('list')}
-          >
-            <Search className="h-4 w-4" />
-          </Button>
+    <div className={['marketplace-page', styles.page, styles.tenant].join(' ')}>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1>Saved properties</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Compare homes and revisit your shortlist.</p>
         </div>
-      </div>
-
-      <div className="glass-card rounded-xl p-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-600 dark:text-zinc-400" />
-          <Input
-            placeholder="Search saved properties..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-white dark:bg-white dark:bg-zinc-950 border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white"
+        <Link className={styles.primary} href="/dashboard/tenant/search">
+          <Search size={17} />
+          Find properties
+        </Link>
+      </header>
+      <div className={styles.toolbar}>
+        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl border border-border bg-card px-4 text-muted-foreground">
+          <Search size={17} />
+          <input
+            aria-label="Search saved properties"
+            type="search"
+            value={query}
+            placeholder="Search by property or area"
+            className="min-w-0 flex-1 border-0 bg-transparent px-0 text-sm text-foreground"
+            onChange={(e) => setQuery(e.target.value)}
           />
+        </label>
+        <div className={styles.actions}>
+          <Link href={compare.href} className={styles.compare}>
+            <Scale size={18} />
+            Compare ({compare.ids.length}/{compare.max})
+          </Link>
+          <div className={styles.views} role="group" aria-label="Results view">
+            <button
+              aria-pressed={view === 'grid'}
+              aria-label="Grid view"
+              onClick={() => setView('grid')}
+            >
+              <LayoutGrid size={18} />
+            </button>
+            <button
+              aria-pressed={view === 'list'}
+              aria-label="List view"
+              onClick={() => setView('list')}
+            >
+              <List size={18} />
+            </button>
+          </div>
         </div>
       </div>
-
-      {filtered.length === 0 ? (
-        <div className="text-center py-16">
-          <Heart className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
-          <h3 className="text-xl font-semibold text-zinc-900 dark:text-white mb-2">No saved properties</h3>
-          <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 mb-4">Browse properties and save your favorites.</p>
-          <Button asChild>
-            <Link href="/dashboard/tenant/search">Search Properties</Link>
-          </Button>
+      <p className="mb-4 text-sm text-muted-foreground" role="status">
+        {notice || matches.length + (matches.length === 1 ? ' property' : ' properties')}
+      </p>
+      {matches.length ? (
+        <div className={styles.results + (view === 'list' ? ' ' + styles.list : '')}>
+          {matches.map((item) => (
+            <PropertyCard
+              key={item.id}
+              listing={item}
+              view={view}
+              saved
+              onSave={() => remove(item.id)}
+              compared={compare.ids.includes(item.id)}
+              compareDisabled={compare.ids.length >= compare.max && !compare.ids.includes(item.id)}
+              onCompare={() => compare.toggle(item.id)}
+            />
+          ))}
         </div>
       ) : (
-        <div className={cn(
-          viewMode === 'grid'
-            ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
-            : 'flex flex-col gap-4'
-        )}>
-          {filtered.map((property) => {
-            const isSaved = saved.has(property.id);
-            const image = property.images[0]?.url || '/placeholder-property.png';
-
-            return (
-              <div  key={property.id} className="glass-card glass-card overflow-hidden">
-                <div className="relative">
-                  <img
-                    src={image}
-                    alt={property.title}
-                    className="w-full h-48 object-cover"
-                  />
-                  <div className="absolute top-2 left-2">
-                    <StatusBadge status={property.status} className="bg-white dark:bg-black/40 backdrop-blur-sm" />
-                  </div>
-                  <div className="absolute top-2 right-2 flex gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="bg-white dark:bg-black/40 backdrop-blur-sm hover:bg-white dark:bg-black/60 text-zinc-900 dark:text-white"
-                      onClick={() => toggleSave(property.id)}
-                    >
-                      <Heart className={cn('h-4 w-4', isSaved && 'fill-red-500 text-red-500')} />
-                    </Button>
-                  </div>
-                </div>
-                <div className="p-6 p-4 space-y-3">
-                  <div>
-                    <h3 className="font-medium text-zinc-900 dark:text-white line-clamp-1">{property.title}</h3>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-1">{property.address}, {property.city}</p>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-lg font-bold text-zinc-900 dark:text-white">{formatPrice(property.price)}</span>
-                    {property.pricePeriod && (
-                      <span className="text-xs text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">/{property.pricePeriod}</span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-4 text-xs text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">
-                    <span className="flex items-center gap-1">
-                      <BedDouble className="h-3.5 w-3.5" /> {property.bedrooms}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Bath className="h-3.5 w-3.5" /> {property.bathrooms}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Maximize className="h-3.5 w-3.5" /> {property.area} sqm
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-zinc-200 dark:border-white/[0.08]">
-                    <Avatar
-                      src={property.landlord?.avatarUrl || undefined}
-                      name={property.landlord?.fullName || 'L'}
-                      size="sm"
-                    />
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:text-white">
-                        <Share2 className="h-4 w-4" />
-                      </Button>
-                      <Button asChild variant="ghost" size="sm" className="text-[#4edea3] hover:text-[#6ffbbe]">
-                        <Link href={`/listings/${property.id}`}>
-                          <Eye className="h-4 w-4 mr-1" /> View
-                        </Link>
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <section className="rounded-2xl border border-border bg-card px-6 py-16 text-center">
+          <Heart className="mx-auto mb-4 text-primary" size={28} />
+          <h2 className="text-lg">
+            {initialSavedProperties.length ? 'No matching homes' : 'Your shortlist is empty'}
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {initialSavedProperties.length
+              ? 'Try a different name or area.'
+              : 'Tap the heart on a property to save it here.'}
+          </p>
+          {initialSavedProperties.length > 0 && (
+            <button className="mt-4 font-medium text-primary" onClick={() => setQuery('')}>
+              Clear search
+            </button>
+          )}
+        </section>
       )}
     </div>
   );

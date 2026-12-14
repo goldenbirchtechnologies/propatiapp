@@ -18,9 +18,10 @@ type Props = {
   onMobileChange: (open: boolean) => void;
 };
 
-function MenuItem({ item, activeHref, compact, close }: {
+function MenuItem({ item, activeHref, compact, close, tenant }: {
   item: NavItem;
   activeHref: string | null;
+  tenant: boolean;
   compact: boolean;
   close?: () => void;
 }) {
@@ -40,7 +41,7 @@ function MenuItem({ item, activeHref, compact, close }: {
     </Link>
   );
 
-  if (compact && item.children?.some((child) => !child.icon)) {
+  if (compact && item.children?.length && (tenant || item.children.some(child => !child.icon))) {
     return (
       <Dropdown.Root>
         <Dropdown.Trigger aria-label={item.label} title={item.label} className={styles.navLink}
@@ -50,7 +51,7 @@ function MenuItem({ item, activeHref, compact, close }: {
         <Dropdown.Portal>
           <Dropdown.Content side="right" sideOffset={10} className={styles.flyout} collisionPadding={8}>
             <Dropdown.Label>{item.label}</Dropdown.Label>
-            {item.children.map((child) => (
+            {(tenant ? [item, ...item.children] : item.children).map((child) => (
               <Dropdown.Item key={child.href} asChild>
                 <Link href={child.href!} aria-current={child.href === activeHref ? 'page' : undefined}>
                   {child.label}
@@ -122,14 +123,12 @@ function SidebarContent({ role, navigation, activeHref, compact = false, toggle,
       <nav aria-label="Workspace navigation" className={styles.menu} data-role={role}>
         {navigation.map((section) => {
           const group = 'items' in section ? section : { title: '', items: [section] };
-          const items = compact && role !== 'agent'
-            ? group.items.flatMap((item) => [item, ...(item.children ?? [])])
-            : group.items;
+          const items = group.items;
           return (
             <div className={styles.group} key={group.title || group.items[0].label}>
               {!compact && group.title && <p>{group.title}</p>}
               {items.map((item) => (
-                <MenuItem key={item.href} item={item} activeHref={activeHref} compact={compact} close={close} />
+                <MenuItem tenant={role === 'tenant'} key={item.href} item={item} activeHref={activeHref} compact={compact} close={close} />
               ))}
             </div>
           );
@@ -153,6 +152,15 @@ export default function TenantWorkspaceSidebar({ role = 'tenant', navigation, ac
     desktop.addEventListener('change', closeOnDesktop);
     return () => desktop.removeEventListener('change', closeOnDesktop);
   }, [mobileOpen, onMobileChange]);
+
+  useEffect(() => {
+    if (role !== 'tenant') return;
+    const frame = requestAnimationFrame(() => {
+      const menu = document.querySelector(mobileOpen ? '[role="dialog"] nav[data-role="tenant"]' : 'aside nav[data-role="tenant"]');
+      menu?.querySelector('[aria-current], [data-active="true"]')?.scrollIntoView({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [role, activeHref, compact, mobileOpen]);
 
   const toggle = () => {
     setCompact(!compact);

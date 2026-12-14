@@ -20,6 +20,7 @@ import PropertyCard from './MarketplaceCard';
 import MarketplaceSearch from './MarketplaceSearch';
 import {
   buildSearchParams,
+  categories,
   emptyFilters,
   filterChips,
   listingParams,
@@ -70,14 +71,20 @@ const normalize = (raw: ListingResult): Listing => ({
 });
 
 export default function MarketplacePage({
-  initialCategory: category = 'all',
+  initialCategory = 'all',
+  tenantSavedIds,
 }: {
   initialCategory?: Category;
+  tenantSavedIds?: string[];
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const { isSignedIn } = useAuth();
   const params = useSearchParams();
+  const tenant = tenantSavedIds !== undefined;
+  const requested = params.get('category');
+  const category = tenant && requested && Object.hasOwn(categories, requested)
+    ? requested as Category : initialCategory;
   const filters = useMemo(() => readFilters(params), [params]);
   const activeFilters = filterChips(filters);
   const sort = params.get('sort') || 'recommended';
@@ -88,7 +95,8 @@ export default function MarketplacePage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [view, setView] = useState<'grid' | 'list'>('grid');
-  const [saved, setSaved] = useState<string[]>([]);
+  const [saved, setSaved] = useState<string[]>(tenantSavedIds ?? []);
+  const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState('');
   const [compareNotice, setCompareNotice] = useState('');
   const compare = useCompareListings();
@@ -114,6 +122,7 @@ export default function MarketplacePage({
   }, [category, filters, page, sort, retry]);
 
   useEffect(() => {
+    if (tenant) return;
     const stored = window.localStorage.getItem('propatibox:saved');
     if (stored) {
       try {
@@ -122,32 +131,39 @@ export default function MarketplacePage({
         setSaved([]);
       }
     }
-  }, []);
+  }, [tenant]);
 
   const applyUrl = (nextFilters: Filters, nextSort = sort, nextPage = 1) => {
     const next = buildSearchParams(nextFilters, nextSort);
+    if (tenant && category !== 'all') next.set('category', category);
     if (nextPage > 1) next.set('page', String(nextPage));
     router.replace(`${pathname}${next.size ? `?${next}` : ''}`, { scroll: false });
   };
   const reset = () => applyUrl(emptyFilters, 'recommended');
 
   const toggleSave = async (id: string) => {
-    if (!isSignedIn) {
+    if (saving) return;
+    if (!tenant && !isSignedIn) {
       router.push(`/sign-in?redirect_url=${encodeURIComponent(`/listings/${id}`)}`);
       return;
     }
-    const previous = saved;
-    const next = saved.includes(id) ? saved.filter((item) => item !== id) : [...saved, id];
-    setSaved(next);
-    window.localStorage.setItem('propatibox:saved', JSON.stringify(next));
-    setSaveNotice(next.includes(id) ? 'Property saved' : 'Property removed from saved properties');
+    setSaving(true);
     try {
-      const response = await fetch(`/api/listings/${id}/save`, { method: 'POST' });
-      if (!response.ok) throw new Error('Save failed');
+      const response = await fetch(`/api/listings/${id}/save`, {
+        method: saved.includes(id) ? 'DELETE' : 'POST',
+      });
+      const result = await response.json();
+      if (!response.ok || typeof result.saved !== 'boolean') throw new Error('Save failed');
+      const next = saved.filter(item => item !== id);
+      if (result.saved) next.push(id);
+      setSaved(next);
+      try { window.localStorage.setItem('propatibox:saved', JSON.stringify(next)); } catch { /* Storage disabled */ }
+      setSaveNotice(result.saved ? 'Property saved' : 'Property removed from saved properties');
+      if (tenant) router.refresh();
     } catch {
-      setSaved(previous);
-      window.localStorage.setItem('propatibox:saved', JSON.stringify(previous));
       setSaveNotice('We could not update saved properties. Try again.');
+    } finally {
+      setSaving(false);
     }
     window.setTimeout(() => setSaveNotice(''), 2500);
   };
@@ -168,9 +184,10 @@ export default function MarketplacePage({
   const grid = cn(styles.results, view === 'list' && styles.list);
   const result = pagination.total === 1 ? 'property' : 'properties';
   return (
-    <div className={cn('marketplace-page', styles.page)}>
+    <div className={cn('marketplace-page', styles.page, tenant && styles.tenant)}>
       <MarketplaceSearch
         key={category + buildSearchParams(filters)}
+        tenant={tenant}
         category={category}
         applied={filters}
         count={activeFilters.length}
@@ -313,7 +330,7 @@ export default function MarketplacePage({
               </button>
             ) : (
               category !== 'all' && (
-                <Link className="font-semibold underline" href="/properties">
+                <Link className="font-semibold underline" href={tenant ? '/dashboard/tenant/search' : '/properties'}>
                   Browse all properties
                 </Link>
               )
@@ -361,8 +378,8 @@ export default function MarketplacePage({
       </section>
       <p
         className={
-          saveNotice
-            ? 'fixed inset-x-4 bottom-5 z-40 mx-auto w-fit rounded-md bg-foreground px-5 py-3 text-sm text-background'
+          saveNotice || compareNotice
+            ? 'fixed inset-x-4 bottom-20 lg:bottom-5 z-40 mx-auto w-fit rounded-md bg-foreground px-5 py-3 text-sm text-background'
             : 'sr-only'
         }
         role="status"

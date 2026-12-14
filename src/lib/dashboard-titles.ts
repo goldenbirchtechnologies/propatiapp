@@ -9,6 +9,21 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const TITLE_MAP: Array<[RegExp, string]> = [
+  [/^\/dashboard\/tenant\/messages\/[^/]+$/, 'Conversation'],
+  [/^\/dashboard\/tenant\/payments\/callback$/, 'Payment confirmation'],
+  [/^\/dashboard\/tenant\/payments\/new$/, 'New payment'],
+  [/^\/dashboard\/tenant\/payments\/[^/]+\/receipt$/, 'Payment receipt'],
+  [/^\/dashboard\/tenant\/payments\/(?!methods$|overdue$|auto-pay$|statements$|success$)[^/]+$/, 'Transaction'],
+  [/^\/dashboard\/tenant\/settings\/notifications$/, 'Notification preferences'],
+  [/^\/dashboard\/tenant\/agreements\/[^/]+\/sign$/, 'Signing details'],
+  [/^\/dashboard\/tenant\/agreements\/[^/]+$/, 'Agreement details'],
+  [/^\/dashboard\/tenant\/applications\/[^/]+$/, 'Application details'],
+  [/^\/dashboard\/tenant\/reservations\/[^/]+$/, 'Reservation details'],
+  [/^\/dashboard\/tenant\/screening\/[^/]+$/, 'Screening details'],
+  [/^\/dashboard\/tenant\/maintenance\/(?!new$|protocol$|emergency$)[^/]+$/, 'Request details'],
+  [/^\/dashboard\/tenant\/payments\/methods\/new$/, 'Add payment method'],
+  [/^\/dashboard\/tenant\/payments\/methods\/card\/callback$/, 'Card setup'],
+  [/^\/dashboard\/tenant\/payments\/success$/, 'Payment confirmation'],
   [/^\/dashboard\/landlord$/, 'Dashboard'],
   [/^\/dashboard\/landlord\/portfolio$/, 'Portfolio'],
   [/^\/dashboard\/landlord\/properties$/, 'My Properties'],

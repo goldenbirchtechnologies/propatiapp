@@ -5,7 +5,6 @@ import AppIcon from '@/components/icons/app-icon';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -16,11 +15,9 @@ import {
   CreditCard,
   Building,
   User,
-  Calendar,
   FileText,
   Loader2,
   CheckCircle,
-  Clock,
   AlertCircle,
 } from 'lucide-react';
 import { useTransaction } from '@/hooks/usePayments';
@@ -57,7 +54,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
         <p className="text-zinc-600 dark:text-zinc-400 mb-4">
           The transaction you're looking for doesn't exist or you don't have access to it.
         </p>
-        <Button onClick={() => router.push('/dashboard/payments')}>
+        <Button onClick={() => router.push(user.role === 'tenant' ? '/dashboard/tenant/payments' : '/dashboard/payments')}>
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to Transactions
         </Button>
@@ -66,7 +63,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
   }
 
   const handleDownloadReceipt = () => {
-    router.push(`/dashboard/payments/${transactionId}/receipt`);
+    router.push(user.role === 'tenant' ? `/dashboard/tenant/payments/${transactionId}/receipt` : `/dashboard/payments/${transactionId}/receipt`);
   };
 
   return (
@@ -74,7 +71,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+          <Button variant="ghost" size="icon" aria-label="Back" onClick={() => router.back()}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>

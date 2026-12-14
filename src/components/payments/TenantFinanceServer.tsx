@@ -3,6 +3,7 @@ import { getCurrentUserWithProfile } from '@/lib/auth';
 import { loadTenantFinance } from '@/lib/tenant-payments-server';
 import TenantRailShell from '@/components/layout/TenantRailShell';
 import { TENANT_NAVIGATION } from '@/lib/navigation';
+import TenantInvoicesClient from '@/app/dashboard/tenant/invoices/TenantInvoicesClient';
 import TenantPaymentsClient from '@/app/dashboard/tenant/payments/TenantPaymentsClient';
 import TenantOverdueClient from '@/app/dashboard/tenant/payments/overdue/TenantOverdueClient';
 import TenantReceiptsClient from '@/app/dashboard/tenant/receipts/TenantReceiptsClient';
@@ -27,6 +28,8 @@ export default async function TenantFinanceServer({ view }: { view: FinanceView 
     >
       {!data ? (
         <FinanceUnavailable view={view} />
+      ) : view === 'invoices' ? (
+        <TenantInvoicesClient invoices={data.invoices} />
       ) : view === 'payments' ? (
         <TenantPaymentsClient data={data} />
       ) : view === 'overdue' ? (

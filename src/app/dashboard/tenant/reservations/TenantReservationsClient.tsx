@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  AlertCircle, BedDouble, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3,
+  AlertCircle, BedDouble, CalendarDays, Check, ChevronLeft, ChevronRight,
   Filter, MapPin, Search, SlidersHorizontal, WalletCards,
 } from 'lucide-react';
 import CancellationDialog from './CancellationDialog';
@@ -152,11 +152,10 @@ export default function TenantReservationsClient() {
   }
 
   const metricItems = [
-    { label: 'Total reservations', value: metrics?.totalReservations ?? '—', icon: CalendarDays, action: () => setMetricFilter('all'), disabled: false },
-    { label: 'Upcoming stays', value: metrics?.upcomingStays ?? '—', icon: CalendarDays, action: () => setMetricFilter('upcoming'), disabled: false },
-    { label: 'Active stays', value: metrics?.activeStays ?? '—', icon: BedDouble, action: () => setMetricFilter('ongoing'), disabled: false },
-    { label: 'Pending payments', value: metrics?.pendingPayments ?? '—', icon: WalletCards, action: () => setMetricFilter('all', 'pending'), disabled: false },
-    { label: 'Pending refunds', value: 'Not tracked', icon: Clock3, action: undefined, disabled: true },
+    { label: 'Total reservations', value: metrics?.totalReservations ?? '—', icon: CalendarDays, action: () => setMetricFilter('all') },
+    { label: 'Upcoming stays', value: metrics?.upcomingStays ?? '—', icon: CalendarDays, action: () => setMetricFilter('upcoming') },
+    { label: 'Active stays', value: metrics?.activeStays ?? '—', icon: BedDouble, action: () => setMetricFilter('ongoing') },
+    { label: 'Pending payments', value: metrics?.pendingPayments ?? '—', icon: WalletCards, action: () => setMetricFilter('all', 'pending') },
   ];
   const hasFilters = activeFilterCount > 0 || filters.sort !== 'newest' || filters.limit !== 10;
   const activeFilters: { label: string; clear: () => void }[] = [];
@@ -170,19 +169,20 @@ export default function TenantReservationsClient() {
     if (value) activeFilters.push({ label: `${label}: ${dateLabel(value)}`, clear: () => updateFilter(key, '') });
   }
 
-  return <main className="mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8">
+  return <main className="mx-auto flex w-full max-w-[1320px] flex-col gap-6">
     <header className="flex flex-col justify-between gap-4 border-b border-zinc-200 pb-5 dark:border-white/[0.08] sm:flex-row sm:items-end">
-      <div className="max-w-2xl"><p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Tenant workspace</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">My reservations</h1><p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">Manage your shortlet bookings, upcoming stays, payments and reservation details in one place.</p></div>
-      <Link href="/listings?category=short-let" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 active:scale-[0.98]"><CalendarDays className="h-4 w-4" /> Find a shortlet</Link>
+      <div className="max-w-2xl"><h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Reservations</h1><p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">Check upcoming stays, booking details and payments.</p></div>
+      <Link href="/dashboard/tenant/search?category=short-let" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 active:scale-[0.98]"><CalendarDays className="h-4 w-4" /> Find a shortlet</Link>
     </header>
 
-    <section aria-label="Reservation overview" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-      {metricItems.map(({ label, value, icon: Icon, action, disabled }) => {
-        const content = <><div className="flex items-center justify-between gap-2 text-zinc-500 dark:text-zinc-400"><span className="text-xs font-medium">{label}</span><Icon className="h-4 w-4" /></div><div className={`mt-2 text-xl font-semibold tabular-nums ${value === 'Not tracked' ? 'text-sm text-zinc-500 dark:text-zinc-400' : 'text-zinc-950 dark:text-white'}`}>{value}</div>{disabled && <div className="mt-1 text-[11px] leading-4 text-zinc-500 dark:text-zinc-500">Shortlet refunds are not linked to booking records.</div>}</>;
-        return action ? <button key={label} type="button" onClick={action} className="rounded-lg border border-zinc-200 bg-white p-3 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-zinc-900 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/[0.04]">{content}</button> : <div key={label} className="rounded-lg border border-dashed border-zinc-200 bg-zinc-50/60 p-3 dark:border-white/[0.08] dark:bg-zinc-900/60">{content}</div>;
+    {metrics && metrics.totalReservations > 0 && <section aria-label="Reservation overview" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      {metricItems.map(({ label, value, icon: Icon, action }) => {
+        const content = <><div className="flex items-center justify-between gap-2 text-zinc-500 dark:text-zinc-400"><span className="text-xs font-medium">{label}</span><Icon className="h-4 w-4" /></div><div className="mt-2 text-xl font-semibold tabular-nums text-zinc-950 dark:text-white">{value}</div></>;
+        return <button key={label} type="button" onClick={action} className="rounded-lg border border-zinc-200 bg-white p-3 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-white/[0.08] dark:bg-zinc-900 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/[0.04]">{content}</button>;
       })}
-    </section>
+    </section>}
 
+    {(hasFilters || (metrics && metrics.totalReservations > 0)) && <>
     <section aria-label="Search and filter reservations" className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row">
         <label className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" /><span className="sr-only">Search reservations</span><input value={filters.q} onChange={(event) => updateFilter('q', event.target.value)} placeholder="Search by property, address or booking reference" className="h-10 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-500 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white" /></label>
@@ -205,20 +205,21 @@ export default function TenantReservationsClient() {
       {activeFilters.length > 0 && <div className="flex flex-wrap items-center gap-2" aria-label="Active filters"><span className="mr-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">Active filters</span>{activeFilters.map((filter) => <span key={filter.label} className="inline-flex max-w-full items-center gap-1 rounded-md bg-zinc-100 py-1 pl-2.5 pr-1 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"><span className="max-w-[15rem] truncate">{filter.label}</span><button type="button" onClick={filter.clear} aria-label={`Remove ${filter.label} filter`} className="grid h-5 w-5 shrink-0 place-items-center rounded hover:bg-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:hover:bg-zinc-700">×</button></span>)}</div>}
     </section>
 
-    <nav aria-label="Reservation status" className="-mx-4 overflow-x-auto border-b border-zinc-200 px-4 dark:border-white/[0.08] sm:mx-0 sm:px-0"><div className="flex min-w-max gap-1" role="tablist">
+    <nav aria-label="Reservation status" className="overflow-x-auto border-b border-zinc-200 dark:border-white/[0.08]"><div className="flex min-w-max gap-1" role="tablist">
       {tabs.map((tab) => { const selected = filters.status === tab.id; return <button key={tab.id} type="button" role="tab" aria-selected={selected} onClick={() => updateFilter('status', tab.id)} className={`inline-flex min-h-10 items-center gap-2 border-b-2 px-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${selected ? 'border-emerald-600 font-semibold text-emerald-800 dark:text-emerald-300' : 'border-transparent font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'}`}>
         {tab.label}<span className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${selected ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'}`}>{counts?.[tab.id] ?? '—'}</span>
       </button>; })}
     </div></nav>
+    </>}
 
     <section aria-label="Reservation results" className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      {response && !error && <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="text-zinc-600 dark:text-zinc-400"><span className="font-semibold text-zinc-900 dark:text-white">{loading ? 'Updating…' : resultCount}</span> {resultCount === 1 ? 'reservation' : 'reservations'}{filters.status !== 'all' ? ` · ${tabs.find((tab) => tab.id === filters.status)?.label}` : ''}</div>
         <div className="flex items-center gap-3">{hasFilters && <button type="button" onClick={clearFilters} className="font-semibold text-emerald-800 hover:underline dark:text-emerald-300">Clear filters</button>}<label className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">Rows<select aria-label="Rows per page" value={filters.limit} onChange={(event) => updateFilter('limit', Number(event.target.value))} className="h-8 rounded-md border border-zinc-200 bg-white px-2 text-sm text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option></select></label></div>
-      </div>
+      </div>}
 
       {notice && <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200"><Check className="h-4 w-4" />{notice}</div>}
-      {error ? <div className="rounded-lg border border-rose-200 bg-rose-50 px-5 py-6 dark:border-rose-500/20 dark:bg-rose-500/[0.06]"><div className="flex gap-3"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700 dark:text-rose-300" /><div><h2 className="font-semibold text-rose-900 dark:text-rose-200">Reservations could not be loaded</h2><p className="mt-1 text-sm text-rose-800 dark:text-rose-300">{error}</p><button type="button" onClick={() => setRetryKey((key) => key + 1)} className="mt-3 text-sm font-semibold text-rose-900 underline underline-offset-4 dark:text-rose-200">Retry</button></div></div></div>
+      {error ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-5 py-6 dark:border-rose-500/20 dark:bg-rose-500/[0.06]"><div className="flex gap-3"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700 dark:text-rose-300" /><div><h2 className="font-semibold text-rose-900 dark:text-rose-200">Reservations could not be loaded</h2><p className="mt-1 text-sm text-rose-800 dark:text-rose-300">{error}</p><button type="button" onClick={() => setRetryKey((key) => key + 1)} className="mt-3 text-sm font-semibold text-rose-900 underline underline-offset-4 dark:text-rose-200">Retry</button></div></div></div>
         : loading ? <div className="grid gap-3"><SkeletonCard /><SkeletonCard /></div>
         : response?.bookings.length ? <div className="grid gap-3">{response.bookings.map((reservation) => {
           const paid = reservation.transaction && ['in_escrow', 'commission_held', 'released'].includes(reservation.transaction.status) ? reservation.transaction.amount / 100 : 0;
@@ -239,7 +240,7 @@ export default function TenantReservationsClient() {
             </div>
           </article>;
         })}</div>
-        : response && response.metrics.totalReservations === 0 && activeFilterCount === 0 ? <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center dark:border-white/[0.12] dark:bg-zinc-900"><div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300"><CalendarDays className="h-6 w-6" /></div><h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">No reservations yet</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">Your shortlet bookings will appear here once you make a reservation.</p><Link href="/listings?category=short-let" className="mt-5 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-emerald-700">Explore shortlets</Link></div>
+        : response && response.metrics.totalReservations === 0 && activeFilterCount === 0 ? <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center dark:border-white/[0.12] dark:bg-zinc-900"><div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300"><CalendarDays className="h-6 w-6" /></div><h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">No reservations yet</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">Your shortlet bookings will appear here once you make a reservation.</p><Link href="/dashboard/tenant/search?category=short-let" className="mt-5 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-emerald-700">Explore shortlets</Link></div>
         : <div className="rounded-xl border border-zinc-200 bg-white px-6 py-12 text-center dark:border-white/[0.08] dark:bg-zinc-900"><div className="mx-auto grid h-11 w-11 place-items-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"><Search className="h-5 w-5" /></div><h2 className="mt-3 font-semibold text-zinc-950 dark:text-white">No reservations match these filters</h2><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Try another search or clear your filters to see more bookings.</p><button type="button" onClick={clearFilters} className="mt-4 text-sm font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300">Clear filters</button></div>}
 
       {!error && !loading && resultCount > 0 && <div className="flex flex-col items-center justify-between gap-3 border-t border-zinc-200 pt-4 dark:border-white/[0.08] sm:flex-row"><p className="text-sm text-zinc-600 dark:text-zinc-400">Page <span className="font-semibold text-zinc-900 dark:text-white">{response?.pagination.page ?? 1}</span> of <span className="font-semibold text-zinc-900 dark:text-white">{pageCount}</span></p><div className="flex items-center gap-2"><button type="button" disabled={filters.page <= 1} onClick={() => updateFilter('page', filters.page - 1)} className="inline-flex h-9 items-center gap-1 rounded-md border border-zinc-200 px-3 text-sm font-medium text-zinc-700 disabled:cursor-not-allowed disabled:opacity-45 dark:border-zinc-700 dark:text-zinc-200"><ChevronLeft className="h-4 w-4" />Previous</button><button type="button" disabled={filters.page >= pageCount} onClick={() => updateFilter('page', filters.page + 1)} className="inline-flex h-9 items-center gap-1 rounded-md border border-zinc-200 px-3 text-sm font-medium text-zinc-700 disabled:cursor-not-allowed disabled:opacity-45 dark:border-zinc-700 dark:text-zinc-200">Next<ChevronRight className="h-4 w-4" /></button></div></div>}

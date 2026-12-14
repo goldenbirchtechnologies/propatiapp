@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Bell, Check, ChevronRight, CreditCard, Eye, Globe2, KeyRound, LockKeyhole, Mail, Palette, Save, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -14,18 +15,24 @@ type NotificationPrefs = { email: boolean; sms: boolean; whatsapp: boolean; inap
 type InitialUser = { fullName: string; email: string; phone: string | null; emailVerified: boolean; phoneVerified: boolean; preferredLanguage: string; timeZone: string; createdAt: string };
 
 const sections = [
-  { id: 'account', label: 'Account & personal information', icon: UserRound },
-  { id: 'notifications', label: 'Notifications & communication', icon: Bell },
-  { id: 'privacy', label: 'Privacy & data permissions', icon: Eye },
+  { id: 'account', label: 'Personal details', icon: UserRound },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'privacy', label: 'Privacy & data', icon: Eye },
   { id: 'security', label: 'Security & login', icon: LockKeyhole },
   { id: 'payments', label: 'Payment preferences', icon: CreditCard },
-  { id: 'preferences', label: 'Preferences & account management', icon: Palette },
+  { id: 'preferences', label: 'Preferences', icon: Palette },
 ] as const;
 
 const notificationLabels: Record<string, string> = { verification: 'Screening and verification', agreement: 'Tenancy and agreements', payment: 'Payments', message: 'Messages', rent_due: 'Rent reminders', maintenance: 'Maintenance', screening: 'Property applications', system: 'Support and service updates' };
 
 export default function TenantSettingsClient({ initialUser }: { initialUser: InitialUser }) {
-  const [activeSection, setActiveSection] = useState<(typeof sections)[number]['id']>('account');
+  const params = useSearchParams();
+  const activeSection = sections.find(section => section.id === params.get('section'))?.id ?? 'account';
+  function setActiveSection(id: string) {
+    const next = new URLSearchParams(params.toString());
+    next.set('section', id);
+    window.history.pushState(null, '', '?' + next.toString());
+  }
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs | null>(null);
   const [form, setForm] = useState({ fullName: initialUser.fullName, phone: initialUser.phone || '', preferredLanguage: initialUser.preferredLanguage || 'en', timeZone: initialUser.timeZone || 'Africa/Lagos' });
   const [saving, setSaving] = useState(false);
@@ -57,9 +64,9 @@ export default function TenantSettingsClient({ initialUser }: { initialUser: Ini
   };
 
   return <div className="mx-auto w-full max-w-6xl space-y-6">
-    <AccountPageHeader eyebrow="Account management" title="Account settings" description="Manage your account, security, privacy, notifications and payment preferences." />
+    <AccountPageHeader title="Settings" description="Update your details, privacy and payment preferences." />
     <div className="grid gap-6 lg:grid-cols-[235px_minmax(0,1fr)] lg:items-start">
-      <nav aria-label="Settings sections" className="rounded-xl border border-zinc-200 bg-white p-2 dark:border-white/[0.08] dark:bg-zinc-900/60"><p className="px-3 pb-2 pt-1 text-[11px] font-semibold tracking-[0.12em] text-zinc-500">SETTINGS</p><div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-1">{sections.map((section) => { const Icon = section.icon; const active = activeSection === section.id; return <button key={section.id} type="button" onClick={() => setActiveSection(section.id)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${active ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-300' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-white'}`}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{section.label}</span><ChevronRight className="hidden h-4 w-4 shrink-0 opacity-50 lg:block" aria-hidden="true" /></button>; })}</div></nav>
+      <nav aria-label="Settings sections" className="rounded-xl border border-zinc-200 bg-white p-2 dark:border-white/[0.08] dark:bg-zinc-900/60"><p className="px-3 pb-2 pt-1 text-[11px] font-semibold tracking-[0.12em] text-zinc-500">SETTINGS</p><div className="grid grid-cols-2 gap-1 lg:grid-cols-1">{sections.map((section) => { const Icon = section.icon; const active = activeSection === section.id; return <button key={section.id} type="button" onClick={() => setActiveSection(section.id)} aria-current={active ? 'page' : undefined} className={`flex items-center gap-2 rounded-lg px-2 py-2.5 text-left text-xs sm:text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${active ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-300' : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-white'}`}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{section.label}</span><ChevronRight className="hidden h-4 w-4 shrink-0 opacity-50 lg:block" aria-hidden="true" /></button>; })}</div></nav>
       <div className="min-w-0 space-y-6"><p className="text-xs font-medium text-zinc-500 lg:hidden">Showing: <span className="text-zinc-800 dark:text-zinc-200">{activeLabel}</span></p>
         {activeSection === 'account' && <AccountSection title="Account and personal information" description="Keep the details used to identify and contact you up to date."><div className="grid gap-5 p-5 sm:grid-cols-2"><div className="space-y-2 sm:col-span-2"><Label htmlFor="settings-full-name">Full legal name</Label><Input id="settings-full-name" value={form.fullName} onChange={(event) => setForm((current) => ({ ...current, fullName: event.target.value }))} autoComplete="name" /></div><div className="space-y-2"><Label htmlFor="settings-email">Email address</Label><div className="relative"><Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" /><Input id="settings-email" value={initialUser.email} disabled className="pl-9" /></div><div className="flex items-center gap-2 pt-1"><StatusPill status={initialUser.emailVerified ? 'verified' : 'attention'}>{initialUser.emailVerified ? 'Verified' : 'Verification required'}</StatusPill><span className="text-xs text-zinc-500">Managed by your secure account provider.</span></div></div><div className="space-y-2"><Label htmlFor="settings-phone">Phone number</Label><div className="relative"><Smartphone className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" /><Input id="settings-phone" value={form.phone} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))} className="pl-9" inputMode="tel" autoComplete="tel" /></div><div className="pt-1"><StatusPill status={initialUser.phoneVerified ? 'verified' : form.phone ? 'attention' : 'not_started'}>{initialUser.phoneVerified ? 'Verified' : form.phone ? 'Verify after saving' : 'Not added'}</StatusPill></div></div><div className="space-y-2"><Label htmlFor="settings-language">Language</Label><select id="settings-language" value={form.preferredLanguage} onChange={(event) => setForm((current) => ({ ...current, preferredLanguage: event.target.value }))} className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-white/10 dark:bg-zinc-950 dark:text-white"><option value="en">English</option><option value="yo">Yorùbá</option><option value="ig">Igbo</option><option value="ha">Hausa</option></select></div><div className="space-y-2"><Label htmlFor="settings-timezone">Time zone</Label><select id="settings-timezone" value={form.timeZone} onChange={(event) => setForm((current) => ({ ...current, timeZone: event.target.value }))} className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-white/10 dark:bg-zinc-950 dark:text-white"><option value="Africa/Lagos">West Africa Time · Lagos</option><option value="Africa/Accra">Greenwich Mean Time · Accra</option><option value="Europe/London">London</option><option value="UTC">UTC</option></select></div></div><div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 px-5 py-4 dark:border-white/[0.08]"><p className="text-xs text-zinc-500">Account created {new Date(initialUser.createdAt).toLocaleDateString('en-NG', { dateStyle: 'medium' })}.</p><Button onClick={saveProfile} disabled={saving} className="gap-2">{saving ? 'Saving…' : <><Save className="h-4 w-4" />Save changes</>}</Button></div></AccountSection>}
 

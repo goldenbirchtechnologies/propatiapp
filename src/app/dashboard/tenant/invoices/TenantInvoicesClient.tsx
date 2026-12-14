@@ -1,88 +1,125 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { apiEndpoints } from '@/lib/api';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { useState } from 'react';
+import { Download } from 'lucide-react';
+import {
+  EmptyState,
+  FinanceLayout,
+  InvoiceList,
+  Pagination,
+  saveDownload,
+} from '@/components/payments/TenantFinanceUI';
+import { isPayableInvoice, type InvoiceRecord } from '@/lib/tenant-payments';
 
-const statusConfig: Record<string, { class: string; label: string }> = {
-  draft: { class: 'bg-white dark:bg-zinc-950 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-white/[0.08]', label: 'Draft' },
-  sent: { class: 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-white/[0.08]', label: 'Sent' },
-  paid: { class: 'bg-[#006c49]/10 text-[#006c49] border-[#006c49]/20', label: 'Paid' },
-  overdue: { class: 'bg-red-500/10 text-red-500 border-red-500/20', label: 'Overdue' },
-  cancelled: { class: 'bg-red-500/10 text-red-500 border-red-500/20', label: 'Cancelled' },
-};
-
-export default function TenantInvoicesClient() {
-  const [invoices, setInvoices] = useState<unknown[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = async () => {
-    setLoading(true);
+export function InvoiceDownload({ invoice }: { invoice: InvoiceRecord }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function download() {
+    setBusy(true);
+    setFailed(false);
     try {
-      const res = await apiEndpoints.invoices.list({ page: 1, limit: 50 });
-      setInvoices((res.data as unknown[]) || []);
-    } catch (error) {
-      console.error('Failed to load invoices:', error);
+      const response = await fetch('/api/invoices/' + invoice.id + '/receipt');
+      if (!response.ok) throw new Error();
+      if (response.headers.get('content-type')?.includes('application/json')) {
+        const { pdfUrl } = await response.json();
+        if (!pdfUrl) throw new Error();
+        window.location.assign(pdfUrl);
+      } else {
+        await saveDownload(response, 'invoice-' + invoice.reference + '.pdf');
+      }
+    } catch {
+      setFailed(true);
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
-
-  useEffect(() => {
-    void load();
-  }, []);
-
-  const downloadReceipt = (id: string) => {
-    window.open(`/api/invoices/${id}/receipt`, '_blank');
-  };
-
+  }
   return (
-    <div className="space-y-6">
-      <div>
-        <h4 className="font-heading text-zinc-900 dark:text-white">Invoices</h4>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Your rent invoices and receipts.</p>
-      </div>
-
-      <div className="glass-card rounded-xl p-6">
-        {loading ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">Loading invoices...</p>
-        ) : invoices.length === 0 ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">No invoices yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-white dark:bg-white dark:bg-zinc-950">
-                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 ">Invoice</th>
-                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 ">Status</th>
-                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 ">Amount</th>
-                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 ">Due</th>
-                  <th className="px-4 py-3 font-label-sm text-zinc-600 dark:text-zinc-400 ">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.08]">
-                {invoices.map((invoice: any) => (
-                  <tr key={invoice.id} className="hover:bg-zinc-100 dark:hover:bg-white dark:bg-zinc-900/60">
-                    <td className="px-4 py-3 text-sm">{invoice.invoiceNumber}</td>
-                    <td className="px-4 py-3 text-sm">
-                      <Badge variant={invoice.status === 'paid' ? 'default' : invoice.status === 'overdue' ? 'destructive' : 'secondary'}>
-                        {invoice.status}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3 text-sm">₦{Number(invoice.amount).toLocaleString()}</td>
-                    <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">{new Date(invoice.dueDate).toLocaleDateString('en-NG')}</td>
-                    <td className="px-4 py-3 text-sm">
-                      <Button variant="ghost" size="sm" onClick={() => downloadReceipt(invoice.id)}>Receipt</Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+    <div>
+      <button className="finance-button small" onClick={download} disabled={busy}>
+        <Download size={14} />
+        {busy ? 'Opening…' : 'Invoice PDF'}
+      </button>
+      {failed && <p role="alert">Couldn’t open the PDF. Try again.</p>}
     </div>
+  );
+}
+
+export default function TenantInvoicesClient({ invoices }: { invoices: InvoiceRecord[] }) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const results = invoices.filter(
+    (item) =>
+      (filter === 'all' || (filter === 'unpaid' ? isPayableInvoice(item) : item.status === filter)) &&
+      [item.property, item.reference, item.recipient]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.toLowerCase().trim())
+  );
+  const current = Math.min(page, Math.max(1, Math.ceil(results.length / 10)));
+  return (
+    <FinanceLayout
+      view="invoices"
+      title="Invoices"
+      description="Review amounts due, open invoice PDFs and check payment status."
+    >
+      <section className="finance-panel" aria-label="Invoices">
+        <div className="finance-toolbar">
+          <label className="finance-field finance-search">
+            Find an invoice
+            <input
+              type="search"
+              placeholder="Property, reference or recipient"
+              value={query}
+              onChange={(e) => {
+                setPage(1);
+                setQuery(e.target.value);
+              }}
+            />
+          </label>
+          <label className="finance-field">
+            Status
+            <select
+              value={filter}
+              onChange={(e) => {
+                setPage(1);
+                setFilter(e.target.value);
+              }}
+            >
+              <option value="all">All invoices</option>
+              <option value="unpaid">Unpaid</option>
+              <option value="paid">Paid</option>
+            </select>
+          </label>
+        </div>
+        {results.length ? (
+          <>
+            <InvoiceList
+              invoices={results.slice((current - 1) * 10, current * 10)}
+              documentAction={(invoice) => <InvoiceDownload invoice={invoice} />}
+            />
+            <Pagination total={results.length} page={current} onChange={setPage} />
+          </>
+        ) : invoices.length ? (
+          <EmptyState title="No matching invoices" description="Try another reference or status.">
+            <button
+              className="finance-button"
+              onClick={() => {
+                setQuery('');
+                setFilter('all');
+              }}
+            >
+              Clear filters
+            </button>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            title="No invoices yet"
+            description="Invoices from your landlord will appear here."
+            icon="file"
+          />
+        )}
+      </section>
+    </FinanceLayout>
   );
 }

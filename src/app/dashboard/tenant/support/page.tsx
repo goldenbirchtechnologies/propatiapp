@@ -1,4 +1,20 @@
 import { redirect } from 'next/navigation';
-export default async function Page() {
-  redirect('/support');
+import { getCurrentUserWithProfile } from '@/lib/auth';
+import { TENANT_NAVIGATION } from '@/lib/navigation';
+import TenantRailShell from '@/components/layout/TenantRailShell';
+import TenantSupportClient from './TenantSupportClient';
+
+export default async function TenantSupportPage() {
+  const user = await getCurrentUserWithProfile();
+  if (!user || user.role !== 'tenant') redirect('/dashboard');
+  return (
+    <TenantRailShell
+      navigation={TENANT_NAVIGATION}
+      userRole="tenant"
+      userName={user.fullName}
+      userAvatar={user.avatarUrl || undefined}
+    >
+      <TenantSupportClient />
+    </TenantRailShell>
+  );
 }

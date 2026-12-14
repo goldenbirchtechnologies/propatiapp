@@ -30,11 +30,11 @@ function Welcome({ displayName, now, lease }: TenantOverview) {
             : 'No active lease yet. Find a home or check your agreements.'}
         </p>
         <div className={styles.actions}>
-          <Link className={styles.primary} href="/listings">
-            <Search size={16} /> Browse listings
+          <Link className={styles.primary} href={lease ? paymentsPath : '/dashboard/tenant/search'}>
+            {lease ? <><CreditCard size={16} /> Manage payments</> : <><Search size={16} /> Browse listings</>}
           </Link>
-          <Link className={styles.link} href="/dashboard/tenant/agreements">
-            My agreements <ArrowRight size={15} />
+          <Link className={styles.link} href={lease ? maintenancePath + '/new' : '/dashboard/tenant/agreements'}>
+            {lease ? 'Request a repair' : 'My agreements'} <ArrowRight size={15} />
           </Link>
         </div>
       </div>
@@ -153,7 +153,7 @@ function NextPayment({ finance, now, lease }: TenantOverview) {
     amount: money(invoice.amountKobo, invoice.currency),
     label: humanizePaymentType(invoice.type),
     date: invoice.dueDate,
-    href: paymentsPath,
+    href: '/dashboard/tenant/invoices',
     action: 'Review invoice',
   } : lease?.instalment ? {
     amount: money(lease.instalment.amount, lease.currency),
@@ -231,7 +231,20 @@ export default function TenantDashboard({ data }: { data: TenantOverview }) {
       {data.lease && <CurrentLease lease={data.lease} now={data.now} />}
       <Summary {...data} />
       <div className={styles.grid}>
-        <RecentPayments finance={data.finance} />
+        <div className={styles.activity}>
+          <RecentPayments finance={data.finance} />
+          {data.finance?.recent.length === 0 && (
+            <nav className={styles.shortcuts} aria-label="Quick actions">
+              <h2>Quick actions</h2>
+              <div>
+                <Link href="/dashboard/tenant/wallet"><CreditCard /> Wallet</Link>
+                <Link href="/dashboard/tenant/documents"><FileText /> Documents</Link>
+                <Link href="/dashboard/tenant/receipts"><ReceiptText /> Receipts</Link>
+                <Link href="/dashboard/tenant/screening"><CalendarDays /> Screening</Link>
+              </div>
+            </nav>
+          )}
+        </div>
         <div className={styles.side}>
           <NextPayment {...data} />
           <Maintenance tickets={data.tickets} />

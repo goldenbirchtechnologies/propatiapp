@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Command, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -48,6 +48,7 @@ function uniqueCommands(commands: CommandItem[]) {
 
 export default function CommandPalette({ userRole }: { userRole?: string }) {
   const router = useRouter();
+  const listId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
@@ -60,7 +61,12 @@ export default function CommandPalette({ userRole }: { userRole?: string }) {
       group: command.group,
       href: command.href,
     }));
-    return uniqueCommands([...navigationCommands, ...workspaceCommands]);
+    const tenantActions = userRole === 'tenant' ? [
+      { label: 'Add payment method', href: '/dashboard/tenant/payments/methods/new', group: 'Payments', keywords: 'card bank' },
+      { label: 'Edit profile', href: '/dashboard/tenant/profile?edit=1', group: 'Account' },
+      { label: 'Notification preferences', href: '/dashboard/tenant/settings?section=notifications', group: 'Settings' },
+    ] : [];
+    return uniqueCommands([...navigationCommands, ...workspaceCommands, ...tenantActions]);
   }, [userRole]);
 
   const results = useMemo(() => {
@@ -97,6 +103,9 @@ export default function CommandPalette({ userRole }: { userRole?: string }) {
   }, [userRole]);
 
   useEffect(() => setSelected(0), [query]);
+  useEffect(() => {
+    if (open) document.getElementById(listId + '-' + selected)?.scrollIntoView({ block: 'nearest' });
+  }, [open, selected, listId]);
 
   useEffect(() => {
     if (!open) return;
@@ -142,6 +151,10 @@ export default function CommandPalette({ userRole }: { userRole?: string }) {
               <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <input
                 autoFocus
+                role="combobox"
+                aria-expanded="true"
+                aria-controls={listId}
+                aria-activedescendant={results[selected] ? listId + '-' + selected : undefined}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={(event) => {
@@ -171,12 +184,13 @@ export default function CommandPalette({ userRole }: { userRole?: string }) {
               </button>
             </div>
 
-            <div className="max-h-[52vh] overflow-y-auto p-2" role="listbox" aria-label="Matching pages">
+            <div id={listId} className="max-h-[52vh] overflow-y-auto p-2" role="listbox" aria-label="Matching pages">
               {results.length ? (
                 results.map((item, index) => (
                   <button
                     key={`${item.group}:${item.label}:${item.href}`}
                     type="button"
+                    id={listId + '-' + index}
                     role="option"
                     aria-selected={index === selected}
                     onMouseEnter={() => setSelected(index)}

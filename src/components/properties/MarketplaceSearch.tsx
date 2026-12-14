@@ -134,13 +134,14 @@ function Choices({
 }
 
 type SearchProps = {
+  tenant?: boolean;
   category: Category;
   applied: Filters;
   count: number;
   onApply: (filters: Filters) => void;
 };
 
-export default function MarketplaceSearch({ category, applied, count, onApply }: SearchProps) {
+export default function MarketplaceSearch({ tenant, category, applied, count, onApply }: SearchProps) {
   const router = useRouter();
   const [filters, setFilters] = useState(applied);
   const [draft, setDraft] = useState(applied);
@@ -231,6 +232,12 @@ export default function MarketplaceSearch({ category, applied, count, onApply }:
             <select
               value={category}
               onChange={(event) => {
+                if (tenant) {
+                  const next = new URLSearchParams({ category: event.target.value });
+                  if (filters.location.trim()) next.set('location', filters.location.trim());
+                  router.push('/dashboard/tenant/search?' + next);
+                  return;
+                }
                 const path = categories[event.target.value as Category].path;
                 const place = filters.location.trim();
                 router.push(place ? `${path}?location=${encodeURIComponent(place)}` : path);
@@ -424,7 +431,7 @@ export default function MarketplaceSearch({ category, applied, count, onApply }:
         ))}
       </datalist>
       <div className={styles.container}>
-        <nav aria-label="Breadcrumb" className={styles.crumbs}>
+        {!tenant && <nav aria-label="Breadcrumb" className={styles.crumbs}>
           <Link href="/">Home</Link>
           <ChevronRight />
           {category === 'all' ? (
@@ -436,9 +443,9 @@ export default function MarketplaceSearch({ category, applied, count, onApply }:
               <span aria-current="page">{categories[category].label}</span>
             </>
           )}
-        </nav>
+        </nav>}
         <h1 id="market-heading">
-          {categories[category].title} <span>in Nigeria</span>
+          {tenant ? 'Search properties' : <>{categories[category].title} <span>in Nigeria</span></>}
         </h1>
         <form
           className={styles.searchBar}

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowDownToLine,
@@ -16,13 +15,13 @@ import {
   Loader2,
   Receipt,
   RefreshCw,
-  Wallet,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
   humanizePaymentType,
   isConfirmedPayment,
   isOverdueInvoice,
+  isPayableInvoice,
   localDate,
   money,
   type InvoiceRecord,
@@ -31,18 +30,8 @@ import {
 } from '@/lib/tenant-payments';
 import './tenant-finance.css';
 
-export type FinanceView = 'payments' | 'overdue' | 'statements' | 'receipts';
-const destinations = [
-  { id: 'payments', title: 'Payments', href: '/dashboard/tenant/payments', icon: Wallet },
-  { id: 'overdue', title: 'Overdue', href: '/dashboard/tenant/payments/overdue', icon: Clock3 },
-  {
-    id: 'statements',
-    title: 'Statements',
-    href: '/dashboard/tenant/payments/statements',
-    icon: FileText,
-  },
-  { id: 'receipts', title: 'Receipts', href: '/dashboard/tenant/receipts', icon: Receipt },
-];
+const titles = { payments: 'Payments', overdue: 'Overdue', statements: 'Statements', receipts: 'Receipts', invoices: 'Invoices' };
+export type FinanceView = keyof typeof titles;
 export function FinanceLayout({
   view,
   title,
@@ -57,7 +46,7 @@ export function FinanceLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="tenant-finance">
+    <div className="tenant-finance" data-view={view}>
 
       <header className="finance-heading">
         <div>
@@ -66,17 +55,9 @@ export function FinanceLayout({
         </div>
         <div className="finance-actions">{actions}</div>
       </header>
-      <nav className="finance-nav" aria-label="Payment sections">
-        {destinations.map(({ id, href, title: label, icon: Icon }) => (
-          <Link key={id} href={href} aria-current={view === id ? 'page' : undefined}>
-            <Icon size={16} aria-hidden="true" />
-            {label}
-          </Link>
-        ))}
-      </nav>
       {children}
       <footer className="finance-help">
-        <span>Every payment, clearly accounted for.</span>
+        <span>Keep your payment reference handy when contacting support.</span>
         <a
           className="finance-actions"
           href="mailto:support@propati.ng?subject=Tenant%20payment%20support"
@@ -94,7 +75,7 @@ export function FinanceUnavailable({ view }: { view: FinanceView }) {
   return (
     <FinanceLayout
       view={view}
-      title={destinations.find((d) => d.id === view)!.title}
+      title={titles[view]}
       description="Your property payments, in one place."
     >
       <div className="finance-error" role="alert">
@@ -573,10 +554,12 @@ export function PayInvoiceButton({ invoice }: { invoice: InvoiceRecord }) {
 export function InvoiceList({
   invoices,
   overdue = false,
+  documentAction,
   onRequestPlan,
 }: {
   invoices: InvoiceRecord[];
   overdue?: boolean;
+  documentAction?: (invoice: InvoiceRecord) => ReactNode;
   onRequestPlan?: (invoice: InvoiceRecord) => void;
 }) {
   return (
@@ -586,7 +569,7 @@ export function InvoiceList({
           <tr>
             <th>Property / invoice</th>
             <th>Due date</th>
-            <th className="numeric">Amount due</th>
+            <th className="numeric">{documentAction ? 'Amount' : 'Amount due'}</th>
             <th>Status</th>
             <th className="numeric">Actions</th>
           </tr>
@@ -607,7 +590,7 @@ export function InvoiceList({
               <td>
                 <StatusBadge
                   status={
-                    invoice.pendingPaymentId
+                    !isPayableInvoice(invoice) ? invoice.status : invoice.pendingPaymentId
                       ? 'pending'
                       : isOverdueInvoice(invoice)
                         ? 'overdue'
@@ -617,10 +600,11 @@ export function InvoiceList({
               </td>
               <td>
                 <div className="finance-actions justify-end">
-                  {invoice.pendingPaymentId && (
+                  {documentAction?.(invoice)}
+                  {isPayableInvoice(invoice) && invoice.pendingPaymentId && (
                     <VerifyButton paymentId={invoice.pendingPaymentId} />
                   )}
-                  <PayInvoiceButton invoice={invoice} />
+                  {isPayableInvoice(invoice) && <PayInvoiceButton invoice={invoice} />}
                   {overdue && onRequestPlan && (
                     <button className="finance-button small" onClick={() => onRequestPlan(invoice)}>
                       Request a plan

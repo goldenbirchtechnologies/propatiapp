@@ -249,7 +249,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         : 'Meter inventory and service status within properties you are authorised to manage.';
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-7 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+    <div className={role === 'tenant' ? "space-y-6" : "mx-auto w-full max-w-7xl space-y-7 px-4 pb-10 pt-6 sm:px-6 lg:px-8"}>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">

@@ -30,7 +30,7 @@ const ROLE_CONFIG: Record<string, {
   tenant: {
     categories: [{ label: 'Landlords', role: 'landlord' }, { label: 'Property managers', role: 'estate_manager' }, { label: 'Agents', role: 'agent' }],
     startLinks: [
-      { label: 'Browse properties', href: '/listings', detail: 'Message the contact on a listing.' },
+      { label: 'Browse properties', href: '/dashboard/tenant/search', detail: 'Message the contact on a listing.' },
       { label: 'Short-let reservations', href: '/dashboard/tenant/reservations', detail: 'Open a reservation to contact its host.' },
       { label: 'Maintenance requests', href: '/dashboard/tenant/maintenance', detail: 'Follow up on a property issue.' },
     ],

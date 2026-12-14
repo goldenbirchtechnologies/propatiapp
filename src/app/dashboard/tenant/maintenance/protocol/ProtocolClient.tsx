@@ -704,13 +704,8 @@ export default function ProtocolClient() {
 
       <header className="flex flex-col gap-5 rounded-xl border border-zinc-200 bg-white p-5 sm:p-7 lg:flex-row lg:items-start lg:justify-between dark:border-zinc-800 dark:bg-zinc-900">
         <div className="max-w-2xl">
-          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-zinc-900 sm:text-[32px] dark:text-white">
-            Maintenance Protocol &amp; Facility Standards
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-zinc-600 sm:text-base dark:text-zinc-300">
-            Understand how maintenance requests are assessed, assigned,
-            completed and verified across your registered properties.
-          </p>
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-zinc-900 sm:text-[32px] dark:text-white">Maintenance guidelines</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-600 sm:text-base dark:text-zinc-300">See how your property team prioritises, assigns and completes repairs.</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row lg:shrink-0">
           <Button

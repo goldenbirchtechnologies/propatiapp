@@ -113,7 +113,7 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
     <FinanceLayout
       view="payments"
       title="Payments"
-      description="Know what’s due, follow your payments, and keep every record close."
+      description="Check upcoming bills and track your payment history."
       actions={
         <>
           <button className="finance-button" disabled={!filtered.length} onClick={exportLedger}>
@@ -121,7 +121,7 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
             Export CSV
           </button>
           <Link className="finance-button" href="/dashboard/tenant/payments/methods">
-            Payment settings
+            Payment methods
             <ArrowRight size={15} />
           </Link>
         </>

@@ -72,7 +72,7 @@ export default function TenantReceiptsClient({ data }: { data: TenantFinanceData
     <FinanceLayout
       view="receipts"
       title="Receipts"
-      description="Your confirmed payments, documented and ready to keep."
+      description="Find and download receipts for confirmed payments."
       actions={
         <button
           className="finance-button"

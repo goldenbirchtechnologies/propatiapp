@@ -10,12 +10,13 @@ export default async function TenantSecurityChallengePage({ searchParams }: { se
   const { next } = await searchParams;
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] px-4 py-8 text-zinc-900 dark:bg-black dark:text-white sm:px-6">
+    <main className="min-h-dvh bg-[#f5f8f7] px-4 py-8 text-[#15372d] dark:bg-[#101714] dark:text-white sm:px-6">
       <div className="mx-auto w-full max-w-lg">
         <div className="mb-8 flex items-center justify-between">
           <PropatiBoxLogo href="/" size="sm" />
           <Link href="/api/auth/sign-out" className="text-sm font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white">Sign out</Link>
         </div>
+        <h1 className="sr-only">Account security check</h1>
         <TenantSecurityChallengeClient nextPath={next ?? '/dashboard/tenant'} />
       </div>
     </main>

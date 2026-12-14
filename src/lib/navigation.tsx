@@ -5,7 +5,7 @@ import {
   Users, Gavel, Cog, Briefcase, AlertTriangle,
   CalendarDays, Zap, Bell, Mail, RefreshCw,
   Landmark, CircleDollarSign, Wallet, KeyRound, FileCheck2, BookOpen,
-  Heart, LifeBuoy, Megaphone, UserCheck
+  Heart, LifeBuoy, Megaphone, UserCheck, Plus, LockKeyhole
 } from 'lucide-react';
 
 export interface NavItem {
@@ -81,7 +81,7 @@ export const TENANT_NAVIGATION: Array<NavItem | NavSection> = [
     items: [
       { label: 'Applications', href: '/dashboard/tenant/applications', icon: <Briefcase className="h-5 w-5" /> },
       { label: 'My agreements', mobileLabel: 'Agreements', href: '/dashboard/tenant/agreements', icon: <FileText className="h-5 w-5" /> },
-      { label: 'Shortlet reservations', href: '/dashboard/tenant/reservations', icon: <CalendarDays className="h-5 w-5" /> },
+      { label: 'Reservations', href: '/dashboard/tenant/reservations', icon: <CalendarDays className="h-5 w-5" /> },
       {
         label: 'Rent & payments', mobileLabel: 'Payments', href: '/dashboard/tenant/payments', icon: <Landmark className="h-5 w-5" />,
         children: [
@@ -102,6 +102,7 @@ export const TENANT_NAVIGATION: Array<NavItem | NavSection> = [
       {
         label: 'Maintenance', mobileLabel: 'Repairs', href: '/dashboard/tenant/maintenance', icon: <Wrench className="h-5 w-5" />,
         children: [
+          { label: 'New request', href: '/dashboard/tenant/maintenance/new', icon: <Plus /> },
           { label: 'Emergency assistance', href: '/dashboard/tenant/maintenance/emergency', icon: <AlertTriangle /> },
           { label: 'Maintenance protocol', href: '/dashboard/tenant/maintenance/protocol', icon: <BookOpen /> },
         ],
@@ -121,8 +122,11 @@ export const TENANT_NAVIGATION: Array<NavItem | NavSection> = [
           { label: 'Notifications', href: '/dashboard/tenant/notifications', icon: <Bell /> },
         ],
       },
-      { label: 'Settings', href: '/dashboard/tenant/settings', icon: <Cog className="h-5 w-5" /> },
-      { label: 'Help & support', href: '/support', icon: <LifeBuoy className="h-5 w-5" /> },
+      {
+        label: 'Settings', href: '/dashboard/tenant/settings', icon: <Cog className="h-5 w-5" />,
+        children: [{ label: 'Account security', href: '/dashboard/tenant/settings/mfa', icon: <LockKeyhole /> }],
+      },
+      { label: 'Help & support', href: '/dashboard/tenant/support', icon: <LifeBuoy className="h-5 w-5" /> },
     ],
   },
 ];

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { FileText, Home, User, ShieldCheck, Scale, Download, Printer, Gavel, Building2, Fingerprint, Lock, Receipt, Folder, CheckCircle2, Clock, Pen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { formatNairaFull, formatDateLong, formatCurrency } from '@/lib/utils';
@@ -66,19 +65,13 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-end">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold ">
-          <StatusBadge status={label} />
-        </div>
-      </div>
-
       {/* Title banner */}
       <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{agreement.listing?.title ?? 'Tenancy Agreement'}</h1>
-              <Badge variant="outline" className="font-mono text-[11px]">{deedRef(agreement.id)}</Badge>
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{agreement.listing?.title ?? 'Tenancy agreement'}</h1>
+              <StatusBadge status={agreement.status}>{label}</StatusBadge>
             </div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
               <Home className="h-4 w-4 text-primary" /> {agreement.listing?.address ?? '—'}{agreement.listing?.state ? `, ${agreement.listing.state}` : ''} • <span className="font-mono font-medium text-zinc-900 dark:text-white">Reference: {deedRef(agreement.id)}</span>
@@ -89,22 +82,22 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
               <Button asChild variant="outline" size="sm"><a href={agreement.pdfUrl} target="_blank" rel="noopener noreferrer"><Download className="mr-1 h-4 w-4" /> Open agreement PDF</a></Button>
             ) : <Button variant="outline" size="sm" disabled><Download className="mr-1 h-4 w-4" /> PDF not available</Button>}
             <Button variant="outline" size="sm" onClick={()=>window.print()}><Printer className="mr-1 h-4 w-4" /> Print details</Button>
-            {isSignable ? <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={`/dashboard/tenant/agreements/${agreement.id}/sign`}><Pen className="mr-1 h-4 w-4" /> Signing setup</Link></Button> : null}
+            {isSignable ? <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={`/dashboard/tenant/agreements/${agreement.id}/sign`}><Pen className="mr-1 h-4 w-4" /> Signing details</Link></Button> : null}
           </div>
         </div>
 
         {/* Stepper */}
         <div className="mt-5 rounded-xl bg-zinc-50 dark:bg-white/[0.04] p-4">
           <div className="mb-3 flex items-center justify-between text-[11px] font-semibold text-zinc-500">
-            <span>SIGNATURE STATUS</span>
+            <span>Signature status</span>
             <span className="font-mono text-primary dark:text-[#4edea3]">{stepper.filter(s=>s.done).length}/2 signature records</span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2">
             {stepper.map((s,i)=> (
               <div key={i} className="flex gap-3 rounded-lg bg-white dark:bg-zinc-900 p-3 shadow-sm">
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${s.done ? 'bg-primary text-white' : 'bg-zinc-200 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-400'}`}>{s.done ? '✓' : i+1}</span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-zinc-900 dark:text-white">{i+1}. {s.title}</p>
+                  <p className="text-sm font-semibold text-zinc-900 dark:text-white">{s.title}</p>
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">{s.sub}</p>
                   <p className={`text-xs font-medium ${s.done ? 'text-primary dark:text-[#4edea3]' : 'text-zinc-500'}`}>{s.meta}</p>
                 </div>
@@ -115,11 +108,11 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="h-auto flex-wrap">
+        <TabsList aria-label="Agreement sections">
           <TabsTrigger value="overview"><FileText className="mr-1 h-4 w-4" /> Overview</TabsTrigger>
-          <TabsTrigger value="terms"><Scale className="mr-1 h-4 w-4" /> Terms &amp; Special Clauses</TabsTrigger>
+          <TabsTrigger value="terms"><Scale className="mr-1 h-4 w-4" /> Terms</TabsTrigger>
           <TabsTrigger value="signatures"><Fingerprint className="mr-1 h-4 w-4" /> Signatures</TabsTrigger>
-          <TabsTrigger value="ledger"><Receipt className="mr-1 h-4 w-4" /> Payments &amp; rent schedule</TabsTrigger>
+          <TabsTrigger value="ledger"><Receipt className="mr-1 h-4 w-4" /> Payments</TabsTrigger>
           <TabsTrigger value="documents"><Folder className="mr-1 h-4 w-4" /> Documents</TabsTrigger>
           <TabsTrigger value="activity"><Clock className="mr-1 h-4 w-4" /> Activity</TabsTrigger>
         </TabsList>
@@ -152,7 +145,6 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
                 <div className="grid grid-cols-4 gap-2 p-2">
                   {(agreement.listing?.images.slice(0,4) ?? []).map((img,idx)=> (
                     <div key={idx} className={`relative h-20 overflow-hidden rounded-lg ${idx===0 ? 'ring-2 ring-primary' : ''}`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={img.url} alt="" className="h-full w-full object-cover" />
                     </div>
                   ))}
@@ -351,7 +343,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
                     <tr key={tx.id} className="hover:bg-zinc-50/70 dark:hover:bg-white/[0.03]">
                       <td className="px-3 py-3"><p className="font-semibold capitalize text-zinc-900 dark:text-white">{tx.type.replace(/_/g,' ')}</p><p className="font-mono text-[11px] text-zinc-500">{tx.id.slice(0,12).toUpperCase()}</p></td>
                       <td className="px-3 py-3 font-mono text-xs text-zinc-600 dark:text-zinc-400">{formatDateLong(tx.createdAt)}</td>
-                      <td className="px-3 py-3"><StatusBadge status={tx.status} /></td>
+                      <td className="px-3 py-3"><StatusBadge status={tx.status}>{tx.status.replaceAll('_', ' ')}</StatusBadge></td>
                       <td className="px-3 py-3 text-right font-mono font-semibold text-zinc-900 dark:text-white">{formatNairaFull(tx.amount)}</td>
                       <td className="px-3 py-3 text-right text-xs text-zinc-500">—</td>
                     </tr>
@@ -367,7 +359,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
                     <div key={r.id} className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] px-3 py-2.5 text-sm">
                       <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{r.dueDate}</span>
                       <span className="font-mono font-semibold text-zinc-900 dark:text-white">{formatNairaFull(r.amount)}</span>
-                      <StatusBadge status={r.status} className="text-[11px]" />
+                      <StatusBadge status={r.status} className="text-[11px]">{r.status.replaceAll('_', ' ')}</StatusBadge>
                     </div>
                   ))}
                 </div>

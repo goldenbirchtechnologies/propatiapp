@@ -1,9 +1,3 @@
-:global(.shell-tenant .content-area):has(> .page),
-:global(.shell-tenant .content-area):has(> .loading) {
-  background: var(--canvas);
-  padding: clamp(1.25rem, 2vw, 2rem) var(--gutter) 1.5rem;
-}
-
 .page, .modal {
   --mint: #e3f6ec;
   --blue: #eaf1fc;

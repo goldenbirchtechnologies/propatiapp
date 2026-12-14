@@ -21,5 +21,5 @@ export default async function TenantDocumentsPage() {
     createdAt: document.createdAt.toISOString(),
     updatedAt: document.updatedAt.toISOString(),
   }));
-  return <TenantRailShell navigation={TENANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}><div className="mx-auto w-full max-w-6xl space-y-6"><div><h1 className="text-[1.65rem] font-semibold tracking-[-0.02em] text-zinc-950 dark:text-white">My documents</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Securely manage personal, identity, employment and tenancy documents uploaded to your account.</p></div><TenantDocumentsClient initial={clientDocuments} /></div></TenantRailShell>;
+  return <TenantRailShell navigation={TENANT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}><div className="mx-auto w-full max-w-6xl space-y-6"><div><h1 className="text-[1.65rem] font-semibold tracking-[-0.02em] text-zinc-950 dark:text-white">My documents</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Manage your identity, employment and tenancy files.</p></div><TenantDocumentsClient initial={clientDocuments} /></div></TenantRailShell>;
 }

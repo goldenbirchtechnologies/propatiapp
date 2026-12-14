@@ -12,6 +12,7 @@ import AgentWorkspaceNavigation from './AgentWorkspaceNavigation';
 import WorkspaceNavigation from './WorkspaceNavigation';
 import { SidebarOverlay } from '@/components/layout/sidebar';
 import { LandlordSidebar } from '@/components/layout/LandlordSidebar';
+import { TenantBreadcrumb, TenantSections } from './TenantSections';
 import TenantWorkspaceSidebar from './TenantWorkspaceSidebar';
 import styles from './tenant-workspace.module.css';
 import { OnboardingOverlay } from '@/components/onboarding/OnboardingOverlay';
@@ -66,8 +67,8 @@ export default function TenantRailShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
   const tenant = userRole === 'tenant';
-  const isTenantFinance = userRole === 'tenant' && /^\/dashboard\/tenant\/(payments|receipts)(\/|$)/.test(pathname || '');
-  const isInbox = /^\/dashboard\/[^/]+\/messages\/?$/.test(pathname);
+  const isTenantFinance = userRole === 'tenant' && /^\/dashboard\/tenant\/(payments|receipts|invoices)(\/|$)/.test(pathname || '');
+  const isInbox = (tenant && pathname.startsWith('/dashboard/tenant/messages/')) || /^\/dashboard\/[^/]+\/messages\/?$/.test(pathname);
   const portfolioView = userRole === 'landlord' && !pathname.endsWith('/new') &&
     /^\/dashboard\/landlord(?:\/properties(?:\/[^/]+(?:\/units\/[^/]+)?)?)?$/.test(pathname);
   const agent = userRole === 'agent';
@@ -80,8 +81,8 @@ export default function TenantRailShell({
 
   useEffect(() => {
     // Nested property routes share the shell, including its scroll position.
-    if (agentPortfolio || propertyWorkspace) scrollArea.current?.scrollTo(0, 0);
-  }, [agentPortfolio, propertyWorkspace, pathname]);
+    if (agentPortfolio || propertyWorkspace || tenant) scrollArea.current?.scrollTo(0, 0);
+  }, [agentPortfolio, propertyWorkspace, pathname, tenant]);
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
 
@@ -148,7 +149,9 @@ export default function TenantRailShell({
   const activeItem = items.find((item) =>
     item.href === tenantActiveHref || item.children?.some((child) => child.href === tenantActiveHref)
   );
-  const currentLabel = activeItem?.children?.find((item) => item.href === tenantActiveHref)?.label ?? activeItem?.label;
+  const current = activeItem?.children?.find(item => item.href === tenantActiveHref) ?? activeItem;
+  const currentLabel = current?.label;
+  const detail = tenant && current && current.href !== pathname ? pageTitle.replace(/ - Tenant$/, '') : undefined;
   const bottomItems = items.filter((item) => tenant ? item.mobileLabel : !isTenantShell || item.href).slice(0, 4);
   const MainArea = isTenantShell ? 'div' : 'main';
 
@@ -184,7 +187,7 @@ export default function TenantRailShell({
   };
 
   return (
-    <div className={cn('app-layout theme-tenant shell-tenant isolate', isTenantShell && styles.workspace, agent && styles.agent, userRole === 'landlord' && 'shell-landlord', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
+    <div className={cn('app-layout theme-tenant shell-tenant isolate', isTenantShell && styles.workspace, tenant && styles.tenant, agent && styles.agent, userRole === 'landlord' && 'shell-landlord', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
       {isTenantShell ? (
         <TenantWorkspaceSidebar role={agent ? 'agent' : 'tenant'} navigation={navigation} activeHref={tenantActiveHref} mobileOpen={drawerOpen} onMobileChange={setDrawerOpen} />
       ) : (
@@ -252,9 +255,10 @@ export default function TenantRailShell({
           >
             <Menu className="h-5 w-5" />
           </button>
-          {isTenantShell && (
+          {tenant && <TenantBreadcrumb parent={activeItem} current={current} detail={detail} pathname={pathname} />}
+          {agent && (
             <div className={styles.crumb}>
-              <span>{agent ? 'Agent' : 'Tenant'}</span><ChevronRight size={14} aria-hidden />
+              <span>Agent</span><ChevronRight size={14} aria-hidden />
               <strong>{currentLabel || 'Dashboard'}</strong>
             </div>
           )}
@@ -304,14 +308,16 @@ export default function TenantRailShell({
           </div>
         </header>
 
-        <div ref={scrollArea} id={isTenantShell ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && pathname === '/dashboard/tenant' && styles.home, agentPortfolio && styles.agentContent, userRole === 'landlord' && 'landlord-content')}>
-          {!isInbox && (userRole === 'agent' ? (
+        <div ref={scrollArea} id={isTenantShell ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && !isInbox && styles.tenantContent, tenant && pathname === '/dashboard/tenant' && styles.home, agentPortfolio && styles.agentContent, userRole === 'landlord' && 'landlord-content')}>
+          {!isInbox && (tenant ? (
+            <TenantSections items={items} parent={activeItem} current={current} />
+          ) : userRole === 'agent' ? (
             <AgentWorkspaceNavigation userRole={userRole} />
           ) : (
             <WorkspaceNavigation userRole={userRole} />
           ))}
           {!isInbox && !hideOnboardingOverlay && userRole === 'estate_manager' && <OnboardingOverlay />}
-          {children}
+          {tenant && !isInbox ? <div className={styles.page}>{children}</div> : children}
           {!isInbox && !hideOnboardingOverlay && (isTenantShell || portfolioView) && <OnboardingOverlay inline />}
         </div>
 
@@ -343,6 +349,8 @@ export default function TenantRailShell({
           <button
             onClick={() => setDrawerOpen(true)}
             aria-label="More navigation"
+            aria-expanded={drawerOpen}
+            data-current={tenant && !activeItem?.mobileLabel}
             className="flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium text-zinc-500 transition-colors dark:text-zinc-400"
           >
             <Menu className="h-5 w-5" />

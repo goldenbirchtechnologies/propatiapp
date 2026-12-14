@@ -2,7 +2,7 @@
 
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useTransaction } from '@/hooks/usePayments';
 import { Receipt } from '@/components/payments/receipt';
 
@@ -12,6 +12,7 @@ interface ReceiptPageClientProps {
 
 export default function ReceiptPageClient({ transactionId }: ReceiptPageClientProps) {
   const router = useRouter();
+  const { role } = useParams<{ role: string }>();
   const { data: transaction, isLoading } = useTransaction(transactionId);
 
   if (isLoading) {
@@ -30,7 +31,7 @@ export default function ReceiptPageClient({ transactionId }: ReceiptPageClientPr
           <p className="text-zinc-600 dark:text-zinc-400 mb-4">
             Unable to load receipt for this transaction
           </p>
-          <Button onClick={() => router.push('/dashboard/payments')}>
+          <Button onClick={() => router.push(role === 'tenant' ? '/dashboard/tenant/payments' : '/dashboard/payments')}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Transactions
           </Button>

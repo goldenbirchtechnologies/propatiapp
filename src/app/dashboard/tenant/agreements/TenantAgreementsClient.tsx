@@ -7,7 +7,6 @@ import {
   ArrowDownToLine,
   ArrowRight,
   Building2,
-  CalendarDays,
   CheckCircle2,
   Clock3,
   FileText,
@@ -176,7 +175,7 @@ function Metric({
         <Icon className="h-4 w-4 shrink-0 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
       </span>
       <span className="mt-3 block text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{count}</span>
-      <span className="mt-1 block text-xs leading-5 text-zinc-600 dark:text-zinc-400">{caption}</span>
+      <span className="mt-1 hidden text-xs leading-5 text-zinc-600 sm:block dark:text-zinc-400">{caption}</span>
     </button>
   );
 }
@@ -283,18 +282,16 @@ export default function TenantAgreementsClient({
 
       <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-3xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">My Agreements</h1>
-          <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            Review your agreement records, signing progress, tenancy dates and linked documents.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Agreements</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">Review tenancy dates, documents and signatures.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={openUploadInfo}>
-            <FileText className="mr-2 h-4 w-4" /> Upload existing agreement
+            <FileText className="mr-2 h-4 w-4" /> How to add an agreement
           </Button>
-          <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
-            <Link href="/listings"><Building2 className="mr-2 h-4 w-4" /> View properties</Link>
-          </Button>
+          {agreements.length > 0 && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
+            <Link href="/dashboard/tenant/search"><Building2 className="mr-2 h-4 w-4" /> View properties</Link>
+          </Button>}
         </div>
       </header>
 
@@ -306,82 +303,82 @@ export default function TenantAgreementsClient({
         </section>
       ) : (
         <>
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Agreement overview">
-            <Metric title="Awaiting signature" count={counts.awaitingSignature} caption="Tenant signature is not recorded" selected={filter === 'signature'} onClick={() => setActiveFilter(filter === 'signature' ? 'all' : 'signature')} icon={Signature} />
-            <Metric title="Active tenancies" count={counts.active} caption="Fully signed agreements within their tenancy dates" selected={filter === 'active'} onClick={() => setActiveFilter(filter === 'active' ? 'all' : 'active')} icon={CheckCircle2} />
-            <Metric title="Past agreements" count={counts.past} caption="Expired or terminated agreement records" selected={filter === 'past'} onClick={() => setActiveFilter(filter === 'past' ? 'all' : 'past')} icon={Clock3} />
-          </section>
+          {agreements.length > 0 && (
+            <section className="grid grid-cols-3 gap-3" aria-label="Agreement overview">
+              <Metric title="Awaiting signature" count={counts.awaitingSignature} caption="Tenant signature is not recorded" selected={filter === 'signature'} onClick={() => setActiveFilter(filter === 'signature' ? 'all' : 'signature')} icon={Signature} />
+              <Metric title="Active tenancies" count={counts.active} caption="Fully signed agreements within their tenancy dates" selected={filter === 'active'} onClick={() => setActiveFilter(filter === 'active' ? 'all' : 'active')} icon={CheckCircle2} />
+              <Metric title="Past agreements" count={counts.past} caption="Expired or terminated agreement records" selected={filter === 'past'} onClick={() => setActiveFilter(filter === 'past' ? 'all' : 'past')} icon={Clock3} />
+            </section>
+          )}
 
           <section className="space-y-4" aria-label="Agreements">
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter agreements">
-                  {([
-                    ['all', 'All', counts.total],
-                    ['signature', 'Needs your signature', counts.awaitingSignature],
-                    ['signed', 'Fully signed', counts.fullySigned],
-                    ['active', 'Active tenancies', counts.active],
-                    ['expiring', 'Expiring soon', counts.expiring],
-                    ['past', 'Past', counts.past],
-                  ] as [AgreementFilter, string, number][]).map(([key, label, count]) => (
-                    <button
-                      type="button"
-                      key={key}
-                      onClick={() => setActiveFilter(key)}
-                      aria-pressed={filter === key}
-                      className={'inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ' +
-                        (filter === key
-                          ? 'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-zinc-950'
-                          : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.1]')}
-                    >
-                      {label}<span className={filter === key ? 'text-white/80 dark:text-zinc-950/70' : 'text-zinc-500'}>{count}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_170px_170px_auto]">
-                  <label className="relative block">
-                    <span className="sr-only">Search agreements</span>
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-                    <Input
-                      value={query}
-                      onChange={(event) => { setQuery(event.target.value); setPage(1); }}
-                      placeholder="Search property, landlord, location or reference"
-                      className="h-10 pl-9"
-                    />
-                  </label>
-                  <label className="relative">
-                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-                    <Input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} className="h-10 pl-9" aria-label="Tenancy starts from" />
-                  </label>
-                  <label className="relative">
-                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-                    <Input type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} className="h-10 pl-9" aria-label="Tenancy starts through" />
-                  </label>
-                  <Button type="button" variant="outline" className="h-10" onClick={exportCsv} disabled={filtered.length === 0}>
-                    <ArrowDownToLine className="mr-2 h-4 w-4" /> Export
-                  </Button>
+            {agreements.length > 0 && (
+              <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
+                <div className="flex flex-col gap-3">
+                  <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap" role="group" aria-label="Filter agreements">
+                    {([
+                      ['all', 'All', counts.total],
+                      ['signature', 'Needs your signature', counts.awaitingSignature],
+                      ['signed', 'Fully signed', counts.fullySigned],
+                      ['active', 'Active tenancies', counts.active],
+                      ['expiring', 'Expiring soon', counts.expiring],
+                      ['past', 'Past', counts.past],
+                    ] as [AgreementFilter, string, number][]).map(([key, label, count]) => (
+                      <button
+                        type="button"
+                        key={key}
+                        onClick={() => setActiveFilter(key)}
+                        aria-pressed={filter === key}
+                        className={'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ' +
+                          (filter === key
+                            ? 'bg-emerald-700 text-white dark:bg-emerald-500 dark:text-zinc-950'
+                            : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/[0.1]')}
+                      >
+                        {label}<span className={filter === key ? 'text-white/80 dark:text-zinc-950/70' : 'text-zinc-500'}>{count}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid items-end gap-3 md:grid-cols-[minmax(190px,1fr)_160px_160px_auto]">
+                    <label className="relative block">
+                      <span className="sr-only">Search agreements</span>
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+                      <Input
+                        value={query}
+                        onChange={(event) => { setQuery(event.target.value); setPage(1); }}
+                        placeholder="Property, landlord or reference"
+                        className="h-10 pl-9"
+                      />
+                    </label>
+                    <label className="grid gap-1 text-xs text-muted-foreground">Tenancy starts from
+                      <Input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} className="h-10" aria-label="Tenancy starts from" />
+                    </label>
+                    <label className="grid gap-1 text-xs text-muted-foreground">Tenancy starts through
+                      <Input type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} className="h-10" aria-label="Tenancy starts through" />
+                    </label>
+                    <Button type="button" variant="outline" className="h-10" onClick={exportCsv} disabled={filtered.length === 0}>
+                      <ArrowDownToLine className="mr-2 h-4 w-4" /> Export
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-
+            )}
             {filtered.length === 0 ? (
               agreements.length === 0 ? (
                 <section className="rounded-xl border border-zinc-200 bg-white px-5 py-12 text-center dark:border-white/[0.08] dark:bg-zinc-900">
                   <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 dark:bg-white/[0.08] dark:text-zinc-300">
                     <FileText className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">Your tenancy agreements will appear here.</h2>
+                  <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">No agreements yet</h2>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                    Once your rental application is approved and an agreement is added to your account, you can review its signing progress, tenancy dates and related documents here.
+                    When your landlord shares an agreement, you can review the terms and check signing progress here.
                   </p>
                   <div className="mt-5 flex flex-wrap justify-center gap-2">
                     <Button asChild className="bg-primary text-white hover:bg-primary/90">
-                      <Link href="/listings">Browse properties <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                      <Link href="/dashboard/tenant/search">Browse properties <ArrowRight className="ml-2 h-4 w-4" /></Link>
                     </Button>
                     <Button asChild variant="outline">
                       <Link href="/agreements">Learn about agreements</Link>
                     </Button>
-                    <Button type="button" variant="outline" onClick={openUploadInfo}>Upload existing agreement</Button>
                   </div>
                 </section>
               ) : (
@@ -455,7 +452,7 @@ export default function TenantAgreementsClient({
                                   <Button asChild variant="outline" size="sm">
                                     <Link href={'/dashboard/tenant/agreements/' + item.id}>View</Link>
                                   </Button>
-                                  {canSign && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>Signing setup</Link></Button>}
+                                  {canSign && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>Signing details</Link></Button>}
                                   {item.pdfUrl && <Button asChild variant="ghost" size="sm"><a href={item.pdfUrl} target="_blank" rel="noopener noreferrer">PDF</a></Button>}
                                 </div>
                               </td>
@@ -500,7 +497,7 @@ export default function TenantAgreementsClient({
                           <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
                             <Link href={'/dashboard/tenant/agreements/' + item.id}>View agreement <ArrowRight className="ml-2 h-4 w-4" /></Link>
                           </Button>
-                          {canSign && <Button asChild variant="outline" size="sm"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>Signing setup</Link></Button>}
+                          {canSign && <Button asChild variant="outline" size="sm"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>Signing details</Link></Button>}
                           {item.pdfUrl && <Button asChild variant="outline" size="sm"><a href={item.pdfUrl} target="_blank" rel="noopener noreferrer">Open PDF</a></Button>}
                         </div>
                       </article>
@@ -522,12 +519,12 @@ export default function TenantAgreementsClient({
             )}
           </section>
 
-          <section className="flex gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+          {agreements.length > 0 && <section className="flex gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
             <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
               Signing status comes from recorded signatures. Tenancy status is based on the agreement state and its dates. Stamp duty appears only when a linked stamp duty record is available.
             </p>
-          </section>
+          </section>}
         </>
       )}
 
@@ -536,7 +533,7 @@ export default function TenantAgreementsClient({
           <DialogHeader>
             <DialogTitle>Upload an existing agreement</DialogTitle>
             <DialogDescription>
-              This is for an agreement executed outside Propatibox. The tenant account cannot add agreement records yet. Ask the property owner or their authorized agent to upload the document and link it to your tenancy.
+              Ask your landlord or their agent to upload the agreement and link it to your tenancy.
             </DialogDescription>
           </DialogHeader>
           <p className="rounded-lg bg-zinc-50 p-3 text-sm leading-6 text-zinc-700 dark:bg-white/[0.04] dark:text-zinc-300">

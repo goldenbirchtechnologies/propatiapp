@@ -438,13 +438,8 @@ export default function TenantEmergencyClient() {
           <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400">
             <ShieldAlert aria-hidden="true" className="h-6 w-6" />
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-            24/7 Emergency Support
-          </h1>
-          <p className="mt-2 text-base leading-7 text-zinc-600 dark:text-zinc-300">
-            Access verified public emergency services and your property’s facility emergency
-            contacts.
-          </p>
+          <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">Emergency assistance</h1>
+          <p className="mt-2 text-base leading-7 text-zinc-600 dark:text-zinc-300">Find emergency services and facility contacts for your property.</p>
         </div>
         <Link
           href="/dashboard/tenant/maintenance"

@@ -42,7 +42,7 @@ export default function AutomatedMonthlyStatementClient({ data }: { data: Tenant
     <FinanceLayout
       view="statements"
       title="Statements"
-      description="A complete picture of your invoice account, month by month."
+      description="Review charges, payments and balances by month."
       actions={
         <>
           <button

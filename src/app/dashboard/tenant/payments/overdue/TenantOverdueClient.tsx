@@ -43,7 +43,7 @@ export default function TenantOverdueClient({ data }: { data: TenantFinanceData 
     <FinanceLayout
       view="overdue"
       title="Overdue payments"
-      description="A clear view of what needs attention, with practical ways to move forward."
+      description="Review outstanding invoices and available payment options."
       actions={
         <Link href="/dashboard/tenant/payments/statements" className="finance-button">
           View statement

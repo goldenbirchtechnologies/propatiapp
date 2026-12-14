@@ -476,9 +476,8 @@ export default function TenantSecurityClient({ initialEmailVerified }: { initial
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <AccountPageHeader
-        eyebrow="Account management"
-        title="Account Security"
-        description="Protect your Propatibox account, manage authentication methods and monitor devices with access to your account."
+        title="Account security"
+        description="Manage sign-in methods and review devices with access to your account."
         actions={!status?.enrolled && <Button asChild><a href="#authenticator" className="gap-2"><ShieldCheck className="h-4 w-4" />Set up MFA</a></Button>}
       />
 

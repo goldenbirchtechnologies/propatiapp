@@ -55,24 +55,24 @@ export default function TenantAgreementSignClient({ agreement }: Props) {
       </Link>
 
       <section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-white/[0.08] dark:bg-zinc-900/60">
-        <div className="border-b border-zinc-200 bg-zinc-50 px-6 py-6 dark:border-white/[0.08] dark:bg-white/[0.03] sm:px-8">
+        <div className="border-b border-zinc-200 bg-[var(--tint)] p-5 dark:border-white/[0.08] sm:px-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 text-sm font-medium text-zinc-500">
                 <PenLine className="h-4 w-4" /> Tenant signing
               </div>
               <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-                Electronic signing isn’t available yet
+                Signing details
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                This portal does not currently have an electronic-signature service configured for tenant agreements. No signature can be submitted from this page.
+                Electronic signing is unavailable. Review the signature records below and contact your landlord or agent for next steps.
               </p>
             </div>
             <Badge variant="outline" className="font-mono">{agreementRef(agreement.id)}</Badge>
           </div>
         </div>
 
-        <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1fr_280px]">
+        <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="space-y-5">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Agreement</p>
@@ -112,7 +112,7 @@ export default function TenantAgreementSignClient({ agreement }: Props) {
             </div>
 
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100">
-              Ask the landlord or assigned agent for the next steps to review and sign this agreement. The status and signature records shown here are portal records; they do not verify a signing provider or determine legal effect.
+              These records show the signing status in PropatiBox. They do not verify a signing provider or determine legal effect.
             </div>
           </div>
 

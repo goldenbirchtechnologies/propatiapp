@@ -28,10 +28,10 @@ import {
 } from 'lucide-react';
 import {
   AgentCard,
-  AgentCardHeader,
   AgentEmptyState,
   AgentPageHeader,
   AgentStatCard,
+  AgentSummary,
   AgentTableWrap,
   AgentTd,
   AgentTh,
@@ -135,7 +135,7 @@ export default function AgentClientDetailClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AgentPageHeader
         title={client.name}
         description={`${humanise(client.role)} · ${client.type}`}
@@ -158,7 +158,7 @@ export default function AgentClientDetailClient({
       />
 
       {/* ── Client header card ─────────────────────────────────────────── */}
-      <AgentCard className="relative overflow-hidden p-6">
+      <AgentCard className="relative overflow-hidden p-4 sm:p-5">
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center">
             <div className="relative shrink-0">
@@ -191,9 +191,7 @@ export default function AgentClientDetailClient({
                 </span>
               </div>
               <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
-                <span className="font-semibold text-zinc-900 dark:text-white">
-                  {humanise(client.role)}
-                </span>
+                <span className="font-semibold text-zinc-900 dark:text-white">{humanise(client.role)}</span>
                 {' · '}
                 {client.type}
               </p>
@@ -207,9 +205,7 @@ export default function AgentClientDetailClient({
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                   <Scale className="h-3.5 w-3.5" />
-                  {verified
-                    ? 'KYC · NDPR & NFIU status on file'
-                    : 'Identity verification outstanding'}
+                  {verified ? 'KYC · NDPR & NFIU status on file' : 'Identity verification outstanding'}
                 </span>
               </div>
             </div>
@@ -290,9 +286,9 @@ export default function AgentClientDetailClient({
       </AgentCard>
 
       {/* ── Two-column layout ──────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* LEFT: contact, bio, audit trail */}
-        <div className="space-y-6 xl:col-span-4">
+        <div className="space-y-6 lg:col-span-4">
           <AgentCard className="space-y-4 p-5">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-white">
@@ -331,9 +327,7 @@ export default function AgentClientDetailClient({
 
               {client.phone ? (
                 <div className="flex flex-col gap-2 rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
-                  <span className="text-[11px] text-zinc-500">
-                    Direct Telephone
-                  </span>
+                  <span className="text-[11px] text-zinc-500">Direct Telephone</span>
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5 font-mono-numeric text-zinc-900 dark:text-white">
                       <Phone className="h-4 w-4 shrink-0 text-zinc-500" />
@@ -350,9 +344,7 @@ export default function AgentClientDetailClient({
               ) : null}
 
               <div className="flex flex-col gap-1 rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
-                <span className="text-[11px] text-zinc-500">
-                  Identity Verification
-                </span>
+                <span className="text-[11px] text-zinc-500">Identity Verification</span>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded bg-zinc-200 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-300">
                     <BadgeCheck className="h-3 w-3 text-primary dark:text-[#4edea3]" />
@@ -367,9 +359,7 @@ export default function AgentClientDetailClient({
 
               <div className="flex items-center justify-between gap-2 rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
                 <div className="flex flex-col">
-                  <span className="text-[11px] text-zinc-500">
-                    Client Since
-                  </span>
+                  <span className="text-[11px] text-zinc-500">Client Since</span>
                   <span className="font-mono-numeric text-zinc-900 dark:text-white">
                     {formatDate(client.clientSince)}
                   </span>
@@ -388,9 +378,7 @@ export default function AgentClientDetailClient({
                 <FileText className="h-5 w-5 text-primary dark:text-[#4edea3]" />
                 Mandate Bio &amp; Appetite
               </span>
-              <span className="font-mono-numeric text-[11px] font-semibold text-zinc-500">
-                PROFILE_BIO
-              </span>
+              <span className="font-mono-numeric text-[11px] font-semibold text-zinc-500">PROFILE_BIO</span>
             </div>
             {client.bio ? (
               <blockquote className="relative rounded-lg bg-zinc-50 p-3 text-[13px] italic leading-relaxed text-zinc-900 dark:bg-zinc-800/60 dark:text-white">
@@ -404,9 +392,7 @@ export default function AgentClientDetailClient({
             <div className="grid grid-cols-2 gap-2 text-[13px]">
               <div className="flex flex-col rounded bg-zinc-50 p-2 dark:bg-zinc-800/60">
                 <span className="text-[11px] text-zinc-500">Relationship</span>
-                <span className="mt-0.5 font-semibold text-zinc-900 dark:text-white">
-                  {client.type}
-                </span>
+                <span className="mt-0.5 font-semibold text-zinc-900 dark:text-white">{client.type}</span>
               </div>
               <div className="flex flex-col rounded bg-zinc-50 p-2 dark:bg-zinc-800/60">
                 <span className="text-[11px] text-zinc-500">Platform Role</span>
@@ -447,9 +433,7 @@ export default function AgentClientDetailClient({
                   <div key={d.id} className="flex items-start gap-3">
                     <span
                       className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                        i === 0
-                          ? 'bg-primary ring-4 ring-primary/20'
-                          : 'bg-zinc-300 dark:bg-zinc-600'
+                        i === 0 ? 'bg-primary ring-4 ring-primary/20' : 'bg-zinc-300 dark:bg-zinc-600'
                       }`}
                     />
                     <div className="flex min-w-0 flex-col">
@@ -471,8 +455,8 @@ export default function AgentClientDetailClient({
         </div>
 
         {/* RIGHT: metrics, ledgers, assets */}
-        <div className="space-y-6 xl:col-span-8">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="space-y-6 lg:col-span-8">
+          <AgentSummary>
             <AgentStatCard
               label="Total Deals"
               value={`${metrics.totalDeals} Files`}
@@ -491,7 +475,7 @@ export default function AgentClientDetailClient({
               value={formatNairaCompact(metrics.transactedValue)}
               icon={<Wallet className="h-5 w-5" />}
               accent="neutral"
-              sublabel={<span className="mt-0.5 block text-zinc-500">Cumulative NGN Flow</span>}
+              sublabel={<span className="mt-0.5 block text-zinc-500">Total transaction value</span>}
             />
             <AgentStatCard
               label="Pending Escrow"
@@ -515,7 +499,7 @@ export default function AgentClientDetailClient({
                 </span>
               }
             />
-          </div>
+          </AgentSummary>
 
           {/* Related agreements ledger */}
           <AgentTableWrap>
@@ -607,12 +591,8 @@ export default function AgentClientDetailClient({
                           </div>
                         </AgentTd>
                         <AgentTd>
-                          <span className="text-zinc-900 dark:text-white">
-                            {typeMeta(d.type).label}
-                          </span>
-                          <span className="block text-[11px] text-zinc-500">
-                            {d.propertyArea ?? '—'}
-                          </span>
+                          <span className="text-zinc-900 dark:text-white">{typeMeta(d.type).label}</span>
+                          <span className="block text-[11px] text-zinc-500">{d.propertyArea ?? '—'}</span>
                         </AgentTd>
                         <AgentTd>
                           <ToneBadge className={statusPillClass(status.tone)} dot={status.dot}>

@@ -1,12 +1,7 @@
+import { AgentPageHeader } from '../../_lib/agent-ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import {
-  Check,
-  Clock3,
-  ShieldCheck,
-  Sparkles,
-  Unlock,
-} from 'lucide-react';
+import { Check, Clock3, ArrowLeft, Unlock } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
@@ -16,9 +11,7 @@ import {
   isEligiblePropertySourceStatus,
 } from '@/lib/agent-listing-eligibility';
 import { canCreateMarketplaceListing } from '@/lib/agent-permissions';
-import AgentMarketingListingForm, {
-  type EligibleProperty,
-} from './AgentMarketingListingForm';
+import AgentMarketingListingForm, { type EligibleProperty } from './AgentMarketingListingForm';
 
 type StageState = 'complete' | 'current' | 'unavailable';
 
@@ -29,24 +22,16 @@ type WorkflowStage = {
 };
 
 function jsonStrings(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : [];
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
 function listingStatusLabel(status: string) {
-  return status
-    .replaceAll('_', ' ')
-    .replace(/\b\w/g, (character) => character.toUpperCase());
+  return status.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 function workflowStage(stage: WorkflowStage, index: number) {
   const stateLabel =
-    stage.state === 'complete'
-      ? 'Completed'
-      : stage.state === 'current'
-        ? 'Current step'
-        : 'Unavailable';
+    stage.state === 'complete' ? 'Completed' : stage.state === 'current' ? 'Current step' : 'Unavailable';
   const stateTone =
     stage.state === 'complete'
       ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-200'
@@ -57,7 +42,7 @@ function workflowStage(stage: WorkflowStage, index: number) {
     stage.state === 'complete'
       ? 'bg-emerald-700 text-white'
       : stage.state === 'current'
-        ? 'bg-amber-500 text-white'
+        ? 'bg-amber-100 text-amber-900'
         : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400';
 
   return (
@@ -76,65 +61,14 @@ function workflowStage(stage: WorkflowStage, index: number) {
       </span>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-semibold text-zinc-900 dark:text-white">
-            {stage.label}
-          </p>
-          <span
-            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${stateTone}`}
-          >
+          <p className="text-sm font-semibold text-zinc-900 dark:text-white">{stage.label}</p>
+          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${stateTone}`}>
             {stateLabel}
           </span>
         </div>
-        <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-          {stage.description}
-        </p>
+        <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{stage.description}</p>
       </div>
     </li>
-  );
-}
-
-function GettingStarted() {
-  return (
-    <aside className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-          <Sparkles className="h-4 w-4" />
-        </span>
-        <div>
-          <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">
-            Getting started
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-            Three steps must be complete before a marketplace advert can go live.
-          </p>
-        </div>
-      </div>
-
-      <ol className="mt-4 divide-y divide-zinc-100 dark:divide-zinc-800">
-        {[
-          'Receive a property assignment.',
-          'Have listing-creation permission enabled.',
-          'Complete property marketing details and publish.',
-        ].map((requirement, index) => (
-          <li key={requirement} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50 text-[11px] font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-              {index + 1}
-            </span>
-            <span className="pt-0.5 text-sm leading-5 text-zinc-700 dark:text-zinc-300">
-              {requirement}
-            </span>
-          </li>
-        ))}
-      </ol>
-
-      <div className="mt-4 flex gap-2.5 rounded-lg bg-zinc-50 p-3 text-xs leading-5 text-zinc-700 dark:bg-zinc-950/60 dark:text-zinc-300">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
-        <p>
-          Unassigned landlord properties are not accessible to agents. Assignment
-          permissions and availability are checked again when you submit.
-        </p>
-      </div>
-    </aside>
   );
 }
 
@@ -262,10 +196,10 @@ export default async function NewAgentListingPage({
   ]);
 
   const permissionAssignments = assignments.filter((assignment) =>
-    canCreateMarketplaceListing(assignment.permissions),
+    canCreateMarketplaceListing(assignment.permissions)
   );
   const permissionPropertyAssignments = propertyAssignments.filter((assignment) =>
-    canCreateMarketplaceListing(assignment.permissions),
+    canCreateMarketplaceListing(assignment.permissions)
   );
 
   const listingProperties: EligibleProperty[] = permissionAssignments.flatMap((assignment) => {
@@ -278,24 +212,19 @@ export default async function NewAgentListingPage({
         ? assignment.listing.units
         : assignment.listing.units.filter((unit) => assignedUnitIds.includes(unit.id));
     const vacantUnits = scopedUnits.filter(
-      (unit) =>
-        unit.occupancy === 'VACANT' && unit.status.toLowerCase() === 'available',
+      (unit) => unit.occupancy === 'VACANT' && unit.status.toLowerCase() === 'available'
     );
     const activeListings = assignment.listing.marketingListings.filter((listing) =>
-      isActiveMarketingListingStatus(listing.status),
+      isActiveMarketingListingStatus(listing.status)
     );
     const propertyWideConflict = activeListings.some(
-      (listing) => jsonStrings(listing.unitIds).length === 0,
+      (listing) => jsonStrings(listing.unitIds).length === 0
     );
-    const blockedUnitIds = new Set(
-      activeListings.flatMap((listing) => jsonStrings(listing.unitIds)),
-    );
+    const blockedUnitIds = new Set(activeListings.flatMap((listing) => jsonStrings(listing.unitIds)));
     const creatableUnitIds =
       scopedUnits.length === 0
         ? []
-        : vacantUnits
-            .filter((unit) => !blockedUnitIds.has(unit.id))
-            .map((unit) => unit.id);
+        : vacantUnits.filter((unit) => !blockedUnitIds.has(unit.id)).map((unit) => unit.id);
     const canCreateListing =
       !propertyWideConflict &&
       (scopedUnits.length === 0 ? activeListings.length === 0 : creatableUnitIds.length > 0);
@@ -318,8 +247,7 @@ export default async function NewAgentListingPage({
         price: Number(assignment.listing.price),
         pricePeriod: assignment.listing.pricePeriod,
         coverImage: assignment.listing.images[0]?.url ?? null,
-        ownerName:
-          assignment.listing.owner.fullName || assignment.listing.owner.email,
+        ownerName: assignment.listing.owner.fullName || assignment.listing.owner.email,
         assignmentStatus: assignment.status,
         permissionStatus: 'Granted',
         sourceStatus,
@@ -355,10 +283,7 @@ export default async function NewAgentListingPage({
         return [];
       }
 
-      const sourceListings = [
-        ...property.listings,
-        ...property.spaces.flatMap((space) => space.listings),
-      ];
+      const sourceListings = [...property.listings, ...property.spaces.flatMap((space) => space.listings)];
       const sourceListing = sourceListings[0] ?? null;
       const assignedUnitIds = jsonStrings(assignment.unitIds);
       const scopedSpaces =
@@ -367,14 +292,12 @@ export default async function NewAgentListingPage({
           : property.spaces.filter((space) => assignedUnitIds.includes(space.id));
       const marketingRecords = sourceListings.flatMap((listing) => listing.marketingListings);
       const activeListings = marketingRecords.filter((listing) =>
-        isActiveMarketingListingStatus(listing.status),
+        isActiveMarketingListingStatus(listing.status)
       );
       const propertyWideConflict = activeListings.some(
-        (listing) => jsonStrings(listing.unitIds).length === 0,
+        (listing) => jsonStrings(listing.unitIds).length === 0
       );
-      const blockedUnitIds = new Set(
-        activeListings.flatMap((listing) => jsonStrings(listing.unitIds)),
-      );
+      const blockedUnitIds = new Set(activeListings.flatMap((listing) => jsonStrings(listing.unitIds)));
       const spaceUnits = scopedSpaces.map((space) => ({
         id: space.id,
         label: space.name || space.identifier,
@@ -389,7 +312,7 @@ export default async function NewAgentListingPage({
               (unit) =>
                 assignment.scope === 'all' ||
                 assignedUnitIds.length === 0 ||
-                assignedUnitIds.includes(unit.id),
+                assignedUnitIds.includes(unit.id)
             )
             .map((unit) => ({
               id: unit.id,
@@ -404,7 +327,7 @@ export default async function NewAgentListingPage({
           (unit) =>
             unit.occupancy === 'VACANT' &&
             unit.status.toLowerCase() === 'available' &&
-            !blockedUnitIds.has(unit.id),
+            !blockedUnitIds.has(unit.id)
         )
         .map((unit) => unit.id);
       const canCreateListing =
@@ -446,7 +369,7 @@ export default async function NewAgentListingPage({
           canCreateListing,
         },
       ];
-    },
+    }
   );
 
   const properties = Array.from(
@@ -454,20 +377,17 @@ export default async function NewAgentListingPage({
       [...listingProperties, ...propertyLevelProperties].map((property) => [
         property.sourceListingId ?? property.propertyId ?? property.id,
         property,
-      ]),
-    ).values(),
+      ])
+    ).values()
   );
 
   const totalAssignments = assignments.length + propertyAssignments.length;
-  const permissionCount =
-    permissionAssignments.length + permissionPropertyAssignments.length;
+  const permissionCount = permissionAssignments.length + permissionPropertyAssignments.length;
   const hasAssignment = totalAssignments > 0;
   const hasPermission = permissionCount > 0;
-  const readyPropertyCount = properties.filter(
-    (property) => property.canCreateListing,
-  ).length;
+  const readyPropertyCount = properties.filter((property) => property.canCreateListing).length;
   const hasPublishedListing = properties.some(
-    (property) => property.existingListing?.status === 'published',
+    (property) => property.existingListing?.status === 'published'
   );
   const currentStageIndex = properties.length > 0 ? 2 : hasPermission ? 2 : hasAssignment ? 1 : 0;
   const stages: WorkflowStage[] = [
@@ -512,41 +432,34 @@ export default async function NewAgentListingPage({
       userAvatar={user.avatarUrl || undefined}
       hideGlobalSearch
     >
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-5">
-        <header>
-
-          <div className="mt-3">
-            <h1 className="text-balance text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight">
-              Create a marketplace listing
-            </h1>
-            <p className="mt-1.5 max-w-[70ch] text-pretty text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-              Publish landlord properties assigned to you with the required listing
-              permissions.
-            </p>
-          </div>
-        </header>
-
+      <div>
+        <AgentPageHeader
+          title="Create listing"
+          description="Choose an assigned property to prepare its marketplace advert."
+          actions={
+            <Link
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary"
+              href="/dashboard/agent/listings"
+            >
+              <ArrowLeft size={15} />
+              Back to listings
+            </Link>
+          }
+        />
         <section
           className="mt-5 rounded-xl border border-zinc-200 bg-white px-4 py-4 dark:border-zinc-800 dark:bg-zinc-900 sm:px-5"
           aria-labelledby="workflow-heading"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="workflow-heading"
-              className="text-sm font-semibold text-zinc-950 dark:text-white"
-            >
-              Listing workflow
+            <h2 id="workflow-heading" className="text-sm font-semibold text-zinc-950 dark:text-white">
+              Publication checklist
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Stage {currentStageIndex + 1} of 3
-            </p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">Stage {currentStageIndex + 1} of 3</p>
           </div>
-          <ol className="mt-4 grid gap-x-6 gap-y-4 md:grid-cols-3">
-            {stages.map(workflowStage)}
-          </ol>
+          <ol className="mt-4 grid gap-4 md:grid-cols-3">{stages.map(workflowStage)}</ol>
         </section>
 
-        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
+        <div className="mt-6">
           <section aria-labelledby="properties-heading">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
               <div>
@@ -558,11 +471,7 @@ export default async function NewAgentListingPage({
                 </h2>
                 <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                   {properties.length > 0
-                    ? `${properties.length} permitted ${
-                        properties.length === 1 ? 'property' : 'properties'
-                      } found. ${readyPropertyCount} ${
-                        readyPropertyCount === 1 ? 'is' : 'are'
-                      } ready for a new marketplace advert.`
+                    ? `${readyPropertyCount} of ${properties.length} ready to advertise`
                     : 'Only properties explicitly delegated to you can appear here.'}
                 </p>
               </div>
@@ -580,18 +489,16 @@ export default async function NewAgentListingPage({
               emptyContext={noEligibleContext}
             />
           </section>
-
-          <GettingStarted />
         </div>
 
         <div className="mt-5 flex items-start gap-2.5 rounded-lg border border-zinc-200 bg-white px-4 py-3 text-xs leading-5 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
           <Unlock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
           <p>
-            Only the landlord can grant or revoke listing permission. Contact the
-            assigned landlord if a property you manage is missing.
+            Only the landlord can grant or revoke listing permission. Contact the assigned landlord if a
+            property you manage is missing.
           </p>
         </div>
-      </main>
+      </div>
     </DashboardShell>
   );
 }

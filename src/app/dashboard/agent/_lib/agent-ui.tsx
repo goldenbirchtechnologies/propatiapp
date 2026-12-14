@@ -1,9 +1,8 @@
 'use client';
 
+import biz from '@/components/agent/workspace/business.module.css';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { EmptyState } from '@/components/ui/empty-state';
-import { PageHeader } from '@/components/ui/page-header';
 
 // ─── Surfaces ─────────────────────────────────────────────────────────────────
 
@@ -11,6 +10,7 @@ export function AgentCard({ className, children, ...rest }: React.HTMLAttributes
   return (
     <div
       className={cn(
+        biz.panel,
         'rounded-xl border border-zinc-200/80 bg-white dark:border-white/[0.08] dark:bg-zinc-900',
         className
       )}
@@ -37,12 +37,8 @@ export function AgentCardHeader({
       <div className="flex min-w-0 items-center gap-2">
         {icon ? <span className="text-primary dark:text-[#4edea3]">{icon}</span> : null}
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold text-zinc-900 dark:text-white">
-            {title}
-          </h2>
-          {subtitle ? (
-            <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">{subtitle}</p>
-          ) : null}
+          <h2 className="truncate text-base font-semibold text-zinc-900 dark:text-white">{title}</h2>
+          {subtitle ? <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">{subtitle}</p> : null}
         </div>
       </div>
       {action}
@@ -52,6 +48,14 @@ export function AgentCardHeader({
 
 // ─── Stat tile ───────────────────────────────────────────────────────────────
 
+export function AgentSummary({ children, label = 'Overview' }: { children: ReactNode; label?: string }) {
+  return (
+    <section aria-label={label} className={biz.summary}>
+      <div className={biz.strip}>{children}</div>
+    </section>
+  );
+}
+
 export function AgentStatCard({
   label,
   value,
@@ -59,46 +63,27 @@ export function AgentStatCard({
   icon,
   accent = 'emerald',
   trailing,
+  onClick,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   sublabel?: ReactNode;
   icon?: ReactNode;
   accent?: 'emerald' | 'amber' | 'red' | 'neutral';
   trailing?: ReactNode;
+  onClick?: () => void;
 }) {
-  const accentClass = {
-    emerald: 'bg-primary/10 text-primary dark:text-[#4edea3]',
-    amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    red: 'bg-red-500/10 text-red-600 dark:text-red-400',
-    neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
-  }[accent];
-
+  const Tag = onClick ? 'button' : 'div';
   return (
-    <AgentCard className="flex min-h-[128px] flex-col justify-between p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</span>
-        {icon ? (
-          <span
-            className={cn(
-              'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-              accentClass
-            )}
-          >
-            {icon}
-          </span>
-        ) : null}
+    <Tag className={biz.metric} data-tone={accent} onClick={onClick} type={onClick ? 'button' : undefined}>
+      <div className={biz.metricTitle}>
+        {icon && <span aria-hidden>{icon}</span>}
+        {label}
       </div>
-      <div className="mt-3">
-        <p className="font-mono-numeric text-2xl font-bold leading-none tracking-tight text-zinc-900 dark:text-white">
-          {value}
-        </p>
-        {sublabel ? (
-          <div className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{sublabel}</div>
-        ) : null}
-      </div>
+      <strong>{value}</strong>
+      {sublabel != null && <div className={biz.metricNote}>{sublabel}</div>}
       {trailing}
-    </AgentCard>
+    </Tag>
   );
 }
 
@@ -164,11 +149,12 @@ export function FilterPill({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
         active
-          ? 'bg-primary text-white dark:bg-primary dark:text-zinc-900'
+          ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200'
           : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'
       )}
     >
@@ -178,7 +164,7 @@ export function FilterPill({
           className={cn(
             'rounded-full px-1.5 py-0.5 font-mono-numeric text-[11px]',
             active
-              ? 'bg-white/25 text-white dark:bg-zinc-900/20 dark:text-zinc-900'
+              ? 'bg-white/60 text-emerald-800 dark:bg-zinc-900/20 dark:text-emerald-100'
               : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300'
           )}
         >
@@ -223,17 +209,10 @@ export function AgentTableWrap({ children }: { children: ReactNode }) {
   );
 }
 
-export function AgentTh({
-  children,
-  className,
-  ...rest
-}: React.ThHTMLAttributes<HTMLTableCellElement>) {
+export function AgentTh({ children, className, ...rest }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn(
-        'px-4 py-3 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400',
-        className
-      )}
+      className={cn('px-4 py-3 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400', className)}
       {...rest}
     >
       {children}
@@ -241,11 +220,7 @@ export function AgentTh({
   );
 }
 
-export function AgentTd({
-  children,
-  className,
-  ...rest
-}: React.TdHTMLAttributes<HTMLTableCellElement>) {
+export function AgentTd({ children, className, ...rest }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return (
     <td
       className={cn('px-4 py-3.5 align-middle text-sm text-zinc-900 dark:text-white', className)}
@@ -258,7 +233,6 @@ export function AgentTd({
 
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
-/** Preset over the shared `EmptyState` — see `@/components/ui/empty-state`. */
 export function AgentEmptyState({
   icon,
   title,
@@ -271,7 +245,12 @@ export function AgentEmptyState({
   action?: ReactNode;
 }) {
   return (
-    <EmptyState size="sm" icon={icon} title={title} description={description} action={action} />
+    <div className={biz.empty}>
+      {icon && <span aria-hidden>{icon}</span>}
+      <h3>{title}</h3>
+      {description && <p>{description}</p>}
+      {action && <div>{action}</div>}
+    </div>
   );
 }
 
@@ -282,11 +261,17 @@ export function AgentPageHeader({
   actions,
 }: {
   title: string;
-  description?: string;
+  description?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
-    <PageHeader title={title} description={description} actions={actions} />
+    <header className={biz.heading}>
+      <div>
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
+      </div>
+      {actions && <div className={biz.actions}>{actions}</div>}
+    </header>
   );
 }
 
@@ -318,6 +303,7 @@ export function ToolbarSearch({
       </svg>
       <input
         type="search"
+        aria-label={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -341,12 +327,12 @@ export function ToolbarSelect({
   ariaLabel: string;
 }) {
   return (
-    <div className={cn('relative', className)}>
+    <div className={cn('relative min-w-0', className)}>
       <select
         aria-label={ariaLabel}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-zinc-50 px-3 pr-8 text-[13px] font-medium text-zinc-900 outline-none transition-colors focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20 dark:border-white/[0.08] dark:bg-zinc-800/50 dark:text-white dark:focus:border-primary dark:focus:bg-zinc-900"
+        className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-zinc-50 px-3 pr-8 [background-image:none] text-[13px] font-medium text-zinc-900 outline-none transition-colors focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20 dark:border-white/[0.08] dark:bg-zinc-800/50 dark:text-white dark:focus:border-primary dark:focus:bg-zinc-900"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>

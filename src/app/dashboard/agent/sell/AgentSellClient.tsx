@@ -21,6 +21,7 @@ import {
   AgentCardHeader,
   AgentEmptyState,
   AgentStatCard,
+  AgentSummary,
   AgentPageHeader,
   AgentTableWrap,
   AgentTd,
@@ -64,7 +65,6 @@ const MILESTONES = [
 export default function AgentSellClient({
   initialDeals,
   stats,
-  agentRef,
 }: {
   initialDeals: SellDeal[];
   stats: DealStats;
@@ -106,10 +106,8 @@ export default function AgentSellClient({
     return [...rows].sort((a, b) => {
       if (sort === 'value_desc') return b.consideration - a.consideration;
       if (sort === 'value_asc') return a.consideration - b.consideration;
-      if (sort === 'newest')
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      if (sort === 'oldest')
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (sort === 'newest') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (sort === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       return 0;
     });
   }, [initialDeals, search, statusFilter, assetFilter, sort]);
@@ -162,7 +160,7 @@ export default function AgentSellClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <AgentPageHeader
         title="Sell pipeline"
@@ -171,7 +169,7 @@ export default function AgentSellClient({
         actions={
           <>
             <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportLedger}>
-              Export Disposal Ledger
+              Export CSV
             </SecondaryAction>
             <Link
               href="/dashboard/agent/listings/new"
@@ -185,7 +183,7 @@ export default function AgentSellClient({
       />
 
       {/* ── Bento KPI cards ─────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <AgentSummary>
         <AgentStatCard
           label="Total deals"
           value={String(stats.total)}
@@ -239,14 +237,12 @@ export default function AgentSellClient({
             </div>
           }
         />
-      </div>
+      </AgentSummary>
 
       {/* ── Milestone flow ──────────────────────────────────────────────── */}
       <AgentCard className="p-4">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Sell milestones
-          </span>
+          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Sell milestones</span>
           <span className="text-[11px] font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
             Alausa Lands Registry Active Link
           </span>
@@ -435,9 +431,7 @@ export default function AgentSellClient({
                           >
                             {d.property?.title ?? 'Untitled listing'}
                           </Link>
-                          <span className="truncate text-zinc-500">
-                            {d.property?.address ?? '—'}
-                          </span>
+                          <span className="truncate text-zinc-500">{d.property?.address ?? '—'}</span>
                           <span className="mt-0.5 flex items-center gap-1 text-[11px] text-zinc-500">
                             <BadgeCheck className="h-3 w-3 text-primary dark:text-[#4edea3]" />
                             {d.reference}

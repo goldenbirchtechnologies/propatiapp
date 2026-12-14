@@ -1,16 +1,135 @@
 'use client';
 
-import { BarChart3, CheckCircle2, Eye, Megaphone, Users } from 'lucide-react';
+import { AgentSummary, AgentStatCard, AgentPageHeader, AgentCard, AgentEmptyState } from '../_lib/agent-ui';
+import Link from 'next/link';
+import { PropertyArt } from '@/components/agent/workspace/property-art';
+import { ArrowRight, Plus, CheckCircle2, Eye, Megaphone, Users } from 'lucide-react';
 
-type AnalyticsData = { listings: { id: string; title: string; status: string; approvalStatus: string; updatedAt: string }[]; leads: { id: string; stage: string; source: string; createdAt: string }[]; viewings: { id: string; status: string; startAt: string }[]; agreements: number; leadsThisMonth: number; completedViewings: number };
+type AnalyticsData = {
+  listings: { id: string; title: string; status: string; approvalStatus: string; updatedAt: string }[];
+  leads: { id: string; stage: string; source: string; createdAt: string }[];
+  viewings: { id: string; status: string; startAt: string }[];
+  agreements: number;
+  leadsThisMonth: number;
+  completedViewings: number;
+};
 
 export default function AgentAnalyticsClient({ data }: { data: AnalyticsData }) {
-  const activeListings = data.listings.filter((listing) => listing.status === 'published' || listing.status === 'active').length;
-  const qualifiedLeads = data.leads.filter((lead) => ['qualified', 'viewing_scheduled', 'offer', 'converted'].includes(lead.stage)).length;
+  const activeListings = data.listings.filter(
+    (listing) => listing.status === 'published' || listing.status === 'active'
+  ).length;
+  const qualifiedLeads = data.leads.filter((lead) =>
+    ['qualified', 'viewing_scheduled', 'offer', 'converted'].includes(lead.stage)
+  ).length;
   const conversion = data.leads.length ? Math.round((qualifiedLeads / data.leads.length) * 100) : 0;
-  return <div className="space-y-6"><header><h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Listing analytics</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Activity is limited to your assigned listings.</p></header><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric icon={Megaphone} label="Active listings" value={activeListings} /><Metric icon={Users} label="Leads this month" value={data.leadsThisMonth} /><Metric icon={Eye} label="Completed viewings" value={data.completedViewings} /><Metric icon={CheckCircle2} label="Lead qualification" value={`${conversion}%`} /></div><div className="grid gap-6 xl:grid-cols-[1.2fr_.8fr]"><section className="rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"><div className="border-b border-zinc-200 px-5 py-4 dark:border-zinc-800"><h2 className="font-semibold text-zinc-950 dark:text-white">Listing activity</h2></div>{data.listings.length === 0 ? <Empty label="Create a marketing listing to start recording performance." /> : <div className="divide-y divide-zinc-100 dark:divide-zinc-800">{data.listings.slice(0, 8).map((listing) => <div key={listing.id} className="flex items-center justify-between gap-4 px-5 py-4"><div className="min-w-0"><p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">{listing.title}</p><p className="mt-1 text-xs text-zinc-500">Updated {new Date(listing.updatedAt).toLocaleDateString('en-NG')}</p></div><span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium capitalize text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{listing.approvalStatus.replace('_', ' ')}</span></div>)}</div>}</section><section className="rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"><div className="border-b border-zinc-200 px-5 py-4 dark:border-zinc-800"><h2 className="font-semibold text-zinc-950 dark:text-white">Pipeline signals</h2></div><div className="space-y-5 p-5"><Signal label="Total leads" value={data.leads.length} /><Signal label="Qualified or progressing" value={qualifiedLeads} /><Signal label="Agreements" value={data.agreements} /><Signal label="Scheduled viewings" value={data.viewings.filter((viewing) => viewing.status === 'scheduled').length} /></div></section></div><div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-100"><BarChart3 className="mt-0.5 h-5 w-5 shrink-0" /><p>Performance charts will appear as view and enquiry telemetry is recorded. No synthetic activity is shown when the account has insufficient history.</p></div></div>;
+  const sources = new Map<string, number>();
+  for (const lead of data.leads) {
+    const source = lead.source || 'Other';
+    sources.set(source, (sources.get(source) ?? 0) + 1);
+  }
+  const signals = [
+    ['Total leads', data.leads.length],
+    ['Qualified or progressing', qualifiedLeads],
+    ['Scheduled viewings', data.viewings.filter((v) => v.status === 'scheduled').length],
+    ['Agreements', data.agreements],
+  ] as const;
+  return (
+    <div className="space-y-5">
+      <AgentPageHeader
+        title="Listing analytics"
+        description="Enquiries and viewing activity for your assigned listings."
+        actions={
+          <Link className="btn btn-primary" href="/dashboard/agent/listings/new">
+            <Plus size={16} />
+            Create listing
+          </Link>
+        }
+      />
+      <AgentSummary>
+        <AgentStatCard label="Active listings" icon={<Megaphone />} value={activeListings} />
+        <AgentStatCard label="Leads this month" icon={<Users />} value={data.leadsThisMonth} />
+        <AgentStatCard label="Completed viewings" icon={<Eye />} value={data.completedViewings} />
+        <AgentStatCard
+          label="Lead qualification"
+          icon={<CheckCircle2 />}
+          value={data.leads.length ? conversion + '%' : '—'}
+        />
+      </AgentSummary>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(17rem,1fr)]">
+        <AgentCard>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
+            <h2 className="text-base font-semibold">Listing activity</h2>
+            <Link
+              href="/dashboard/agent/listings"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary"
+            >
+              All listings <ArrowRight size={14} />
+            </Link>
+          </div>
+          {data.listings.length === 0 ? (
+            <AgentEmptyState
+              icon={<Megaphone />}
+              title="No listing activity yet"
+              description="Your adverts will appear here with their review status and most recent update."
+            />
+          ) : (
+            <ul className="divide-y divide-border">
+              {data.listings.slice(0, 8).map((listing) => (
+                <li key={listing.id} className="flex items-center gap-3 px-5 py-4">
+                  <PropertyArt
+                    name={listing.title}
+                    src={null}
+                    className="block h-10 w-10 shrink-0 overflow-hidden rounded-lg"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{listing.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Updated {new Date(listing.updatedAt).toLocaleDateString('en-NG')}
+                    </p>
+                  </div>
+                  <span className="rounded-md bg-muted px-2 py-1 text-xs capitalize">
+                    {listing.approvalStatus.replaceAll('_', ' ')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </AgentCard>
+        <div className="space-y-5">
+          <AgentCard className="p-5">
+            <h2 className="mb-3 text-base font-semibold">Pipeline activity</h2>
+            <dl className="divide-y divide-border">
+              {signals.map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between gap-3 py-3 last:pb-0">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="text-base font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </AgentCard>
+          {sources.size > 0 && (
+            <AgentCard className="space-y-4 p-5">
+              <h2 className="text-base font-semibold">Lead sources</h2>
+              {Array.from(sources)
+                .sort((a, b) => b[1] - a[1])
+                .map(([source, count]) => (
+                  <div key={source}>
+                    <div className="mb-2 flex justify-between text-[13px]">
+                      <span className="capitalize">{source.replaceAll('_', ' ')}</span>
+                      <span>{count}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: (count / data.leads.length) * 100 + '%' }}
+                      />
+                    </div>
+                  </div>
+                ))}
+            </AgentCard>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
-
-function Metric({ icon: Icon, label, value }: { icon: typeof BarChart3; label: string; value: string | number }) { return <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><Icon className="h-5 w-5 text-emerald-600" /><p className="mt-5 text-xs font-medium text-zinc-500">{label}</p><p className="mt-1 text-3xl font-semibold text-zinc-950 dark:text-white">{value}</p></div>; }
-function Signal({ label, value }: { label: string; value: number }) { return <div className="flex items-center justify-between border-b border-zinc-100 pb-4 last:border-0 last:pb-0 dark:border-zinc-800"><span className="text-sm text-zinc-600 dark:text-zinc-400">{label}</span><span className="text-lg font-semibold text-zinc-950 dark:text-white">{value}</span></div>; }
-function Empty({ label }: { label: string }) { return <div className="p-10 text-center text-sm text-zinc-500">{label}</div>; }

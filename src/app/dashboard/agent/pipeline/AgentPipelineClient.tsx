@@ -1,5 +1,7 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import biz from '@/components/agent/workspace/business.module.css';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -11,7 +13,6 @@ import {
   Wallet,
   Timer,
   BadgeCheck,
-  TrendingUp,
   Eye,
   Mail,
   FileText,
@@ -30,12 +31,12 @@ import {
   AgentCardHeader,
   AgentEmptyState,
   AgentStatCard,
+  AgentSummary,
   AgentPageHeader,
   AgentTableWrap,
   AgentTd,
   AgentTh,
   FilterPill,
-  PrimaryAction,
   SecondaryAction,
   SegmentedControl,
   ToneBadge,
@@ -50,7 +51,6 @@ import {
   formatNairaCompact,
   formatNairaValue,
   formatRelative,
-  humanise,
   initials,
   stageMeta,
   statusMeta,
@@ -92,14 +92,18 @@ export default function AgentPipelineClient({
 
   const deals = initialData.deals;
 
-  const typeOptions = useMemo(() => {
-    const set = new Map<string, string>();
-    deals.forEach((d) => set.set(d.type, typeMeta(d.type).label));
-    return [
-      { value: 'all', label: 'All Deal Types' },
-      ...Array.from(set).map(([value, label]) => ({ value, label })),
-    ];
-  }, [deals]);
+  const router = useRouter();
+  const typeOptions = [
+    { value: 'all', label: 'All deal types' },
+    ...Object.entries(PIPELINE_TYPE_LABELS).map(([value, label]) => ({ value, label })),
+  ];
+  const changeType = (value: PipelineType) => {
+    setTypeFilter(value);
+    if (!allDealsMode)
+      router.replace('/dashboard/agent/pipeline' + (value === 'all' ? '' : '?type=' + value), {
+        scroll: false,
+      });
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -119,10 +123,8 @@ export default function AgentPipelineClient({
     rows = [...rows].sort((a, b) => {
       if (sort === 'value_desc') return considerationOf(b) - considerationOf(a);
       if (sort === 'value_asc') return considerationOf(a) - considerationOf(b);
-      if (sort === 'newest')
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      if (sort === 'oldest')
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (sort === 'newest') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (sort === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       return 0;
     });
 
@@ -144,13 +146,9 @@ export default function AgentPipelineClient({
     return {
       total: scoped.length,
       active: scoped.filter((deal) =>
-        [
-          'draft',
-          'pending_landlord',
-          'pending_tenant',
-          'tenant_signed',
-          'landlord_signed',
-        ].includes(deal.status)
+        ['draft', 'pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed'].includes(
+          deal.status
+        )
       ).length,
       pending: scoped.filter((deal) =>
         ['draft', 'pending_landlord', 'pending_tenant'].includes(deal.status)
@@ -225,41 +223,25 @@ export default function AgentPipelineClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <AgentPageHeader
         title={
           allDealsMode
             ? 'All deals'
             : typeFilter === 'all'
-              ? 'Transactions'
+              ? 'Deal pipeline'
               : `${PIPELINE_TYPE_LABELS[typeFilter]} transactions`
         }
         description={
           allDealsMode
-            ? 'Search, filter and review every deal across your assigned property workflows.'
+            ? 'Review transactions across your assigned properties.'
             : typeFilter === 'all'
-              ? 'Track deal progress across rent, sale, share and short-let workflows.'
+              ? 'Follow each deal from enquiry to completion.'
               : `Track ${PIPELINE_TYPE_LABELS[typeFilter].toLowerCase()} enquiries, agreements and completed transactions.`
         }
 
         actions={
           <>
-            <SegmentedControl<View>
-              value={view}
-              onChange={setView}
-              options={[
-                {
-                  value: 'kanban',
-                  label: 'Kanban',
-                  icon: <LayoutDashboard className="h-4 w-4" />,
-                },
-                {
-                  value: 'ledger',
-                  label: 'Ledger',
-                  icon: <Table2 className="h-4 w-4" />,
-                },
-              ]}
-            />
             <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportCsv}>
               Export CSV
             </SecondaryAction>
@@ -275,89 +257,57 @@ export default function AgentPipelineClient({
       />
 
       {/* ── KPI row ──────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <AgentSummary>
         <AgentStatCard
           label="Total transactions"
           value={String(stats.total)}
           icon={<Building2 className="h-5 w-5" />}
-          sublabel={
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-                <span className="font-medium text-zinc-900 dark:text-white">
-                  {stats.active} Active
-                </span>
-              </span>
-              <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono-numeric text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-                {stats.closed} Closed
-              </span>
-            </div>
-          }
+          sublabel={`${stats.active} active · ${stats.closed} closed`}
         />
         <AgentStatCard
           label="Pipeline value"
           value={formatNairaCompact(stats.grossValue)}
-          icon={<Wallet className="h-5 w-5" />}
-          accent="neutral"
-          sublabel={
-            <span className="inline-flex items-center gap-1 text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-              <TrendingUp className="h-3.5 w-3.5" />
-              Gross mandate value
-            </span>
-          }
+          icon={<Wallet />}
+          sublabel="Gross mandate value"
         />
         <AgentStatCard
           label="Awaiting action"
-          value={String(stats.pending)}
-          icon={<Timer className="h-5 w-5" />}
+          value={stats.pending}
           accent="amber"
+          icon={<Timer />}
           sublabel={
-            <span className="flex items-center gap-1">
-              <span className="text-zinc-600 dark:text-zinc-400">Avg stage time:</span>
-              <span className="font-mono-numeric font-semibold text-zinc-900 dark:text-white">
-                {stats.averageStageDays !== null ? `${stats.averageStageDays} days` : '—'}
-              </span>
-            </span>
+            stats.averageStageDays !== null
+              ? `Average stage time · ${stats.averageStageDays} days`
+              : 'No stage history'
           }
         />
         <AgentStatCard
           label="Completed value"
           value={formatNairaCompact(stats.escrowValue)}
-          icon={<BadgeCheck className="h-5 w-5" />}
-          sublabel={
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#4edea3]" />
-                <span className="font-mono-numeric font-medium text-zinc-900 dark:text-white">
-                  {formatNairaCompact(stats.commissionValue)}
-                </span>
-                <span className="text-zinc-500">commission</span>
-              </span>
-              <span className="text-[11px] text-zinc-500">10% agency</span>
-            </div>
-          }
+          icon={<BadgeCheck />}
+          sublabel={`${formatNairaCompact(stats.commissionValue)} commission · 10%`}
         />
-      </div>
+      </AgentSummary>
 
       {/* ── Filter bar ───────────────────────────────────────────────────── */}
-      <AgentCard className="flex flex-col gap-4 p-5">
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-12">
-          <div className="md:col-span-5">
+      <AgentCard className="flex flex-col gap-3 p-4">
+        <div className={biz.toolbar}>
+          <div>
             <ToolbarSearch
               value={search}
               onChange={setSearch}
-              placeholder="Search by property, client name, or agreement ID…"
+              placeholder="Search property, client or agreement"
             />
           </div>
-          <div className="md:col-span-3">
+          <div>
             <ToolbarSelect
               ariaLabel="Deal type filter"
               value={typeFilter}
-              onChange={(value) => setTypeFilter(value as PipelineType)}
+              onChange={(value) => changeType(value as PipelineType)}
               options={typeOptions}
             />
           </div>
-          <div className="md:col-span-2">
+          <div>
             <ToolbarSelect
               ariaLabel="Sort order"
               value={sort}
@@ -370,7 +320,23 @@ export default function AgentPipelineClient({
               ]}
             />
           </div>
-          <div className="flex items-center md:col-span-2 md:justify-end">
+          <SegmentedControl<View>
+            value={view}
+            onChange={setView}
+            options={[
+              {
+                value: 'kanban',
+                label: 'Kanban',
+                icon: <LayoutDashboard className="h-4 w-4" />,
+              },
+              {
+                value: 'ledger',
+                label: 'Ledger',
+                icon: <Table2 className="h-4 w-4" />,
+              },
+            ]}
+          />
+          <div className="flex items-center">
             <span className="text-[13px] text-zinc-600 dark:text-zinc-400">
               <span className="font-mono-numeric font-semibold text-zinc-900 dark:text-white">
                 {filtered.length}
@@ -380,14 +346,14 @@ export default function AgentPipelineClient({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
-          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Stages:</span>
+        <div className="flex items-center gap-2 overflow-x-auto border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
+          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Stages</span>
           <FilterPill
             active={stageFilter === 'all'}
             onClick={() => setStageFilter('all')}
             count={deals.length}
           >
-            All Stages
+            All stages
           </FilterPill>
           {PIPELINE_STAGES.map((stage) => (
             <FilterPill
@@ -404,12 +370,12 @@ export default function AgentPipelineClient({
               type="button"
               onClick={() => {
                 setStageFilter('all');
-                setTypeFilter('all');
+                changeType('all');
                 setSearch('');
               }}
               className="ml-1 text-[13px] font-medium text-[var(--sovereign-hover)] hover:underline dark:text-[#4edea3]"
             >
-              Reset Filters
+              Reset filters
             </button>
           )}
         </div>
@@ -420,12 +386,12 @@ export default function AgentPipelineClient({
         <KanbanView
           byStage={byStage}
           stageTotals={stageTotals}
-          totalDeals={deals.length}
+
           emptyAll={deals.length === 0}
           filteredEmpty={deals.length > 0 && filtered.length === 0}
           onClearFilters={() => {
             setStageFilter('all');
-            setTypeFilter('all');
+            changeType('all');
             setSearch('');
           }}
         />
@@ -437,7 +403,7 @@ export default function AgentPipelineClient({
           filteredEmpty={deals.length > 0 && filtered.length === 0}
           onClearFilters={() => {
             setStageFilter('all');
-            setTypeFilter('all');
+            changeType('all');
             setSearch('');
           }}
         />
@@ -451,14 +417,13 @@ export default function AgentPipelineClient({
 function KanbanView({
   byStage,
   stageTotals,
-  totalDeals,
   emptyAll,
   filteredEmpty,
   onClearFilters,
 }: {
   byStage: Map<StageId, DealRecord[]>;
   stageTotals: Map<StageId, number>;
-  totalDeals: number;
+
   emptyAll: boolean;
   filteredEmpty: boolean;
   onClearFilters: () => void;
@@ -557,9 +522,7 @@ function DealCard({ deal, stage }: { deal: DealRecord; stage: StageId }) {
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5 text-zinc-500">
           <GripVertical className="h-4 w-4 shrink-0 opacity-40 transition-opacity group-hover:opacity-100" />
-          <span className="truncate font-mono-numeric text-[11px] ">
-            {deal.reference}
-          </span>
+          <span className="truncate font-mono-numeric text-[11px] ">{deal.reference}</span>
         </div>
         <div className="relative">
           <button
@@ -802,10 +765,7 @@ function LedgerView({
             const type = typeMeta(deal.type);
             const stage = stageMeta(deal.stage);
             return (
-              <tr
-                key={deal.id}
-                className="transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
-              >
+              <tr key={deal.id} className="transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
                 <AgentTd>
                   <div className="flex flex-col">
                     <span className="font-semibold text-zinc-900 dark:text-white">

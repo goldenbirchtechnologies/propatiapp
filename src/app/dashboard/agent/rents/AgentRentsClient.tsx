@@ -1,5 +1,6 @@
 'use client';
 
+import { AgentSummary, AgentStatCard, AgentPageHeader } from '../_lib/agent-ui';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -7,7 +8,6 @@ import {
   Wallet,
   AlertTriangle,
   BadgeCheck,
-  Search,
   Download,
   Eye,
   Receipt,
@@ -15,16 +15,11 @@ import {
   MapPin,
   Users,
   ChevronRight,
-  TrendingUp,
   CheckCircle2,
-  Plus,
-  Shield,
   RefreshCw,
 } from 'lucide-react';
 import {
   FinancePage,
-  FinanceHeader,
-  FinanceStatCard,
   FinanceProgress,
   FinanceStatus,
   FinanceFilterBar,
@@ -32,7 +27,6 @@ import {
   FinanceTabs,
   FinanceEmptyState,
   FinanceButton,
-  AGENT_FINANCE_LABEL,
   naira,
   nairaShort,
   formatDate,
@@ -53,11 +47,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
     const q = query.trim().toLowerCase();
     return collections.filter((c) => {
       const rate =
-        c.expectedRent > 0
-          ? (c.collectedRent / c.expectedRent) * 100
-          : c.collectedRent > 0
-            ? 100
-            : 0;
+        c.expectedRent > 0 ? (c.collectedRent / c.expectedRent) * 100 : c.collectedRent > 0 ? 100 : 0;
       const cleared = rate >= 99;
       const arrears = c.arrearCount > 0;
 
@@ -108,11 +98,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
     ];
     const body = collections.map((c) => {
       const rate =
-        c.expectedRent > 0
-          ? (c.collectedRent / c.expectedRent) * 100
-          : c.collectedRent > 0
-            ? 100
-            : 0;
+        c.expectedRent > 0 ? (c.collectedRent / c.expectedRent) * 100 : c.collectedRent > 0 ? 100 : 0;
       return [
         c.property.title,
         c.property.address ?? '',
@@ -141,8 +127,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
 
   return (
     <FinancePage>
-      <FinanceHeader
-
+      <AgentPageHeader
         title="Rent pipeline"
         description="Monitor rent collection, arrears and remittances across your managed properties."
         actions={
@@ -150,81 +135,42 @@ export default function AgentRentsClient({ summary, collections }: Props) {
             <FinanceButton onClick={exportCsv}>
               <Download className="h-3.5 w-3.5" /> Export
             </FinanceButton>
-            <FinanceButton variant="primary" onClick={() => setStatusTab('all')}>
-              <Plus className="h-3.5 w-3.5" /> Record payment
-            </FinanceButton>
+            <Link className="btn btn-primary" href="/dashboard/agent/payments">
+              <Wallet size={15} />
+              Payment records
+            </Link>
           </>
         }
       />
 
-      {/* KPI grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <FinanceStatCard
+      <AgentSummary>
+        <AgentStatCard
           label="Managed properties"
-          value={String(collections.length)}
-          hint={`(${totalUnits} unit${totalUnits === 1 ? '' : 's'} · ${occupiedUnits} occupied)`}
-          tone="primary"
-          icon={<Building2 className="h-4 w-4" />}
-          footer={
-            <div className="flex items-center justify-between border-t border-zinc-200 pt-3 text-xs dark:border-white/[0.08]">
-              <span className="text-zinc-600 dark:text-zinc-400">
-                {collections.filter((c) => c.agreementCount > 0).length} with active agreements
-              </span>
-              <TrendingUp className="h-3.5 w-3.5 text-primary dark:text-[#4edea3]" />
-            </div>
-          }
+          value={collections.length}
+          icon={<Building2 />}
+          sublabel={`${occupiedUnits} of ${totalUnits} units occupied · ${collections.filter((c) => c.agreementCount > 0).length} with agreements`}
         />
-
-        <FinanceStatCard
+        <AgentStatCard
           label="Collected this cycle"
           value={naira(totalCollected)}
-          tone="primary"
-          icon={<Wallet className="h-4 w-4" />}
-          footer={
-            <div className="space-y-1.5 border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
-              <div className="flex items-center justify-between text-[11px] text-zinc-600 dark:text-zinc-400">
-                <span>{collectionRate.toFixed(1)}% collected</span>
-                <span className="font-mono">Target {nairaShort(totalExpected)}</span>
-              </div>
-              <FinanceProgress value={collectionRate} />
-            </div>
-          }
+          icon={<Wallet />}
+          sublabel={`${collectionRate.toFixed(1)}% of ${nairaShort(totalExpected)}`}
+          trailing={<FinanceProgress value={collectionRate} />}
         />
-
-        <FinanceStatCard
-          label="Outstanding arrears"
+        <AgentStatCard
+          label="Arrears"
           value={naira(summary.arrearsTotal)}
-          tone="red"
-          icon={<AlertTriangle className="h-4 w-4" />}
-          footer={
-            <div className="flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
-                {summary.arrearsCount} item
-                {summary.arrearsCount === 1 ? '' : 's'} flagged
-              </span>
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                {arrearsCount} propert{arrearsCount === 1 ? 'y' : 'ies'}
-              </span>
-            </div>
-          }
+          icon={<AlertTriangle />}
+          accent="red"
+          sublabel={`${summary.arrearsCount} flagged · ${arrearsCount} propert${arrearsCount === 1 ? 'y' : 'ies'}`}
         />
-
-        <FinanceStatCard
+        <AgentStatCard
           label="Net remitted"
           value={naira(summary.totalInflows)}
-          hint="After agency and management fees"
-          tone="primary"
-          icon={<BadgeCheck className="h-4 w-4" />}
-          footer={
-            <div className="flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                Across all mandates
-              </span>
-              <Shield className="h-3.5 w-3.5 text-primary dark:text-[#4edea3]" />
-            </div>
-          }
+          icon={<BadgeCheck />}
+          sublabel="After agency and management fees"
         />
-      </div>
+      </AgentSummary>
 
       {/* Filter toolbar */}
       <FinanceFilterBar className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -256,9 +202,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
         <FinanceEmptyState
           icon={<Building2 className="h-6 w-6" />}
           title={
-            collections.length === 0
-              ? 'No managed properties yet'
-              : 'No properties match these filters'
+            collections.length === 0 ? 'No managed properties yet' : 'No properties match these filters'
           }
           description={
             collections.length === 0
@@ -290,14 +234,9 @@ export default function AgentRentsClient({ summary, collections }: Props) {
         <div className="space-y-4">
           {rows.map((c) => {
             const rate =
-              c.expectedRent > 0
-                ? (c.collectedRent / c.expectedRent) * 100
-                : c.collectedRent > 0
-                  ? 100
-                  : 0;
+              c.expectedRent > 0 ? (c.collectedRent / c.expectedRent) * 100 : c.collectedRent > 0 ? 100 : 0;
             const cleared = rate >= 99;
-            const tone: FinanceStatusTone =
-              c.arrearCount > 0 ? 'error' : cleared ? 'success' : 'pending';
+            const tone: FinanceStatusTone = c.arrearCount > 0 ? 'error' : cleared ? 'success' : 'pending';
             return (
               <div
                 key={c.property.id}
@@ -442,9 +381,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
         <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-600 dark:text-zinc-400">
           <span>
             Portfolios:{' '}
-            <span className="font-semibold text-zinc-900 dark:text-white">
-              {collections.length}
-            </span>
+            <span className="font-semibold text-zinc-900 dark:text-white">{collections.length}</span>
           </span>
           <span className="text-zinc-300 dark:text-zinc-700">•</span>
           <span>

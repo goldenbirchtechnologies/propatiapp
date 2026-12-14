@@ -1,5 +1,6 @@
 'use client';
 
+import { PropertyArt } from '@/components/agent/workspace/property-art';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,7 +13,6 @@ import {
   CheckCircle2,
   ChevronDown,
   Circle,
-  ImageIcon,
   Loader2,
   MapPin,
   Megaphone,
@@ -68,9 +68,7 @@ type CreatedListing = {
 };
 
 function humanise(value: string) {
-  return value
-    .replaceAll('_', ' ')
-    .replace(/\b\w/g, (character) => character.toUpperCase());
+  return value.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 function money(value: number) {
@@ -95,8 +93,7 @@ function StatusChip({
       'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-200',
     warning:
       'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200',
-    info:
-      'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/25 dark:bg-sky-500/10 dark:text-sky-200',
+    info: 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/25 dark:bg-sky-500/10 dark:text-sky-200',
   }[tone];
 
   return (
@@ -108,16 +105,8 @@ function StatusChip({
   );
 }
 
-function PropertyCard({
-  property,
-  onCreate,
-}: {
-  property: EligibleProperty;
-  onCreate: () => void;
-}) {
-  const existingLabel = property.existingListing
-    ? humanise(property.existingListing.status)
-    : null;
+function PropertyCard({ property, onCreate }: { property: EligibleProperty; onCreate: () => void }) {
+  const existingLabel = property.existingListing ? humanise(property.existingListing.status) : null;
   const unitSummary =
     property.scopedUnitCount === 0
       ? 'Whole assigned property'
@@ -128,21 +117,12 @@ function PropertyCard({
   return (
     <article className="rounded-xl border border-zinc-200 bg-white p-4 transition-colors hover:border-emerald-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-500/40">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800 sm:h-24 sm:w-36">
-          {property.coverImage ? (
-            <img
-              src={property.coverImage}
-              alt={`${property.title} property`}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-zinc-400 dark:text-zinc-500">
-              <ImageIcon className="h-6 w-6" aria-hidden="true" />
-              <span className="sr-only">No property image available</span>
-            </div>
-          )}
-        </div>
-
+        <PropertyArt
+          src={property.coverImage}
+          name={property.title}
+          category={property.propertyType}
+          className="block h-32 w-full shrink-0 overflow-hidden rounded-xl sm:h-28 sm:w-36"
+        />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
@@ -154,19 +134,17 @@ function PropertyCard({
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5" />
-                  {[property.address, property.area, property.state]
-                    .filter(Boolean)
-                    .join(', ')}
+                  {[property.address, property.area, property.state].filter(Boolean).join(', ')}
                 </span>
               </div>
               <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
                 <UserRound className="h-3.5 w-3.5" />
-                Assigned landlord: {property.ownerName}
+                {property.ownerName}
               </p>
             </div>
             <div className="text-right">
               <p className="text-sm font-semibold tabular-nums text-zinc-950 dark:text-white">
-                {money(property.price)}
+                {property.price > 0 ? money(property.price) : 'Price pending'}
               </p>
               <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                 {property.pricePeriod ? humanise(property.pricePeriod) : property.listingType}
@@ -176,12 +154,8 @@ function PropertyCard({
 
           <div className="mt-3 flex flex-wrap gap-1.5">
             <StatusChip tone="success">
-              <Check className="h-3 w-3" />
-              Assignment active
-            </StatusChip>
-            <StatusChip tone="success">
-              <ShieldCheck className="h-3 w-3" />
-              Permission granted
+              <ShieldCheck size={13} />
+              Listing permitted
             </StatusChip>
             {property.existingListing ? (
               <StatusChip tone={property.existingListing.isActive ? 'warning' : 'neutral'}>
@@ -236,15 +210,12 @@ function PermissionExplainer() {
     <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm dark:border-zinc-800 dark:bg-zinc-900/70">
       <div className="flex items-center gap-2">
         <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
-        <p className="font-semibold text-zinc-900 dark:text-white">
-          How listing permissions work
-        </p>
+        <p className="font-semibold text-zinc-900 dark:text-white">How listing permissions work</p>
       </div>
       <ul className="mt-3 space-y-2.5 text-xs leading-5 text-zinc-700 dark:text-zinc-300">
         <li className="flex gap-2">
           <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
-          The landlord assigns a property and explicitly grants listing-creation
-          permission.
+          The landlord assigns a property and explicitly grants listing-creation permission.
         </li>
         <li className="flex gap-2">
           <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
@@ -256,8 +227,7 @@ function PermissionExplainer() {
         </li>
       </ul>
       <p className="mt-3 border-t border-zinc-200 pt-3 text-xs leading-5 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-        Agents cannot grant themselves permissions. Only the landlord can change the
-        mandate.
+        Agents cannot grant themselves permissions. Only the landlord can change the mandate.
       </p>
     </div>
   );
@@ -274,27 +244,22 @@ export default function AgentMarketingListingForm({
 }) {
   const router = useRouter();
   const initialProperty = properties.find(
-    (property) =>
-      property.id === initialSourceListingId && property.canCreateListing,
+    (property) => property.id === initialSourceListingId && property.canCreateListing
   );
   const [propertyId, setPropertyId] = useState(initialProperty?.id ?? '');
   const [permissionExplained, setPermissionExplained] = useState(false);
   const [title, setTitle] = useState(initialProperty?.title ?? '');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState(String(initialProperty?.price || ''));
-  const [pricePeriod, setPricePeriod] = useState(
-    initialProperty?.pricePeriod || 'year',
-  );
-  const [unitIds, setUnitIds] = useState<string[]>(
-    initialProperty?.creatableUnitIds ?? [],
-  );
+  const [pricePeriod, setPricePeriod] = useState(initialProperty?.pricePeriod || 'year');
+  const [unitIds, setUnitIds] = useState<string[]>(initialProperty?.creatableUnitIds ?? []);
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdListing, setCreatedListing] = useState<CreatedListing | null>(null);
 
   const property = useMemo(
     () => properties.find((item) => item.id === propertyId) ?? null,
-    [properties, propertyId],
+    [properties, propertyId]
   );
   const availableUnits =
     property?.units.filter((unit) => property.creatableUnitIds.includes(unit.id)) ?? [];
@@ -356,16 +321,12 @@ export default function AgentMarketingListingForm({
       const listing = result.data as CreatedListing;
       setCreatedListing(listing);
       toast({
-        title:
-          listing.status === 'published'
-            ? 'Listing published'
-            : 'Listing saved for approval',
+        title: listing.status === 'published' ? 'Listing published' : 'Listing saved for approval',
         description: 'The marketing record is linked to the landlord-owned property.',
       });
       router.refresh();
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unable to create listing.';
+      const message = error instanceof Error ? error.message : 'Unable to create listing.';
       setSubmitError(message);
       toast({
         title: 'Could not create listing',
@@ -427,14 +388,11 @@ export default function AgentMarketingListingForm({
               No eligible properties yet.
             </h2>
             <p className="mt-2 max-w-[65ch] text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-              A landlord needs to assign a property to you and enable
-              listing-creation permission before you can publish it to the
-              marketplace.
+              A landlord needs to assign a property to you and enable listing-creation permission before you
+              can publish it to the marketplace.
             </p>
             {emptyContext && (
-              <p className="mt-2 text-xs leading-5 text-amber-800 dark:text-amber-200">
-                {emptyContext}
-              </p>
+              <p className="mt-2 text-xs leading-5 text-amber-800 dark:text-amber-200">{emptyContext}</p>
             )}
           </div>
         </div>
@@ -456,10 +414,7 @@ export default function AgentMarketingListingForm({
           >
             How listing permissions work
             <ChevronDown
-              className={cn(
-                'h-4 w-4 transition-transform',
-                permissionExplained && 'rotate-180',
-              )}
+              className={cn('h-4 w-4 transition-transform', permissionExplained && 'rotate-180')}
             />
           </button>
         </div>
@@ -477,11 +432,7 @@ export default function AgentMarketingListingForm({
     return (
       <div className="space-y-3">
         {properties.map((item) => (
-          <PropertyCard
-            key={item.id}
-            property={item}
-            onCreate={() => chooseProperty(item)}
-          />
+          <PropertyCard key={item.id} property={item} onCreate={() => chooseProperty(item)} />
         ))}
       </div>
     );
@@ -515,22 +466,16 @@ export default function AgentMarketingListingForm({
         )}
       </div>
 
-      <form
-        onSubmit={submit}
-        className="mt-3 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_290px]"
-      >
+      <form onSubmit={submit} className="mt-3 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_290px]">
         <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
           <div className="flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
               <Megaphone className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-base font-semibold text-zinc-950 dark:text-white">
-                Marketing details
-              </h2>
+              <h2 className="text-base font-semibold text-zinc-950 dark:text-white">Marketing details</h2>
               <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">
-                Write the public-facing copy. Ownership and pricing remain controlled
-                by the landlord.
+                Write the public-facing copy. Ownership and pricing remain controlled by the landlord.
               </p>
             </div>
           </div>
@@ -607,8 +552,7 @@ export default function AgentMarketingListingForm({
                 Units to advertise
               </legend>
               <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-                Only vacant, available units not covered by an active listing are
-                shown.
+                Only vacant, available units not covered by an active listing are shown.
               </p>
               <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
                 {availableUnits.map((unit) => (
@@ -623,7 +567,7 @@ export default function AgentMarketingListingForm({
                         setUnitIds((current) =>
                           event.target.checked
                             ? [...current, unit.id]
-                            : current.filter((id) => id !== unit.id),
+                            : current.filter((id) => id !== unit.id)
                         )
                       }
                       className="h-4 w-4 accent-emerald-700"
@@ -651,46 +595,28 @@ export default function AgentMarketingListingForm({
             </button>
             <button
               type="submit"
-              disabled={
-                saving ||
-                !title.trim() ||
-                (!property.sourceListingId && !price.trim())
-              }
+              disabled={saving || !title.trim() || (!property.sourceListingId && !price.trim())}
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-zinc-900"
             >
-              {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Check className="h-4 w-4" />
-              )}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
               {saving ? 'Creating listing…' : 'Create listing'}
             </button>
           </div>
         </section>
 
         <aside className="rounded-xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
-          <p className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-            Approved source property
-          </p>
-          <h3 className="mt-2 text-base font-semibold text-zinc-950 dark:text-white">
-            {property.title}
-          </h3>
+          <p className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Approved source property</p>
+          <h3 className="mt-2 text-base font-semibold text-zinc-950 dark:text-white">{property.title}</h3>
           <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">
             {[property.address, property.area, property.state].filter(Boolean).join(', ')}
           </p>
           <dl className="mt-4 space-y-3 border-t border-zinc-200 pt-4 text-sm dark:border-zinc-800">
             <div>
-              <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                Assigned landlord
-              </dt>
-              <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">
-                {property.ownerName}
-              </dd>
+              <dt className="text-xs text-zinc-500 dark:text-zinc-400">Assigned landlord</dt>
+              <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{property.ownerName}</dd>
             </div>
             <div>
-              <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                Approved asking price
-              </dt>
+              <dt className="text-xs text-zinc-500 dark:text-zinc-400">Approved asking price</dt>
               <dd className="mt-0.5 font-semibold tabular-nums text-zinc-900 dark:text-white">
                 {money(property.price)}
               </dd>
@@ -699,17 +625,13 @@ export default function AgentMarketingListingForm({
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                Listing type
-              </dt>
-              <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">
-                {property.listingType}
-              </dd>
+              <dt className="text-xs text-zinc-500 dark:text-zinc-400">Listing type</dt>
+              <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{property.listingType}</dd>
             </div>
           </dl>
           <p className="mt-4 border-t border-zinc-200 pt-4 text-xs leading-5 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-            Your marketing record references this landlord-owned property. It does
-            not create a second property asset.
+            Your marketing record references this landlord-owned property. It does not create a second
+            property asset.
           </p>
         </aside>
       </form>

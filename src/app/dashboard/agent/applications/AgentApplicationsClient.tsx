@@ -1,5 +1,8 @@
 'use client';
 
+import Link from 'next/link';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { AgentEmptyState, AgentSummary, AgentStatCard, SegmentedControl } from '../_lib/agent-ui';
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -12,7 +15,7 @@ import {
   ChevronRight,
   Download,
   FileText,
-  Fingerprint,
+  Copy,
   Lock,
   Mail,
   MessageSquare,
@@ -37,7 +40,6 @@ import {
   OpsPage,
   OpsPageHeader,
   OpsSelect,
-  OpsStatCard,
   OpsTextarea,
   formatCompactNaira,
   formatDate,
@@ -111,6 +113,7 @@ export type ApplicationMessage = {
 };
 
 export type ApplicationPropertyOption = {
+  canInvite: boolean;
   id: string;
   title: string;
   address: string;
@@ -122,7 +125,7 @@ export type ApplicationPropertyOption = {
 /* ------------------------------------------------------------------ */
 
 const STATUS_META: Record<ApplicationRow['status'], { label: string; tone: OpsTone }> = {
-  pending: { label: 'Pending Review', tone: 'warning' },
+  pending: { label: 'Pending review', tone: 'warning' },
   under_review: { label: 'Under review', tone: 'info' },
   accepted: { label: 'Approved', tone: 'success' },
   rejected: { label: 'Rejected', tone: 'danger' },
@@ -252,8 +255,30 @@ export default function AgentApplicationsClient({
     }
   };
 
+  function exportApplications() {
+    const rows = [
+      ['Applicant', 'Property', 'Submitted', 'Status'],
+      ...filtered.map((row) => [row.tenant.fullName, row.listing?.title ?? '', row.createdAt, row.status]),
+    ];
+    const csv = rows
+      .map((row) =>
+        row
+          .map((cell) => {
+            const text = /^[=+@\-\t\r]/.test(cell) ? "'" + cell : cell;
+            return '"' + text.replaceAll('"', '""') + '"';
+          })
+          .join(',')
+      )
+      .join('\r\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    link.download = 'applications.csv';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
   const statusTabs = [
-    { key: 'all', label: 'All Applications', count: counts.total },
+    { key: 'all', label: 'All applications', count: counts.total },
     { key: 'pending', label: 'Pending Review', count: counts.pending },
     {
       key: 'under_review',
@@ -268,7 +293,7 @@ export default function AgentApplicationsClient({
     <OpsPage>
       <OpsPageHeader
         title="Applications"
-        description="Review applicant submissions, manage verification and track approval progress."
+        description="Review submissions, check documents and message applicants."
 
         action={
           <OpsButton variant="primary" onClick={() => setShowInvite(true)}>
@@ -278,71 +303,40 @@ export default function AgentApplicationsClient({
         }
       />
 
-      {/* KPI bar */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <OpsStatCard
-          label="Total applications"
+      <AgentSummary>
+        <AgentStatCard
+          label="Applications"
           value={counts.total}
-          tone="neutral"
-          icon={<Users className="h-4 w-4" />}
-          sub={`${counts.actionRequired} awaiting action`}
-          badge={{ label: 'All records', tone: 'neutral' }}
+          icon={<Users />}
+          sublabel={`${counts.actionRequired} awaiting action`}
         />
-        <OpsStatCard
-          label="Open conversations"
+        <AgentStatCard
+          label="Conversations"
           value={conversations.length}
-          tone="primary"
-          icon={<MessageSquare className="h-4 w-4" />}
-          sub={`${conversations.reduce((s, c) => s + c.unreadCount, 0)} unread across threads`}
-          badge={{ label: 'Messages', tone: 'primary' }}
+          icon={<MessageSquare />}
+          sublabel={`${conversations.reduce((s, c) => s + c.unreadCount, 0)} unread messages`}
         />
-        <OpsStatCard
-          label="Approved"
-          value={counts.approved}
-          tone="success"
-          icon={<BadgeCheck className="h-4 w-4" />}
-          sub="Ready for the next tenancy step"
-          badge={{ label: 'Approved', tone: 'success' }}
-        />
-        <OpsStatCard
-          label="Rejected"
-          value={counts.rejected}
-          tone="danger"
-          icon={<AlertTriangle className="h-4 w-4" />}
-          sub="Closed applications"
-          badge={{ label: 'Rejected', tone: 'danger' }}
-        />
-      </div>
+        <AgentStatCard label="Approved" value={counts.approved} icon={<BadgeCheck />} />
+        <AgentStatCard label="Rejected" value={counts.rejected} accent="red" icon={<AlertTriangle />} />
+      </AgentSummary>
+      <SegmentedControl
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'vetting', label: 'Applications', icon: <Scale size={16} /> },
+          { value: 'comms', label: 'Messages', icon: <MessageSquare size={16} /> },
+        ]}
+      />
 
-      {/* View switcher */}
-      <div className="flex items-center gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-zinc-800/50 w-fit">
-        <button
-          type="button"
-          onClick={() => setView('vetting')}
-          className={
-            view === 'vetting'
-              ? 'px-4 py-2 rounded-md text-[13px] font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-colors inline-flex items-center gap-2'
-              : 'px-4 py-2 rounded-md text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors inline-flex items-center gap-2'
-          }
-        >
-          <Scale className="h-4 w-4" />
-          Applications
-        </button>
-        <button
-          type="button"
-          onClick={() => setView('comms')}
-          className={
-            view === 'comms'
-              ? 'px-4 py-2 rounded-md text-[13px] font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-sm transition-colors inline-flex items-center gap-2'
-              : 'px-4 py-2 rounded-md text-[13px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors inline-flex items-center gap-2'
-          }
-        >
-          <MessageSquare className="h-4 w-4" />
-          Messages
-        </button>
-      </div>
-
-      {view === 'vetting' ? (
+      {view === 'vetting' && initialApplications.length === 0 ? (
+        <OpsCard>
+          <AgentEmptyState
+            icon={<Users />}
+            title="No applications yet"
+            description="Invite a prospective tenant to apply. Their submission and review status will appear here."
+          />
+        </OpsCard>
+      ) : view === 'vetting' ? (
         <>
           {/* Filters */}
           <OpsCard className="p-4 space-y-4">
@@ -352,7 +346,8 @@ export default function AgentApplicationsClient({
                 <OpsInput
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search applicant, email, property, or application ID..."
+                  aria-label="Search applications"
+                  placeholder="Search applications"
                   className="pl-10"
                 />
               </div>
@@ -423,7 +418,12 @@ export default function AgentApplicationsClient({
                 title="Applications"
                 icon={<Users className="h-4 w-4" />}
                 action={
-                  <OpsButton variant="secondary" className="px-2.5 py-1.5 text-[11px]">
+                  <OpsButton
+                    variant="secondary"
+                    disabled={!filtered.length}
+                    onClick={exportApplications}
+                    className="px-2.5 py-1.5 text-[11px]"
+                  >
                     <Download className="h-3.5 w-3.5" />
                     Export CSV
                   </OpsButton>
@@ -433,30 +433,19 @@ export default function AgentApplicationsClient({
                 <OpsEmptyState
                   icon={<Users className="h-6 w-6" />}
                   title="No applications in this view"
-                  description={
-                    initialApplications.length === 0
-                      ? 'No tenancy applications have been submitted against your managed mandates yet.'
-                      : 'Adjust the status, property or search filters to widen the review queue.'
-                  }
+                  description="Try a different status, property or search."
                   action={
-                    initialApplications.length === 0 ? (
-                      <OpsButton variant="primary" onClick={() => setShowInvite(true)}>
-                        <Plus className="h-4 w-4" />
-                        Invite applicant
-                      </OpsButton>
-                    ) : (
-                      <OpsButton
-                        variant="secondary"
-                        onClick={() => {
-                          setQuery('');
-                          setStatusTab('all');
-                          setPropertyId('all');
-                          setListingType('all');
-                        }}
-                      >
-                        Clear filters
-                      </OpsButton>
-                    )
+                    <OpsButton
+                      variant="secondary"
+                      onClick={() => {
+                        setQuery('');
+                        setStatusTab('all');
+                        setPropertyId('all');
+                        setListingType('all');
+                      }}
+                    >
+                      Clear filters
+                    </OpsButton>
                   }
                 />
               ) : (
@@ -464,12 +453,12 @@ export default function AgentApplicationsClient({
                   <table className="w-full text-left text-sm">
                     <thead className="bg-zinc-50 text-xs font-medium text-zinc-500 dark:bg-zinc-800/50 dark:text-zinc-400">
                       <tr>
-                        <th className="py-3 px-4 font-semibold">Applicant &amp; Credentials</th>
-                        <th className="py-3 px-4 font-semibold">Mandate &amp; Unit</th>
-                        <th className="py-3 px-4 font-semibold">Financial &amp; Affordability</th>
-                        <th className="py-3 px-4 font-semibold">Verification Check</th>
+                        <th className="py-3 px-4 font-semibold">Applicant</th>
+                        <th className="py-3 px-4 font-semibold">Property</th>
+                        <th className="py-3 px-4 font-semibold">Affordability</th>
+                        <th className="py-3 px-4 font-semibold">Verification</th>
                         <th className="py-3 px-4 font-semibold">Status</th>
-                        <th className="py-3 px-4 font-semibold text-right">Desk Action</th>
+                        <th className="py-3 px-4 font-semibold text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.08]">
@@ -600,8 +589,8 @@ export default function AgentApplicationsClient({
                   Statutory Housing &amp; Compliance Accord
                 </div>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-                  Operations strictly governed by the Lagos State Tenancy Law (2011), the Nigeria
-                  Data Protection Regulation (NDPR 2023) and the Anti-Money Laundering Act (2022).
+                  Operations strictly governed by the Lagos State Tenancy Law (2011), the Nigeria Data
+                  Protection Regulation (NDPR 2023) and the Anti-Money Laundering Act (2022).
                 </p>
               </div>
             </div>
@@ -653,11 +642,7 @@ export default function AgentApplicationsClient({
                     <div className="flex items-start gap-3">
                       <span className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-xs font-semibold text-zinc-700 dark:text-zinc-300 shrink-0 overflow-hidden">
                         {c.participantAvatar ? (
-                          <img
-                            src={c.participantAvatar}
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
+                          <img src={c.participantAvatar} alt="" className="h-full w-full object-cover" />
                         ) : (
                           initialsOf(c.participantName)
                         )}
@@ -986,9 +971,7 @@ function ApplicationDossier({
                 </div>
                 <div className="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
                   <div
-                    className={
-                      c.done ? 'bg-primary h-1.5 rounded-full' : 'bg-amber-500 h-1.5 rounded-full'
-                    }
+                    className={c.done ? 'bg-primary h-1.5 rounded-full' : 'bg-amber-500 h-1.5 rounded-full'}
                     style={{ width: c.done ? '100%' : '20%' }}
                   />
                 </div>
@@ -1111,94 +1094,91 @@ function InviteApplicantModal({
   properties: ApplicationPropertyOption[];
   onClose: () => void;
 }) {
-  const [listingId, setListingId] = useState(properties[0]?.id ?? '');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-
+  const rentals = properties.filter((property) => property.canInvite);
+  const [listingId, setListingId] = useState(rentals[0]?.id ?? '');
+  const [message, setMessage] = useState('');
+  const link =
+    listingId && typeof window !== 'undefined'
+      ? window.location.origin + '/listings/' + encodeURIComponent(listingId)
+      : '';
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setMessage('Link copied. Share it with the applicant.');
+    } catch {
+      setMessage('Select the link and copy it manually.');
+    }
+  }
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-[3px]"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Invite prospective tenant"
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <div className="max-h-[min(90dvh,52rem)] w-full max-w-lg overflow-y-auto rounded-[1.125rem] border border-zinc-200/90 bg-white p-6 text-foreground shadow-[0_8px_30px_rgb(0,0,0,0.14)] dark:border-white/[0.10] dark:bg-zinc-900 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-zinc-900 dark:text-white">
-              Invite Prospective Tenant
-            </h3>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-              Issue a self-service digital application link
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-            aria-label="Close"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="space-y-3">
-          <OpsField label="Target Mandate &amp; Unit">
-            <OpsSelect value={listingId} onChange={(e) => setListingId(e.target.value)}>
-              <option value="">Select a property</option>
-              {properties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title} — {formatCompactNaira(p.price)}
-                </option>
-              ))}
-            </OpsSelect>
-          </OpsField>
-          <OpsField label="Tenant Full Legal Name / Corporate Entity">
-            <OpsInput
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Dr. Babatunde Sanwo-Olu or Dangote Refineries Ltd"
-            />
-          </OpsField>
-          <div className="grid grid-cols-2 gap-2">
-            <OpsField label="Email Address">
+      <DialogContent className="max-w-md space-y-4">
+        <DialogTitle>Invite applicant</DialogTitle>
+        <DialogDescription>
+          {link
+            ? 'Share the rental listing. Applicants can sign in as tenants and apply from the listing page.'
+            : 'You need access to applications for a published rental before you can share its link.'}
+        </DialogDescription>
+        {link ? (
+          <>
+            <OpsField label="Rental property">
+              <OpsSelect
+                aria-label="Rental property"
+                value={listingId}
+                onChange={(e) => {
+                  setListingId(e.target.value);
+                  setMessage('');
+                }}
+              >
+                {rentals.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title} · {formatCompactNaira(p.price)}
+                  </option>
+                ))}
+              </OpsSelect>
+            </OpsField>
+            <OpsField label="Listing link">
               <OpsInput
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tenant@domain.com"
+                aria-label="Listing link"
+                readOnly
+                value={link}
+                onFocus={(e) => e.target.select()}
               />
             </OpsField>
-            <OpsField label="Phone (+234)">
-              <OpsInput
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="0803 000 0000"
-              />
-            </OpsField>
-          </div>
-          <div className="p-3 rounded-lg bg-[var(--sovereign-container-bg)] dark:bg-primary/10 flex items-start gap-2.5">
-            <Fingerprint className="h-5 w-5 text-primary dark:text-[#4edea3] shrink-0 mt-0.5" />
-            <span className="text-xs text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">
-              The applicant receives an automated invitation to verify via NIN/BVN biometric
-              screening and upload 6 months of certified bank statements via Open Banking.
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-2 pt-2">
-          <OpsButton variant="secondary" onClick={onClose}>
-            Cancel
-          </OpsButton>
-          <OpsButton variant="primary" disabled={!listingId || !name.trim() || !email.trim()}>
-            <Send className="h-4 w-4" />
-            Generate &amp; Dispatch Link
-          </OpsButton>
-        </div>
-      </div>
-    </div>
+            {message && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {message}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <a
+                className="text-sm font-medium text-primary hover:underline"
+                href={link}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Preview listing
+              </a>
+              <button
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90"
+                onClick={copyLink}
+              >
+                <Copy size={16} />
+                Copy link
+              </button>
+            </div>
+          </>
+        ) : (
+          <Link className="text-sm font-semibold text-primary" href="/dashboard/agent/listings">
+            View my listings
+          </Link>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -1253,9 +1233,7 @@ function DecisionModal({
         {done ? (
           <div className="p-4 rounded-lg bg-[var(--sovereign-container-bg)] dark:bg-primary/10 flex items-start gap-2.5">
             <CheckCircle2 className="h-5 w-5 text-primary dark:text-[#4edea3] shrink-0 mt-0.5" />
-            <span className="text-sm text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">
-              {done}
-            </span>
+            <span className="text-sm text-[var(--sovereign-hover)] dark:text-[#6ffbbe]">{done}</span>
           </div>
         ) : (
           <>

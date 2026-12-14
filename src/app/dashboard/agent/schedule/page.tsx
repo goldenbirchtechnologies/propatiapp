@@ -10,9 +10,10 @@ import { prisma } from '@/lib/prisma';
 export default async function AgentSchedulePage({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string }>;
+  searchParams: Promise<{ new?: string; leadId?: string }>;
 }) {
-  const newInspection = (await searchParams).new === 'inspection';
+  const { new: action, leadId } = await searchParams;
+  const newInspection = action === 'inspection';
   const user = await getCurrentUserWithProfile();
 
   if (!user) redirect('/sign-in');
@@ -63,11 +64,16 @@ export default async function AgentSchedulePage({
       <ErrorBoundary>
         {newInspection && !properties.length && (
           <p role="status" className="mb-4 rounded-md border border-border bg-card p-4 text-sm">
-            No listings are available for scheduling. Check that your property has a listing and that
-            your mandate includes inspections.
+            No listings are available for scheduling. Check that your property has a listing and that your
+            mandate includes inspections.
           </p>
         )}
-        <AgentScheduleClient newInspection={newInspection} properties={properties} leads={leads} />
+        <AgentScheduleClient
+          initialLeadId={leadId}
+          newInspection={newInspection}
+          properties={properties}
+          leads={leads}
+        />
       </ErrorBoundary>
     </DashboardShell>
   );

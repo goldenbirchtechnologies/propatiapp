@@ -1,5 +1,6 @@
 'use client';
 
+import biz from '@/components/agent/workspace/business.module.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -76,7 +77,8 @@ export default function TenantRailShell({
   const agent = userRole === 'agent';
   const landlord = userRole === 'landlord';
   const sharedSidebar = tenant || agent || landlord;
-  const agentPortfolio = agent && /^\/dashboard\/agent(?:\/properties(?:\/.*)?)?$/.test(pathname);
+  const agentBusiness = agent && /^\/dashboard\/agent\/(schedule|invites|listings|market|analytics|clients|leads|applications|pipeline|deals|agreements|buy|sell|rents)(?:\/|$)/.test(pathname);
+  const agentPortfolio = agentBusiness || agent && /^\/dashboard\/agent(?:\/properties(?:\/.*)?)?$/.test(pathname);
   const landlordGroup = userRole === 'landlord' ? getWorkspaceContext(userRole, pathname)?.group?.tabs[0]?.href : null;
   const propertyWorkspace = landlordGroup === '/dashboard/landlord/properties';
   const rentalView = landlordGroup === '/dashboard/landlord/rents';
@@ -326,7 +328,7 @@ export default function TenantRailShell({
           </div>
         </header>
 
-        <div ref={scrollArea} id={tenant || agent ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && !isInbox && styles.tenantContent, tenant && pathname === '/dashboard/tenant' && styles.home, agentPortfolio && styles.agentContent, userRole === 'landlord' && 'landlord-content')}>
+        <div ref={scrollArea} id={tenant || agent ? undefined : 'main-content'} className={cn('content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6', tenant && !isInbox && styles.tenantContent, tenant && pathname === '/dashboard/tenant' && styles.home, agentPortfolio && styles.agentContent, agentBusiness && biz.canvas, userRole === 'landlord' && 'landlord-content')}>
           {!isInbox && (tenant ? (
             <TenantSections items={items} parent={activeItem} current={current} />
           ) : userRole === 'agent' ? (
@@ -336,7 +338,7 @@ export default function TenantRailShell({
           ))}
           {!isInbox && !hideOnboardingOverlay && userRole === 'estate_manager' && <OnboardingOverlay />}
           {userRole && pathname === '/dashboard/' + userRole.replace('_', '-') && <CoOwnerInvitations />}
-          {tenant && !isInbox ? <div className={styles.page}>{children}</div> : children}
+          {tenant && !isInbox ? <div className={styles.page}>{children}</div> : agentBusiness ? <main id="main-content" className={biz.workspace}>{children}</main> : children}
           {!isInbox && !hideOnboardingOverlay && inlineOnboarding && <OnboardingOverlay inline />}
         </div>
 

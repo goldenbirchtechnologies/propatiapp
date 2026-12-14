@@ -255,6 +255,7 @@ export default function AgentAgreementNewClient({
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const stepList = useRef<HTMLOListElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const supportingInputRef = useRef<HTMLInputElement>(null);
   const initialVars = getTemplateVars(initialAgreement?.templateVars);
@@ -266,6 +267,11 @@ export default function AgentAgreementNewClient({
   const initialType = findAgreementType(initialTypeId) ?? AGREEMENT_TYPES[0];
 
   const [step, setStep] = useState(1);
+  useEffect(() => {
+    const list = stepList.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (list && current) list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+  }, [step]);
   const [category, setCategory] = useState<AgreementCategoryId>(initialType.category);
   const [typeSearch, setTypeSearch] = useState('');
   const [typeId, setTypeId] = useState(initialType.id);
@@ -769,8 +775,8 @@ export default function AgentAgreementNewClient({
     });
 
   return (
-    <main className="mx-auto w-full max-w-[1500px] px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-      <header className="mb-5 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-start sm:justify-between dark:border-white/[0.08]">
+    <div className="pb-6">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
 
           <h1 className="mt-1.5 text-balance text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
@@ -781,8 +787,7 @@ export default function AgentAgreementNewClient({
                 : 'Create an agreement'}
           </h1>
           <p className="mt-1 max-w-2xl text-sm leading-5 text-zinc-600 dark:text-zinc-400">
-            Reuse property and client records, then follow the approval route required for this
-            document type.
+            Choose a document type, add the parties and review the terms before submitting.
           </p>
         </div>
         <Button
@@ -799,9 +804,9 @@ export default function AgentAgreementNewClient({
       <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)] 2xl:grid-cols-[220px_minmax(0,1fr)_290px]">
         <aside
           aria-label="Agreement creation steps"
-          className="min-w-0 lg:sticky lg:top-20 lg:self-start"
+          className="min-w-0 rounded-xl border border-border bg-white p-2 lg:sticky lg:top-3 lg:self-start"
         >
-          <ol className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible">
+          <ol ref={stepList} className="relative flex w-full min-w-0 gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible">
             {STEPS.map((item) => {
               const active = step === item.id;
               const complete = step > item.id;
@@ -813,6 +818,7 @@ export default function AgentAgreementNewClient({
                       if (item.id < step) setStep(item.id);
                     }}
                     disabled={item.id > step}
+                    aria-current={active ? "step" : undefined}
                     className={`flex w-full min-w-[148px] items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors lg:min-w-0 ${
                       active
                         ? 'bg-emerald-50 text-emerald-950 dark:bg-emerald-500/10 dark:text-emerald-100'
@@ -836,7 +842,7 @@ export default function AgentAgreementNewClient({
                       <span className="block whitespace-nowrap text-[12px] font-semibold lg:whitespace-normal">
                         {item.label}
                       </span>
-                      <span className="hidden text-[10px] font-normal text-zinc-500 lg:block dark:text-zinc-400">
+                      <span className="hidden text-xs font-normal text-zinc-500 lg:block dark:text-zinc-400">
                         {item.detail}
                       </span>
                     </span>
@@ -879,7 +885,7 @@ export default function AgentAgreementNewClient({
             </p>
           </div>
 
-          <div className="p-5">
+          <div className="p-4 sm:p-5">
             {error ? (
               <div
                 role="alert"
@@ -2067,7 +2073,7 @@ export default function AgentAgreementNewClient({
           </div>
         </aside>
       </div>
-    </main>
+    </div>
   );
 }
 

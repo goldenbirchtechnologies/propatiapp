@@ -1,13 +1,11 @@
+import { publicationIssues } from '@/lib/public-listing';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
-import {
-  getAgentPermissionListingIds,
-  getAgentPropertyPermissionListingIds,
-} from '@/lib/agent-access';
+import { getAgentPermissionListingIds, getAgentPropertyPermissionListingIds } from '@/lib/agent-access';
 import AgentApplicationsClient, {
   type ApplicationConversation,
   type ApplicationMessage,
@@ -36,13 +34,13 @@ export default async function AgentApplicationsPage() {
       user.id,
       'view_applications',
       'add_screening_notes',
-      'recommend_application_decision',
+      'recommend_application_decision'
     ),
     getAgentPropertyPermissionListingIds(
       user.id,
       'view_applications',
       'add_screening_notes',
-      'recommend_application_decision',
+      'recommend_application_decision'
     ),
   ]);
   const permittedListingIds = [...new Set([...listingIds, ...propertyListingIds])];
@@ -75,7 +73,27 @@ export default async function AgentApplicationsPage() {
       where: managedListingFilter,
       orderBy: { updatedAt: 'desc' },
       take: 100,
-      select: { id: true, title: true, address: true, price: true },
+      select: {
+        id: true,
+        title: true,
+        address: true,
+        price: true,
+        status: true,
+        area: true,
+        state: true,
+        propertyType: true,
+        listingType: true,
+        pricePeriod: true,
+        description: true,
+        agent: { select: { fullName: true, email: true, phone: true } },
+        owner: { select: { fullName: true, email: true, phone: true } },
+        marketingListings: {
+          where: { status: 'published', approvalStatus: 'approved' },
+          orderBy: { updatedAt: 'desc' },
+          take: 1,
+          select: { title: true, description: true },
+        },
+      },
     }),
     prisma.conversation.findMany({
       where: {
@@ -181,6 +199,14 @@ export default async function AgentApplicationsPage() {
     title: l.title,
     address: l.address,
     price: l.price.toString(),
+    canInvite:
+      l.status === 'active' &&
+      l.listingType === 'rent' &&
+      publicationIssues({
+        ...l,
+        title: l.marketingListings[0]?.title || l.title,
+        description: l.marketingListings[0]?.description || l.description,
+      }).length === 0,
   }));
 
   return (

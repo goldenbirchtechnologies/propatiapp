@@ -10,9 +10,35 @@ export default async function AgentLeadsPage() {
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
   const [leads, assignments] = await Promise.all([
-    prisma.agentLead.findMany({ where: { agentId: user.id }, include: { listing: { select: { title: true, address: true } } }, orderBy: { updatedAt: 'desc' }, take: 100 }),
-    prisma.agentAssignment.findMany({ where: { agentId: user.id, status: 'active' }, include: { listing: { select: { id: true, title: true, address: true } } }, orderBy: { createdAt: 'desc' } }),
+    prisma.agentLead.findMany({
+      where: { agentId: user.id },
+      include: { listing: { select: { title: true, address: true } } },
+      orderBy: { updatedAt: 'desc' },
+      take: 100,
+    }),
+    prisma.agentAssignment.findMany({
+      where: { agentId: user.id, status: 'active' },
+      include: { listing: { select: { id: true, title: true, address: true } } },
+      orderBy: { createdAt: 'desc' },
+    }),
   ]);
-  const properties = assignments.filter((assignment) => Array.isArray(assignment.permissions) && assignment.permissions.includes('manage_leads')).map((assignment) => assignment.listing);
-  return <DashboardShell navigation={AGENT_NAVIGATION} userRole={user.role} userName={user.fullName} userAvatar={user.avatarUrl || undefined}><main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8"><AgentLeadsClient initialLeads={leads.map((lead) => ({ ...lead, createdAt: lead.createdAt.toISOString() }))} properties={properties} /></main></DashboardShell>;
+  const properties = assignments
+    .filter(
+      (assignment) =>
+        Array.isArray(assignment.permissions) && assignment.permissions.includes('manage_leads')
+    )
+    .map((assignment) => assignment.listing);
+  return (
+    <DashboardShell
+      navigation={AGENT_NAVIGATION}
+      userRole={user.role}
+      userName={user.fullName}
+      userAvatar={user.avatarUrl || undefined}
+    >
+      <AgentLeadsClient
+        initialLeads={leads.map((lead) => ({ ...lead, createdAt: lead.createdAt.toISOString() }))}
+        properties={properties}
+      />
+    </DashboardShell>
+  );
 }

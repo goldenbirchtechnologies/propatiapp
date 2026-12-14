@@ -1,5 +1,12 @@
 'use client';
 
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
+import biz from '@/components/agent/workspace/business.module.css';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -7,13 +14,11 @@ import {
   UserPlus,
   Users,
   Handshake,
-  Building2,
   MessageSquare,
   Eye,
   MoreVertical,
   Phone,
   Mail,
-  MapPin,
   Copy,
   BadgeCheck,
   Inbox,
@@ -26,13 +31,10 @@ import {
   AgentEmptyState,
   AgentPageHeader,
   AgentStatCard,
+  AgentSummary,
   AgentTableWrap,
-  AgentTd,
-  AgentTh,
   FilterPill,
-  PrimaryAction,
   SecondaryAction,
-  ToneBadge,
   ToolbarSearch,
   ToolbarSelect,
 } from '../_lib/agent-ui';
@@ -41,7 +43,6 @@ import {
   formatNairaCompact,
   formatNairaValue,
   formatRelative,
-  humanise,
   initials,
 } from '../_lib/agent-deal-format';
 
@@ -74,13 +75,6 @@ export type ClientStats = {
   managedValue: number;
 };
 
-const TYPE_TONE: Record<string, string> = {
-  Seller: 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25',
-  Buyer: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25',
-  Landlord: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25',
-  Renter: 'bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3] border-primary/25',
-};
-
 export default function AgentClientsClient({
   initialClients,
   stats,
@@ -92,7 +86,6 @@ export default function AgentClientsClient({
   const [typeFilter, setTypeFilter] = useState('all');
   const [dealFilter, setDealFilter] = useState('all');
   const [sort, setSort] = useState('value_desc');
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   const typeCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -157,11 +150,11 @@ export default function AgentClientsClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <AgentPageHeader
         title="Clients"
-        description="Search client records, review relationship activity and open active deals."
+        description="Contacts from your assignments, conversations and agreements."
 
         actions={
           <>
@@ -169,83 +162,51 @@ export default function AgentClientsClient({
               Export
             </SecondaryAction>
             <Link
-              href="/dashboard/agent/clients/new"
+              href="/dashboard/agent/leads?new=1"
               className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
             >
               <UserPlus className="h-4 w-4" />
-              <span>Add client</span>
+              <span>Add prospect</span>
             </Link>
           </>
         }
       />
 
       {/* ── Metric cards ───────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <AgentSummary>
         <AgentStatCard
           label="Total clients"
           value={String(stats.total)}
           icon={<Users className="h-5 w-5" />}
-          sublabel={
-            <span className="flex items-center justify-between gap-2">
-              <span>
-                {stats.corporate} vendor{stats.corporate === 1 ? '' : 's'} · {stats.private} private
-              </span>
-              <Building2 className="h-4 w-4 text-zinc-500" />
-            </span>
-          }
+          sublabel={`${stats.corporate} landlord${stats.corporate === 1 ? '' : 's'} · ${stats.private} other`}
         />
+        <AgentStatCard label="Active deals" value={stats.activeDeals} icon={<Handshake />} />
         <AgentStatCard
-          label="Active deals"
-          value={String(stats.activeDeals)}
-          icon={<Handshake className="h-5 w-5" />}
-          sublabel={
-            <span className="flex items-center justify-between gap-2">
-              <span>Across the client book</span>
-              <TrendingUp className="h-4 w-4 text-zinc-500" />
-            </span>
-          }
-        />
-        <AgentStatCard
-          label="Managed asset value"
+          label="Managed value"
           value={formatNairaCompact(stats.managedValue)}
-          icon={<ShieldCheck className="h-5 w-5" />}
-          sublabel={
-            <span className="flex items-center justify-between gap-2">
-              <span>Cumulative under mandate</span>
-              <BadgeCheck className="h-4 w-4 text-zinc-500" />
-            </span>
-          }
+          icon={<ShieldCheck />}
         />
         <AgentStatCard
-          label="Clients with active deals"
-          value={String(initialClients.filter((client) => client.activeDeals > 0).length)}
-          icon={<Handshake className="h-5 w-5" />}
-          sublabel={
-            <span className="flex items-center justify-between gap-2">
-              <span>Relationships with live deals</span>
-              <TrendingUp className="h-4 w-4 text-zinc-500" />
-            </span>
-          }
+          label="Clients with deals"
+          value={initialClients.filter((client) => client.activeDeals > 0).length}
+          icon={<TrendingUp />}
+          sublabel="Active deals only"
         />
-      </div>
+      </AgentSummary>
 
       {/* ── Filter bar ─────────────────────────────────────────────────── */}
-      <AgentCard className="space-y-3 p-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <AgentCard className="space-y-3 p-4">
+        <div className={biz.toolbar}>
           <div className="lg:flex-1">
-            <ToolbarSearch
-              value={search}
-              onChange={setSearch}
-              placeholder="Search clients by legal entity name, email, or phone…"
-            />
+            <ToolbarSearch value={search} onChange={setSearch} placeholder="Search name, email or phone" />
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:items-center">
+          <div className={biz.filterGroup}>
             <ToolbarSelect
               ariaLabel="Client type filter"
               value={typeFilter}
               onChange={setTypeFilter}
               options={[
-                { value: 'all', label: 'Client Type: All' },
+                { value: 'all', label: 'All types' },
                 { value: 'Seller', label: 'Vendor / Seller' },
                 { value: 'Landlord', label: 'Landlord / Lessor' },
                 { value: 'Buyer', label: 'Buyer / Acquirer' },
@@ -257,9 +218,9 @@ export default function AgentClientsClient({
               value={dealFilter}
               onChange={setDealFilter}
               options={[
-                { value: 'all', label: 'Deal Status: All' },
-                { value: 'active', label: 'Active In-Flight Deal' },
-                { value: 'closed', label: 'Conveyed & Retained' },
+                { value: 'all', label: 'All deals' },
+                { value: 'active', label: 'Active deals' },
+                { value: 'closed', label: 'Closed deals' },
               ]}
             />
             <ToolbarSelect
@@ -267,7 +228,7 @@ export default function AgentClientsClient({
               value={sort}
               onChange={setSort}
               options={[
-                { value: 'value_desc', label: 'Sort: Highest Managed Value' },
+                { value: 'value_desc', label: 'Highest value' },
                 { value: 'activity_desc', label: 'Most Recent Activity' },
                 { value: 'deals_desc', label: 'Most Active Deals' },
                 { value: 'alpha', label: 'Alphabetical (A-Z)' },
@@ -277,15 +238,13 @@ export default function AgentClientsClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="mr-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Filters:
-          </span>
+          <span className="mr-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">Filters:</span>
           <FilterPill
             active={typeFilter === 'all'}
             onClick={() => setTypeFilter('all')}
             count={initialClients.length}
           >
-            All Types
+            All types
           </FilterPill>
           {Array.from(typeCounts).map(([type, count]) => (
             <FilterPill
@@ -302,7 +261,7 @@ export default function AgentClientsClient({
             onClick={() => setDealFilter(dealFilter === 'active' ? 'all' : 'active')}
             count={initialClients.filter((c) => c.activeDeals > 0).length}
           >
-            Active Deals (&gt;0)
+            Active deals
           </FilterPill>
           {(typeFilter !== 'all' || dealFilter !== 'all' || search) && (
             <button
@@ -314,7 +273,7 @@ export default function AgentClientsClient({
               }}
               className="ml-auto text-[11px] font-semibold text-red-600 hover:underline dark:text-red-400"
             >
-              Reset All Filters
+              Reset filters
             </button>
           )}
         </div>
@@ -323,7 +282,7 @@ export default function AgentClientsClient({
       {/* ── Stakeholder table ───────────────────────────────────────────── */}
       <AgentTableWrap>
         <AgentCardHeader
-          title="Client records"
+          title="Client directory"
           subtitle={`${filtered.length} of ${initialClients.length} client${initialClients.length === 1 ? '' : 's'} in the directory`}
           icon={<Users className="h-5 w-5" />}
         />
@@ -331,14 +290,14 @@ export default function AgentClientsClient({
           <AgentEmptyState
             icon={<Inbox className="h-12 w-12" />}
             title="No clients yet"
-            description="Your client portfolio is empty. Start by adding buyers or sellers to track your deals and relationships."
+            description="Add a prospect to your leads. Clients appear here when you start a conversation, accept an assignment or create an agreement."
             action={
               <Link
-                href="/dashboard/agent/clients/new"
+                href="/dashboard/agent/leads?new=1"
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900"
               >
                 <UserPlus className="h-4 w-4" />
-                Add First Client
+                Add prospect
               </Link>
             }
           />
@@ -360,214 +319,119 @@ export default function AgentClientsClient({
             }
           />
         ) : (
-          <table className="w-full border-collapse text-left">
-            <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-800/50">
-              <tr>
-                <AgentTh className="min-w-[280px]">Client / Stakeholder</AgentTh>
-                <AgentTh className="min-w-[220px]">Contact &amp; Location</AgentTh>
-                <AgentTh className="min-w-[190px]">Relationship Mandate</AgentTh>
-                <AgentTh className="min-w-[170px]">Deals &amp; Pipeline</AgentTh>
-                <AgentTh className="min-w-[170px] text-right">Managed Portfolio</AgentTh>
-                <AgentTh className="min-w-[190px]">Touchpoint &amp; Status</AgentTh>
-                <AgentTh className="w-24 pr-4 text-right">Actions</AgentTh>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
-              {filtered.map((client) => {
-                const tone = TYPE_TONE[client.type] ?? TYPE_TONE.Renter;
-                const verified = client.ninVerified || client.bvnVerified;
-                return (
-                  <tr
-                    key={client.id}
-                    className="group align-top transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+          <ul className="divide-y divide-border">
+            {filtered.map((client) => (
+              <li key={client.id} className={biz.contact}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--tint)] font-semibold text-[var(--action)]">
+                    {client.avatarUrl ? (
+                      <img src={client.avatarUrl} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      initials(client.name)
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href={`/dashboard/agent/clients/${client.id}`}
+                        className="truncate text-sm font-semibold hover:text-primary"
+                      >
+                        {client.name}
+                      </Link>
+                      {(client.ninVerified || client.bvnVerified) && (
+                        <BadgeCheck
+                          size={15}
+                          className="shrink-0 text-primary"
+                          aria-label="Identity verified"
+                        />
+                      )}
+                    </div>
+                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                      {client.type} · Since {formatDate(client.clientSince)}
+                    </p>
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <a className="truncate hover:underline" href={`mailto:${client.email}`}>
+                      {client.email}
+                    </a>
+                    <button
+                      type="button"
+                      aria-label="Copy email"
+                      className="shrink-0 p-1 text-muted-foreground hover:text-primary"
+                      onClick={() => navigator.clipboard?.writeText(client.email)}
+                    >
+                      <Copy size={14} />
+                    </button>
+                  </div>
+                  {client.phone && (
+                    <a
+                      className="text-xs text-muted-foreground hover:underline"
+                      href={`tel:${client.phone}`}
+                    >
+                      {client.phone}
+                    </a>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <strong className="font-semibold">{client.activeDeals} active</strong> ·{' '}
+                  {client.closedDeals} closed
+                  <p className="mt-1 truncate text-xs text-muted-foreground">
+                    {client.properties[0]?.title ?? 'No linked properties'}
+                    {client.properties.length > 1 && ` +${client.properties.length - 1}`}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <strong className="font-semibold">{formatNairaValue(client.managedValue)}</strong>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Last active {formatRelative(client.lastContact)}
+                  </p>
+                </div>
+                <div className="flex justify-end">
+                  <Link
+                    className="rounded-lg p-2 hover:bg-muted"
+                    aria-label={`Message ${client.name}`}
+                    href={`/dashboard/agent/messages?recipientId=${client.id}`}
                   >
-                    <AgentTd className="align-top">
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-sm font-bold text-[var(--sovereign-hover)] dark:bg-zinc-800 dark:text-[#4edea3]">
-                          {client.avatarUrl ? (
-                            <img
-                              src={client.avatarUrl}
-                              alt={client.name}
-                              className="h-full w-full rounded-lg object-cover"
-                            />
-                          ) : (
-                            initials(client.name)
-                          )}
-                        </div>
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link
-                              href={`/dashboard/agent/clients/${client.id}`}
-                              className="truncate font-semibold text-zinc-900 transition-colors hover:text-[var(--sovereign-hover)] dark:text-white dark:hover:text-[#4edea3]"
-                            >
-                              {client.name}
-                            </Link>
-                            {verified ? (
-                              <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 font-mono-numeric text-[10px] font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-                                <BadgeCheck className="h-3 w-3" /> KYC
-                              </span>
-                            ) : null}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-                            <ToneBadge className={tone}>{client.type}</ToneBadge>
-                            <span>·</span>
-                            <span className="text-zinc-500">{humanise(client.role)}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </AgentTd>
-                    <AgentTd className="align-top">
-                      <div className="space-y-1">
-                        {client.phone ? (
-                          <div className="flex items-center gap-1.5 font-mono-numeric text-zinc-900 dark:text-white">
-                            <Phone className="h-3.5 w-3.5 text-zinc-500" />
-                            <span>{client.phone}</span>
-                          </div>
-                        ) : null}
-                        <div className="flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-                          <Mail className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
-                          <span className="max-w-[160px] truncate">{client.email}</span>
-                          <button
-                            type="button"
-                            title="Copy email"
-                            onClick={() => navigator.clipboard?.writeText(client.email)}
-                            className="shrink-0 text-zinc-500 transition-colors hover:text-primary dark:hover:text-[#4edea3]"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        <div className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-medium text-zinc-500">
-                          <MapPin className="h-3.5 w-3.5 text-primary dark:text-[#4edea3]" />
-                          Client since {formatDate(client.clientSince)}
-                        </div>
-                      </div>
-                    </AgentTd>
-                    <AgentTd className="align-top">
-                      <div className="space-y-1">
-                        <div className="inline-flex items-center gap-1.5 rounded bg-primary/10 px-2.5 py-1 text-[13px] font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-                          <ShieldCheck className="h-3.5 w-3.5" />
-                          {client.activeDeals > 0
-                            ? 'Accepted Agent Mandate'
-                            : 'Dormant / Completed Mandate'}
-                        </div>
-                        <div className="pl-1 text-xs text-zinc-500">
-                          {client.properties[0]
-                            ? `${client.properties[0].title}${client.properties.length > 1 ? ` +${client.properties.length - 1} more` : ''}`
-                            : 'No linked properties'}
-                        </div>
-                      </div>
-                    </AgentTd>
-                    <AgentTd className="align-top">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-                            {client.activeDeals} Active
-                          </span>
-                          <span className="text-zinc-500">·</span>
-                          <span className="text-xs text-zinc-600 dark:text-zinc-400">
-                            {client.closedDeals} Closed
-                          </span>
-                        </div>
-                        <div className="text-xs text-zinc-500">
-                          {client.type === 'Seller' || client.type === 'Landlord'
-                            ? 'Vendor representation'
-                            : 'Acquisition mandate'}
-                        </div>
-                      </div>
-                    </AgentTd>
-                    <AgentTd className="text-right align-top">
-                      <div className="space-y-1">
-                        <div className="font-mono-numeric text-base font-bold text-zinc-900 dark:text-white">
-                          {formatNairaValue(client.managedValue)}
-                        </div>
-                        <div className="text-[11px] font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-                          {client.managedValue > 0 ? 'Payment Secured' : 'No secured value'}
-                        </div>
-                      </div>
-                    </AgentTd>
-                    <AgentTd className="align-top">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="h-2 w-2 rounded-full bg-primary" />
-                          <span className="text-[13px] font-semibold text-zinc-900 dark:text-white">
-                            {formatRelative(client.lastContact)}
-                          </span>
-                        </div>
-                        <div className="pl-4 text-xs text-zinc-600 dark:text-zinc-400">
-                          {client.activeDeals > 0
-                            ? `${client.activeDeals} matter${client.activeDeals === 1 ? '' : 's'} in flight`
-                            : 'No open matters'}
-                        </div>
-                        <div className="pl-4 text-[11px] text-zinc-500">
-                          Via Portal Encrypted Messaging
-                        </div>
-                      </div>
-                    </AgentTd>
-                    <AgentTd className="pr-4 text-right align-top">
-                      <div className="flex items-center justify-end gap-1 pt-1">
-                        <Link
-                          href={`/dashboard/agent/messages?recipientId=${client.id}`}
-                          title="Start direct message"
-                          className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-800 dark:hover:text-[#4edea3]"
-                        >
-                          <MessageSquare className="h-4 w-4" />
+                    <MessageSquare size={17} />
+                  </Link>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        aria-label={`Actions for ${client.name}`}
+                        className="rounded-lg p-2 hover:bg-muted"
+                      >
+                        <MoreVertical size={17} />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <Link href={`/dashboard/agent/clients/${client.id}`}>
+                          <Eye size={16} />
+                          View client
                         </Link>
-                        <Link
-                          href={`/dashboard/agent/clients/${client.id}`}
-                          title="Client report"
-                          className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Link>
-                        <div className="relative">
-                          <button
-                            type="button"
-                            aria-label="More actions"
-                            onClick={() => setOpenMenu(openMenu === client.id ? null : client.id)}
-                            className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"
-                          >
-                            <MoreVertical className="h-4 w-4" />
-                          </button>
-                          {openMenu === client.id ? (
-                            <>
-                              <button
-                                type="button"
-                                aria-label="Close menu"
-                                className="fixed inset-0 z-10 cursor-default"
-                                onClick={() => setOpenMenu(null)}
-                              />
-                              <div className="absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-white/[0.08] dark:bg-zinc-900">
-                                {client.phone ? (
-                                  <a
-                                    href={`tel:${client.phone}`}
-                                    className="flex items-center gap-2 px-3 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                                  >
-                                    <Phone className="h-3.5 w-3.5" /> Call
-                                  </a>
-                                ) : null}
-                                <a
-                                  href={`mailto:${client.email}`}
-                                  className="flex items-center gap-2 px-3 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                                >
-                                  <Mail className="h-3.5 w-3.5" /> Email
-                                </a>
-                                <Link
-                                  href={`/dashboard/agent/clients/${client.id}`}
-                                  className="flex items-center gap-2 px-3 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                                >
-                                  <Eye className="h-3.5 w-3.5" /> View client
-                                </Link>
-                              </div>
-                            </>
-                          ) : null}
-                        </div>
-                      </div>
-                    </AgentTd>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </DropdownMenuItem>
+                      {client.phone && (
+                        <DropdownMenuItem asChild>
+                          <a href={`tel:${client.phone}`}>
+                            <Phone size={16} />
+                            Call
+                          </a>
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem asChild>
+                        <a href={`mailto:${client.email}`}>
+                          <Mail size={16} />
+                          Email
+                        </a>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </AgentTableWrap>
     </div>

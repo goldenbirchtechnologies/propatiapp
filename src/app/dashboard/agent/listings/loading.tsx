@@ -3,22 +3,17 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function AgentListingsLoading() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading listings">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <Skeleton className="h-9 w-44" />
-          <Skeleton className="h-4 w-80 max-w-full" />
+          <Skeleton className="h-4 w-60 max-w-full" />
         </div>
         <div className="flex gap-2">
           <Skeleton className="h-10 w-24" />
           <Skeleton className="h-10 w-32" />
         </div>
       </div>
-      <Skeleton className="h-[86px] w-full rounded-xl" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="h-[142px] rounded-xl" />
-        ))}
-      </div>
+      <Skeleton className="h-40 w-full rounded-xl md:h-28" />
       <Skeleton className="h-12 w-full" />
       <div className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
         <Skeleton className="h-10 rounded-b-none" />

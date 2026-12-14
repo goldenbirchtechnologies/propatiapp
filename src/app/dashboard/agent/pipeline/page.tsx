@@ -23,7 +23,6 @@ const toNumber = (v: unknown): number => {
 };
 
 type PipelineType = 'rental' | 'sale' | 'short_let' | 'share';
-type PipelineView = 'kanban' | 'ledger';
 
 const PIPELINE_TYPES = new Set<PipelineType>(['rental', 'sale', 'short_let', 'share']);
 
@@ -103,6 +102,7 @@ export default async function AgentPipelinePage({
         listingType: true,
         propertyType: true,
         price: true,
+        pricePeriod: true,
         createdAt: true,
         updatedAt: true,
         verificationTier: true,
@@ -189,7 +189,7 @@ export default async function AgentPipelinePage({
   };
 
   const agreementDeals: DealRecord[] = agreements.map((a) => {
-    const property = toProperty(a.listing, a.listing ? coverByListing.get(a.listing.id) ?? null : null);
+    const property = toProperty(a.listing, a.listing ? (coverByListing.get(a.listing.id) ?? null) : null);
     const rentAmount = toNumber(a.rentAmount);
     return {
       id: a.id,
@@ -224,88 +224,81 @@ export default async function AgentPipelinePage({
       createdAt: a.createdAt.toISOString(),
       updatedAt: a.updatedAt.toISOString(),
       // Consideration for the pipeline: sale price, else annualised rent.
-      consideration:
-        property && property.listingType === 'sale'
-          ? property.price
-          : rentAmount,
+      consideration: property && property.listingType === 'sale' ? property.price : rentAmount,
     } as DealRecord & { consideration: number };
   });
 
   // Draft listings are live enquiries — they have not become agreements yet.
-  const enquiryDeals = draftListings.map(
-    (l): DealRecord & { consideration: number } => ({
-      id: l.id,
-      reference: l.id.toUpperCase(),
-      type: 'rental',
-      status: 'draft',
-      stage: 'enquiries',
-      property: toProperty(l, coverByListing.get(l.id) ?? null),
-      landlord: l.owner,
-      tenant: null,
-      agent: l.agent,
-      rentAmount: 0,
-      rentPeriod: l.listing.pricePeriod,
-      cautionDeposit: 0,
-      serviceCharge: 0,
-      startDate: null,
-      endDate: null,
-      noticePeriodDays: null,
-      specialClauses: null,
-      jurisdictionState: l.state,
-      governingStatute: null,
-      riskTier: null,
-      headTenantVerified: false,
-      landlordSignedAt: null,
-      tenantSignedAt: null,
-      finalizedAt: null,
-      lockStatus: 'mutable',
-      pdfUrl: null,
-      stampDutyAmount: null,
-      stampDutyStatus: null,
-      stampDutyCertificateUrl: null,
-      createdAt: l.createdAt.toISOString(),
-      updatedAt: l.updatedAt.toISOString(),
-      consideration: toNumber(l.price),
-    })
-  );
+  const enquiryDeals = draftListings.map((l): DealRecord & { consideration: number } => ({
+    id: l.id,
+    reference: l.id.toUpperCase(),
+    type: 'rental',
+    status: 'draft',
+    stage: 'enquiries',
+    property: toProperty(l, coverByListing.get(l.id) ?? null),
+    landlord: l.owner,
+    tenant: null,
+    agent: l.agent,
+    rentAmount: 0,
+    rentPeriod: l.pricePeriod,
+    cautionDeposit: 0,
+    serviceCharge: 0,
+    startDate: null,
+    endDate: null,
+    noticePeriodDays: null,
+    specialClauses: null,
+    jurisdictionState: l.state,
+    governingStatute: null,
+    riskTier: null,
+    headTenantVerified: false,
+    landlordSignedAt: null,
+    tenantSignedAt: null,
+    finalizedAt: null,
+    lockStatus: 'mutable',
+    pdfUrl: null,
+    stampDutyAmount: null,
+    stampDutyStatus: null,
+    stampDutyCertificateUrl: null,
+    createdAt: l.createdAt.toISOString(),
+    updatedAt: l.updatedAt.toISOString(),
+    consideration: toNumber(l.price),
+  }));
 
   // Scheduled viewings / inspections.
-  const viewingDeals = viewings.map(
-    (v): DealRecord & { consideration: number } => ({
-      id: v.id,
-      reference: v.id.toUpperCase(),
-      type: v.listing?.listingType ?? 'rental',
-      status: 'draft',
-      stage: 'viewings',
-      property: toProperty(v.listing, v.listing ? coverByListing.get(v.listing.id) ?? null : null),
-      landlord: null,
-      tenant: v.tenant,
-      agent: { id: agentId, fullName: user.fullName, email: user.email, phone: user.phone },
-      rentAmount: 0,
-      rentPeriod: v.listing?.listingType ? null : null,
-      cautionDeposit: 0,
-      serviceCharge: 0,
-      startDate: v.scheduledAt?.toISOString() ?? null,
-      endDate: null,
-      noticePeriodDays: null,
-      specialClauses: null,
-      jurisdictionState: v.listing?.state ?? null,
-      governingStatute: null,
-      riskTier: null,
-      headTenantVerified: false,
-      landlordSignedAt: null,
-      tenantSignedAt: null,
-      finalizedAt: null,
-      lockStatus: 'mutable',
-      pdfUrl: null,
-      stampDutyAmount: null,
-      stampDutyStatus: null,
-      stampDutyCertificateUrl: null,
-      createdAt: v.createdAt.toISOString(),
-      updatedAt: v.createdAt.toISOString(),
-      consideration: toNumber(v.listing?.price ?? 0),
-    })
-  );
+  const viewingDeals = viewings.map((v): DealRecord & { consideration: number } => ({
+    id: v.id,
+    reference: v.id.toUpperCase(),
+    type: v.listing?.listingType ?? 'rental',
+    status: 'draft',
+    stage: 'viewings',
+    property: toProperty(v.listing, v.listing ? (coverByListing.get(v.listing.id) ?? null) : null),
+    landlord: null,
+    tenant: v.tenant,
+    agent: { id: agentId, fullName: user.fullName, email: user.email, phone: user.phone },
+    rentAmount: 0,
+    rentPeriod: v.listing?.listingType ? null : null,
+    cautionDeposit: 0,
+    serviceCharge: 0,
+    startDate: v.scheduledAt?.toISOString() ?? null,
+    endDate: null,
+    noticePeriodDays: null,
+    specialClauses: null,
+    jurisdictionState: v.listing?.state ?? null,
+    governingStatute: null,
+    riskTier: null,
+    headTenantVerified: false,
+    landlordSignedAt: null,
+    tenantSignedAt: null,
+    finalizedAt: null,
+    lockStatus: 'mutable',
+    pdfUrl: null,
+    stampDutyAmount: null,
+    stampDutyStatus: null,
+    stampDutyCertificateUrl: null,
+    createdAt: v.createdAt.toISOString(),
+    updatedAt: v.createdAt.toISOString(),
+    consideration: toNumber(v.listing?.price ?? 0),
+  }));
 
   const allDeals = [...agreementDeals, ...enquiryDeals, ...viewingDeals];
 
@@ -320,9 +313,7 @@ export default async function AgentPipelinePage({
     .filter((d) => d.status === 'fully_signed')
     .reduce((sum, d) => sum + estimateCommission(considerationOf(d)), 0);
 
-  const stageDays = allDeals
-    .map((d) => daysSince(d.createdAt))
-    .filter((n): n is number => n !== null);
+  const stageDays = allDeals.map((d) => daysSince(d.createdAt)).filter((n): n is number => n !== null);
   const averageStageDays = stageDays.length
     ? Math.round(stageDays.reduce((a, b) => a + b, 0) / stageDays.length)
     : null;
@@ -330,13 +321,10 @@ export default async function AgentPipelinePage({
   const stats: DealStats = {
     total: allDeals.length,
     active: allDeals.filter((d) =>
-      ['draft', 'pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed'].includes(
-        d.status
-      )
+      ['draft', 'pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed'].includes(d.status)
     ).length,
-    pending: allDeals.filter((d) =>
-      ['draft', 'pending_landlord', 'pending_tenant'].includes(d.status)
-    ).length,
+    pending: allDeals.filter((d) => ['draft', 'pending_landlord', 'pending_tenant'].includes(d.status))
+      .length,
     closed: allDeals.filter((d) => d.status === 'fully_signed').length,
     grossValue,
     escrowValue,
@@ -353,15 +341,14 @@ export default async function AgentPipelinePage({
     >
       <ErrorBoundary>
         <AgentPipelineClient
+          key={requestedType || 'all'}
           initialData={{
             deals: allDeals,
             stats,
             agentRef: agentId,
           }}
           initialType={
-            PIPELINE_TYPES.has(requestedType as PipelineType)
-              ? (requestedType as PipelineType)
-              : 'all'
+            PIPELINE_TYPES.has(requestedType as PipelineType) ? (requestedType as PipelineType) : 'all'
           }
           initialView={requestedView === 'ledger' ? 'ledger' : 'kanban'}
           allDealsMode={allDealsMode}

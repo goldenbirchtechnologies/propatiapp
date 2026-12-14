@@ -1,5 +1,6 @@
 'use client';
 
+import { AgentSummary, AgentStatCard, AgentPageHeader } from '../_lib/agent-ui';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -101,7 +102,7 @@ const BUTTON_SECONDARY =
   'inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800';
 
 const BUTTON_PRIMARY =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:ring-offset-zinc-950';
+  'inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:ring-offset-zinc-950';
 
 function naira(value: number | null): string {
   if (value === null) return 'Price not provided';
@@ -533,126 +534,72 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="space-y-5">
+      <AgentPageHeader
+        title="Marketplace"
+        description={
+          <span className="inline-flex items-center gap-1.5">
+            <Clock3 size={14} />
+            Updated {formatTimestamp(overview.generatedAt)} · {nonActiveHistoryCount} inactive
+          </span>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => startRefresh(() => router.refresh())}
+              disabled={isRefreshing}
+              className={BUTTON_SECONDARY}
+            >
+              <RefreshCw className={cn('h-4 w-4', isRefreshing && 'motion-safe:animate-spin')} />
+              {isRefreshing ? 'Refreshing' : 'Refresh'}
+            </button>
+            <button
+              type="button"
+              onClick={exportCsv}
+              disabled={filtered.length === 0}
+              className={BUTTON_SECONDARY}
+            >
+              <Download className="h-4 w-4" />
+              Export
+            </button>
+            {overview.canCreateListing ? (
+              <Link href="/dashboard/agent/listings/new" className={BUTTON_PRIMARY}>
+                <Plus className="h-4 w-4" />
+                Create listing
+              </Link>
+            ) : null}
+          </>
+        }
+      />
+      <AgentSummary label="Marketplace summary">
+        <AgentStatCard
+          label="Live adverts"
+          value={activeListings.length}
+          icon={<Building2 />}
+          sublabel="Under active mandates"
+        />
+        <AgentStatCard
+          label="Published to date"
+          value={overview.listings.length}
+          icon={<Archive />}
+          sublabel={`${statusCounts.paused} paused · ${statusCounts.expired} expired · ${statusCounts.withdrawn} withdrawn`}
+        />
+        <AgentStatCard
+          label="Open enquiries"
+          value={openEnquiries}
+          icon={<MessageSquare />}
+          sublabel={`${newEnquiries} new in 30 days`}
+        />
+        <AgentStatCard
+          label="Average rent"
+          value={averageRental === null ? '—' : nairaCompact(averageRental)}
+          icon={<Eye />}
+          sublabel={averageRental === null ? 'No priced rentals' : `${totalViews.toLocaleString()} views`}
+        />
+      </AgentSummary>
 
-
-      <header className="flex flex-col gap-5 border-b border-zinc-200 pb-6 dark:border-zinc-800 xl:flex-row xl:items-end xl:justify-between">
-        <div className="max-w-3xl">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight">
-              Market overview
-            </h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-              </span>
-              Live data
-            </span>
-          </div>
-          <p className="mt-2 max-w-[72ch] text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            Marketplace activity for property adverts you published under a current agent mandate.
-            Assigned assets that have no published advert are excluded.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-              Last updated {formatTimestamp(overview.generatedAt)}
-            </span>
-            <span className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-            <span>{activeListings.length} active published listings</span>
-            <span className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-            <span>{nonActiveHistoryCount} in publication history</span>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => startRefresh(() => router.refresh())}
-            disabled={isRefreshing}
-            className={BUTTON_SECONDARY}
-          >
-            <RefreshCw className={cn('h-4 w-4', isRefreshing && 'motion-safe:animate-spin')} />
-            {isRefreshing ? 'Refreshing' : 'Refresh'}
-          </button>
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={filtered.length === 0}
-            className={BUTTON_SECONDARY}
-          >
-            <Download className="h-4 w-4" />
-            Export
-          </button>
-          {overview.canCreateListing ? (
-            <Link href="/dashboard/agent/listings/new" className={BUTTON_PRIMARY}>
-              <Plus className="h-4 w-4" />
-              List assigned property
-            </Link>
-          ) : null}
-        </div>
-      </header>
-
-      <section aria-label="Marketplace summary" className="grid overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="border-b border-zinc-200 p-5 dark:border-zinc-800 sm:border-r xl:border-b-0">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Active marketplace listings
-            </p>
-            <Building2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          </div>
-          <p className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white">
-            {activeListings.length.toLocaleString()}
-          </p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Approved, published and currently mandated
-          </p>
-        </div>
-        <div className="border-b border-zinc-200 p-5 dark:border-zinc-800 xl:border-b-0 xl:border-r">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Published history
-            </p>
-            <Archive className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
-          </div>
-          <p className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white">
-            {overview.listings.length.toLocaleString()}
-          </p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            {statusCounts.paused} paused · {statusCounts.expired} expired ·{' '}
-            {statusCounts.withdrawn} withdrawn
-          </p>
-        </div>
-        <div className="border-b border-zinc-200 p-5 dark:border-zinc-800 sm:border-b-0 sm:border-r">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Open enquiries
-            </p>
-            <MessageSquare className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          </div>
-          <p className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white">
-            {openEnquiries.toLocaleString()}
-          </p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            {newEnquiries} new in the last 30 days
-          </p>
-        </div>
-        <div className="p-5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Average rental ask
-            </p>
-            <Eye className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
-          </div>
-          <p className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white">
-            {nairaCompact(averageRental)}
-          </p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Rental listings with a valid price · {totalViews.toLocaleString()} views
-          </p>
-        </div>
-      </section>
-
+      {overview.listings.length > 0 && (
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]">
         <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -661,7 +608,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
                 Market segments
               </h2>
               <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                Averages stay separated by purpose so sales, rentals and short-lets remain comparable.
+                Average prices by listing type.
               </p>
             </div>
             <span className="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
@@ -706,21 +653,22 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
         <aside className="rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-5 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06]">
           <ShieldCheck className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
           <h2 className="mt-3 text-sm font-semibold text-emerald-950 dark:text-emerald-100">
-            Publication scope is enforced
+            Which listings count?
           </h2>
           <p className="mt-1.5 text-xs leading-5 text-emerald-900/80 dark:text-emerald-100/75">
-            This page only reads approved marketplace adverts with a publication timestamp, linked to your active mandate.
-            Drafts, pending approval and assigned assets without adverts are never included.
+            Only published adverts under your current mandates appear here. Drafts and pending adverts stay in My listings.
           </p>
           <Link
             href="/dashboard/agent/listings"
             className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
           >
-            Manage publication states <ChevronRight className="h-3.5 w-3.5" />
+            Manage listings <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         </aside>
       </section>
 
+      )}
+      {overview.listings.length > 0 && <>
       <section aria-label="Marketplace publication status">
         <div className="flex gap-5 overflow-x-auto border-b border-zinc-200 dark:border-zinc-800" role="tablist">
           {STATUS_TABS.map((tab) => {
@@ -771,7 +719,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search property, address, LGA, neighbourhood or listing reference"
+              placeholder="Search property, location or reference"
               className={cn(FIELD_CLASS, 'pl-9')}
             />
           </label>
@@ -953,6 +901,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
         </div>
       </section>
 
+      </>}
       {filtered.length === 0 ? (
         <section className="rounded-xl border border-dashed border-zinc-300 bg-white px-5 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900">
           <Building2 className="mx-auto h-9 w-9 text-zinc-400" />

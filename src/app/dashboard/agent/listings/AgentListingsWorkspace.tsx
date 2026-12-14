@@ -1,5 +1,6 @@
 'use client';
 
+import { AgentSummary, AgentStatCard, AgentPageHeader } from '../_lib/agent-ui';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -179,7 +180,7 @@ function FilterSelect({
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(SELECT, 'w-full min-w-[132px]')}
+        className={cn(SELECT, 'w-full min-w-0')}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -188,56 +189,6 @@ function FilterSelect({
         ))}
       </select>
     </label>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  description,
-  action,
-  icon: Icon,
-  tone,
-  onClick,
-}: {
-  label: string;
-  value: number;
-  description: string;
-  action: string;
-  icon: React.ElementType;
-  tone: 'emerald' | 'amber' | 'red';
-  onClick: () => void;
-}) {
-  const iconTone = {
-    emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-    amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-    red: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  }[tone];
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        CARD,
-        'group flex min-h-[142px] flex-col p-4 text-left transition-colors hover:border-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:hover:border-emerald-500/40',
-      )}
-    >
-      <div className="flex items-start gap-3">
-        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', iconTone)}>
-          <Icon className="h-5 w-5" />
-        </span>
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold text-zinc-900 dark:text-white">{label}</span>
-          <span className="mt-0.5 block text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">{value}</span>
-        </span>
-      </div>
-      <span className="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{description}</span>
-      <span className="mt-auto flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-        {action}
-        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-      </span>
-    </button>
   );
 }
 
@@ -256,7 +207,7 @@ function RowActionMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 text-xs font-semibold text-zinc-800 transition-colors hover:border-emerald-500 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/35 dark:border-emerald-500/30 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-emerald-500/10"
+          className="inline-flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 text-xs font-semibold text-zinc-800 transition-colors hover:border-emerald-500 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/35 dark:border-emerald-500/30 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-emerald-500/10"
           aria-label={`${primaryAction(row)} ${row.title}`}
         >
           {primaryAction(row)}
@@ -617,91 +568,77 @@ export default function AgentListingsWorkspace({
   const emptyContent = getEmptyContent();
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl text-[30px] font-semibold text-zinc-950 dark:text-white tracking-tight">My Listings</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Manage properties assigned to you and the marketplace adverts you publish.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Button type="button" variant="outline" onClick={exportListings} className="h-10 rounded-lg border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-            <Download className="mr-2 h-4 w-4" />
-            Export
-          </Button>
-          <Button asChild className="h-10 rounded-lg bg-emerald-700 px-4 text-white shadow-sm hover:bg-emerald-800 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400">
-            <Link href="/dashboard/agent/listings/new">
-              <Plus className="mr-2 h-4 w-4" />
+    <div className="space-y-5">
+      <AgentPageHeader
+        title="My listings"
+        description="Publish and manage adverts for properties with listing permission."
+        actions={
+          <>
+            <Button type="button" variant="outline" onClick={exportListings}>
+              <Download size={16} />
+              Export
+            </Button>
+            <Link
+              href="/dashboard/agent/listings/new"
+              className="inline-flex h-10 items-center gap-2 bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
+            >
+              <Plus size={16} />
               Create listing
             </Link>
-          </Button>
-        </div>
-      </header>
-
-      <section className="flex flex-col gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-3.5 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06] sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-700 shadow-sm dark:bg-emerald-500/10 dark:text-emerald-300">
-            <Building2 className="h-[18px] w-[18px]" />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">Your portfolio is connected to landlord assignments</h2>
-            <p className="mt-0.5 max-w-3xl text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-              Assignment records and marketplace adverts are separate. You receive property access through a direct mandate or co-brokerage, and can publish only when the landlord grants listing permission.
-            </p>
-          </div>
-        </div>
-        <Link href="/dashboard/agent/properties" className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:underline dark:text-emerald-300">
-          View assignments <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      </section>
-
-      <section aria-label="Listing summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
+          </>
+        }
+      />
+      <AgentSummary label="Listing summary">
+        <AgentStatCard
           label="Assigned properties"
           value={stats.assigned}
-          description="Properties assigned to your agent portfolio."
-          action="View properties"
-          icon={Building2}
-          tone="emerald"
+          icon={<Building2 />}
           onClick={() => router.push('/dashboard/agent/properties')}
+          sublabel={
+            <span className="inline-flex items-center gap-1 text-primary">
+              View assignments <ArrowRight size={14} />
+            </span>
+          }
         />
-        <StatCard
+        <AgentStatCard
           label="Live listings"
           value={stats.live}
-          description="Currently visible on the marketplace."
-          action="View live listings"
-          icon={Megaphone}
-          tone="emerald"
+          icon={<Megaphone />}
+          sublabel="On the marketplace"
           onClick={() => {
             setTab('active');
             setListingStatus(ALL);
             resetPage();
           }}
         />
-        <StatCard
+        <AgentStatCard
           label="Pending review"
           value={stats.pending}
-          description="Awaiting approval or verification."
-          action="View pending"
-          icon={Clock}
-          tone="amber"
+          icon={<Clock />}
+          accent="amber"
+          sublabel="Awaiting approval"
           onClick={() => {
             setTab('pending');
             setListingStatus(ALL);
             resetPage();
           }}
         />
-        <StatCard
+        <AgentStatCard
           label="Needs attention"
           value={stats.attention}
-          description="Action required to keep listings current."
-          action="View items"
-          icon={AlertTriangle}
-          tone="red"
-          onClick={() => document.getElementById('needs-attention')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          icon={<AlertTriangle />}
+          accent="red"
+          sublabel={stats.attention ? 'Review flagged items' : 'All caught up'}
+          onClick={
+            stats.attention
+              ? () =>
+                  document
+                    .getElementById('needs-attention')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              : undefined
+          }
         />
-      </section>
+      </AgentSummary>
 
       <section className="space-y-3">
         <div className="flex gap-5 overflow-x-auto border-b border-zinc-200 dark:border-zinc-800" role="tablist" aria-label="Listing status">
@@ -752,7 +689,7 @@ export default function AgentListingsWorkspace({
                 className="h-10 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 text-sm text-zinc-800 outline-none transition-colors placeholder:text-zinc-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
               />
             </label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:flex-wrap">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap [&>label]:min-w-0 lg:[&>label]:flex-1">
               <FilterSelect
                 label="Property type"
                 value={propertyType}
@@ -799,7 +736,7 @@ export default function AgentListingsWorkspace({
                   { value: 'not_listed', label: 'Not advertised' },
                 ]}
               />
-              <div className="relative">
+              <div className="relative col-span-2 sm:col-span-1">
                 <button
                   type="button"
                   onClick={() => setMoreOpen((open) => !open)}
@@ -814,7 +751,7 @@ export default function AgentListingsWorkspace({
                   <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', moreOpen && 'rotate-180')} />
                 </button>
                 {moreOpen && (
-                  <div className="absolute right-0 top-12 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-800 dark:bg-zinc-950">
+                  <div className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 lg:left-auto lg:right-0 lg:translate-x-0 top-12 z-30 w-[min(22rem,calc(100vw-4rem))] rounded-xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-800 dark:bg-zinc-950">
                     <div className="mb-3 flex items-center justify-between">
                       <p className="text-sm font-semibold text-zinc-900 dark:text-white">More filters</p>
                       <button type="button" onClick={() => setMoreOpen(false)} className="rounded-md p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="Close more filters">
@@ -890,12 +827,12 @@ export default function AgentListingsWorkspace({
       ) : (
         <>
           <div className={cn(CARD, 'hidden overflow-hidden lg:block')}>
-            <div className="grid grid-cols-[minmax(280px,2.1fr)_1fr_1fr_0.9fr_0.55fr_1fr_0.82fr] items-center gap-4 bg-zinc-50/80 px-4 py-2.5 text-[10px] font-semibold tracking-[0.075em] text-zinc-500 dark:bg-zinc-900/60 dark:text-zinc-400">
+            <div className="grid grid-cols-[minmax(190px,2fr)_1.2fr_1.05fr_1fr_0.8fr_1fr_6.75rem] items-center gap-3 bg-zinc-50/80 px-4 py-2.5 text-xs font-semibold text-zinc-500 dark:bg-zinc-900/60 dark:text-zinc-400">
               <span>Property</span>
               <span>Assignment</span>
               <span>Listing status</span>
               <span>Price</span>
-              <span>Inquiries</span>
+              <span>Enquiries</span>
               <span>Verification</span>
               <span className="text-right">Actions</span>
             </div>
@@ -905,7 +842,7 @@ export default function AgentListingsWorkspace({
                 return (
                   <div
                     key={row.id}
-                    className="grid grid-cols-[minmax(280px,2.1fr)_1fr_1fr_0.9fr_0.55fr_1fr_0.82fr] items-center gap-4 px-4 py-3 transition-colors hover:bg-zinc-50/60 dark:hover:bg-zinc-900/35"
+                    className="grid grid-cols-[minmax(190px,2fr)_1.2fr_1.05fr_1fr_0.8fr_1fr_6.75rem] items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50/60 dark:hover:bg-zinc-900/35"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <Link
@@ -959,7 +896,7 @@ export default function AgentListingsWorkspace({
                       <Link href="/dashboard/agent/leads" className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
                         {row.inquiryCount}
                       </Link>
-                      <p className="mt-0.5 text-[11px] text-zinc-500">{row.pendingInspectionCount} inspections</p>
+                      <p className="mt-0.5 text-[11px] text-zinc-500">{row.pendingInspectionCount} {row.pendingInspectionCount === 1 ? 'inspection' : 'inspections'}</p>
                     </div>
 
                     <VerificationBadge status={row.verificationStatus} />

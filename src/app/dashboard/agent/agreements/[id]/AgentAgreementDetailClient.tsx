@@ -407,8 +407,9 @@ export default function AgentAgreementDetailClient({
     .map(([key, value]) => [key, String(value)] as [string, string]);
 
   return (
-    <main className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-4 sm:px-6 lg:px-8">
-      <header className="border-b border-zinc-200 pb-5 dark:border-white/[0.08]">
+    <div className="space-y-5">
+      <header>
+        <Link href="/dashboard/agent/agreements" className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-primary"><ArrowLeft size={15}/>Back to agreements</Link>
 
         <div className="mt-2 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
@@ -667,7 +668,7 @@ export default function AgentAgreementDetailClient({
         <aside className="space-y-4">
           <section className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold text-zinc-900 dark:text-white">
+              <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
                 Agreement record
               </h2>
               <FileText className="h-4 w-4 text-zinc-400" />
@@ -711,7 +712,7 @@ export default function AgentAgreementDetailClient({
           </section>
 
           <section className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
-            <h2 className="text-xs font-semibold text-zinc-900 dark:text-white">
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
               Available actions
             </h2>
             <div className="mt-3 space-y-1">
@@ -780,7 +781,7 @@ export default function AgentAgreementDetailClient({
             <div className="flex items-start gap-2">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <div>
-                <h2 className="text-xs font-semibold text-zinc-900 dark:text-white">
+                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
                   Document integrity
                 </h2>
                 <p className="mt-1 text-[10px] leading-4 text-zinc-500 dark:text-zinc-400">
@@ -944,7 +945,7 @@ export default function AgentAgreementDetailClient({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </main>
+    </div>
   );
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import biz from '@/components/agent/workspace/business.module.css';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -37,14 +38,19 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { AgentEmptyState, AgentPageHeader, PrimaryAction } from '../_lib/agent-ui';
+import {
+  AgentSummary,
+  AgentStatCard,
+  AgentEmptyState,
+  AgentPageHeader,
+  PrimaryAction,
+} from '../_lib/agent-ui';
 import {
   AGREEMENT_CATEGORIES,
   AGREEMENT_STATUS_LABELS,
   AGREEMENT_TYPES,
   categoryForAgreementType,
   findAgreementType,
-  findCategory,
   isRecord,
   stringFrom,
   type AgreementCategoryId,
@@ -186,8 +192,7 @@ function createDisplayAgreement(agreement: AgreementRecord): DisplayAgreement {
     typeId,
     typeLabel: configuredType?.label ?? typeLabelForLegacy(agreement.type),
     category,
-    transactionType:
-      stringFrom(vars.transactionType) || configuredType?.transactionType || agreement.type,
+    transactionType: stringFrom(vars.transactionType) || configuredType?.transactionType || agreement.type,
     dealReference: stringFrom(vars.dealId),
     workflowStatus,
     signatureCount,
@@ -210,15 +215,7 @@ function StatusPill({ status }: { status: AgreementWorkflowStatus }) {
   );
 }
 
-function SigningProgress({
-  signed,
-  total,
-  progress,
-}: {
-  signed: number;
-  total: number;
-  progress: number;
-}) {
+function SigningProgress({ signed, total, progress }: { signed: number; total: number; progress: number }) {
   return (
     <div className="min-w-[104px]">
       <div className="flex items-center justify-between gap-3 text-[11px]">
@@ -237,11 +234,7 @@ function SigningProgress({
   );
 }
 
-export default function AgentAgreementsClient({
-  agreements,
-}: {
-  agreements: AgreementRecord[];
-}) {
+export default function AgentAgreementsClient({ agreements }: { agreements: AgreementRecord[] }) {
   const router = useRouter();
   const { toast } = useToast();
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
@@ -251,25 +244,14 @@ export default function AgentAgreementsClient({
   const [correctionNote, setCorrectionNote] = useState('');
   const [busyAction, setBusyAction] = useState('');
 
-  const displayAgreements = useMemo(
-    () => agreements.map(createDisplayAgreement),
-    [agreements]
-  );
+  const displayAgreements = useMemo(() => agreements.map(createDisplayAgreement), [agreements]);
 
   const filtered = useMemo(() => {
     const query = filters.search.trim().toLowerCase();
-    const createdFrom = filters.createdFrom
-      ? new Date(`${filters.createdFrom}T00:00:00`).getTime()
-      : null;
-    const createdTo = filters.createdTo
-      ? new Date(`${filters.createdTo}T23:59:59`).getTime()
-      : null;
-    const expiresFrom = filters.expiresFrom
-      ? new Date(`${filters.expiresFrom}T00:00:00`).getTime()
-      : null;
-    const expiresTo = filters.expiresTo
-      ? new Date(`${filters.expiresTo}T23:59:59`).getTime()
-      : null;
+    const createdFrom = filters.createdFrom ? new Date(`${filters.createdFrom}T00:00:00`).getTime() : null;
+    const createdTo = filters.createdTo ? new Date(`${filters.createdTo}T23:59:59`).getTime() : null;
+    const expiresFrom = filters.expiresFrom ? new Date(`${filters.expiresFrom}T00:00:00`).getTime() : null;
+    const expiresTo = filters.expiresTo ? new Date(`${filters.expiresTo}T23:59:59`).getTime() : null;
 
     return displayAgreements.filter((agreement) => {
       const haystack = [
@@ -297,20 +279,17 @@ export default function AgentAgreementsClient({
       ) {
         return false;
       }
-      if (
-        filters.transactionType !== 'all' &&
-        agreement.transactionType !== filters.transactionType
-      ) {
+      if (filters.transactionType !== 'all' && agreement.transactionType !== filters.transactionType) {
         return false;
       }
       if (filters.signing === 'complete' && agreement.signingProgress < 100) return false;
-      if (filters.signing === 'partial' && (agreement.signingProgress <= 0 || agreement.signingProgress >= 100)) {
+      if (
+        filters.signing === 'partial' &&
+        (agreement.signingProgress <= 0 || agreement.signingProgress >= 100)
+      ) {
         return false;
       }
-      if (
-        filters.signing === 'outstanding' &&
-        agreement.signingProgress >= 100
-      ) {
+      if (filters.signing === 'outstanding' && agreement.signingProgress >= 100) {
         return false;
       }
       const createdAt = new Date(agreement.createdAt).getTime();
@@ -329,9 +308,10 @@ export default function AgentAgreementsClient({
         counts[agreement.workflowStatus] += 1;
         return counts;
       },
-      Object.fromEntries(
-        Object.keys(AGREEMENT_STATUS_LABELS).map((status) => [status, 0])
-      ) as Record<AgreementWorkflowStatus, number>
+      Object.fromEntries(Object.keys(AGREEMENT_STATUS_LABELS).map((status) => [status, 0])) as Record<
+        AgreementWorkflowStatus,
+        number
+      >
     );
   }, [displayAgreements]);
 
@@ -354,10 +334,7 @@ export default function AgentAgreementsClient({
           displayAgreements
             .flatMap((agreement) => [agreement.landlord, agreement.tenant])
             .filter((person): person is AgreementPerson => Boolean(person))
-            .map((person) => [
-              person.id,
-              { id: person.id, label: person.fullName || person.email },
-            ])
+            .map((person) => [person.id, { id: person.id, label: person.fullName || person.email }])
         ).values()
       ),
     [displayAgreements]
@@ -375,9 +352,7 @@ export default function AgentAgreementsClient({
   ).length;
   const executed = statusCounts.executed;
   const activeFilterCount = Object.entries(filters).filter(
-    ([key, value]) =>
-      (key === 'search' && value) ||
-      (key !== 'search' && value && value !== 'all')
+    ([key, value]) => (key === 'search' && value) || (key !== 'search' && value && value !== 'all')
   ).length;
 
   const patchFilters = <Key extends keyof FilterState>(key: Key, value: FilterState[Key]) => {
@@ -392,12 +367,7 @@ export default function AgentAgreementsClient({
 
   const runWorkflow = async (
     action:
-      | 'submit_review'
-      | 'issue'
-      | 'invite_signatures'
-      | 'send_reminder'
-      | 'request_correction'
-      | 'cancel',
+      'submit_review' | 'issue' | 'invite_signatures' | 'send_reminder' | 'request_correction' | 'cancel',
     note?: string
   ) => {
     if (!selected) return;
@@ -448,7 +418,7 @@ export default function AgentAgreementsClient({
     <div className="space-y-5">
       <AgentPageHeader
         title="Agreements"
-        description="Create, approve, issue and track every contractual document across your property transactions."
+        description="Track drafts, approvals and signatures across your properties."
 
         actions={
           <PrimaryAction
@@ -460,61 +430,40 @@ export default function AgentAgreementsClient({
         }
       />
 
-      <section
-        aria-label="Agreement overview"
-        className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900"
-      >
-        <div className="grid divide-y divide-zinc-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 dark:divide-white/[0.08]">
-          <div className="px-5 py-4">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total agreements</p>
-            <div className="mt-2 flex items-end gap-2">
-              <span className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-                {displayAgreements.length}
-              </span>
-              <span className="mb-1 text-xs text-zinc-500 dark:text-zinc-400">
-                across {properties.length} properties
-              </span>
-            </div>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Needs action</p>
-            <div className="mt-2 flex items-end gap-2">
-              <span className="text-2xl font-semibold tracking-tight text-amber-700 dark:text-amber-300">
-                {needsAction}
-              </span>
-              <span className="mb-1 text-xs text-zinc-500 dark:text-zinc-400">
-                drafts, corrections and reviews
-              </span>
-            </div>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Awaiting signature
-            </p>
-            <div className="mt-2 flex items-end gap-2">
-              <span className="text-2xl font-semibold tracking-tight text-sky-700 dark:text-sky-300">
-                {awaitingSignature}
-              </span>
-              <span className="mb-1 text-xs text-zinc-500 dark:text-zinc-400">
-                issued or partially signed
-              </span>
-            </div>
-          </div>
-          <div className="px-5 py-4">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Fully executed</p>
-            <div className="mt-2 flex items-end gap-2">
-              <span className="text-2xl font-semibold tracking-tight text-emerald-700 dark:text-emerald-300">
-                {executed}
-              </span>
-              <span className="mb-1 text-xs text-zinc-500 dark:text-zinc-400">
-                {displayAgreements.length
-                  ? `${Math.round((executed / displayAgreements.length) * 100)}% completion`
-                  : 'No records yet'}
-              </span>
-            </div>
-          </div>
-        </div>
-        {displayAgreements.length > 0 ? (
+      <AgentSummary label="Agreement overview">
+        <AgentStatCard
+          label="Agreements"
+          value={displayAgreements.length}
+          icon={<FileText />}
+          sublabel={`Across ${properties.length} propert${properties.length === 1 ? 'y' : 'ies'}`}
+        />
+        <AgentStatCard
+          label="Needs action"
+          value={needsAction}
+          icon={<Clock3 />}
+          accent="amber"
+          sublabel="Drafts and reviews"
+        />
+        <AgentStatCard
+          label="Awaiting signature"
+          value={awaitingSignature}
+          icon={<PenLine />}
+          sublabel="Issued or partly signed"
+        />
+        <AgentStatCard
+          label="Fully executed"
+          value={executed}
+          icon={<FileCheck2 />}
+          sublabel={
+            displayAgreements.length
+              ? `${Math.round((executed / displayAgreements.length) * 100)}% complete`
+              : 'No records yet'
+          }
+        />
+      </AgentSummary>
+      {displayAgreements.length > 0 && (
+        <details className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:bg-zinc-900">
+          <summary className="cursor-pointer px-5 py-3 text-sm font-medium">Status breakdown</summary>
           <div className="border-t border-zinc-200 px-5 py-3 dark:border-white/[0.08]">
             <div className="flex h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
               {AGREEMENT_TYPES.length > 0 &&
@@ -548,206 +497,216 @@ export default function AgentAgreementsClient({
                 )}
             </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-              <span>Review queue {statusCounts.pending_review + statusCounts.pending_legal_review + statusCounts.pending_owner_approval + statusCounts.pending_company_approval}</span>
+              <span>
+                Review queue{' '}
+                {statusCounts.pending_review +
+                  statusCounts.pending_legal_review +
+                  statusCounts.pending_owner_approval +
+                  statusCounts.pending_company_approval}
+              </span>
               <span>Drafts {statusCounts.draft}</span>
-              <span>Expiring records include expiration date filters below</span>
+              <span>Use the date filters to find expiring agreements.</span>
             </div>
           </div>
-        ) : null}
-        <div className="grid grid-cols-2 gap-px border-t border-zinc-200 bg-zinc-200 sm:grid-cols-3 lg:grid-cols-6 dark:border-white/[0.08] dark:bg-white/[0.08]">
-          {[
-            ['Drafts', statusCounts.draft],
-            ['Processing', statusCounts.uploading + statusCounts.processing_ocr + statusCounts.extraction_review],
-            ['Pending review', statusCounts.pending_review + statusCounts.pending_legal_review],
-            ['Pending approval', statusCounts.pending_owner_approval + statusCounts.pending_company_approval],
-            ['Awaiting signatures', statusCounts.issued + statusCounts.awaiting_signature],
-            ['Partially signed', statusCounts.partially_signed],
-            ['Fully executed', statusCounts.executed],
-            ['Expired', statusCounts.expired],
-            ['Rejected', statusCounts.rejected],
-            ['Cancelled', statusCounts.cancelled],
-          ].map(([label, count]) => (
-            <div key={String(label)} className="bg-white px-4 py-3 dark:bg-zinc-900">
-              <p className="text-[10px] text-zinc-500 dark:text-zinc-400">{label}</p>
-              <p className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">{count}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+          <div className="grid grid-cols-2 gap-px border-t border-zinc-200 bg-zinc-200 sm:grid-cols-5 dark:border-white/[0.08] dark:bg-white/[0.08]">
+            {[
+              ['Drafts', statusCounts.draft],
+              [
+                'Processing',
+                statusCounts.uploading + statusCounts.processing_ocr + statusCounts.extraction_review,
+              ],
+              ['Pending review', statusCounts.pending_review + statusCounts.pending_legal_review],
+              [
+                'Pending approval',
+                statusCounts.pending_owner_approval + statusCounts.pending_company_approval,
+              ],
+              ['Awaiting signatures', statusCounts.issued + statusCounts.awaiting_signature],
+              ['Partially signed', statusCounts.partially_signed],
+              ['Fully executed', statusCounts.executed],
+              ['Expired', statusCounts.expired],
+              ['Rejected', statusCounts.rejected],
+              ['Cancelled', statusCounts.cancelled],
+            ].map(([label, count]) => (
+              <div key={String(label)} className="bg-white px-4 py-3 dark:bg-zinc-900">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">{label}</p>
+                <p className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">{count}</p>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
 
       <section className="overflow-visible rounded-xl border border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900">
-        <div className="border-b border-zinc-200 p-4 dark:border-white/[0.08]">
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-            <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Search agreements</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
-              <input
-                type="search"
-                value={filters.search}
-                onChange={(event) => patchFilters('search', event.target.value)}
-                placeholder="Search reference, title, property or party"
-                className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-9 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-500 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-zinc-800/50 dark:text-white dark:focus:bg-zinc-900"
-              />
-              {filters.search ? (
-                <button
-                  type="button"
-                  onClick={() => patchFilters('search', '')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-700 dark:hover:text-white"
-                  aria-label="Clear search"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              ) : null}
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Filter by agreement category"
-                value={filters.category}
-                onChange={(event) =>
-                  patchFilters('category', event.target.value as FilterState['category'])
-                }
-                className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-200"
-              >
-                <option value="all">All categories</option>
-                {AGREEMENT_CATEGORIES.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.shortLabel}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Filter by agreement status"
-                value={filters.status}
-                onChange={(event) =>
-                  patchFilters('status', event.target.value as FilterState['status'])
-                }
-                className="h-10 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-200"
-              >
-                <option value="all">All statuses</option>
-                {Object.entries(AGREEMENT_STATUS_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label} ({statusCounts[value as AgreementWorkflowStatus]})
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setShowFilters((open) => !open)}
-                aria-expanded={showFilters}
-                className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium transition-colors ${
-                  showFilters || activeFilterCount > 0
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200'
-                    : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
-                }`}
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-                Filters
-                {activeFilterCount > 0 ? (
-                  <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                    {activeFilterCount}
-                  </span>
+        {displayAgreements.length > 0 && (
+          <div className="border-b border-zinc-200 p-4 dark:border-white/[0.08]">
+            <div className={biz.toolbar}>
+              <label className="relative min-w-0 flex-1">
+                <span className="sr-only">Search agreements</span>
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
+                <input
+                  type="search"
+                  value={filters.search}
+                  onChange={(event) => patchFilters('search', event.target.value)}
+                  placeholder="Search agreements"
+                  className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-9 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-500 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-zinc-800/50 dark:text-white dark:focus:bg-zinc-900"
+                />
+                {filters.search ? (
+                  <button
+                    type="button"
+                    onClick={() => patchFilters('search', '')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-700 dark:hover:text-white"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 ) : null}
-              </button>
-            </div>
-          </div>
-
-          {showFilters ? (
-            <div className="mt-4 grid gap-3 border-t border-zinc-200 pt-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/[0.08]">
-              <FilterSelect
-                label="Agreement type"
-                value={filters.type}
-                onChange={(value) => patchFilters('type', value)}
-                options={[
-                  { value: 'all', label: 'All types' },
-                  ...AGREEMENT_TYPES.map((type) => ({ value: type.id, label: type.label })),
-                ]}
-              />
-              <FilterSelect
-                label="Property"
-                value={filters.property}
-                onChange={(value) => patchFilters('property', value)}
-                options={[
-                  { value: 'all', label: 'All properties' },
-                  ...properties.map((property) => ({
-                    value: property.id,
-                    label: property.label,
-                  })),
-                ]}
-              />
-              <FilterSelect
-                label="Client or party"
-                value={filters.client}
-                onChange={(value) => patchFilters('client', value)}
-                options={[
-                  { value: 'all', label: 'All clients' },
-                  ...clients.map((client) => ({ value: client.id, label: client.label })),
-                ]}
-              />
-              <FilterSelect
-                label="Transaction type"
-                value={filters.transactionType}
-                onChange={(value) => patchFilters('transactionType', value)}
-                options={[
-                  { value: 'all', label: 'All transactions' },
-                  ...transactionTypes.map((transaction) => ({
-                    value: transaction,
-                    label: transaction.replace(/_/g, ' '),
-                  })),
-                ]}
-              />
-              <FilterSelect
-                label="Signing status"
-                value={filters.signing}
-                onChange={(value) => patchFilters('signing', value as FilterState['signing'])}
-                options={[
-                  { value: 'all', label: 'All signing states' },
-                  { value: 'outstanding', label: 'Outstanding signatures' },
-                  { value: 'partial', label: 'Partially signed' },
-                  { value: 'complete', label: 'Fully signed' },
-                ]}
-              />
-              <FilterDate
-                label="Created from"
-                value={filters.createdFrom}
-                onChange={(value) => patchFilters('createdFrom', value)}
-              />
-              <FilterDate
-                label="Created to"
-                value={filters.createdTo}
-                onChange={(value) => patchFilters('createdTo', value)}
-              />
-              <FilterDate
-                label="Expires from"
-                value={filters.expiresFrom}
-                onChange={(value) => patchFilters('expiresFrom', value)}
-              />
-              <FilterDate
-                label="Expires to"
-                value={filters.expiresTo}
-                onChange={(value) => patchFilters('expiresTo', value)}
-              />
-              <div className="flex items-end">
+              </label>
+              <div className={biz.filterGroup}>
+                <select
+                  aria-label="Filter by agreement category"
+                  value={filters.category}
+                  onChange={(event) =>
+                    patchFilters('category', event.target.value as FilterState['category'])
+                  }
+                  className="h-10 min-w-0 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-200"
+                >
+                  <option value="all">All categories</option>
+                  {AGREEMENT_CATEGORIES.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.shortLabel}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filter by agreement status"
+                  value={filters.status}
+                  onChange={(event) => patchFilters('status', event.target.value as FilterState['status'])}
+                  className="h-10 min-w-0 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-200"
+                >
+                  <option value="all">All statuses</option>
+                  {Object.entries(AGREEMENT_STATUS_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label} ({statusCounts[value as AgreementWorkflowStatus]})
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
-                  onClick={clearFilters}
-                  className="inline-flex h-10 items-center gap-2 px-2 text-[13px] font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                  onClick={() => setShowFilters((open) => !open)}
+                  aria-expanded={showFilters}
+                  className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium transition-colors ${
+                    showFilters || activeFilterCount > 0
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200'
+                      : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
+                  }`}
                 >
-                  <RefreshCcw className="h-3.5 w-3.5" />
-                  Reset all filters
+                  <SlidersHorizontal className="h-4 w-4" />
+                  Filters
+                  {activeFilterCount > 0 ? (
+                    <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      {activeFilterCount}
+                    </span>
+                  ) : null}
                 </button>
               </div>
             </div>
-          ) : null}
-        </div>
+
+            {showFilters ? (
+              <div className="mt-4 grid gap-3 border-t border-zinc-200 pt-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/[0.08]">
+                <FilterSelect
+                  label="Agreement type"
+                  value={filters.type}
+                  onChange={(value) => patchFilters('type', value)}
+                  options={[
+                    { value: 'all', label: 'All types' },
+                    ...AGREEMENT_TYPES.map((type) => ({ value: type.id, label: type.label })),
+                  ]}
+                />
+                <FilterSelect
+                  label="Property"
+                  value={filters.property}
+                  onChange={(value) => patchFilters('property', value)}
+                  options={[
+                    { value: 'all', label: 'All properties' },
+                    ...properties.map((property) => ({
+                      value: property.id,
+                      label: property.label,
+                    })),
+                  ]}
+                />
+                <FilterSelect
+                  label="Client or party"
+                  value={filters.client}
+                  onChange={(value) => patchFilters('client', value)}
+                  options={[
+                    { value: 'all', label: 'All clients' },
+                    ...clients.map((client) => ({ value: client.id, label: client.label })),
+                  ]}
+                />
+                <FilterSelect
+                  label="Transaction type"
+                  value={filters.transactionType}
+                  onChange={(value) => patchFilters('transactionType', value)}
+                  options={[
+                    { value: 'all', label: 'All transactions' },
+                    ...transactionTypes.map((transaction) => ({
+                      value: transaction,
+                      label: transaction.replace(/_/g, ' '),
+                    })),
+                  ]}
+                />
+                <FilterSelect
+                  label="Signing status"
+                  value={filters.signing}
+                  onChange={(value) => patchFilters('signing', value as FilterState['signing'])}
+                  options={[
+                    { value: 'all', label: 'All signing states' },
+                    { value: 'outstanding', label: 'Outstanding signatures' },
+                    { value: 'partial', label: 'Partially signed' },
+                    { value: 'complete', label: 'Fully signed' },
+                  ]}
+                />
+                <FilterDate
+                  label="Created from"
+                  value={filters.createdFrom}
+                  onChange={(value) => patchFilters('createdFrom', value)}
+                />
+                <FilterDate
+                  label="Created to"
+                  value={filters.createdTo}
+                  onChange={(value) => patchFilters('createdTo', value)}
+                />
+                <FilterDate
+                  label="Expires from"
+                  value={filters.expiresFrom}
+                  onChange={(value) => patchFilters('expiresFrom', value)}
+                />
+                <FilterDate
+                  label="Expires to"
+                  value={filters.expiresTo}
+                  onChange={(value) => patchFilters('expiresTo', value)}
+                />
+                <div className="flex items-end">
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="inline-flex h-10 items-center gap-2 px-2 text-[13px] font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                  >
+                    <RefreshCcw className="h-3.5 w-3.5" />
+                    Reset all filters
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )}
 
         {filtered.length === 0 ? (
-          <div className="px-5 py-12">
+          <div className="px-4">
             <AgentEmptyState
               icon={<FolderOpen className="h-8 w-8" />}
               title={
-                displayAgreements.length === 0
-                  ? 'No agreements yet'
-                  : 'No agreements match these filters'
+                displayAgreements.length === 0 ? 'No agreements yet' : 'No agreements match these filters'
               }
               description={
                 displayAgreements.length === 0
@@ -772,31 +731,21 @@ export default function AgentAgreementsClient({
           </div>
         ) : (
           <>
-            <div className="hidden overflow-x-auto lg:block">
-              <table className="w-full min-w-[1320px] border-collapse text-left">
+            <div className="hidden max-w-full overflow-x-auto lg:block">
+              <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-zinc-200 bg-zinc-50/80 dark:border-white/[0.08] dark:bg-zinc-800/40">
-                    {[
-                      'Agreement',
-                      'Type',
-                      'Property',
-                      'Related parties',
-                      'Deal',
-                      'Created by',
-                      'Created',
-                      'Expires',
-                      'Signing',
-                      'Status',
-                      '',
-                    ].map((heading) => (
-                      <th
-                        key={heading || 'actions'}
-                        scope="col"
-                        className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400"
-                      >
-                        {heading || <span className="sr-only">Actions</span>}
-                      </th>
-                    ))}
+                    {['Agreement', 'Property', 'Related parties', 'Dates', 'Signing', 'Status', ''].map(
+                      (heading) => (
+                        <th
+                          key={heading || 'actions'}
+                          scope="col"
+                          className="px-4 py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400"
+                        >
+                          {heading || <span className="sr-only">Actions</span>}
+                        </th>
+                      )
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
@@ -805,7 +754,7 @@ export default function AgentAgreementsClient({
                       key={agreement.id}
                       className="group transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30"
                     >
-                      <td className="max-w-[260px] px-4 py-3.5">
+                      <td className="max-w-[220px] px-4 py-3.5">
                         <Link
                           href={`/dashboard/agent/agreements/${agreement.id}`}
                           className="block truncate text-[13px] font-semibold text-zinc-950 hover:text-emerald-700 hover:underline dark:text-white dark:hover:text-emerald-300"
@@ -813,18 +762,10 @@ export default function AgentAgreementsClient({
                           {agreement.title}
                         </Link>
                         <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                          {agreement.reference}
+                          {agreement.reference} · {agreement.typeLabel}
                         </p>
                       </td>
-                      <td className="max-w-[170px] px-4 py-3.5">
-                        <p className="truncate text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
-                          {agreement.typeLabel}
-                        </p>
-                        <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                          {findCategory(agreement.category)?.shortLabel}
-                        </p>
-                      </td>
-                      <td className="max-w-[210px] px-4 py-3.5">
+                      <td className="max-w-[160px] px-4 py-3.5">
                         <p className="truncate text-[13px] text-zinc-800 dark:text-zinc-200">
                           {agreement.listing.title}
                         </p>
@@ -840,27 +781,13 @@ export default function AgentAgreementsClient({
                           Owner: {agreement.landlord?.fullName || 'Property owner'}
                         </p>
                       </td>
-                      <td className="px-4 py-3.5">
-                        <p className="text-[13px] capitalize text-zinc-800 dark:text-zinc-200">
-                          {agreement.transactionType.replace(/_/g, ' ')}
+                      <td className="whitespace-nowrap px-4 py-3.5 text-xs">
+                        <p>Created {readableDate(agreement.createdAt)}</p>
+                        <p className="mt-1 text-muted-foreground">
+                          {agreement.endDate
+                            ? 'Expires ' + readableDate(agreement.endDate)
+                            : 'No expiry date'}
                         </p>
-                        <p className="mt-1 font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
-                          {agreement.dealReference || 'Direct agreement'}
-                        </p>
-                      </td>
-                      <td className="max-w-[150px] px-4 py-3.5">
-                        <p className="truncate text-[12px] text-zinc-700 dark:text-zinc-300">
-                          {agreement.agent?.fullName || 'Agent workspace'}
-                        </p>
-                        <p className="mt-1 text-[10px] text-zinc-500 dark:text-zinc-400">
-                          Creator / facilitator
-                        </p>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-[12px] text-zinc-600 dark:text-zinc-300">
-                        {readableDate(agreement.createdAt)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-[12px] text-zinc-600 dark:text-zinc-300">
-                        {readableDate(agreement.endDate)}
                       </td>
                       <td className="px-4 py-3.5">
                         <SigningProgress
@@ -995,8 +922,8 @@ export default function AgentAgreementsClient({
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusPill status={selected.workflowStatus} />
                   <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                    {selected.listing.title} · {selected.signatureCount} of{' '}
-                    {selected.expectedSignatures} signed
+                    {selected.listing.title} · {selected.signatureCount} of {selected.expectedSignatures}{' '}
+                    signed
                   </span>
                 </div>
 
@@ -1009,8 +936,7 @@ export default function AgentAgreementsClient({
                       What needs correction?
                     </label>
                     <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                      This returns the agreement to extraction review. The original upload is
-                      preserved.
+                      This returns the agreement to extraction review. The original upload is preserved.
                     </p>
                     <Textarea
                       id="correction-note"
@@ -1034,9 +960,7 @@ export default function AgentAgreementsClient({
                         icon={<PenLine className="h-4 w-4" />}
                         label="Edit draft"
                         description="Update terms and extracted information before review."
-                        onClick={() =>
-                          router.push(`/dashboard/agent/agreements/new?edit=${selected.id}`)
-                        }
+                        onClick={() => router.push(`/dashboard/agent/agreements/new?edit=${selected.id}`)}
                       />
                     ) : null}
                     <ActionRow
@@ -1067,23 +991,17 @@ export default function AgentAgreementsClient({
                         disabled={Boolean(busyAction)}
                       />
                     ) : null}
-                    {['awaiting_signature', 'partially_signed'].includes(
-                      selected.workflowStatus
-                    ) ? (
+                    {['awaiting_signature', 'partially_signed'].includes(selected.workflowStatus) ? (
                       <ActionRow
                         icon={<Clock3 className="h-4 w-4" />}
                         label="Track signatures"
                         description="Open signing progress, timestamps and participant status."
                         onClick={() =>
-                          router.push(
-                            `/dashboard/agent/agreements/${selected.id}?tab=signatures`
-                          )
+                          router.push(`/dashboard/agent/agreements/${selected.id}?tab=signatures`)
                         }
                       />
                     ) : null}
-                    {['awaiting_signature', 'partially_signed'].includes(
-                      selected.workflowStatus
-                    ) ? (
+                    {['awaiting_signature', 'partially_signed'].includes(selected.workflowStatus) ? (
                       <ActionRow
                         icon={<RefreshCcw className="h-4 w-4" />}
                         label="Send reminder"
@@ -1137,11 +1055,7 @@ export default function AgentAgreementsClient({
               <DialogFooter className="mt-0">
                 {correctionOpen ? (
                   <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setCorrectionOpen(false)}
-                    >
+                    <Button type="button" variant="outline" onClick={() => setCorrectionOpen(false)}>
                       Back
                     </Button>
                     <Button
@@ -1179,9 +1093,7 @@ function FilterSelect({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-        {label}
-      </span>
+      <span className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-300">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -1208,9 +1120,7 @@ function FilterDate({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-        {label}
-      </span>
+      <span className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-300">{label}</span>
       <input
         type="date"
         value={value}

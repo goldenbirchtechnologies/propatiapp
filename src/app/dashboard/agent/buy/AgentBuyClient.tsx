@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  Table2,
   Download,
   Plus,
   Package,
@@ -17,13 +16,13 @@ import {
   Landmark,
   MapPin,
   Inbox,
-  ChevronDown,
 } from 'lucide-react';
 import {
   AgentCard,
   AgentCardHeader,
   AgentEmptyState,
   AgentStatCard,
+  AgentSummary,
   AgentPageHeader,
   AgentTableWrap,
   AgentTd,
@@ -38,7 +37,6 @@ import {
   formatDate,
   formatNairaCompact,
   formatNairaValue,
-  humanise,
   statusMeta,
   statusPillClass,
   typeMeta,
@@ -59,7 +57,6 @@ const STATUS_PILL_ORDER = [
 export default function AgentBuyClient({
   initialDeals,
   stats,
-  agentRef,
 }: {
   initialDeals: BuyDeal[];
   stats: DealStats;
@@ -95,10 +92,8 @@ export default function AgentBuyClient({
     return [...rows].sort((a, b) => {
       if (sort === 'value_desc') return b.consideration - a.consideration;
       if (sort === 'value_asc') return a.consideration - b.consideration;
-      if (sort === 'newest')
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      if (sort === 'oldest')
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      if (sort === 'newest') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (sort === 'oldest') return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       return 0;
     });
   }, [initialDeals, search, statusFilter, typeFilter, sort]);
@@ -141,7 +136,7 @@ export default function AgentBuyClient({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <AgentPageHeader
         title="Buy pipeline"
@@ -149,8 +144,8 @@ export default function AgentBuyClient({
 
         actions={
           <>
-            <SecondaryAction icon={<Table2 className="h-4 w-4" />} onClick={exportLedger}>
-              Export Sales Ledger
+            <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportLedger}>
+              Export CSV
             </SecondaryAction>
             <Link
               href="/dashboard/agent/agreements/new?type=sale"
@@ -164,7 +159,7 @@ export default function AgentBuyClient({
       />
 
       {/* ── KPI cards ───────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <AgentSummary>
         <AgentStatCard
           label="Total deals"
           value={String(stats.total)}
@@ -196,9 +191,7 @@ export default function AgentBuyClient({
           accent="amber"
           sublabel={
             <span className="truncate">
-              {stats.pending > 0
-                ? 'Awaiting signature &amp; clearance'
-                : 'No matters awaiting signature'}
+              {stats.pending > 0 ? 'Awaiting signature &amp; clearance' : 'No matters awaiting signature'}
             </span>
           }
         />
@@ -218,7 +211,7 @@ export default function AgentBuyClient({
             </div>
           }
         />
-      </div>
+      </AgentSummary>
 
       {/* ── Filter / query bar ──────────────────────────────────────────── */}
       <AgentCard className="space-y-4 p-5">
@@ -525,9 +518,9 @@ export default function AgentBuyClient({
               Governor&apos;s Consent &amp; Stamp Duty Active
             </h3>
             <p className="max-w-2xl text-xs text-zinc-600 dark:text-zinc-400">
-              Agreements marked Fully Signed initiate electronic e-stamping and Deed of Assignment
-              lodgement via the Lagos State Lands Bureau Registry (Alausa, Ikeja). Payouts are held
-              until certificate clearance.
+              Agreements marked Fully Signed initiate electronic e-stamping and Deed of Assignment lodgement
+              via the Lagos State Lands Bureau Registry (Alausa, Ikeja). Payouts are held until certificate
+              clearance.
             </p>
           </div>
         </div>

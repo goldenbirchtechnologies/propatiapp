@@ -1,43 +1,29 @@
 'use client';
-
+import { AgentPageHeader, AgentSummary, AgentStatCard, Blank, ClearResults } from '../_lib/operations';
+import { account as ui, Records } from '../_lib/account';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
-  TrendingUp,
   Wallet,
   Receipt,
-  History,
   Download,
   Printer,
   RefreshCw,
-  Search,
-  BadgeCheck,
   FileBarChart,
   Landmark,
   ArrowDownLeft,
-  ArrowUpRight,
-  Shield,
-  Calendar,
 } from 'lucide-react';
 import {
-  FinancePage,
-  FinanceHeader,
-  FinanceStatCard,
-  FinanceFilterBar,
   FinanceSearch,
   FinanceSelect,
-  FinanceTableWrap,
   FinanceTableHead,
   FinanceTh,
   FinanceTd,
   FinanceTableRow,
-  FinanceEmptyState,
   FinancePagination,
   FinanceButton,
-  AGENT_FINANCE_LABEL,
   naira,
-  nairaShort,
   formatDate,
-  formatDateTime,
 } from '@/components/financials/agent/AgentFinanceUI';
 import type {
   AgentFinanceSummary,
@@ -65,11 +51,7 @@ type StatementRow = {
   runningBalance: number;
 };
 
-export default function AgentStatementsClient({
-  summary,
-  platformTxns,
-  walletTxns,
-}: Props) {
+export default function AgentStatementsClient({ summary, platformTxns, walletTxns }: Props) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [period, setPeriod] = useState('90');
@@ -189,6 +171,7 @@ export default function AgentStatementsClient({
   const visible = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const grossInflows = filtered.reduce((s, r) => s + r.inflow, 0);
+  const creditCount = filtered.filter((r) => r.inflow > 0).length;
   const operatingFees = filtered
     .filter((r) => r.category === 'Operating Disbursements & Fees')
     .reduce((s, r) => s + r.outflow, 0);
@@ -206,7 +189,7 @@ export default function AgentStatementsClient({
       'Channel',
       'Inflow (NGN)',
       'Outflow (NGN)',
-      'Running Balance (NGN)',
+      'Balance (NGN)',
     ];
     const body = filtered.map((r) => [
       r.date,
@@ -231,111 +214,54 @@ export default function AgentStatementsClient({
   };
 
   return (
-    <FinancePage>
-      <FinanceHeader
-
-        title="Statements & Financial Accounting"
-        description="Review account movements, balances and settlement status."
-        badges={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-400">
-            <FileBarChart className="h-3.5 w-3.5" /> ACC-LEDGER
-          </span>
-        }
+    <div className={ui.page}>
+      <AgentPageHeader
+        title="Statements"
+        description="Review credits, deductions and running balances for the selected period."
         actions={
           <>
-            <FinanceButton onClick={() => window.location.reload()}>
-              <History className="h-3.5 w-3.5" /> Audit History
+            <FinanceButton aria-label="Refresh statement" onClick={() => window.location.reload()}>
+              <RefreshCw size={16} />
             </FinanceButton>
-            <FinanceButton onClick={exportCsv}>
-              <Download className="h-3.5 w-3.5" /> Export CSV
+            <FinanceButton disabled={!filtered.length} onClick={exportCsv}>
+              <Download size={16} /> Export CSV
             </FinanceButton>
-            <FinanceButton variant="primary" onClick={() => window.print()}>
-              <Printer className="h-3.5 w-3.5" /> Download PDF
+            <FinanceButton variant="primary" disabled={!filtered.length} onClick={() => window.print()}>
+              <Printer size={16} /> Print / Save PDF
             </FinanceButton>
           </>
         }
       />
-
-      {/* Accounting KPI cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <FinanceStatCard
-          label="Gross Commission & Inflows"
+      <AgentSummary label="Statement totals">
+        <AgentStatCard
+          label="Gross inflows"
           value={naira(grossInflows)}
-          hint={`${filtered.filter((r) => r.inflow > 0).length} credited transactions`}
-          tone="primary"
-          icon={<ArrowDownLeft className="h-4 w-4" />}
-          footer={
-            <div className="flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">Live from ledger</span>
-              <TrendingUp className="h-3.5 w-3.5 text-primary dark:text-[#4edea3]" />
-            </div>
-          }
+          sublabel={`${creditCount} credit${creditCount === 1 ? '' : 's'}`}
+          icon={<ArrowDownLeft />}
         />
-
-        <FinanceStatCard
-          label="Operating Disbursements & Fees"
+        <AgentStatCard
+          label="Disbursements & fees"
           value={naira(operatingFees)}
-          hint="Platform escrow fees, legal verification, CAC registry"
-          tone="amber"
-          icon={<Wallet className="h-4 w-4" />}
+          sublabel="Operating deductions"
+          icon={<Wallet />}
         />
-
-        <FinanceStatCard
-          label="Statutory Tax Withheld"
+        <AgentStatCard
+          label="Tax withheld"
           value={naira(statutoryWithheld)}
-          hint="WHT 5% & VAT 7.5% — remitted via Remita RRR"
-          tone="amber"
-          icon={<Receipt className="h-4 w-4" />}
-          footer={
-            <span className="inline-flex items-center gap-1.5 text-xs text-primary dark:text-[#4edea3]">
-              <BadgeCheck className="h-3.5 w-3.5" /> FIRS batch reconciled
-            </span>
-          }
+          sublabel="Tax deductions"
+          icon={<Receipt />}
+          accent="amber"
         />
-
-        <FinanceStatCard
-          label="Net Realized Earnings"
+        <AgentStatCard
+          label="Net earnings"
           value={naira(netRealized)}
-          hint="Escrow unlocked — ready for disbursement"
-          tone="primary"
-          icon={<Landmark className="h-4 w-4" />}
-          footer={
-            <div className="flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-white/[0.08]">
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">Wallet balance</span>
-              <span className="font-mono text-xs font-semibold text-zinc-900 dark:text-white">
-                {nairaShort(summary.walletBalance)}
-              </span>
-            </div>
-          }
+          sublabel="After fees and tax"
+          icon={<Landmark />}
         />
-      </div>
-
-      {/* Filter console */}
-      <FinanceFilterBar className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <FinanceSearch
-            value={query}
-            onChange={(v) => {
-              setQuery(v);
-              setPage(1);
-            }}
-            placeholder="Search reference, description or channel..."
-          />
-          <FinanceSelect
-            ariaLabel="Filter by category"
-            value={category}
-            onChange={(v) => {
-              setCategory(v);
-              setPage(1);
-            }}
-            options={[
-              { value: 'all', label: 'All Categories' },
-              { value: 'Gross Commission & Inflows', label: 'Gross Commission & Inflows' },
-              { value: 'Operating Disbursements & Fees', label: 'Operating Disbursements & Fees' },
-              { value: 'Statutory Tax Withheld', label: 'Statutory Tax Withheld' },
-            ]}
-            className="min-w-[220px]"
-          />
+      </AgentSummary>
+      <Records
+        title="Account activity"
+        action={
           <FinanceSelect
             ariaLabel="Filter by period"
             value={period}
@@ -344,55 +270,94 @@ export default function AgentStatementsClient({
               setPage(1);
             }}
             options={[
-              { value: '30', label: 'Last 30 Days' },
-              { value: '90', label: 'Last 90 Days' },
-              { value: '365', label: 'Year to Date' },
-              { value: 'all', label: 'All Time' },
+              { value: '30', label: 'Last 30 days' },
+              { value: '90', label: 'Last 90 days' },
+              { value: '365', label: 'Last 365 days' },
+              { value: 'all', label: 'All time' },
             ]}
             className="min-w-[150px]"
           />
-          <FinanceButton variant="ghost" onClick={() => { setQuery(''); setCategory('all'); setPeriod('90'); setPage(1); }}>
-            <RefreshCw className="h-3.5 w-3.5" /> Reset
-          </FinanceButton>
-        </div>
-        <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-          <Calendar className="h-3.5 w-3.5" /> Period:{' '}
-          {period === 'all'
-            ? 'All time'
-            : `Last ${period} days`}
-        </span>
-      </FinanceFilterBar>
+        }
+      >
+        {rows.length > 0 && (
+          <div className={ui.filters}>
+            <div>
+              <FinanceSearch
+                value={query}
+                onChange={(v) => {
+                  setQuery(v);
+                  setPage(1);
+                }}
+                placeholder="Search by reference, description or channel"
+              />
+              <FinanceSelect
+                ariaLabel="Filter by category"
+                value={category}
+                onChange={(v) => {
+                  setCategory(v);
+                  setPage(1);
+                }}
+                options={[
+                  { value: 'all', label: 'All Categories' },
+                  { value: 'Gross Commission & Inflows', label: 'Gross Commission & Inflows' },
+                  { value: 'Operating Disbursements & Fees', label: 'Operating Disbursements & Fees' },
+                  { value: 'Statutory Tax Withheld', label: 'Statutory Tax Withheld' },
+                ]}
+                className="min-w-[220px]"
+              />
 
-      {/* Accounting ledger */}
-      <FinanceTableWrap>
-        {visible.length === 0 ? (
-          <FinanceEmptyState
-            icon={<FileBarChart className="h-6 w-6" />}
-            title="No statement entries found"
-            description="Your accounting statement is generated from live payment and wallet records. Once transactions settle, each credit and debit appears here with a running balance."
-            action={
-              <FinanceButton variant="primary" onClick={() => { setQuery(''); setCategory('all'); setPeriod('all'); }}>
-                <RefreshCw className="h-3.5 w-3.5" /> Show all time
+              <FinanceButton
+                variant="ghost"
+                onClick={() => {
+                  setQuery('');
+                  setCategory('all');
+                  setPeriod('90');
+                  setPage(1);
+                }}
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Reset
               </FinanceButton>
+            </div>
+          </div>
+        )}
+        {!rows.length ? (
+          <Blank
+            icon={FileBarChart}
+            title="No statement entries yet"
+            action={
+              <Link className={ui.primary} href="/dashboard/agent/payments">
+                View payment records
+              </Link>
             }
+          >
+            Credits and debits from payments and wallet transactions will appear here.
+          </Blank>
+        ) : !visible.length ? (
+          <ClearResults
+            reset={() => {
+              setQuery('');
+              setCategory('all');
+              setPeriod('all');
+              setPage(1);
+            }}
           />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <FinanceTableHead>
-                  <FinanceTh>Date &amp; Transaction Ref</FinanceTh>
-                  <FinanceTh>Mandate / Description</FinanceTh>
+                  <FinanceTh>Date / Reference</FinanceTh>
+                  <FinanceTh>Description</FinanceTh>
                   <FinanceTh>Category</FinanceTh>
-                  <FinanceTh>Channel &amp; Virtual Ref</FinanceTh>
-                  <FinanceTh align="right">Inflow / Credit (NGN)</FinanceTh>
-                  <FinanceTh align="right">Outflow / Debit (NGN)</FinanceTh>
-                  <FinanceTh align="right">Running Balance (NGN)</FinanceTh>
+                  <FinanceTh>Channel</FinanceTh>
+                  <FinanceTh align="right">Credit (NGN)</FinanceTh>
+                  <FinanceTh align="right">Debit (NGN)</FinanceTh>
+                  <FinanceTh align="right">Balance (NGN)</FinanceTh>
                 </FinanceTableHead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                   {visible.map((r) => (
                     <FinanceTableRow key={r.key}>
-                      <FinanceTd>
+                      <FinanceTd label="Date / Reference">
                         <div className="whitespace-nowrap font-medium text-zinc-900 dark:text-white">
                           {formatDate(r.date)}
                         </div>
@@ -400,17 +365,17 @@ export default function AgentStatementsClient({
                           {r.reference}
                         </div>
                       </FinanceTd>
-                      <FinanceTd>
+                      <FinanceTd label="Description">
                         <div className="max-w-[240px] truncate text-zinc-700 dark:text-zinc-300">
                           {r.description}
                         </div>
                       </FinanceTd>
-                      <FinanceTd>
+                      <FinanceTd label="Category">
                         <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-white/[0.06] dark:text-zinc-300">
                           {r.category}
                         </span>
                       </FinanceTd>
-                      <FinanceTd>
+                      <FinanceTd label="Channel">
                         <div className="flex items-center gap-1.5">
                           <span className="h-2 w-2 rounded-full bg-primary" />
                           <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
@@ -418,17 +383,17 @@ export default function AgentStatementsClient({
                           </span>
                         </div>
                       </FinanceTd>
-                      <FinanceTd align="right">
+                      <FinanceTd label="Credit (NGN)" align="right">
                         <span className="font-mono font-semibold text-primary dark:text-[#4edea3]">
                           {r.inflow > 0 ? `+${naira(r.inflow)}` : '—'}
                         </span>
                       </FinanceTd>
-                      <FinanceTd align="right">
+                      <FinanceTd label="Debit (NGN)" align="right">
                         <span className="font-mono font-semibold text-zinc-900 dark:text-white">
                           {r.outflow > 0 ? `−${naira(r.outflow)}` : '—'}
                         </span>
                       </FinanceTd>
-                      <FinanceTd align="right">
+                      <FinanceTd label="Balance (NGN)" align="right">
                         <span className="font-mono font-bold text-zinc-900 dark:text-white">
                           {naira(r.runningBalance)}
                         </span>
@@ -445,38 +410,59 @@ export default function AgentStatementsClient({
               summary={`Showing ${(safePage - 1) * PAGE_SIZE + 1} to ${Math.min(
                 safePage * PAGE_SIZE,
                 filtered.length,
-              )} of ${filtered.length} statement lines · closing ${naira(
+              )} of ${filtered.length} ${filtered.length === 1 ? 'statement line' : 'statement lines'} · closing ${naira(
                 visible.length ? visible[visible.length - 1].runningBalance : 0,
               )}`}
             />
           </>
         )}
-      </FinanceTableWrap>
-
-      {/* Audit footer */}
-      <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 lg:flex-row lg:items-center dark:border-white/[0.08] dark:bg-zinc-900">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-[#4edea3]">
-            <Shield className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-zinc-900 dark:text-white">
-              Statement checksum verified
-            </p>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              {filtered.length} ledger lines · generated {formatDateTime(new Date().toISOString())}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2.5 py-1 text-[11px] font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300">
-            <ArrowUpRight className="h-3 w-3" /> Net {naira(netRealized)}
-          </span>
-          <FinanceButton onClick={exportCsv}>
-            <Download className="h-3.5 w-3.5" /> Download CSV
-          </FinanceButton>
-        </div>
-      </div>
-    </FinancePage>
+      </Records>
+      <p className={ui.muted}>
+        Current wallet balance{' '}
+        <strong className="ml-1 text-[var(--ink)]">{naira(summary.walletBalance)}</strong>
+      </p>
+      <section className={ui.printStatement}>
+        <h2>PropatiBox · Agent statement</h2>
+        <p>
+          {[
+            period === 'all' ? 'All time' : `Last ${period} days`,
+            category === 'all' ? null : category,
+            query.trim(),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Date / Reference</th>
+              <th>Description</th>
+              <th>Credit</th>
+              <th>Debit</th>
+              <th>Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((row) => (
+              <tr key={row.key}>
+                <td>
+                  {formatDate(row.date)}
+                  <br />
+                  {row.reference}
+                </td>
+                <td>
+                  {row.description}
+                  <br />
+                  {row.category} · {row.channel}
+                </td>
+                <td>{row.inflow ? naira(row.inflow) : '—'}</td>
+                <td>{row.outflow ? naira(row.outflow) : '—'}</td>
+                <td>{naira(row.runningBalance)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
   );
 }

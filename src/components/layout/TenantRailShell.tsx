@@ -77,7 +77,8 @@ export default function TenantRailShell({
   const agent = userRole === 'agent';
   const landlord = userRole === 'landlord';
   const sharedSidebar = tenant || agent || landlord;
-  const agentBusiness = agent && /^\/dashboard\/agent\/(electricity|maintenance|turnover|inspections|documents|collections|schedule|invites|listings|market|analytics|clients|leads|applications|pipeline|deals|agreements|buy|sell|rents)(?:\/|$)/.test(pathname);
+  const agentAccountOrFinance = agent && /^\/dashboard\/agent\/(commissions|commission-ledger|withdrawals|invoices|statements|payments|profile|verifications|reputation)\/?$/.test(pathname);
+  const agentBusiness = agentAccountOrFinance || agent && /^\/dashboard\/agent\/(electricity|maintenance|turnover|inspections|documents|collections|schedule|invites|listings|market|analytics|clients|leads|applications|pipeline|deals|agreements|buy|sell|rents)(?:\/|$)/.test(pathname);
   const agentPortfolio = agentBusiness || agent && /^\/dashboard\/agent(?:\/properties(?:\/.*)?)?$/.test(pathname);
   const landlordGroup = userRole === 'landlord' ? getWorkspaceContext(userRole, pathname)?.group?.tabs[0]?.href : null;
   const propertyWorkspace = landlordGroup === '/dashboard/landlord/properties';

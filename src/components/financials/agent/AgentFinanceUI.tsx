@@ -78,7 +78,7 @@ export function FinanceButton({
 }) {
   const variants = {
     primary:
-      'bg-primary hover:bg-primary text-white border border-primary shadow-sm shadow-primary/20',
+      'bg-[#007453] hover:bg-[#00563e] text-[#fff] border border-transparent',
     outline:
       'border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/[0.06]',
     ghost:
@@ -90,7 +90,7 @@ export function FinanceButton({
     <button
       type="button"
       className={cn(
-        'inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+        'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45',
         variants[variant],
         className,
       )}
@@ -108,7 +108,7 @@ export function FinanceStatCard({
   value,
   hint,
   icon,
-  tone = 'primary',
+  tone: _tone,
   footer,
   className,
 }: {
@@ -417,15 +417,17 @@ export function FinanceTh({
 
 export function FinanceTd({
   children,
+  label,
   align = 'left',
   className,
 }: {
   children: ReactNode;
+  label?: string;
   align?: 'left' | 'right' | 'center';
   className?: string;
 }) {
   return (
-    <td
+    <td data-label={label}
       className={cn(
         'px-4 py-3.5 align-middle',
         align === 'right' && 'text-right',

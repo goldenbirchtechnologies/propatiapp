@@ -20,12 +20,31 @@ import {
   ClipboardCheck,
   FolderOpen,
   Wallet,
+  LayoutDashboard,
+  BookOpen,
+  ArrowUpFromLine,
+  Receipt,
+  FileText,
+  CreditCard,
+  UserRound,
+  BadgeCheck,
+  Star,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type Tab = { label: string; href: string };
 
 const groups: Array<{ match: (path: string) => boolean; eyebrow: string; title: string; tabs: Tab[] }> = [
+  {
+    match: (path) => /^\/dashboard\/agent\/(profile|verifications|reputation)\/?$/.test(path),
+    eyebrow: 'Account',
+    title: 'Agent account',
+    tabs: [
+      { label: 'Profile', href: '/dashboard/agent/profile' },
+      { label: 'Verifications', href: '/dashboard/agent/verifications' },
+      { label: 'Reputation', href: '/dashboard/agent/reputation' },
+    ],
+  },
   {
     match: (path) =>
       path.startsWith('/dashboard/agent/listings') ||
@@ -118,6 +137,15 @@ const groups: Array<{ match: (path: string) => boolean; eyebrow: string; title: 
 ];
 
 const icons = {
+  commissions: LayoutDashboard,
+  'commission-ledger': BookOpen,
+  withdrawals: ArrowUpFromLine,
+  invoices: Receipt,
+  statements: FileText,
+  payments: CreditCard,
+  profile: UserRound,
+  verifications: BadgeCheck,
+  reputation: Star,
   listings: Building2,
   market: Store,
   analytics: ChartNoAxesCombined,
@@ -198,7 +226,10 @@ export default function AgentWorkspaceNavigation({ userRole }: { userRole?: stri
   const active = group.tabs.find(
     (tab) => pathname === tab.href || pathname.startsWith(tab.href + '/')
   )?.href;
-  if (['Marketing', 'Clients & deals', 'Property operations'].includes(group.title)) {
+  if (
+    ['Marketing', 'Clients & deals', 'Property operations', 'Agent account'].includes(group.title) ||
+    (group.title === 'Finance' && active)
+  ) {
     const pipeline = '/dashboard/agent/pipeline';
     const type = params.get('type');
     return (

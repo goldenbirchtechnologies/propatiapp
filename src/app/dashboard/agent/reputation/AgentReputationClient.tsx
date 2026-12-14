@@ -1,7 +1,11 @@
 'use client';
 
-import { Star } from 'lucide-react';
-import { EmptyState } from '@/components/ui/empty-state';
+import { useState } from 'react';
+import Link from 'next/link';
+import { Star, ArrowRight, MessageSquareText } from 'lucide-react';
+import { AgentPageHeader, Blank } from '../_lib/operations';
+import { account as ui, Records } from '../_lib/account';
+import { cn } from '@/lib/utils';
 
 type Review = {
   id: string;
@@ -11,45 +15,141 @@ type Review = {
   date: string;
 };
 
-export default function AgentReputationClient({ initialReviews }: { initialReviews: Review[] }) {
-  const avgRating = initialReviews.length > 0 ? initialReviews.reduce((sum, r) => sum + r.rating, 0) / initialReviews.length : 0;
+const scores = [5, 4, 3, 2, 1];
 
+function Stars({ value }: { value: number }) {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-headline-sm font-bold" style={{ fontSize: 'font-headline-sm', color: 'text-zinc-900 dark:text-white' }}>Reputation</h1>
-        <p className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400 mt-1">Client reviews and ratings</p>
-      </div>
-
-      <div className="glass-card p-6">
-        <div className="flex items-center gap-4">
-          <div className="text-zinc-900 dark:text-white font-bold text-zinc-900 dark:text-white">{avgRating.toFixed(1)}</div>
-          <div className="flex gap-1">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`w-6 h-6 ${i < Math.round(avgRating) ? 'fill-neutral-300 text-zinc-600 dark:text-zinc-400' : 'text-zinc-600 dark:text-zinc-400'}`} />)}</div>
-          <span className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">{initialReviews.length} reviews</span>
-        </div>
-      </div>
-
-      {initialReviews.length === 0 ? (
-        <EmptyState
-          size="lg"
-          icon={<Star className="h-6 w-6" />}
-          title="No reviews yet"
-          description="Reviews from completed deals will appear here."
+    <div className="flex gap-1" role="img" aria-label={value + ' out of 5 stars'}>
+      {[1, 2, 3, 4, 5].map((score) => (
+        <Star
+          key={score}
+          aria-hidden
+          size={17}
+          className={score <= Math.round(value) ? 'text-[#e3a240] fill-current' : 'text-[var(--quiet)]'}
         />
-      ) : (
-        <div className="space-y-4">
-          {initialReviews.map((r) => (
-            <div key={r.id} className="glass-card p-6">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm font-medium text-zinc-900 dark:text-white">{r.author}</p>
-                <span className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">{new Date(r.date).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+      ))}
+    </div>
+  );
+}
+
+export default function AgentReputationClient({ initialReviews }: { initialReviews: Review[] }) {
+  const [order, setOrder] = useState('newest');
+  const count = initialReviews.length;
+  const average = count
+    ? (initialReviews.reduce((sum, r) => sum + r.rating, 0) / count).toFixed(1)
+    : null;
+  const reviews =
+    order === 'newest'
+      ? initialReviews
+      : [...initialReviews].sort((a, b) =>
+          order === 'highest' ? b.rating - a.rating : a.rating - b.rating,
+        );
+  return (
+    <div className={ui.page}>
+      <AgentPageHeader
+        title="Reputation & reviews"
+        description="See how clients rate their experience working with you."
+        actions={
+          <Link className={ui.secondary} href="/dashboard/agent/profile">
+            View profile <ArrowRight />
+          </Link>
+        }
+      />
+      <div className={ui.reviews}>
+        <div>
+          <section className={cn(ui.panel, ui.rating)} aria-label="Rating summary">
+            <div className="space-y-3">
+              <h2 className="font-semibold">Average rating</h2>
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="text-4xl font-semibold tracking-tight">
+                  {average ?? '—'}
+                  <span className="text-lg font-medium text-[var(--quiet)]"> / 5</span>
+                </span>
+                <Stars value={Number(average)} />
               </div>
-              <div className="flex gap-1 mb-2">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`w-4 h-4 ${i < r.rating ? 'fill-neutral-300 text-zinc-600 dark:text-zinc-400' : 'text-zinc-600 dark:text-zinc-400'}`} />)}</div>
-              <p className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">{r.comment}</p>
+              <p className={ui.muted}>
+                {count === 100 ? 'Latest ' : ''}
+                {count} verified review{count === 1 ? '' : 's'}
+              </p>
             </div>
-          ))}
+            <div className={ui.distribution}>
+              {scores.map((score) => {
+                const n = initialReviews.filter((review) => review.rating === score).length;
+                return (
+                  <div
+                    key={score}
+                    role="img"
+                    aria-label={`${score} star${score === 1 ? '' : 's'}, ${n} review${n === 1 ? '' : 's'}`}
+                  >
+                    {score}
+                    <Star aria-hidden size={14} className="fill-[#e3a240] text-[#e3a240]" />
+                    <span>
+                      <i style={{ width: (count ? (n / count) * 100 : 0) + '%' }} />
+                    </span>
+                    <small>{n}</small>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+          <Records
+            title="Client reviews"
+            action={
+              count > 1 && (
+                <select
+                  className="h-10 border pl-3"
+                  aria-label="Sort reviews"
+                  value={order}
+                  onChange={(e) => setOrder(e.target.value)}
+                >
+                  <option value="newest">Newest first</option>
+                  <option value="highest">Highest rated</option>
+                  <option value="lowest">Lowest rated</option>
+                </select>
+              )
+            }
+          >
+            {count === 0 ? (
+              <Blank
+                icon={MessageSquareText}
+                title="No reviews yet"
+                action={
+                  <Link href="/dashboard/agent/deals" className={ui.primary}>
+                    View deals <ArrowRight />
+                  </Link>
+                }
+              >
+                Verified client feedback will appear here after you complete a deal.
+              </Blank>
+            ) : (
+              reviews.map((review) => (
+                <article key={review.id} className={ui.step}>
+                  <span
+                    className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--tint)] text-[var(--action)] font-semibold"
+                    aria-hidden
+                  >
+                    {review.author.trim().charAt(0).toUpperCase()}
+                  </span>
+                  <div className="flex-1 space-y-2">
+                    <div className="flex justify-between items-center gap-2 flex-wrap">
+                      <h3 className="font-semibold">{review.author}</h3>
+                      <time className={ui.muted} dateTime={review.date}>
+                        {new Date(review.date).toLocaleDateString('en-NG', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </time>
+                    </div>
+                    <Stars value={review.rating} />
+                    <p className="whitespace-pre-wrap">{review.comment}</p>
+                  </div>
+                </article>
+              ))
+            )}
+          </Records>
         </div>
-      )}
+      </div>
     </div>
   );
 }

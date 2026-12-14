@@ -1,5 +1,6 @@
 'use client';
-
+import { AgentPageHeader } from '../_lib/agent-ui';
+import { account as ui, Completion } from '../_lib/account';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -97,16 +98,12 @@ function maskPhone(value: string | null) {
 
 function titleCase(value?: string | null) {
   if (!value) return '';
-  return value
-    .replaceAll('_', ' ')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function stringList(value: unknown) {
   if (Array.isArray(value)) {
-    return value.filter(
-      (item): item is string => typeof item === 'string' && Boolean(item.trim()),
-    );
+    return value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim()));
   }
   if (typeof value === 'string' && value.trim()) return [value.trim()];
   return [];
@@ -169,9 +166,7 @@ function SectionHeading({
           <Icon className="size-[18px]" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold leading-6 text-zinc-950 dark:text-white">
-            {title}
-          </h2>
+          <h2 className="text-[15px] font-semibold leading-6 text-zinc-950 dark:text-white">{title}</h2>
           <p className="mt-0.5 max-w-[65ch] text-xs leading-5 text-zinc-600 dark:text-zinc-400">
             {description}
           </p>
@@ -182,13 +177,7 @@ function SectionHeading({
   );
 }
 
-function EditButton({
-  onClick,
-  label = 'Edit',
-}: {
-  onClick: () => void;
-  label?: string;
-}) {
+function EditButton({ onClick, label = 'Edit' }: { onClick: () => void; label?: string }) {
   return (
     <button
       type="button"
@@ -219,9 +208,7 @@ function Detail({
       <dd
         className={cn(
           'mt-1.5 break-words text-sm leading-5',
-          hasValue
-            ? 'font-medium text-zinc-900 dark:text-zinc-100'
-            : 'text-zinc-500 dark:text-zinc-400',
+          hasValue ? 'font-medium text-zinc-900 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400',
         )}
       >
         {value || 'Not added'}
@@ -240,15 +227,7 @@ function Detail({
   );
 }
 
-function ListValues({
-  values,
-  empty,
-  onAdd,
-}: {
-  values: string[];
-  empty: string;
-  onAdd: () => void;
-}) {
+function ListValues({ values, empty, onAdd }: { values: string[]; empty: string; onAdd: () => void }) {
   if (!values.length) {
     return (
       <div>
@@ -339,8 +318,7 @@ export default function AgentProfileClient({
     ...operating.operationalTerritories,
     ...operating.additionalStates,
   ]);
-  const professionalName =
-    onboarding.profile.displayName.trim() || user.fullName.trim() || 'Agent';
+  const professionalName = onboarding.profile.displayName.trim() || user.fullName.trim() || 'Agent';
   const professionalTitle =
     onboarding.profile.professionalTitle.trim() ||
     license?.licenseType ||
@@ -357,27 +335,19 @@ export default function AgentProfileClient({
     business.agentType === 'affiliated'
       ? business.brokerageRegistration
       : business.cacNumber || business.registrationStatus;
-  const businessAddress =
-    business.officeAddress || operating.officeAddress || business.branch || '';
+  const businessAddress = business.officeAddress || operating.officeAddress || business.branch || '';
   const businessContact =
     business.brokerageContact ||
     business.businessEmail ||
     business.businessPhone ||
     onboarding.profile.corporateEmail;
   const representative =
-    business.agentType === 'affiliated'
-      ? business.position
-      : business.authorizedRepresentative;
+    business.agentType === 'affiliated' ? business.position : business.authorizedRepresentative;
   const yearsActive = Math.max(
     0,
-    Math.floor(
-      (Date.now() - new Date(user.createdAt).getTime()) /
-        (365.25 * 24 * 60 * 60 * 1000),
-    ),
+    Math.floor((Date.now() - new Date(user.createdAt).getTime()) / (365.25 * 24 * 60 * 60 * 1000)),
   );
-  const hasApplicationRecord = Boolean(
-    onboarding.review.submittedAt || user.applicationReference,
-  );
+  const hasApplicationRecord = Boolean(onboarding.review.submittedAt || user.applicationReference);
   const accountTone: Tone = user.agentApproved
     ? 'verified'
     : hasApplicationRecord
@@ -445,21 +415,18 @@ export default function AgentProfileClient({
     ],
   );
   const completedProfileFields = profileContent.filter((item) => item.complete).length;
-  const completion = Math.round(
-    (completedProfileFields / profileContent.length) * 100,
-  );
+  const completion = Math.round((completedProfileFields / profileContent.length) * 100);
   const profileSummaryMissing = profileContent.filter((item) => !item.complete).slice(0, 2);
 
   const providerStatus = kyc?.status ?? settlement.identity.status;
   const identityVerified = user.idVerified || providerStatus === 'approved';
-  const identityTone: Tone =
-    identityVerified
-      ? 'verified'
-      : providerStatus === 'rejected'
-        ? 'attention'
-        : providerStatus === 'in_progress' || providerStatus === 'requires_review'
-          ? 'review'
-          : 'not_started';
+  const identityTone: Tone = identityVerified
+    ? 'verified'
+    : providerStatus === 'rejected'
+      ? 'attention'
+      : providerStatus === 'in_progress' || providerStatus === 'requires_review'
+        ? 'review'
+        : 'not_started';
   const identityLabel = identityVerified
     ? 'Verified'
     : providerStatus === 'rejected'
@@ -468,24 +435,16 @@ export default function AgentProfileClient({
         ? 'Processing'
         : providerStatus === 'requires_review'
           ? 'Under review'
-        : 'Not started';
+          : 'Not started';
 
   const credentialSubmitted = Boolean(
     onboarding.verification.professionalBody ||
-      onboarding.verification.board ||
-      onboarding.verification.licenseNumber ||
-      onboarding.verification.membershipNumber,
+    onboarding.verification.board ||
+    onboarding.verification.licenseNumber ||
+    onboarding.verification.membershipNumber,
   );
-  const credentialTone: Tone = license
-    ? 'verified'
-    : credentialSubmitted
-      ? 'review'
-      : 'not_started';
-  const credentialLabel = license
-    ? 'Verified'
-    : credentialSubmitted
-      ? 'Submitted'
-      : 'Not started';
+  const credentialTone: Tone = license ? 'verified' : credentialSubmitted ? 'review' : 'not_started';
+  const credentialLabel = license ? 'Verified' : credentialSubmitted ? 'Submitted' : 'Not started';
   const supportingDocuments =
     onboarding.verification.businessDocumentIds.length +
     onboarding.verification.professionalDocumentIds.length;
@@ -503,15 +462,13 @@ export default function AgentProfileClient({
         ? 'Pending review'
         : 'Not started';
   const professionalReady = Boolean(
-    onboarding.profile.professionalTitle.trim() &&
-      biography &&
-      (areas.length || primaryLocation),
+    onboarding.profile.professionalTitle.trim() && biography && (areas.length || primaryLocation),
   );
   const professionalStarted = Boolean(
     onboarding.profile.professionalTitle.trim() ||
-      biography ||
-      onboarding.profile.languages.length ||
-      user.avatarUrl,
+    biography ||
+    onboarding.profile.languages.length ||
+    user.avatarUrl,
   );
   const businessReady = Boolean(business.agentType && businessLabel);
   const identityChecks = [
@@ -545,7 +502,11 @@ export default function AgentProfileClient({
         : professionalStarted
           ? 'Add the remaining professional details clients use to evaluate you.'
           : 'Add your title, biography and operating presence.',
-      tone: professionalReady ? ('verified' as const) : professionalStarted ? ('pending' as const) : ('not_started' as const),
+      tone: professionalReady
+        ? ('verified' as const)
+        : professionalStarted
+          ? ('pending' as const)
+          : ('not_started' as const),
       label: professionalReady ? 'Complete' : professionalStarted ? 'In progress' : 'Not started',
       action: {
         onClick: () => setEditor('professional'),
@@ -559,7 +520,11 @@ export default function AgentProfileClient({
         : business.agentType
           ? 'Add the business name and affiliation details for your working relationship.'
           : 'Choose how you work and add the relevant business details.',
-      tone: businessReady ? ('verified' as const) : business.agentType ? ('pending' as const) : ('not_started' as const),
+      tone: businessReady
+        ? ('verified' as const)
+        : business.agentType
+          ? ('pending' as const)
+          : ('not_started' as const),
       label: businessReady ? 'Complete' : business.agentType ? 'In progress' : 'Not started',
       action: {
         onClick: () => setEditor('business'),
@@ -611,7 +576,11 @@ export default function AgentProfileClient({
       label: credentialLabel,
       action: {
         href: '/dashboard/agent/verifications/license',
-        label: license ? 'View credential' : credentialSubmitted ? 'Review submission' : 'Add credential',
+        label: license
+          ? 'View credential'
+          : credentialSubmitted
+            ? 'Review submission'
+            : 'Add credential',
       },
     },
     {
@@ -645,205 +614,156 @@ export default function AgentProfileClient({
   const completeRequirements = readiness.filter((item) => item.tone === 'verified').length;
 
   return (
-    <main className="min-h-full bg-[#f6f8f7] px-4 py-6 text-zinc-950 dark:bg-black sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1280px]">
-        <header className="mb-5">
-
-          <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-[-0.025em] text-zinc-950 dark:text-white">
-                Agent profile
-              </h1>
-              <p className="mt-1 max-w-[70ch] text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                Manage the professional details clients see and track the requirements that are
-                reviewed separately from profile completion.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={publicPreviewHref}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
-              >
-                <Eye className="size-4" aria-hidden="true" />
-                Preview public profile
-              </Link>
-              <button
-                type="button"
-                onClick={() => setEditor('professional')}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[var(--sovereign)] px-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--sovereign-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-black"
-              >
-                <Pencil className="size-4" aria-hidden="true" />
-                Edit profile
-              </button>
-            </div>
-          </div>
-        </header>
-
-        {notice ? (
-          <div
-            role="status"
-            className="mb-5 flex items-start justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-200"
-          >
-            <span className="flex items-start gap-2">
-              <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              {notice}
-            </span>
-            <button
-              type="button"
-              onClick={() => setNotice(null)}
-              className="text-xs font-semibold underline underline-offset-4"
-            >
-              Dismiss
+    <div className={ui.page}>
+      <AgentPageHeader
+        title="Agent profile"
+        description="Manage what clients see and track your account requirements."
+        actions={
+          <>
+            <Link href={publicPreviewHref} target="_blank" rel="noreferrer" className={ui.secondary}>
+              <Eye /> Preview profile
+            </Link>
+            <button type="button" onClick={() => setEditor('professional')} className={ui.primary}>
+              <Pencil />
+              Edit profile
             </button>
-          </div>
-        ) : null}
+          </>
+        }
+      />
 
-        <section
-          aria-labelledby="profile-summary-heading"
-          className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
+      {notice ? (
+        <div
+          role="status"
+          className="mb-5 flex items-start justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-200"
         >
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_340px]">
-            <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:p-6">
-              <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-emerald-50 text-xl font-semibold text-emerald-800 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/20">
-                {user.avatarUrl ? (
-                  <img src={user.avatarUrl} alt="" className="size-full object-cover" />
-                ) : (
-                  initials(professionalName)
-                )}
+          <span className="flex items-start gap-2">
+            <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            {notice}
+          </span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="text-xs font-semibold underline underline-offset-4"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
+      <div className={ui.identity}>
+        <div>
+          <section
+            aria-labelledby="profile-summary-heading"
+            className={cn(ui.profile, 'flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6')}
+          >
+            <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[var(--bar)] text-xl font-semibold text-[var(--action)] ring-4 ring-[var(--bar)]">
+              {user.avatarUrl ? (
+                <img src={user.avatarUrl} alt="" className="size-full object-cover" />
+              ) : (
+                initials(professionalName)
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  id="profile-summary-heading"
+                  className="text-xl font-semibold tracking-[-0.02em] text-zinc-950 dark:text-white"
+                >
+                  {professionalName}
+                </h2>
+                <StatusBadge tone={accountTone}>{accountLabel}</StatusBadge>
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2
-                    id="profile-summary-heading"
-                    className="text-xl font-semibold tracking-[-0.02em] text-zinc-950 dark:text-white"
-                  >
-                    {professionalName}
-                  </h2>
-                  <StatusBadge tone={accountTone}>{accountLabel}</StatusBadge>
-                </div>
-                <p className="mt-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  {professionalTitle || 'Professional title not added'}
-                </p>
-                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                  {agentTypeLabel(business.agentType as AgentType)}
-                  {businessLabel ? ` · ${businessLabel}` : ''}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-600 dark:text-zinc-400">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CalendarDays className="size-3.5" aria-hidden="true" />
-                    Member since {formatDate(user.createdAt)}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Globe2 className="size-3.5" aria-hidden="true" />
-                    {user.agentApproved
-                      ? 'Marketplace publishing enabled'
-                      : 'Publishing restricted'}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Phone className="size-3.5" aria-hidden="true" />
-                    {maskPhone(user.phone)}
-                  </span>
-                  {professionalName !== user.fullName ? (
-                    <span>Legal profile: {user.fullName}</span>
-                  ) : null}
-                </div>
+              <p className="mt-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                {professionalTitle || 'Professional title not added'}
+              </p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                {agentTypeLabel(business.agentType as AgentType)}
+                {businessLabel ? ` · ${businessLabel}` : ''}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-600 dark:text-zinc-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarDays className="size-3.5" aria-hidden="true" />
+                  Member since {formatDate(user.createdAt)}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Globe2 className="size-3.5" aria-hidden="true" />
+                  {user.agentApproved ? 'Marketplace publishing enabled' : 'Publishing restricted'}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Phone className="size-3.5" aria-hidden="true" />
+                  {maskPhone(user.phone)}
+                </span>
+                {professionalName !== user.fullName ? <span>Legal name · {user.fullName}</span> : null}
               </div>
             </div>
-
-            <div className="border-t border-zinc-200 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-900/50 lg:border-l lg:border-t-0">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                    Profile completion
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                    Profile content only. Verification and settlement are separate.
-                  </p>
-                </div>
-                <span className="text-xl font-semibold tabular-nums text-zinc-950 dark:text-white">
-                  {completion}%
-                </span>
+          </section>
+          <section className={cn(ui.panel, 'p-5')}>
+            <div className="flex items-center gap-3">
+              <Completion value={completion} label="Profile completion" />
+              <div>
+                <h2 className="font-semibold">Profile completion</h2>
+                <p className={ui.muted}>Excludes verification and payout setup.</p>
               </div>
-              <div
-                className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={completion}
-                aria-label={`${completion}% of profile content complete`}
-              >
-                <div
-                  className="h-full rounded-full bg-emerald-700 transition-[width] duration-200 motion-reduce:transition-none dark:bg-emerald-400"
-                  style={{ width: `${completion}%` }}
-                />
-              </div>
-              {profileSummaryMissing.length ? (
-                <div className="mt-4">
-                  <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                    Next useful additions
-                  </p>
-                  <ul className="mt-2 space-y-1.5">
-                    {profileSummaryMissing.map((item) => (
-                      <li key={item.label}>
-                        <button
-                          type="button"
-                          onClick={() => setEditor(item.editor)}
-                          className="flex w-full items-center justify-between gap-3 rounded-md py-1 text-left text-xs text-zinc-600 hover:text-emerald-800 dark:text-zinc-400 dark:hover:text-emerald-300"
-                        >
-                          <span>{item.label}</span>
-                          <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p className="mt-4 flex items-center gap-2 text-xs font-medium text-emerald-800 dark:text-emerald-300">
-                  <Check className="size-4" aria-hidden="true" />
-                  Core profile content is complete.
+            </div>
+            {profileSummaryMissing.length ? (
+              <div className="mt-4">
+                <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  Complete your profile
                 </p>
-              )}
-              <details className="group mt-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-                <summary className="cursor-pointer list-none text-xs font-semibold text-zinc-700 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-zinc-300 dark:hover:text-white">
-                  How completion is calculated
-                  <ChevronRight
-                    className="ml-1 inline size-3 transition-transform group-open:rotate-90"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <ul className="mt-3 space-y-1.5">
-                  {profileContent.map((item) => (
-                    <li
-                      key={item.label}
-                      className="flex items-center justify-between gap-3 text-xs text-zinc-600 dark:text-zinc-400"
-                    >
-                      <span>{item.label}</span>
-                      <span
-                        className={
-                          item.complete
-                            ? 'text-emerald-800 dark:text-emerald-300'
-                            : ''
-                        }
+                <ul className="mt-2 space-y-1.5">
+                  {profileSummaryMissing.map((item) => (
+                    <li key={item.label}>
+                      <button
+                        type="button"
+                        onClick={() => setEditor(item.editor)}
+                        className="flex w-full items-center justify-between gap-3 rounded-md py-1 text-left text-xs text-zinc-600 hover:text-emerald-800 dark:text-zinc-400 dark:hover:text-emerald-300"
                       >
-                        {item.complete ? 'Complete' : 'Missing'}
-                      </span>
+                        <span>{item.label}</span>
+                        <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+                      </button>
                     </li>
                   ))}
                 </ul>
-              </details>
-            </div>
-          </div>
-        </section>
-
-        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="order-2 space-y-5 lg:order-1">
+              </div>
+            ) : (
+              <p className="mt-4 flex items-center gap-2 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                <Check className="size-4" aria-hidden="true" />
+                Your profile is complete.
+              </p>
+            )}
+            <details className="group mt-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+              <summary className="cursor-pointer list-none text-xs font-semibold text-zinc-700 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-zinc-300 dark:hover:text-white">
+                View checklist
+                <ChevronRight
+                  className="ml-1 inline size-3 transition-transform group-open:rotate-90"
+                  aria-hidden="true"
+                />
+              </summary>
+              <ul className="mt-3 space-y-1.5">
+                {profileContent.map((item) => (
+                  <li
+                    key={item.label}
+                    className="flex items-center justify-between gap-3 text-xs text-zinc-600 dark:text-zinc-400"
+                  >
+                    <span>{item.label}</span>
+                    <span className={item.complete ? 'text-emerald-800 dark:text-emerald-300' : ''}>
+                      {item.complete ? 'Complete' : 'Missing'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </section>
+        </div>
+      </div>
+      <div className={ui.columns}>
+        <div>
+          <div className="min-w-0 space-y-5">
             <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
               <SectionHeading
                 icon={UserRound}
                 title="Professional information"
-                description="The experience, credentials and market context clients see when evaluating your profile."
+                description="Your background, experience and credentials."
                 action={
                   <EditButton
                     onClick={() => setEditor('professional')}
@@ -933,7 +853,7 @@ export default function AgentProfileClient({
               <SectionHeading
                 icon={Building2}
                 title="Business and affiliation"
-                description="How you work and the business record associated with your agent profile."
+                description="Your business and brokerage details."
                 action={<EditButton onClick={() => setEditor('business')} />}
               />
               <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-zinc-200 py-3 dark:border-zinc-800">
@@ -942,11 +862,7 @@ export default function AgentProfileClient({
                 </span>
                 <StatusBadge
                   tone={
-                    businessVerification
-                      ? 'verified'
-                      : business.agentType
-                        ? 'pending'
-                        : 'not_started'
+                    businessVerification ? 'verified' : business.agentType ? 'pending' : 'not_started'
                   }
                 >
                   {businessVerification
@@ -1009,7 +925,7 @@ export default function AgentProfileClient({
               <SectionHeading
                 icon={Globe2}
                 title="Coverage, services and expertise"
-                description="Your primary location, the areas you serve and the property work clients can request."
+                description="Where you work and the services you offer."
                 action={<EditButton onClick={() => setEditor('coverage')} />}
               />
               <div className="mt-6 grid gap-x-8 gap-y-6 border-t border-zinc-200 pt-5 dark:border-zinc-800 sm:grid-cols-2">
@@ -1100,11 +1016,7 @@ export default function AgentProfileClient({
                     />
                     <Detail
                       label="Experience range"
-                      value={
-                        services.experienceRange
-                          ? `${services.experienceRange} years`
-                          : ''
-                      }
+                      value={services.experienceRange ? `${services.experienceRange} years` : ''}
                       action={() => setEditor('coverage')}
                     />
                   </dl>
@@ -1116,25 +1028,19 @@ export default function AgentProfileClient({
               <SectionHeading
                 icon={ShieldCheck}
                 title="Performance and activity"
-                description="Counts from your actual marketplace records. No projected earnings or unsupported scores are shown."
+                description="Your marketplace activity to date."
               />
               <div className="mt-5 grid overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800 sm:grid-cols-2 lg:grid-cols-4">
                 <Metric
                   label="Active listings"
                   value={user.managedListings.length}
-                  detail={
-                    user.managedListings.length ? 'View your listings' : 'No active listings'
-                  }
+                  detail={user.managedListings.length ? 'View your listings' : 'No active listings'}
                   href="/dashboard/agent/listings"
                 />
                 <Metric
                   label="Completed mandates"
                   value={user.agentAgreements.length}
-                  detail={
-                    user.agentAgreements.length
-                      ? 'Open signed mandates'
-                      : 'No completed mandates'
-                  }
+                  detail={user.agentAgreements.length ? 'Open signed mandates' : 'No completed mandates'}
                   href="/dashboard/agent/deals"
                 />
                 <Metric
@@ -1151,37 +1057,29 @@ export default function AgentProfileClient({
                   label="Years active"
                   value={yearsActive}
                   detail={
-                    yearsActive
-                      ? `Since ${new Date(user.createdAt).getFullYear()}`
-                      : 'New account'
+                    yearsActive ? `Since ${new Date(user.createdAt).getFullYear()}` : 'New account'
                   }
                 />
               </div>
               {activityEmpty ? (
                 <div className="mt-4 flex items-start gap-3 rounded-lg bg-zinc-50 px-4 py-3 dark:bg-zinc-900">
-                  <CalendarDays
-                    className="mt-0.5 size-4 shrink-0 text-zinc-500"
-                    aria-hidden="true"
-                  />
+                  <CalendarDays className="mt-0.5 size-4 shrink-0 text-zinc-500" aria-hidden="true" />
                   <p className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-                    New agents start with zero activity. These counts will fill as you publish
-                    listings, complete mandates and settle transactions.
+                    New agents start with zero activity. These counts will fill as you publish listings,
+                    complete mandates and settle transactions.
                   </p>
                 </div>
               ) : null}
             </section>
           </div>
 
-          <aside className="order-1 space-y-5 lg:order-2" aria-label="Account readiness">
+          <aside className="min-w-0 space-y-5" aria-label="Account readiness">
             <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-[15px] font-semibold text-zinc-950 dark:text-white">
                     Account readiness
                   </h2>
-                  <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-                    Completed requirements stay separate from account approval.
-                  </p>
                 </div>
                 <StatusBadge tone={accountTone}>{accountLabel}</StatusBadge>
               </div>
@@ -1190,9 +1088,7 @@ export default function AgentProfileClient({
                   <p className="text-lg font-semibold tabular-nums text-zinc-950 dark:text-white">
                     {completeRequirements} of {readiness.length}
                   </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    requirements complete
-                  </p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">requirements complete</p>
                 </div>
                 <Link
                   href="/dashboard/agent?onboarding=1"
@@ -1243,9 +1139,7 @@ export default function AgentProfileClient({
                     </p>
                   </div>
                 </div>
-                <StatusBadge tone={identityTone}>
-                  {kycLoading ? 'Checking' : identityLabel}
-                </StatusBadge>
+                <StatusBadge tone={identityTone}>{kycLoading ? 'Checking' : identityLabel}</StatusBadge>
               </div>
               <div className="mt-4">
                 <div className="flex items-center justify-between text-xs">
@@ -1272,17 +1166,12 @@ export default function AgentProfileClient({
               </div>
               <ul className="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
                 {identityChecks.map((check) => (
-                  <li
-                    key={check.label}
-                    className="flex items-center justify-between gap-3 py-2.5"
-                  >
+                  <li key={check.label} className="flex items-center justify-between gap-3 py-2.5">
                     <div>
                       <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                         {check.label}
                       </p>
-                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                        {check.detail}
-                      </p>
+                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{check.detail}</p>
                     </div>
                     <StatusBadge tone={check.verified ? 'verified' : 'not_started'}>
                       {check.verified ? 'Verified' : 'Outstanding'}
@@ -1310,10 +1199,7 @@ export default function AgentProfileClient({
                     className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-300 px-2.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900"
                   >
                     <RefreshCw
-                      className={cn(
-                        'size-3.5',
-                        kycLoading && 'animate-spin motion-reduce:animate-none',
-                      )}
+                      className={cn('size-3.5', kycLoading && 'animate-spin motion-reduce:animate-none')}
                       aria-hidden="true"
                     />
                     Refresh
@@ -1347,9 +1233,7 @@ export default function AgentProfileClient({
               </div>
               <dl className="mt-4 space-y-3 border-y border-zinc-200 py-3 dark:border-zinc-800">
                 <div className="flex items-start justify-between gap-3">
-                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Settlement account
-                  </dt>
+                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">Settlement account</dt>
                   <dd className="text-right text-xs font-medium text-zinc-800 dark:text-zinc-200">
                     {settlement.settlement.linked
                       ? `${settlement.settlement.bankName ?? 'Bank account'} · ${settlement.settlement.accountNumberMasked ?? '••••'}`
@@ -1357,9 +1241,7 @@ export default function AgentProfileClient({
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-3">
-                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Payout eligibility
-                  </dt>
+                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">Payout eligibility</dt>
                   <dd className="text-right text-xs font-medium text-zinc-800 dark:text-zinc-200">
                     {settlement.settlement.state === 'verified'
                       ? 'Eligible for verified settlements'
@@ -1367,9 +1249,7 @@ export default function AgentProfileClient({
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-3">
-                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Commission arrangement
-                  </dt>
+                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">Commission arrangement</dt>
                   <dd className="max-w-[190px] text-right text-xs font-medium text-zinc-800 dark:text-zinc-200">
                     {onboarding.payout.commissionArrangement ||
                       titleCase(onboarding.payout.payoutPreference) ||
@@ -1383,9 +1263,7 @@ export default function AgentProfileClient({
                 className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[var(--sovereign)] px-3 text-sm font-semibold text-white hover:bg-[var(--sovereign-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
               >
                 <Banknote className="size-4" aria-hidden="true" />
-                {settlement.settlement.linked
-                  ? 'Review settlement account'
-                  : 'Configure settlement'}
+                {settlement.settlement.linked ? 'Review settlement account' : 'Configure settlement'}
               </button>
               <p className="mt-2 text-center text-[11px] leading-5 text-zinc-500 dark:text-zinc-400">
                 Bank details are masked and verified on the server through Paystack.
@@ -1406,17 +1284,11 @@ export default function AgentProfileClient({
               </div>
               <dl className="mt-4 space-y-3 border-y border-zinc-200 py-3 dark:border-zinc-800">
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Login method
-                  </dt>
-                  <dd className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
-                    Email sign-in
-                  </dd>
+                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">Login method</dt>
+                  <dd className="text-xs font-medium text-zinc-800 dark:text-zinc-200">Email sign-in</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Two-factor authentication
-                  </dt>
+                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">Two-factor authentication</dt>
                   <dd>
                     <StatusBadge tone={mfaEnabled ? 'verified' : 'not_started'}>
                       {mfaEnabled ? 'Enabled' : 'Not enabled'}
@@ -1424,9 +1296,7 @@ export default function AgentProfileClient({
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Last login
-                  </dt>
+                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">Last login</dt>
                   <dd className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
                     {user.lastLogin ? formatDate(user.lastLogin) : 'Not recorded'}
                   </dd>
@@ -1444,13 +1314,8 @@ export default function AgentProfileClient({
         </div>
       </div>
 
-      <AgentProfileDialogs
-        editor={editor}
-        onEditorChange={setEditor}
-        user={user}
-        onSaved={setNotice}
-      />
-    </main>
+      <AgentProfileDialogs editor={editor} onEditorChange={setEditor} user={user} onSaved={setNotice} />
+    </div>
   );
 }
 

@@ -1,44 +1,30 @@
 'use client';
-
+import { AgentPageHeader, AgentSummary, AgentStatCard, Blank, ClearResults } from '../_lib/operations';
+import { account as ui, Records } from '../_lib/account';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  Landmark,
   CheckCircle2,
   Clock,
   Download,
-  Plus,
-  Search,
   Receipt,
   Eye,
-  MoreVertical,
   ChevronRight,
-  Building2,
-  CreditCard,
-  ArrowLeftRight,
   RefreshCw,
-  Shield,
   FileText,
   AlertTriangle,
 } from 'lucide-react';
 import {
-  FinancePage,
-  FinanceHeader,
-  FinanceStatCard,
   FinanceStatus,
-  FinanceFilterBar,
   FinanceSearch,
   FinanceSelect,
   FinanceTabs,
-  FinanceTableWrap,
   FinanceTableHead,
   FinanceTh,
   FinanceTd,
   FinanceTableRow,
-  FinanceEmptyState,
   FinancePagination,
   FinanceButton,
-  AGENT_FINANCE_LABEL,
   naira,
   formatDate,
   type FinanceStatusTone,
@@ -61,8 +47,8 @@ const STATUS_TONE: Record<string, FinanceStatusTone> = {
 };
 
 const STATUS_LABEL: Record<string, string> = {
-  paid: 'Paid & Cleared',
-  sent: 'Awaiting Payment',
+  paid: 'Paid',
+  sent: 'Awaiting payment',
   overdue: 'Overdue',
   draft: 'Draft',
   cancelled: 'Cancelled',
@@ -76,7 +62,16 @@ const TYPE_LABEL: Record<string, string> = {
   other: 'Other Demand',
 };
 
-export default function AgentInvoicesClient({ summary, invoices }: Props) {
+export default function AgentInvoicesClient({ summary, invoices: records }: Props) {
+  // Use the same overdue label in counts, filters, exports and table rows.
+  const invoices = useMemo(() => {
+    const now = Date.now();
+    return records.map((invoice) =>
+      invoice.status === 'sent' && new Date(invoice.dueDate).getTime() < now
+        ? { ...invoice, status: 'overdue' }
+        : invoice,
+    );
+  }, [records]);
   const [tab, setTab] = useState('all');
   const [query, setQuery] = useState('');
   const [propertyFilter, setPropertyFilter] = useState('all');
@@ -173,194 +168,144 @@ export default function AgentInvoicesClient({ summary, invoices }: Props) {
   };
 
   return (
-    <FinancePage>
-      <FinanceHeader
-
-        title="Invoices & Billing Demands"
-        description="Escrow-backed demand ledger across every mandate — each invoice issues against a registered property and settles through the platform trust account."
-        badges={
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-            Tier-4 Institutional
-          </span>
-        }
+    <div className={ui.page}>
+      <AgentPageHeader
+        title="Invoices"
+        description="Track amounts billed, payments received and overdue invoices."
         actions={
           <>
-            <FinanceButton onClick={exportCsv}>
-              <Download className="h-3.5 w-3.5" /> Export Ledger (CSV/PDF)
-            </FinanceButton>
-            <FinanceButton variant="primary" onClick={() => setTab('all')}>
-              <Plus className="h-3.5 w-3.5" /> Issue New Demand
+            <Link href="/dashboard/agent/statements" className={ui.secondary}>
+              View statements
+            </Link>
+            <FinanceButton variant="primary" onClick={exportCsv} disabled={!filtered.length}>
+              <Download size={16} /> Export CSV
             </FinanceButton>
           </>
         }
       />
-
-      {/* Compliance strip */}
-      <div className="flex flex-col items-start gap-4 rounded-xl border border-zinc-200 bg-white p-5 lg:flex-row lg:items-center dark:border-white/[0.08] dark:bg-zinc-900">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-[#4edea3]">
-          <Shield className="h-5 w-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
-            NFIU &amp; CAC Compliant Financial Infrastructure
-          </h3>
-          <p className="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-            Escrow-backed trust distribution with multi-party settlement ledgers. Invoices issue against your
-            registered agent profile and disburse statutory value-added tax automatically.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2.5 py-1 text-[11px] font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300">
-            <ArrowLeftRight className="h-3 w-3" /> NIBSS Instant
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2.5 py-1 text-[11px] font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300">
-            <CreditCard className="h-3 w-3" /> Corporate Card
-          </span>
-        </div>
-      </div>
-
-      {/* KPI cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <FinanceStatCard
-          label="Total Invoiced (YTD)"
-          value={naira(summary.invoiceTotal)}
-          hint={`${summary.invoiceCount} invoice${summary.invoiceCount === 1 ? '' : 's'} on the ledger`}
-          tone="primary"
-          icon={<Receipt className="h-4 w-4" />}
-        />
-        <FinanceStatCard
-          label="Paid / Cleared"
-          value={naira(summary.invoicePaid)}
-          tone="primary"
-          icon={<CheckCircle2 className="h-4 w-4" />}
-          footer={
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">
-              {counts.paid} settled · {summary.invoiceTotal > 0 ? ((summary.invoicePaid / summary.invoiceTotal) * 100).toFixed(1) : '0.0'}% of ledger
-            </span>
-          }
-        />
-        <FinanceStatCard
-          label="Outstanding / Due"
-          value={naira(summary.invoiceOutstanding)}
-          tone="amber"
-          icon={<Clock className="h-4 w-4" />}
-          footer={
-            <span className="inline-flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
-              <AlertTriangle className="h-3 w-3" />
-              {counts.overdue} overdue · {counts.sent} awaiting payment
-            </span>
-          }
-        />
-      </div>
-
-      {/* Filter console */}
-      <FinanceFilterBar className="space-y-4">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <FinanceTabs
-            active={tab}
-            onChange={(v) => {
-              setTab(v);
-              setPage(1);
-            }}
-            tabs={[
-              { value: 'all', label: 'All Invoices', count: counts.all },
-              { value: 'paid', label: 'Paid & Cleared', count: counts.paid },
-              { value: 'sent', label: 'Awaiting Payment', count: counts.sent },
-              { value: 'overdue', label: 'Overdue', count: counts.overdue },
-              { value: 'other', label: 'Other', count: counts.other },
-            ]}
+      <div className={ui.trio}>
+        <AgentSummary label="Invoice totals">
+          <AgentStatCard
+            label="Total invoiced"
+            value={naira(summary.invoiceTotal)}
+            sublabel={`${summary.invoiceCount} invoice${summary.invoiceCount === 1 ? '' : 's'}`}
+            icon={<Receipt />}
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <FinanceSearch
-              value={query}
+          <AgentStatCard
+            label="Paid"
+            value={naira(summary.invoicePaid)}
+            sublabel={`${counts.paid} settled · ${summary.invoiceTotal > 0 ? ((summary.invoicePaid / summary.invoiceTotal) * 100).toFixed(1) : '0'}% of total`}
+            icon={<CheckCircle2 />}
+          />
+          <AgentStatCard
+            label="Outstanding"
+            value={naira(summary.invoiceOutstanding)}
+            sublabel={`${counts.overdue} overdue · ${counts.sent} awaiting payment`}
+            icon={<Clock />}
+            accent="amber"
+          />
+        </AgentSummary>
+      </div>
+      <Records
+        title="Invoice history"
+        action={
+          <Link href="/dashboard/agent/collections" className={ui.link}>
+            Rent collection <ChevronRight />
+          </Link>
+        }
+      >
+        {invoices.length > 0 && (
+          <div className={ui.filters}>
+            <FinanceTabs
+              active={tab}
               onChange={(v) => {
-                setQuery(v);
+                setTab(v);
                 setPage(1);
               }}
-              placeholder="Search invoice ref, counterparty or property..."
-            />
-            <FinanceSelect
-              ariaLabel="Filter by property"
-              value={propertyFilter}
-              onChange={(v) => {
-                setPropertyFilter(v);
-                setPage(1);
-              }}
-              options={propertyOptions}
-              className="min-w-[180px]"
-            />
-            <FinanceSelect
-              ariaLabel="Filter by category"
-              value={typeFilter}
-              onChange={(v) => {
-                setTypeFilter(v);
-                setPage(1);
-              }}
-              options={[
-                { value: 'all', label: 'All Categories' },
-                { value: 'rent', label: 'Rent Demand' },
-                { value: 'service', label: 'Service Charge' },
-                { value: 'utility', label: 'Utility Charge' },
-                { value: 'agreement', label: 'Agreement Fee' },
-                { value: 'other', label: 'Other Demand' },
+              tabs={[
+                { value: 'all', label: 'All', count: counts.all },
+                { value: 'paid', label: 'Paid', count: counts.paid },
+                { value: 'sent', label: 'Awaiting payment', count: counts.sent },
+                { value: 'overdue', label: 'Overdue', count: counts.overdue },
+                { value: 'other', label: 'Other', count: counts.other },
               ]}
-              className="min-w-[160px]"
             />
-            <FinanceButton variant="ghost" onClick={resetFilters} title="Reset filters">
-              <RefreshCw className="h-3.5 w-3.5" />
-            </FinanceButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <FinanceSearch
+                value={query}
+                onChange={(v) => {
+                  setQuery(v);
+                  setPage(1);
+                }}
+                placeholder="Search by reference, name or property"
+              />
+              <FinanceSelect
+                ariaLabel="Filter by property"
+                value={propertyFilter}
+                onChange={(v) => {
+                  setPropertyFilter(v);
+                  setPage(1);
+                }}
+                options={propertyOptions}
+                className="min-w-[180px]"
+              />
+              <FinanceSelect
+                ariaLabel="Filter by category"
+                value={typeFilter}
+                onChange={(v) => {
+                  setTypeFilter(v);
+                  setPage(1);
+                }}
+                options={[
+                  { value: 'all', label: 'All Categories' },
+                  { value: 'rent', label: 'Rent Demand' },
+                  { value: 'service', label: 'Service Charge' },
+                  { value: 'utility', label: 'Utility Charge' },
+                  { value: 'agreement', label: 'Agreement Fee' },
+                  { value: 'other', label: 'Other Demand' },
+                ]}
+                className="min-w-[160px]"
+              />
+              <FinanceButton variant="ghost" onClick={resetFilters} title="Reset filters">
+                <RefreshCw className="h-3.5 w-3.5" />
+              </FinanceButton>
+            </div>
           </div>
-        </div>
-      </FinanceFilterBar>
-
-      {/* Invoice table */}
-      <FinanceTableWrap>
-        {visible.length === 0 ? (
-          <FinanceEmptyState
-            icon={<FileText className="h-6 w-6" />}
-            title="No invoices found"
-            description={
-              invoices.length === 0
-                ? 'Invoices appear here when a rent, service or agreement demand is raised against a mandate under your agency.'
-                : 'No invoices match the current filters. Clear the filters to see the full demand ledger.'
-            }
+        )}
+        {!invoices.length ? (
+          <Blank
+            icon={FileText}
+            title="No invoices yet"
             action={
-              invoices.length === 0 ? (
-                <Link
-                  href="/dashboard/agent/pipeline"
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-medium text-white"
-                >
-                  <Building2 className="h-3.5 w-3.5" /> View deal pipeline
-                </Link>
-              ) : (
-                <FinanceButton variant="primary" onClick={resetFilters}>
-                  <RefreshCw className="h-3.5 w-3.5" /> Reset filters
-                </FinanceButton>
-              )
+              <Link className={ui.primary} href="/dashboard/agent/pipeline">
+                View deal pipeline <ChevronRight />
+              </Link>
             }
-          />
+          >
+            Rent, service and agreement invoices for the properties you manage will appear here.
+          </Blank>
+        ) : !visible.length ? (
+          <ClearResults reset={resetFilters} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <FinanceTableHead>
                   <FinanceTh>Invoice Ref</FinanceTh>
-                  <FinanceTh>Dates (Issued / Due)</FinanceTh>
-                  <FinanceTh>Counterparty / Billed To</FinanceTh>
-                  <FinanceTh>Property / Mandate</FinanceTh>
-                  <FinanceTh>Category &amp; Duty</FinanceTh>
+                  <FinanceTh>Issued / Due</FinanceTh>
+                  <FinanceTh>Billed to</FinanceTh>
+                  <FinanceTh>Property</FinanceTh>
+                  <FinanceTh>Category</FinanceTh>
                   <FinanceTh align="right">Amount (NGN)</FinanceTh>
                   <FinanceTh>Status</FinanceTh>
-                  <FinanceTh align="center">Disbursement / Action</FinanceTh>
+                  <FinanceTh align="center">Invoice PDF</FinanceTh>
                 </FinanceTableHead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                   {visible.map((i) => {
-                    const overdue =
-                      i.status === 'overdue' ||
-                      (i.status === 'sent' && new Date(i.dueDate).getTime() < Date.now());
+                    const overdue = i.status === 'overdue';
                     return (
                       <FinanceTableRow key={i.id}>
-                        <FinanceTd>
+                        <FinanceTd label="Invoice Ref">
                           <div className="font-mono font-semibold text-zinc-900 dark:text-white">
                             {i.invoiceNumber}
                           </div>
@@ -368,7 +313,7 @@ export default function AgentInvoicesClient({ summary, invoices }: Props) {
                             {i.id.slice(0, 12).toUpperCase()}
                           </div>
                         </FinanceTd>
-                        <FinanceTd>
+                        <FinanceTd label="Issued / Due">
                           <div className="whitespace-nowrap text-zinc-700 dark:text-zinc-300">
                             {formatDate(i.createdAt)}
                           </div>
@@ -382,7 +327,7 @@ export default function AgentInvoicesClient({ summary, invoices }: Props) {
                             Due {formatDate(i.dueDate)}
                           </div>
                         </FinanceTd>
-                        <FinanceTd>
+                        <FinanceTd label="Billed to">
                           <div className="max-w-[180px] truncate font-medium text-zinc-900 dark:text-white">
                             {i.tenantName ?? i.landlordName ?? '—'}
                           </div>
@@ -390,30 +335,30 @@ export default function AgentInvoicesClient({ summary, invoices }: Props) {
                             {i.landlordName && i.tenantName ? `Landlord: ${i.landlordName}` : 'Tenant'}
                           </div>
                         </FinanceTd>
-                        <FinanceTd>
+                        <FinanceTd label="Property">
                           <div className="max-w-[180px] truncate text-zinc-700 dark:text-zinc-300">
                             {i.listingTitle ?? '—'}
                           </div>
                         </FinanceTd>
-                        <FinanceTd>
+                        <FinanceTd label="Category">
                           <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-white/[0.06] dark:text-zinc-300">
                             {TYPE_LABEL[i.type] ?? i.type}
                           </span>
                         </FinanceTd>
-                        <FinanceTd align="right">
+                        <FinanceTd label="Amount (NGN)" align="right">
                           <span className="font-mono text-sm font-bold text-zinc-900 dark:text-white">
                             {naira(i.amount)}
                           </span>
                         </FinanceTd>
-                        <FinanceTd>
+                        <FinanceTd label="Status">
                           <FinanceStatus tone={overdue ? 'error' : (STATUS_TONE[i.status] ?? 'neutral')}>
                             {i.status === 'paid' ? <CheckCircle2 className="h-3 w-3" /> : null}
                             {i.status === 'sent' ? <Clock className="h-3 w-3" /> : null}
                             {overdue ? <AlertTriangle className="h-3 w-3" /> : null}
-                            {overdue && i.status !== 'overdue' ? 'Overdue' : (STATUS_LABEL[i.status] ?? i.status)}
+                            {STATUS_LABEL[i.status] ?? i.status}
                           </FinanceStatus>
                         </FinanceTd>
-                        <FinanceTd align="center">
+                        <FinanceTd label="Invoice PDF" align="center">
                           <div className="inline-flex items-center gap-1">
                             {i.pdfUrl ? (
                               <a
@@ -433,22 +378,6 @@ export default function AgentInvoicesClient({ summary, invoices }: Props) {
                                 <Eye className="h-4 w-4" />
                               </span>
                             )}
-                            <button
-                              type="button"
-                              onClick={exportCsv}
-                              className="rounded p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/[0.06] dark:hover:text-white"
-                              title="Export ledger"
-                            >
-                              <Receipt className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={exportCsv}
-                              className="rounded p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/[0.06] dark:hover:text-white"
-                              title="More actions"
-                            >
-                              <MoreVertical className="h-4 w-4" />
-                            </button>
                           </div>
                         </FinanceTd>
                       </FinanceTableRow>
@@ -464,45 +393,13 @@ export default function AgentInvoicesClient({ summary, invoices }: Props) {
               summary={`Showing ${(safePage - 1) * PAGE_SIZE + 1} to ${Math.min(
                 safePage * PAGE_SIZE,
                 filtered.length,
-              )} of ${filtered.length} invoices · ${naira(filteredTotal)} invoiced · ${naira(
+              )} of ${filtered.length} ${filtered.length === 1 ? 'invoice' : 'invoices'} · ${naira(filteredTotal)} invoiced · ${naira(
                 filteredPaid,
               )} paid · ${naira(filteredDue)} due`}
             />
           </>
         )}
-      </FinanceTableWrap>
-
-      {/* Footer totals */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
-        <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-600 dark:text-zinc-400">
-          <span>
-            Invoiced:{' '}
-            <span className="font-mono font-semibold text-zinc-900 dark:text-white">
-              {naira(summary.invoiceTotal)}
-            </span>
-          </span>
-          <span className="text-zinc-300 dark:text-zinc-700">•</span>
-          <span>
-            Paid:{' '}
-            <span className="font-mono font-semibold text-primary dark:text-[#4edea3]">
-              {naira(summary.invoicePaid)}
-            </span>
-          </span>
-          <span className="text-zinc-300 dark:text-zinc-700">•</span>
-          <span>
-            Due:{' '}
-            <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">
-              {naira(summary.invoiceOutstanding)}
-            </span>
-          </span>
-        </div>
-        <Link
-          href="/dashboard/agent/statements"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary dark:text-[#4edea3] hover:underline"
-        >
-          View financial statements <ChevronRight className="h-3 w-3" />
-        </Link>
-      </div>
-    </FinancePage>
+      </Records>
+    </div>
   );
 }

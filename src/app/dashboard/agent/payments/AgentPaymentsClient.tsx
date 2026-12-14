@@ -1,49 +1,33 @@
 'use client';
-
+import { AgentPageHeader, AgentSummary, AgentStatCard, Blank, ClearResults } from '../_lib/operations';
+import { account as ui, Records } from '../_lib/account';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Wallet,
   TrendingUp,
-  ArrowDownToLine,
   ArrowUpFromLine,
   Hourglass,
-  Shield,
   Receipt,
   Download,
   ChevronRight,
-  Building2,
-  Calendar,
-  SlidersHorizontal,
-  Search,
   Clock,
   CheckCircle2,
   Lock,
-  History,
   ArrowRight,
-  FileText,
   RefreshCw,
 } from 'lucide-react';
 import {
-  FinancePage,
-  FinanceHeader,
-  FinanceStatCard,
-  FinanceProgress,
   FinanceStatus,
-  FinanceFilterBar,
   FinanceSearch,
   FinanceSelect,
   FinanceTabs,
-  FinanceTableWrap,
   FinanceTableHead,
   FinanceTh,
   FinanceTd,
   FinanceTableRow,
-  FinanceEmptyState,
-  FinanceComplianceBanner,
   FinancePagination,
   FinanceButton,
-  AGENT_FINANCE_LABEL,
   naira,
   nairaShort,
   formatDateTime,
@@ -171,8 +155,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
         status: t.status,
         amount: t.amount,
         channel: t.payeeAmount !== null ? 'Paystack escrow split' : 'Paystack direct',
-        note:
-          t.agentCommission > 0 ? `Commission ${nairaShort(t.agentCommission)}` : null,
+        note: t.agentCommission > 0 ? `Commission ${nairaShort(t.agentCommission)}` : null,
         source: t,
       });
     }
@@ -195,9 +178,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
       });
     }
 
-    return rows.sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
+    return rows.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [platformTxns, walletTxns]);
 
   const counts = useMemo(() => {
@@ -255,7 +236,17 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
   };
 
   const exportCsv = () => {
-    const header = ['Reference', 'Date', 'Description', 'Property', 'Counterparty', 'Type', 'Status', 'Channel', 'Amount (NGN)'];
+    const header = [
+      'Reference',
+      'Date',
+      'Description',
+      'Property',
+      'Counterparty',
+      'Type',
+      'Status',
+      'Channel',
+      'Amount (NGN)',
+    ];
     const body = filtered.map((r) => [
       r.reference,
       r.createdAt,
@@ -280,282 +271,173 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
   };
 
   return (
-    <FinancePage>
-      <FinanceHeader
-
-        title="Payments & Financial Records Hub"
-        description="Track balances, payments and disbursements."
-        badges={
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-            Live ledger sync
-          </span>
-        }
+    <div className={ui.page}>
+      <AgentPageHeader
+        title="Payment records"
+        description="Review payments, funds in escrow and wallet transfers."
         actions={
           <>
-            <FinanceButton onClick={exportCsv}>
-              <Download className="h-3.5 w-3.5" /> Export Audit (CSV/PDF)
+            <FinanceButton onClick={exportCsv} disabled={!filtered.length}>
+              <Download size={16} /> Export CSV
             </FinanceButton>
-            <FinanceButton variant="primary" onClick={() => setTab('all')}>
-              <Receipt className="h-3.5 w-3.5" /> Record Payment
-            </FinanceButton>
+            <Link href="/dashboard/agent/withdrawals" className={ui.primary}>
+              <ArrowUpFromLine /> Withdraw funds
+            </Link>
           </>
         }
       />
-
-      {/* Bento KPI grid — all figures derived from the live ledger */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <FinanceStatCard
-          label="Agent Trust Wallet Balance"
+      <AgentSummary label="Payments summary">
+        <AgentStatCard
+          label="Wallet balance"
           value={naira(summary.walletBalance)}
-          hint={summary.walletLocked ? 'Wallet is locked' : 'Available for payout'}
-          tone="primary"
-          icon={<Wallet className="h-4 w-4" />}
-          footer={
-            <div className="flex items-center justify-between border-t border-zinc-200 dark:border-white/[0.08] pt-3">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary dark:text-[#4edea3]">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                {summary.walletLocked ? 'Locked' : 'Ready for payout'}
-              </span>
-              <Link
-                href="/dashboard/agent/withdrawals"
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary dark:text-[#4edea3] hover:underline"
-              >
-                Withdraw Funds <ArrowRight className="h-3 w-3" />
-              </Link>
-            </div>
-          }
+          sublabel={summary.walletLocked ? 'Wallet locked' : 'Current balance'}
+          icon={<Wallet />}
         />
-
-        <FinanceStatCard
-          label="Total Managed Inflows"
+        <AgentStatCard
+          label="Total inflows"
           value={naira(summary.totalInflows)}
-          hint={`${counts.inflow} ledger entries · ${summary.transactionCount} payment records`}
-          tone="primary"
-          icon={<TrendingUp className="h-4 w-4" />}
-          footer={
-            <div className="flex items-center justify-between border-t border-zinc-200 dark:border-white/[0.08] pt-3 text-[11px] text-zinc-500 dark:text-zinc-400">
-              <span>{summary.settledCount} cleared transactions</span>
-              <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                {summary.propertyCount} properties
-              </span>
-            </div>
-          }
+          sublabel={`${summary.transactionCount} payment record${summary.transactionCount === 1 ? '' : 's'}`}
+          icon={<TrendingUp />}
         />
-
-        <FinanceStatCard
-          label="Pending Payout Clearing"
+        <AgentStatCard
+          label="Pending release"
           value={naira(summary.pendingEscrow)}
-          hint={`${summary.escrowCount} item${summary.escrowCount === 1 ? '' : 's'} in the payout queue`}
-          tone="amber"
-          icon={<Hourglass className="h-4 w-4" />}
-          footer={
-            <div className="flex items-center justify-between border-t border-zinc-200 dark:border-white/[0.08] pt-3">
-              <FinanceStatus tone="pending">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> In Payout Queue
-              </FinanceStatus>
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">T+2 Payout</span>
-            </div>
-          }
+          sublabel={`${summary.escrowCount} in escrow`}
+          icon={<Hourglass />}
+          accent="amber"
         />
-
-        <FinanceStatCard
-          label="Disbursed to Beneficiaries"
+        <AgentStatCard
+          label="Disbursed"
           value={naira(summary.totalOutflows)}
-          hint="Net of platform and agency deductions"
-          tone="primary"
-          icon={<ArrowUpFromLine className="h-4 w-4" />}
-          footer={
-            <div className="flex items-center justify-between border-t border-zinc-200 dark:border-white/[0.08] pt-3">
-              <FinanceStatus tone="success">
-                <CheckCircle2 className="h-3 w-3" /> Reconciled
-              </FinanceStatus>
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                {summary.agreementCount} mandates
-              </span>
-            </div>
-          }
+          sublabel="Total outflows"
+          icon={<ArrowUpFromLine />}
         />
-      </div>
-
-      {/* Custody / compliance banner */}
-      <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-zinc-800/50 p-4 lg:flex-row">
-        <div className="flex items-center gap-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-white shadow-sm">
-            <Shield className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-zinc-900 dark:text-white">
-              Custody payout guaranteed
-            </p>
-            <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
-              All trust collections are held through secure payment with partner banks. Counterparty validations
-              reconcile directly against the Corporate Affairs Commission database.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            <div className={AGENT_FINANCE_LABEL}>Payout Bank Partner</div>
-            <div className="text-sm font-semibold text-zinc-900 dark:text-white">Secure Payment / NIBSS Instant</div>
-          </div>
-          <div className="h-8 w-px bg-zinc-200 dark:bg-white/[0.08]" />
-          <div className="text-right">
-            <div className={AGENT_FINANCE_LABEL}>Net Velocity</div>
-            <div className="text-sm font-semibold text-zinc-900 dark:text-white">
-              {summary.walletTransactionCount} wallet movements
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter console */}
-      <FinanceFilterBar className="space-y-4">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <FinanceTabs
-            active={tab}
-            onChange={(v) => {
-              setTab(v as TabKey);
-              setPage(1);
-            }}
-            tabs={[
-              { value: 'all', label: 'All Transactions', count: counts.all },
-              { value: 'inflow', label: 'Rent Inflows', count: counts.inflow },
-              { value: 'escrow', label: 'Deposits & Escrow', count: counts.escrow },
-              { value: 'outflow', label: 'Disbursements', count: counts.outflow },
-            ]}
-          />
-
-          <div className="flex flex-wrap items-center gap-2">
-            <FinanceSearch
-              value={query}
+      </AgentSummary>
+      <Records
+        title="Transactions"
+        action={
+          <Link href="/dashboard/agent/receipts" className={ui.link}>
+            View receipts <ChevronRight />
+          </Link>
+        }
+      >
+        {ledger.length > 0 && (
+          <div className={ui.filters}>
+            <FinanceTabs
+              active={tab}
               onChange={(v) => {
-                setQuery(v);
+                setTab(v as TabKey);
                 setPage(1);
               }}
-              placeholder="Search reference, property, tenant or channel..."
-            />
-            <FinanceSelect
-              ariaLabel="Filter by property"
-              value={propertyId}
-              onChange={(v) => {
-                setPropertyId(v);
-                setPage(1);
-              }}
-              options={[
-                { value: 'all', label: `All Properties (${properties.length})` },
-                ...properties.map((p) => ({ value: p.id, label: p.title })),
+              tabs={[
+                { value: 'all', label: 'All', count: counts.all },
+                { value: 'inflow', label: 'Inflows', count: counts.inflow },
+                { value: 'escrow', label: 'Deposits & escrow', count: counts.escrow },
+                { value: 'outflow', label: 'Disbursements', count: counts.outflow },
               ]}
-              className="min-w-[180px]"
             />
-            <FinanceSelect
-              ariaLabel="Filter by type"
-              value={typeFilter}
-              onChange={(v) => {
-                setTypeFilter(v);
-                setPage(1);
-              }}
-              options={[
-                { value: 'all', label: 'All Types' },
-                { value: 'rent', label: 'Rent Inflow' },
-                { value: 'caution', label: 'Caution Deposit' },
-                { value: 'sale', label: 'Sale Consideration' },
-                { value: 'short_let', label: 'Short-let Booking' },
-                { value: 'deposit', label: 'Wallet Deposit' },
-                { value: 'withdrawal', label: 'Wallet Withdrawal' },
-                { value: 'adjustment', label: 'Secure Payment Adjustment' },
-                { value: 'escrow_credit', label: 'Secure Payment Credit' },
-              ]}
-              className="min-w-[170px]"
-            />
-            <FinanceSelect
-              ariaLabel="Filter by status"
-              value={statusFilter}
-              onChange={(v) => {
-                setStatusFilter(v);
-                setPage(1);
-              }}
-              options={[
-                { value: 'all', label: 'All Statuses' },
-                { value: 'released', label: 'Cleared & Settled' },
-                { value: 'success', label: 'Success' },
-                { value: 'in_escrow', label: 'In Secure Payment' },
-                { value: 'commission_held', label: 'Commission Held' },
-                { value: 'pending', label: 'Pending' },
-                { value: 'failed', label: 'Failed' },
-                { value: 'refunded', label: 'Refunded' },
-              ]}
-              className="min-w-[160px]"
-            />
-            <FinanceButton variant="ghost" onClick={resetFilters} title="Reset filters">
-              <RefreshCw className="h-3.5 w-3.5" />
-            </FinanceButton>
-          </div>
-        </div>
 
-        {/* Filtered metric strip */}
-        <div className="grid grid-cols-1 gap-3 border-t border-zinc-200 dark:border-white/[0.08] pt-4 sm:grid-cols-3">
-          <div>
-            <span className={AGENT_FINANCE_LABEL}>Filtered Volume</span>
-            <p className="mt-1 font-mono text-lg font-bold text-zinc-900 dark:text-white">
-              {naira(filteredVolume)}
-            </p>
-          </div>
-          <div>
-            <span className={AGENT_FINANCE_LABEL}>Cleared & Settled</span>
-            <div className="mt-1 flex items-center gap-2">
-              <FinanceProgress value={clearedPct} />
-              <span className="shrink-0 font-mono text-xs font-semibold text-zinc-900 dark:text-white">
-                {clearedPct.toFixed(1)}%
-              </span>
-            </div>
-            <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-              {clearedCount} of {filtered.length} entries · {naira(clearedVolume)}
-            </p>
-          </div>
-          <div>
-            <span className={AGENT_FINANCE_LABEL}>Held in Secure Payment</span>
-            <p className="mt-1 font-mono text-lg font-bold text-amber-600 dark:text-amber-400">
-              {naira(escrowVolume)}
-            </p>
-          </div>
-        </div>
-      </FinanceFilterBar>
-
-      {/* Ledger table */}
-      <FinanceTableWrap>
-        {visible.length === 0 ? (
-          <FinanceEmptyState
-            icon={<Receipt className="h-6 w-6" />}
-            title="No ledger entries match your filters"
-            description="Adjust the filters above, or record a payment to start building your transaction ledger. Every entry is sourced from live payment and wallet records."
-            action={
-              <FinanceButton variant="primary" onClick={resetFilters}>
-                <RefreshCw className="h-3.5 w-3.5" /> Reset filters
+            <div className="flex flex-wrap items-center gap-2">
+              <FinanceSearch
+                value={query}
+                onChange={(v) => {
+                  setQuery(v);
+                  setPage(1);
+                }}
+                placeholder="Search reference, property, tenant or channel..."
+              />
+              <FinanceSelect
+                ariaLabel="Filter by property"
+                value={propertyId}
+                onChange={(v) => {
+                  setPropertyId(v);
+                  setPage(1);
+                }}
+                options={[
+                  { value: 'all', label: `All Properties (${properties.length})` },
+                  ...properties.map((p) => ({ value: p.id, label: p.title })),
+                ]}
+                className="min-w-[180px]"
+              />
+              <FinanceSelect
+                ariaLabel="Filter by type"
+                value={typeFilter}
+                onChange={(v) => {
+                  setTypeFilter(v);
+                  setPage(1);
+                }}
+                options={[
+                  { value: 'all', label: 'All Types' },
+                  { value: 'rent', label: 'Rent Inflow' },
+                  { value: 'caution', label: 'Caution Deposit' },
+                  { value: 'sale', label: 'Sale Consideration' },
+                  { value: 'short_let', label: 'Short-let Booking' },
+                  { value: 'deposit', label: 'Wallet Deposit' },
+                  { value: 'withdrawal', label: 'Wallet Withdrawal' },
+                  { value: 'adjustment', label: 'Secure Payment Adjustment' },
+                  { value: 'escrow_credit', label: 'Secure Payment Credit' },
+                ]}
+                className="min-w-[170px]"
+              />
+              <FinanceSelect
+                ariaLabel="Filter by status"
+                value={statusFilter}
+                onChange={(v) => {
+                  setStatusFilter(v);
+                  setPage(1);
+                }}
+                options={[
+                  { value: 'all', label: 'All Statuses' },
+                  { value: 'released', label: 'Cleared & Settled' },
+                  { value: 'success', label: 'Success' },
+                  { value: 'in_escrow', label: 'In Secure Payment' },
+                  { value: 'commission_held', label: 'Commission Held' },
+                  { value: 'pending', label: 'Pending' },
+                  { value: 'failed', label: 'Failed' },
+                  { value: 'refunded', label: 'Refunded' },
+                ]}
+                className="min-w-[160px]"
+              />
+              <FinanceButton variant="ghost" onClick={resetFilters} title="Reset filters">
+                <RefreshCw className="h-3.5 w-3.5" />
               </FinanceButton>
+            </div>
+          </div>
+        )}
+        {!ledger.length ? (
+          <Blank
+            icon={Receipt}
+            title="No payments yet"
+            action={
+              <Link className={ui.primary} href="/dashboard/agent/collections">
+                View rent collection <ArrowRight />
+              </Link>
             }
-          />
+          >
+            Payments and wallet transfers will appear here with their references and status.
+          </Blank>
+        ) : !visible.length ? (
+          <ClearResults reset={resetFilters} />
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <FinanceTableHead>
-                  <FinanceTh>Transaction Ref / Date</FinanceTh>
-                  <FinanceTh>Property &amp; Counterparty</FinanceTh>
+                  <FinanceTh>Reference / Date</FinanceTh>
+                  <FinanceTh>Property / Client</FinanceTh>
                   <FinanceTh>Category</FinanceTh>
-                  <FinanceTh>Payment Channel</FinanceTh>
+                  <FinanceTh>Channel</FinanceTh>
                   <FinanceTh align="right">Amount (NGN)</FinanceTh>
-                  <FinanceTh align="center">Audit Status</FinanceTh>
+                  <FinanceTh align="center">Status</FinanceTh>
                   <FinanceTh align="right">Actions</FinanceTh>
                 </FinanceTableHead>
                 <tbody className="divide-y divide-zinc-100 text-xs dark:divide-white/[0.06]">
                   {visible.map((row) => {
                     const tone = STATUS_TONE[row.status] ?? 'neutral';
-                    const isCredit =
-                      tabOf(row.source) === 'inflow' || tabOf(row.source) === 'escrow';
+                    const isCredit = tabOf(row.source) === 'inflow' || tabOf(row.source) === 'escrow';
                     return (
                       <FinanceTableRow key={row.key}>
-                        <FinanceTd>
+                        <FinanceTd label="Reference / Date">
                           <div className="flex flex-col">
                             <span className="font-mono text-xs font-semibold text-primary dark:text-[#4edea3]">
                               #{row.reference}
@@ -565,22 +447,22 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                             </span>
                           </div>
                         </FinanceTd>
-                        <FinanceTd>
+                        <FinanceTd label="Property / Client">
                           <div className="flex max-w-[260px] flex-col">
                             <span className="truncate font-semibold text-zinc-900 dark:text-white">
                               {row.property ?? row.description}
                             </span>
                             <span className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-                              {row.property ? row.counterparty ?? '—' : row.description}
+                              {row.property ? (row.counterparty ?? '—') : row.description}
                             </span>
                           </div>
                         </FinanceTd>
-                        <FinanceTd>
+                        <FinanceTd label="Category">
                           <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-zinc-700 dark:bg-white/[0.06] dark:text-zinc-300">
                             {row.type.replace(/_/g, ' ')}
                           </span>
                         </FinanceTd>
-                        <FinanceTd>
+                        <FinanceTd label="Channel">
                           <div className="flex items-center gap-1.5">
                             <span className="h-2 w-2 rounded-full bg-primary" />
                             <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
@@ -588,7 +470,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                             </span>
                           </div>
                         </FinanceTd>
-                        <FinanceTd align="right">
+                        <FinanceTd label="Amount (NGN)" align="right">
                           <div
                             className={
                               isCredit
@@ -600,10 +482,12 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                             {naira(row.amount)}
                           </div>
                           {row.note ? (
-                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">{row.note}</div>
+                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                              {row.note}
+                            </div>
                           ) : null}
                         </FinanceTd>
-                        <FinanceTd align="center">
+                        <FinanceTd label="Status" align="center">
                           <FinanceStatus tone={tone}>
                             {tone === 'success' ? <CheckCircle2 className="h-3 w-3" /> : null}
                             {tone === 'escrow' ? <Lock className="h-3 w-3" /> : null}
@@ -611,7 +495,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                             {STATUS_LABEL[row.status] ?? row.status}
                           </FinanceStatus>
                         </FinanceTd>
-                        <FinanceTd align="right">
+                        <FinanceTd label="Actions" align="right">
                           <div className="inline-flex items-center gap-1">
                             <Link
                               href={`/dashboard/agent/receipts?ref=${encodeURIComponent(row.reference)}`}
@@ -620,14 +504,6 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                             >
                               <Receipt className="h-4 w-4" />
                             </Link>
-                            <button
-                              type="button"
-                              onClick={exportCsv}
-                              className="rounded p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/[0.06] dark:hover:text-white"
-                              title="Download ledger extract"
-                            >
-                              <Download className="h-4 w-4" />
-                            </button>
                           </div>
                         </FinanceTd>
                       </FinanceTableRow>
@@ -643,57 +519,23 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
               summary={`Showing ${(safePage - 1) * PAGE_SIZE + 1} to ${Math.min(
                 safePage * PAGE_SIZE,
                 filtered.length,
-              )} of ${filtered.length} ledger entries`}
+              )} of ${filtered.length} ${filtered.length === 1 ? 'ledger entry' : 'ledger entries'}`}
             />
+            <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--divider)] p-4 text-xs text-[var(--quiet)]">
+              <span>
+                Volume <strong>{naira(filteredVolume)}</strong>
+              </span>
+              <span>
+                Cleared <strong>{naira(clearedVolume)}</strong> · {clearedCount} of {filtered.length} (
+                {clearedPct.toFixed(1)}%)
+              </span>
+              <span>
+                In escrow <strong>{naira(escrowVolume)}</strong>
+              </span>
+            </div>
           </>
         )}
-      </FinanceTableWrap>
-
-      {/* Footer compliance banner */}
-      <FinanceComplianceBanner
-        icon={<Shield className="h-5 w-5" />}
-        title="Trust Assurance & Escrow Guarantee"
-        body="All rent remittances are processed through multi-signature secure payment wallets under Nigerian AML/CFT guidelines. Counterparty Business Registration validations reconcile directly against the Business Registration database."
-        meta={
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-medium text-zinc-500 dark:bg-white/[0.06] dark:text-zinc-400">
-            <Building2 className="h-3 w-3" /> Real Estate License registered agency
-          </span>
-        }
-      />
-
-      {/* Quick links strip */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/dashboard/agent/collections"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/[0.06]"
-        >
-          <Calendar className="h-3.5 w-3.5" /> Rent Collections <ChevronRight className="h-3 w-3" />
-        </Link>
-        <Link
-          href="/dashboard/agent/commissions"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/[0.06]"
-        >
-          <TrendingUp className="h-3.5 w-3.5" /> Commissions <ChevronRight className="h-3 w-3" />
-        </Link>
-        <Link
-          href="/dashboard/agent/withdrawals"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/[0.06]"
-        >
-          <ArrowDownToLine className="h-3.5 w-3.5" /> Withdrawals <ChevronRight className="h-3 w-3" />
-        </Link>
-        <Link
-          href="/dashboard/agent/statements"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/[0.06]"
-        >
-          <FileText className="h-3.5 w-3.5" /> Statements <ChevronRight className="h-3 w-3" />
-        </Link>
-        <Link
-          href="/dashboard/agent/commission-ledger"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/[0.06]"
-        >
-          <History className="h-3.5 w-3.5" /> Commission Ledger <ChevronRight className="h-3 w-3" />
-        </Link>
-      </div>
-    </FinancePage>
+      </Records>
+    </div>
   );
 }

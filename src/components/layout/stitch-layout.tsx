@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { SignedIn, SignedOut, useAuth, useClerk, useUser } from "@clerk/nextjs";
 import {
   ChevronDown,
@@ -11,34 +11,43 @@ import {
   Moon,
   MoveUpRight,
   Settings2,
-  ShieldCheck,
+  MessageSquare,
+  Plus,
+  ArrowUp,
+  BadgeCheck,
+  BookOpen,
+  Building2,
+  Calculator,
+  Info,
+  KeyRound,
+  LandPlot,
+  LogOut,
+  Scale,
+  UsersRound,
+  Repeat2,
   Sun,
   UserRound,
-  X,
 } from "lucide-react";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import PropatiBoxLogo from "@/components/brand/PropatiBoxLogo";
-import { cn } from "@/lib/utils";
+import styles from "./stitch-layout.module.css";
 
 const discoveryLinks = [
-  { href: "/properties/buy", label: "Buy" },
-  { href: "/properties/rent", label: "Rent" },
-  { href: "/properties/short-let", label: "Short-let" },
-  { href: "/properties/commercial", label: "Commercial" },
-  { href: "/properties/land", label: "Land" },
-  { href: "/find-agent", label: "Verified agents" },
+  { href: "/properties/buy", label: "Buy", icon: Building2 },
+  { href: "/properties/rent", label: "Rent", icon: KeyRound },
+  { href: "/properties/short-let", label: "Short-let", icon: BookOpen },
+  { href: "/properties/commercial", label: "Commercial", icon: Building2 },
+  { href: "/properties/land", label: "Land", icon: LandPlot },
 ];
+
+const navigationLinks = [...discoveryLinks, { href: "/find-agent", label: "Find an agent", icon: UsersRound }];
 
 const footerGroups = [
   {
     title: "Discover",
     links: [
       ["All properties", "/properties"],
-      ["Buy", "/properties/buy"],
-      ["Rent", "/properties/rent"],
-      ["Short-let", "/properties/short-let"],
-      ["Commercial", "/properties/commercial"],
-      ["Land", "/properties/land"],
+      ...discoveryLinks.map(({ label, href }) => [label, href]),
     ],
   },
   {
@@ -101,434 +110,225 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const resources = [
+  { href: "/verification", label: "Property verification", icon: BadgeCheck },
+  { href: "/how-it-works", label: "How it works", icon: BookOpen },
+  { href: "/compare", label: "Compare properties", icon: Scale },
+  { href: "/mortgage-calculator", label: "Mortgage calculators", icon: Calculator },
+  { href: "/about-us", label: "About PropatiBox", icon: Info },
+];
+
+function Brand() {
+  return (
+    <PropatiBoxLogo
+      size="md"
+      className={styles.brand}
+      textClassName={styles.wordmark}
+    />
+  );
+}
+
 function ThemeButton({ compact = false }: { compact?: boolean }) {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
+  const Icon = dark ? Sun : Moon;
+  const label = `Switch to ${dark ? "light" : "dark"} mode`;
+  if (compact) {
+    return (
+      <Dropdown.Item onSelect={toggleTheme} className={styles.menuItem}>
+        <Icon size={18} aria-hidden />{dark ? "Light mode" : "Dark mode"}
+      </Dropdown.Item>
+    );
+  }
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
-      className={cn(
-        "inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-        compact
-          ? "min-h-10 w-full justify-between border-t border-border pt-3"
-          : "h-10 justify-center px-2",
-      )}
+      aria-label={label}
+      title={label}
+      className={styles.theme}
     >
-      <span className={compact ? "" : "sr-only"}>
-        {resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
-      </span>
-      {resolvedTheme === "dark" ? (
-        <Sun className="h-4 w-4" aria-hidden="true" />
-      ) : (
-        <Moon className="h-4 w-4" aria-hidden="true" />
-      )}
+      <Icon size={18} aria-hidden />
     </button>
   );
 }
 
-function AccountMenu({ onNavigate }: { onNavigate?: () => void }) {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+function AccountMenu() {
   const { user } = useUser();
   const { signOut } = useClerk();
-  const role =
-    typeof user?.publicMetadata?.role === "string"
-      ? user.publicMetadata.role
-      : "tenant";
+  const role = typeof user?.publicMetadata?.role === "string" ? user.publicMetadata.role : "tenant";
   const paths = rolePaths[role] ?? rolePaths.tenant;
-  const firstName =
-    user?.firstName || user?.fullName?.split(" ")[0] || "Account";
-  useEffect(() => {
-    const pointer = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", pointer);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", pointer);
-      document.removeEventListener("keydown", key);
-    };
-  }, []);
-  const close = () => {
-    setOpen(false);
-    onNavigate?.();
-  };
+  const firstName = user?.firstName || user?.fullName?.split(" ")[0] || "Account";
+  const links = [
+    { href: paths.dashboard, label: "Dashboard", icon: MoveUpRight },
+    { href: "/saved", label: "Saved properties", icon: Heart },
+    { href: paths.profile, label: "Profile", icon: UserRound },
+    { href: paths.messages, label: "Messages", icon: MessageSquare },
+    { href: paths.properties, label: "My properties", icon: Settings2 },
+  ];
+
   return (
-    <div className="relative" ref={menuRef}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="menu"
-        onClick={() => setOpen((value) => !value)}
-        className="inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        <span className="grid h-8 w-8 place-items-center overflow-hidden rounded-md bg-primary/10 text-primary">
-          {user?.imageUrl ? (
-            <img
-              src={user.imageUrl}
-              alt=""
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <UserRound className="h-4 w-4" aria-hidden="true" />
-          )}
-        </span>
-        <span className="hidden max-w-24 truncate lg:block">{firstName}</span>
-        <ChevronDown
-          className={cn(
-            "h-4 w-4 text-muted-foreground transition-transform",
-            open && "rotate-180",
-          )}
-          aria-hidden="true"
-        />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-[calc(100%+0.65rem)] z-50 w-64 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-[0_14px_36px_rgba(16,24,40,0.14)]"
-        >
-          <div className="border-b border-border px-3 pb-3 pt-2">
-            <p className="truncate text-sm font-semibold">
-              {user?.fullName || "Your account"}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {user?.primaryEmailAddress?.emailAddress}
-            </p>
-          </div>
-          <div className="py-1">
-            <Link
-              role="menuitem"
-              href={paths.dashboard}
-              onClick={close}
-              className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"
-            >
-              <MoveUpRight className="h-4 w-4 text-muted-foreground" />
-              Dashboard
-            </Link>
-            <Link
-              role="menuitem"
-              href="/saved"
-              onClick={close}
-              className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"
-            >
-              <Heart className="h-4 w-4 text-muted-foreground" />
-              Saved properties
-            </Link>
-            <Link
-              role="menuitem"
-              href={paths.profile}
-              onClick={close}
-              className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"
-            >
-              <UserRound className="h-4 w-4 text-muted-foreground" />
-              Profile
-            </Link>
-            <Link
-              role="menuitem"
-              href={paths.messages}
-              onClick={close}
-              className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"
-            >
-              <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-              Messages
-            </Link>
-            {paths.properties && (
-              <Link
-                role="menuitem"
-                href={paths.properties}
-                onClick={close}
-                className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-muted"
-              >
-                <Settings2 className="h-4 w-4 text-muted-foreground" />
-                My properties
+    <Dropdown.Root>
+      <Dropdown.Trigger className={styles.account} aria-label={`Account menu for ${firstName}`}>
+        {user?.imageUrl ? (
+          <img src={user.imageUrl} alt="" width={30} height={30} />
+        ) : (
+          <UserRound size={18} aria-hidden />
+        )}
+        <span>{firstName}</span>
+        <ChevronDown size={15} aria-hidden />
+      </Dropdown.Trigger>
+      <Dropdown.Portal>
+        <Dropdown.Content align="end" sideOffset={10} collisionPadding={12} className={styles.menu}>
+          <Dropdown.Label className={styles.accountInfo}>
+            <strong>{user?.fullName || "Your account"}</strong>
+            {user?.primaryEmailAddress?.emailAddress}
+          </Dropdown.Label>
+          <Dropdown.Separator className={styles.divider} />
+          {links.map(({ href, label, icon: Icon }) => href && (
+            <Dropdown.Item asChild key={href}>
+              <Link href={href} className={styles.menuItem}>
+                <Icon size={17} aria-hidden />{label}
               </Link>
-            )}
-          </div>
-          <div className="border-t border-border pt-1">
-            <Link
-              role="menuitem"
-              href="/onboarding"
-              onClick={close}
-              className="block rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              Switch role
+            </Dropdown.Item>
+          ))}
+          <Dropdown.Separator className={styles.divider} />
+          <Dropdown.Item asChild>
+            <Link href="/onboarding" className={styles.menuItem}>
+              <Repeat2 size={17} aria-hidden />Switch role
             </Link>
-            <button
-              role="menuitem"
-              type="button"
-              onClick={() => signOut({ redirectUrl: "/" })}
-              className="block w-full rounded-md px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+          </Dropdown.Item>
+          <Dropdown.Item className={styles.menuItem} onSelect={() => void signOut({ redirectUrl: "/" })}>
+            <LogOut size={17} aria-hidden />Sign out
+          </Dropdown.Item>
+        </Dropdown.Content>
+      </Dropdown.Portal>
+    </Dropdown.Root>
+  );
+}
+
+function NavigationMenu({ size }: { size: "mobile" | "compact" | "wide" }) {
+  const pathname = usePathname();
+  const mobile = size === "mobile";
+  const links = size === "wide" ? resources : [...navigationLinks.slice(mobile ? 0 : 3), ...resources];
+  return (
+    <Dropdown.Root>
+      <Dropdown.Trigger
+        className={mobile ? styles.mobileMenu : styles.more}
+        data-size={size}
+        aria-label={mobile ? "Open navigation menu" : undefined}
+        data-active={links.some(({ href }) => isActive(pathname, href))}
+      >
+        {mobile ? <Menu size={22} aria-hidden /> : (
+          <>{size === "wide" ? "Resources" : "More"} <ChevronDown size={15} aria-hidden /></>
+        )}
+      </Dropdown.Trigger>
+      <Dropdown.Portal>
+        <Dropdown.Content align="end" sideOffset={10} collisionPadding={12} className={styles.menu}>
+          {links.map(({ href, label, icon: Icon }) => (
+            <Dropdown.Item asChild key={href}>
+              <Link href={href} className={styles.menuItem} aria-current={isActive(pathname, href) ? "page" : undefined}>
+                <Icon size={17} aria-hidden />{label}
+              </Link>
+            </Dropdown.Item>
+          ))}
+          <SignedOut>
+            <Dropdown.Separator className={styles.divider} />
+            {mobile && (
+              <Dropdown.Item asChild>
+                <Link href="/sign-in" className={styles.menuItem}>Sign in</Link>
+              </Dropdown.Item>
+            )}
+            <Dropdown.Item asChild>
+              <Link href="/sign-up" className={styles.menuItem}>Get started</Link>
+            </Dropdown.Item>
+          </SignedOut>
+          {mobile && (
+            <>
+              <Dropdown.Separator className={styles.divider} />
+              <ThemeButton compact />
+            </>
+          )}
+        </Dropdown.Content>
+      </Dropdown.Portal>
+    </Dropdown.Root>
   );
 }
 
 export function StitchHeader() {
   const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { userId } = useAuth();
-  useEffect(() => setMobileMenuOpen(false), [pathname]);
-  const listHref = userId
-    ? "/dashboard/landlord/properties/new"
-    : "/sign-up?role=landlord";
+  const listHref = userId ? "/dashboard/landlord/properties/new" : "/sign-up?role=landlord";
+
   return (
-    <>
-      <button
-        aria-label="Close menu"
-        className={cn(
-          "fixed inset-0 z-40 cursor-default bg-black/30 xl:hidden",
-          !mobileMenuOpen && "hidden",
-        )}
-        onClick={() => setMobileMenuOpen(false)}
-      />
-      <header
-        className={cn(
-          "inset-x-0 top-0 z-50 border-b border-border bg-background",
-          isActive(pathname, "/properties") ? "absolute" : "fixed",
-        )}
-      >
-        <div className="mx-auto flex h-[4.5rem] w-full max-w-[1360px] items-center gap-2 px-4 sm:gap-4 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            aria-label="PropatiBox home"
-          >
-            <PropatiBoxLogo
-              size="sm"
-              href={null}
-              textClassName={cn(
-                "max-sm:w-[5.5rem] max-sm:overflow-hidden",
-                userId && "max-[385px]:hidden",
-              )}
-            />
+    <header className={styles.header} data-marketplace={isActive(pathname, "/properties")}>
+      <div className={styles.bar}>
+        <Brand />
+        <nav aria-label="Property discovery" className={styles.nav}>
+          {navigationLinks.map(({ href, label }) => (
+            <Link href={href} key={href} aria-current={isActive(pathname, href) ? "page" : undefined}>
+              {href === "/find-agent" && <UsersRound size={17} aria-hidden />}
+              {label}
+            </Link>
+          ))}
+          <NavigationMenu size="wide" />
+          <NavigationMenu size="compact" />
+        </nav>
+        <div className={styles.actions}>
+          <ThemeButton />
+          <SignedOut>
+            <Link href="/sign-in" className={styles.signIn}>Sign in</Link>
+          </SignedOut>
+          <Link href={listHref} className={styles.list}>
+            <Plus size={17} aria-hidden /> List property
           </Link>
-          <nav
-            aria-label="Property discovery"
-            className="hidden flex-1 items-center justify-center gap-1 xl:flex"
-          >
-            {discoveryLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={
-                  isActive(pathname, link.href) ? "page" : undefined
-                }
-                className={cn(
-                  "relative px-3 py-2 text-sm transition-colors hover:text-foreground",
-                  isActive(pathname, link.href)
-                    ? "font-semibold text-foreground after:absolute after:inset-x-3 after:-bottom-1 after:h-0.5 after:bg-primary"
-                    : "text-muted-foreground",
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
-            <Link
-              href="/about-us"
-              aria-current={
-                isActive(pathname, "/about-us") ? "page" : undefined
-              }
-              className={cn(
-                "px-3 py-2 text-sm transition-colors hover:text-foreground",
-                isActive(pathname, "/about-us")
-                  ? "font-semibold text-foreground"
-                  : "text-muted-foreground",
-              )}
-            >
-              About
-            </Link>
-          </nav>
-          <div className="ml-auto flex items-center gap-1.5">
-            <div className="hidden sm:block">
-              <ThemeButton />
-            </div>
-            <SignedOut>
-              <Link
-                href="/sign-in"
-                className="hidden rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
-              >
-                Sign in
-              </Link>
-            </SignedOut>
-            <Link
-              href={listHref}
-              className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:px-3.5 sm:text-sm"
-            >
-              List property
-            </Link>
-            <SignedOut>
-              <Link
-                href="/sign-up"
-                className="hidden rounded-md border border-border px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:inline-flex"
-              >
-                Get started
-              </Link>
-            </SignedOut>
-            <SignedIn>
-              <AccountMenu />
-            </SignedIn>
-            <button
-              type="button"
-              aria-label={
-                mobileMenuOpen
-                  ? "Close navigation menu"
-                  : "Open navigation menu"
-              }
-              aria-expanded={mobileMenuOpen}
-              onClick={() => setMobileMenuOpen((value) => !value)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary xl:hidden"
-            >
-              {mobileMenuOpen ? (
-                <X className="h-5 w-5" />
-              ) : (
-                <Menu className="h-5 w-5" />
-              )}
-            </button>
-          </div>
+          <SignedIn><AccountMenu /></SignedIn>
+          <NavigationMenu size="mobile" />
         </div>
-        {mobileMenuOpen && (
-          <div className="absolute inset-x-0 top-[4.5rem] z-50 border-t border-border bg-background xl:hidden">
-            <div className="mx-auto max-h-[calc(100dvh-4.5rem)] max-w-[1360px] overflow-y-auto px-4 py-5 sm:px-6">
-              <nav aria-label="Mobile property discovery" className="space-y-1">
-                {discoveryLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={cn(
-                      "block rounded-md px-3 py-3 text-base",
-                      isActive(pathname, link.href)
-                        ? "bg-primary/10 font-semibold text-primary"
-                        : "text-foreground hover:bg-muted",
-                    )}
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-                <Link
-                  href="/about-us"
-                  className="block rounded-md px-3 py-3 text-base text-foreground hover:bg-muted"
-                >
-                  About
-                </Link>
-              </nav>
-              <div className="mt-5 border-t border-border pt-4">
-                <div className="flex items-center justify-between px-3">
-                  <span className="text-sm text-muted-foreground">
-                    Appearance
-                  </span>
-                  <ThemeButton compact />
-                </div>
-                <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                  <Link
-                    href="/compare"
-                    className="rounded-md border border-border px-3 py-3 text-sm font-medium hover:bg-muted"
-                  >
-                    Compare properties
-                  </Link>
-                  <Link
-                    href="/how-it-works"
-                    className="rounded-md border border-border px-3 py-3 text-sm font-medium hover:bg-muted"
-                  >
-                    How it works
-                  </Link>
-                  <Link
-                    href="/mortgage-calculator"
-                    className="rounded-md border border-border px-3 py-3 text-sm font-medium hover:bg-muted"
-                  >
-                    Mortgage calculators
-                  </Link>
-                </div>
-              </div>
-              <SignedOut>
-                <div className="mt-5 flex gap-2 border-t border-border pt-4">
-                  <Link
-                    href="/sign-in"
-                    className="flex-1 rounded-md border border-border px-3 py-3 text-center text-sm font-semibold"
-                  >
-                    Sign in
-                  </Link>
-                  <Link
-                    href="/sign-up"
-                    className="flex-1 rounded-md bg-foreground px-3 py-3 text-center text-sm font-semibold text-background"
-                  >
-                    Get started
-                  </Link>
-                </div>
-              </SignedOut>
-            </div>
-          </div>
-        )}
-      </header>
-    </>
+      </div>
+    </header>
   );
 }
 
 export function StitchFooter() {
+  const pathname = usePathname();
+  const verification = pathname === "/verification";
   return (
-    <footer className="border-t border-border bg-muted/30">
-      <div className="mx-auto max-w-[1360px] px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-12 lg:grid-cols-[1.35fr_2fr]">
-          <div className="max-w-sm">
-            <PropatiBoxLogo size="sm" />
-            <p className="mt-5 max-w-xs text-sm leading-6 text-muted-foreground">
-              Verified property discovery and clearer next steps for buying,
-              renting and managing real estate in Nigeria.
-            </p>
-            <Link
-              href="/verification"
-              className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
-            >
-              How verification works{" "}
-              <MoveUpRight className="h-4 w-4" aria-hidden="true" />
+    <footer className={styles.footer}>
+      <div className={styles.footerInner}>
+        <div className={styles.footerTop}>
+          <div className={styles.intro}>
+            <Brand />
+            <p>Find, rent and manage property across Nigeria with PropatiBox.</p>
+            <Link className={styles.feature} href={verification ? "/about-us" : "/verification"}>
+              {verification ? "Why we built PropatiBox" : "How verification works"}
+              <MoveUpRight size={15} aria-hidden />
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
-            {footerGroups.map((group) => (
-              <div key={group.title}>
-                <h2 className="text-sm font-semibold text-foreground">
-                  {group.title}
-                </h2>
-                <ul className="mt-4 space-y-3">
-                  {group.links.map(([label, href]) => (
-                    <li key={href}>
-                      <Link
-                        href={href}
-                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        {label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          {footerGroups.map(({ title, links }) => (
+            <nav key={title} aria-label={title}>
+              <h2>{title}</h2>
+              <ul>
+                {links.map(([label, href]) => (
+                  <li key={href}>
+                    <Link href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
-        <div className="mt-14 flex flex-col gap-4 border-t border-border pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 PropatiBox Technologies Ltd. All rights reserved.</p>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-            <Link href="/privacy-policy" className="hover:text-foreground">
-              Privacy policy
-            </Link>
-            <Link href="/terms-of-agreement" className="hover:text-foreground">
-              Terms of agreement
-            </Link>
-            <Link href="/cookies" className="hover:text-foreground">
-              Cookies
-            </Link>
-            <Link href="/contact-us" className="hover:text-foreground">
-              Contact us
-            </Link>
-          </div>
+        <div className={styles.legal}>
+          <p>© {new Date().getFullYear()} PropatiBox Technologies Ltd. All rights reserved.</p>
+          <nav aria-label="Legal">
+            <Link href="/privacy-policy">Privacy policy</Link>
+            <Link href="/terms-of-agreement">Terms of agreement</Link>
+            <Link href="/cookies">Cookies</Link>
+            <Link href="/contact-us">Contact us</Link>
+          </nav>
+          <a href="#main-content" aria-label="Back to top" className={styles.toTop}>
+            <ArrowUp size={17} aria-hidden />
+          </a>
         </div>
       </div>
     </footer>

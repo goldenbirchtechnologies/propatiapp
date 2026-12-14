@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Check, Clipboard, Gauge, RefreshCw, Search, Settings2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import AgentElectricity from '@/app/dashboard/agent/electricity/AgentElectricity';
 import LandlordElectricity from '@/app/dashboard/landlord/electricity/LandlordElectricity';
 
 type Role = 'tenant' | 'landlord' | 'agent' | 'estate_manager' | 'admin';
@@ -294,6 +295,18 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
   const purchases = !overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} />)}</div>;
   const options = <><option value="all">All statuses</option><option value="verified">Verified</option><option value="pending">Pending verification</option><option value="active">Monitoring active</option><option value="offline">Offline</option><option value="failed">Failed</option></>;
   const meterRows = filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'tenant' || role === 'admin'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} />);
+
+  if (role === 'agent') {
+    return (
+      <AgentElectricity
+        overview={overview} loading={loading} error={loadError} notice={notice} reload={load}
+        open={() => { setFormError(''); setNotice(''); setFormOpen(true); }}
+        saving={saving} registration={registration}
+        query={query} search={setQuery} status={statusFilter} filter={setStatusFilter}
+        meters={meterRows} requests={requests} purchases={purchases} options={options}
+      />
+    );
+  }
 
   if (role === 'landlord') {
     return (

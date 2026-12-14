@@ -46,6 +46,8 @@ export default async function AgentMaintenancePage() {
 
   const initialTickets: MaintenanceTicketRow[] = tickets.map((t) => ({
     id: t.id,
+    reference: t.reference,
+    resolutionDueAt: t.resolutionDueAt?.toISOString() ?? null,
     title: t.title,
     description: t.description,
     category: t.category,

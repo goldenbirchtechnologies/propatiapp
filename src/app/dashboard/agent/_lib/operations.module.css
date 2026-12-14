@@ -1,0 +1,267 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.375rem;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.page .tools input::placeholder,
+.page :is(input, textarea)::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+.page .primary,
+.page .secondary,
+.page .link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 0.625rem;
+}
+.page .primary {
+  background: #007253;
+  color: #fff;
+}
+.page .primary:not(:disabled):hover {
+  background: #00583f;
+}
+.page .secondary {
+  border: 1px solid var(--divider);
+  background: var(--bar);
+}
+.page .secondary:hover {
+  background: var(--tint);
+}
+.page .link {
+  padding-inline: 0.25rem;
+  color: var(--action);
+}
+.page .link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+.page :is(.primary, .secondary, .link) svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+.panel {
+  min-width: 0;
+  border: 1px solid var(--divider);
+  background: var(--bar);
+  border-radius: 1rem;
+}
+.top,
+.row,
+.footer,
+.tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
+}
+.top,
+.footer {
+  justify-content: space-between;
+}
+.top {
+  border-bottom: 1px solid var(--divider);
+}
+.top h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.top h2 span {
+  font-weight: 500;
+  color: var(--quiet);
+  margin-left: 0.45rem;
+  font-size: 0.8125rem;
+}
+.row + .row,
+.footer {
+  border-top: 1px solid var(--divider);
+}
+.row > :first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.row h3 {
+  font-weight: 600;
+}
+.row p,
+.footer,
+.muted {
+  font-size: 0.8125rem;
+  color: var(--quiet);
+  line-height: 1.55;
+}
+.row p {
+  margin-top: 0.2rem;
+}
+.row:hover {
+  background-color: color-mix(in srgb, var(--tint) 35%, transparent);
+}
+.row:first-child {
+  border-radius: 1rem 1rem 0 0;
+}
+.row:last-child {
+  border-radius: 0 0 1rem 1rem;
+}
+.tools {
+  border-bottom: 1px solid var(--divider);
+  gap: 0.625rem;
+}
+.tools > :first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.tools > :not(:first-child) {
+  max-width: min(14rem, 100%);
+  flex: 0 1 auto;
+}
+.tools > button:last-child {
+  max-width: none;
+}
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.25rem;
+}
+.form label {
+  font-weight: 500;
+  font-size: 0.8125rem;
+}
+.form :is(input, textarea, select),
+.page .field {
+  display: block;
+  width: 100%;
+  background-color: var(--bar);
+  border: 1px solid var(--divider);
+  color: var(--ink);
+  padding: 0.55rem 0.75rem;
+  font-weight: 400;
+  min-height: 2.5rem;
+}
+.form :is(input, textarea, select) {
+  margin-top: 0.4rem;
+}
+.form select,
+.page select.field {
+  padding-right: 2.125rem;
+}
+.page select.field {
+  width: auto;
+}
+.blank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  background: radial-gradient(ellipse 22rem 11rem at 50% 35%, var(--tint), transparent);
+  padding: clamp(1.75rem, 4cqi, 3.5rem) 1rem;
+  text-align: center;
+  border-radius: inherit;
+}
+.blank h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.blank p {
+  max-width: 48ch;
+  text-wrap: pretty;
+  color: var(--quiet);
+  line-height: 1.6;
+}
+.scene {
+  width: 12rem;
+  max-width: 90%;
+  margin-bottom: 0.375rem;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 28%);
+  gap: 1.25rem;
+  align-items: start;
+}
+.badge {
+  background: var(--tint);
+  color: var(--action);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+}
+.money {
+  display: block;
+  font-size: clamp(1rem, 2cqi, 1.625rem);
+  letter-spacing: -0.035em;
+}
+@media (max-width: 40rem) {
+  .page {
+    gap: 1rem;
+  }
+}
+@container (max-width: 57rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tools > :first-child {
+    flex-basis: 100%;
+  }
+  .tools > :not(:first-child) {
+    flex: 1 1 8rem;
+    max-width: 100%;
+  }
+}
+@container (max-width: 36rem) {
+  .top,
+  .row,
+  .footer,
+  .tools,
+  .form {
+    padding: 1rem;
+  }
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page .primary,
+  .page .secondary {
+    padding-inline: 0.75rem;
+  }
+  .row > :first-child {
+    flex-basis: 100%;
+  }
+  .tools > button:last-child {
+    flex-basis: 100%;
+  }
+  .money {
+    font-size: clamp(0.875rem, 4cqi, 1.125rem);
+  }
+}
+/* At narrow widths a full naira balance needs more room than a count. */
+@container (max-width: 22rem) {
+  .page section > div:has(.money) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.75rem;
+  }
+  .page section > div > div:has(.money) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-left: 0;
+    row-gap: 0.1rem;
+  }
+  .page section > div > div:has(.money) > :last-child:not(strong) {
+    grid-column: 1 / -1;
+  }
+}

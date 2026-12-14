@@ -14,6 +14,12 @@ import {
   Columns3,
   Handshake,
   Files,
+  Zap,
+  Wrench,
+  KeyRound,
+  ClipboardCheck,
+  FolderOpen,
+  Wallet,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -121,6 +127,12 @@ const icons = {
   pipeline: Columns3,
   deals: Handshake,
   agreements: Files,
+  electricity: Zap,
+  maintenance: Wrench,
+  turnover: KeyRound,
+  inspections: ClipboardCheck,
+  documents: FolderOpen,
+  collections: Wallet,
 };
 
 function TabRow({
@@ -138,7 +150,15 @@ function TabRow({
   useEffect(() => {
     const row = ref.current;
     const item = row?.querySelector<HTMLElement>('[aria-current]');
-    if (row && item) row.scrollLeft = item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
+    if (!row || !item) return;
+    const centerActive = () => {
+      row.scrollLeft = item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
+    };
+    centerActive();
+    const observer = new ResizeObserver(centerActive);
+    observer.observe(row);
+    observer.observe(item);
+    return () => observer.disconnect();
   }, [active]);
   return (
     <nav ref={ref} aria-label={label} className={sub ? biz.subnav : biz.tabs}>
@@ -178,7 +198,7 @@ export default function AgentWorkspaceNavigation({ userRole }: { userRole?: stri
   const active = group.tabs.find(
     (tab) => pathname === tab.href || pathname.startsWith(tab.href + '/')
   )?.href;
-  if (group.title === 'Marketing' || group.title === 'Clients & deals') {
+  if (['Marketing', 'Clients & deals', 'Property operations'].includes(group.title)) {
     const pipeline = '/dashboard/agent/pipeline';
     const type = params.get('type');
     return (

@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Receipt,
   Download,
   Eye,
-  Search,
   Lock,
   CheckCircle2,
   Clock,
@@ -35,7 +35,6 @@ import {
   FinanceTableHead,
   FinanceTh,
   FinanceTd,
-  FinanceTableRow,
   FinanceEmptyState,
   FinanceComplianceBanner,
   FinancePagination,
@@ -43,7 +42,6 @@ import {
   AGENT_FINANCE_LABEL,
   AGENT_FINANCE_INSET,
   naira,
-  nairaShort,
   formatDate,
   formatDateTime,
   initialsOf,
@@ -116,9 +114,10 @@ const CHANNEL_ICON: Record<string, typeof CreditCard> = {
 
 export default function AgentReceiptsClient({ summary, platformTxns, walletTxns, properties }: Props) {
   const [statusTab, setStatusTab] = useState('all');
-  const [query, setQuery] = useState('');
+  const reference = useSearchParams().get('ref') ?? '';
+  const [query, setQuery] = useState(reference);
   const [propertyId, setPropertyId] = useState('all');
-  const [period, setPeriod] = useState('90');
+  const [period, setPeriod] = useState(reference ? 'all' : '90');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Row | null>(null);
 

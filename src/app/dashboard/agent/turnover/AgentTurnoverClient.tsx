@@ -1,11 +1,43 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ClipboardCheck, Plus, RefreshCw } from 'lucide-react';
+import { ClipboardCheck, Plus, KeyRound, Building2, Clock, ListChecks } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
+import {
+  AgentPageHeader,
+  AgentSummary,
+  AgentStatCard,
+  AssignmentsLink,
+  Blank,
+  ClearResults,
+  LoadingRows,
+  LoadError,
+  Refresh,
+  ops,
+  ToolbarSearch,
+  ToolbarSelect,
+} from '../_lib/operations';
+
+const statuses = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'assigned', label: 'Assigned' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+
 type Property = { id: string; title: string; address: string };
-type Task = { id: string; status: string; priority: string; notes: string | null; scheduledStart: string | null; scheduledEnd: string | null; listing: { id: string; title: string; address: string } | null; assignedToUser: { id: string; fullName: string } | null };
+type Task = {
+  id: string;
+  status: string;
+  priority: string;
+  notes: string | null;
+  scheduledStart: string | null;
+  scheduledEnd: string | null;
+  listing: { id: string; title: string; address: string } | null;
+  assignedToUser: { id: string; fullName: string } | null;
+};
 
 export default function AgentTurnoverClient({ properties }: { properties: Property[] }) {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -14,20 +46,247 @@ export default function AgentTurnoverClient({ properties }: { properties: Proper
   const [listingId, setListingId] = useState(properties[0]?.id || '');
   const [notes, setNotes] = useState('');
 
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [open, setOpen] = useState(false);
+  const [updating, setUpdating] = useState('');
+  const [error, setError] = useState('');
   const load = async () => {
     setLoading(true);
-    try { const response = await fetch('/api/turnover-tasks'); const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Unable to load turnover tasks'); setTasks(result.tasks || []); } catch (error) { toast({ title: 'Could not load turnover tasks', description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' }); } finally { setLoading(false); }
+    setError('');
+    try {
+      const response = await fetch('/api/turnover-tasks');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to load turnover tasks');
+      setTasks(result.tasks || []);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not load tasks.');
+    } finally {
+      setLoading(false);
+    }
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+  }, []);
 
   const createTask = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!listingId) return;
     setSaving(true);
-    try { const response = await fetch('/api/turnover-tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listingId, assignedToUserId: undefined, notes, priority: 'medium' }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Unable to create task'); setTasks((current) => [result.task, ...current]); setNotes(''); toast({ title: 'Turnover task created', description: 'The task is assigned to your agent workspace.' }); } catch (error) { toast({ title: 'Could not create task', description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' }); } finally { setSaving(false); }
+    try {
+      const response = await fetch('/api/turnover-tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ listingId, assignedToUserId: undefined, notes, priority: 'medium' }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to create task');
+      setTasks((current) => [result.task, ...current]);
+      setOpen(false);
+      setNotes('');
+      setQuery('');
+      setFilter('all');
+      toast({
+        title: 'Turnover task created',
+        description: 'The task is assigned to your agent workspace.',
+      });
+    } catch (error) {
+      toast({
+        title: 'Could not create task',
+        description: error instanceof Error ? error.message : 'Try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const updateStatus = async (task: Task, status: string) => { try { const response = await fetch(`/api/turnover-tasks/${task.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Unable to update task'); setTasks((current) => current.map((item) => item.id === task.id ? result.task : item)); } catch (error) { toast({ title: 'Could not update task', description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' }); } };
+  const updateStatus = async (task: Task, status: string) => {
+    setUpdating(task.id);
+    try {
+      const response = await fetch(`/api/turnover-tasks/${task.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to update task');
+      setTasks((current) =>
+        current.map((item) => (item.id === task.id ? { ...item, ...result.task } : item))
+      );
+    } catch (error) {
+      toast({
+        title: 'Could not update task',
+        description: error instanceof Error ? error.message : 'Try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setUpdating('');
+    }
+  };
 
-  return <div className="space-y-6"><header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Turnover tasks</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Coordinate handovers for properties in your active assignments.</p></div><button type="button" onClick={() => void load()} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-800"><RefreshCw className="h-4 w-4" />Refresh</button></header><div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><p className="text-xs text-zinc-500">Open tasks</p><p className="mt-2 text-3xl font-semibold text-zinc-950 dark:text-white">{tasks.filter((task) => !['completed', 'cancelled'].includes(task.status)).length}</p></div><div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><p className="text-xs text-zinc-500">Completed</p><p className="mt-2 text-3xl font-semibold text-zinc-950 dark:text-white">{tasks.filter((task) => task.status === 'completed').length}</p></div><div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><p className="text-xs text-zinc-500">Assigned properties</p><p className="mt-2 text-3xl font-semibold text-zinc-950 dark:text-white">{properties.length}</p></div></div><section className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex items-center gap-2"><Plus className="h-5 w-5 text-emerald-600" /><h2 className="font-semibold text-zinc-950 dark:text-white">Create a task</h2></div>{properties.length === 0 ? <p className="mt-3 text-sm text-zinc-500">You need an active assignment with turnover permission before creating tasks.</p> : <form onSubmit={createTask} className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end"><label className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Property<select value={listingId} onChange={(event) => setListingId(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950">{properties.map((property) => <option key={property.id} value={property.id}>{property.title}</option>)}</select></label><label className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Task note<input value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="e.g. confirm keys and meter reading" className="mt-2 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950" /></label><button disabled={saving} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white disabled:opacity-60"><ClipboardCheck className="h-4 w-4" />{saving ? 'Saving…' : 'Create task'}</button></form>}</section><section className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"><div className="border-b border-zinc-200 px-5 py-4 dark:border-zinc-800"><h2 className="font-semibold text-zinc-950 dark:text-white">Task register</h2></div>{loading ? <div className="p-10 text-center text-sm text-zinc-500">Loading turnover tasks…</div> : tasks.length === 0 ? <div className="p-10 text-center text-sm text-zinc-500">No turnover tasks are assigned to this workspace.</div> : <div className="divide-y divide-zinc-100 dark:divide-zinc-800">{tasks.map((task) => <article key={task.id} className="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-center lg:justify-between"><div><p className="font-semibold text-zinc-950 dark:text-white">{task.listing?.title || 'Property task'}</p><p className="mt-1 text-sm text-zinc-500">{task.notes || 'No task note'} · Priority {task.priority}</p></div><select value={task.status} onChange={(event) => void updateStatus(task, event.target.value)} className="h-9 rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950"><option value="pending">Pending</option><option value="assigned">Assigned</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></article>)}</div>}</section></div>;
+  const visible = tasks.filter(
+    (task) =>
+      (filter === 'all' || filter === task.status) &&
+      [task.listing?.title, task.notes, task.assignedToUser?.fullName]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase())
+  );
+  const count = (...states: string[]) =>
+    loading || error ? '—' : tasks.filter((t) => states.includes(t.status)).length;
+  return (
+    <div className={ops.page}>
+      <AgentPageHeader
+        title="Turnover tasks"
+        description="Track handovers, cleaning and key returns across your properties."
+        actions={
+          <>
+            <Refresh busy={loading || saving || !!updating} onClick={load} />
+            {properties.length > 0 && !open && (
+              <button
+                className={ops.primary}
+                disabled={loading || !!error}
+                onClick={() => setOpen(true)}
+              >
+                <Plus />
+                New task
+              </button>
+            )}
+          </>
+        }
+      />
+      <AgentSummary label="Turnover summary">
+        <AgentStatCard label="To do" icon={<ListChecks />} value={count('pending', 'assigned')} />
+        <AgentStatCard
+          label="In progress"
+          icon={<Clock />}
+          accent="amber"
+          value={count('in_progress')}
+        />
+        <AgentStatCard label="Completed" icon={<ClipboardCheck />} value={count('completed')} />
+        <AgentStatCard label="Properties" icon={<Building2 />} value={properties.length} />
+      </AgentSummary>
+      {open && (
+        <section className={ops.panel}>
+          <div className={ops.top}>
+            <h2>New turnover task</h2>
+          </div>
+          <form className={ops.form} onSubmit={createTask}>
+            <label>
+              Property
+              <select
+                required
+                value={listingId}
+                onChange={(event) => setListingId(event.target.value)}
+              >
+                {properties.map((property) => (
+                  <option key={property.id} value={property.id}>
+                    {property.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Task note
+              <input
+                value={notes}
+                maxLength={1000}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Confirm key return and meter reading"
+              />
+            </label>
+            <div className="col-span-full flex justify-end gap-2">
+              <button
+                type="button"
+                className={ops.secondary}
+                disabled={saving}
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </button>
+              <button className={ops.primary} disabled={saving || loading || !!error}>
+                {saving ? 'Saving…' : 'Create task'}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+      <section className={ops.panel} aria-label="Turnover task list">
+        {loading ? (
+          <LoadingRows />
+        ) : error ? (
+          <LoadError message={error} retry={load} />
+        ) : !tasks.length ? (
+          <Blank
+            icon={KeyRound}
+            title="No turnover tasks yet"
+            action={!properties.length && <AssignmentsLink />}
+          >
+            {properties.length
+              ? 'Add a task to record what needs doing before the next handover.'
+              : 'Ask the owner to enable turnover tasks on an active assignment before you create a task.'}
+          </Blank>
+        ) : (
+          <>
+            <div className={ops.tools}>
+              <ToolbarSearch
+                value={query}
+                onChange={setQuery}
+                placeholder="Search notes, people or properties"
+              />
+              <ToolbarSelect
+                ariaLabel="Filter tasks by status"
+                value={filter}
+                onChange={setFilter}
+                options={[{ value: 'all', label: 'All statuses' }, ...statuses]}
+              />
+            </div>
+            {!visible.length ? (
+              <ClearResults
+                reset={() => {
+                  setQuery('');
+                  setFilter('all');
+                }}
+              />
+            ) : (
+              visible.map((task) => (
+                <article className={ops.row} key={task.id}>
+                  <div>
+                    <h3>{task.notes || 'Property handover'}</h3>
+                    <p>
+                      {task.listing?.title || 'Property task'} ·{' '}
+                      {task.assignedToUser?.fullName || 'Unassigned'} · {task.priority} priority
+                    </p>
+                    {task.scheduledStart && (
+                      <p>
+                        Starts{' '}
+                        {new Date(task.scheduledStart).toLocaleString('en-NG', {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}
+                      </p>
+                    )}
+                  </div>
+                  <select
+                    className={ops.field}
+                    disabled={!!updating}
+                    aria-label={'Status for ' + (task.notes || task.listing?.title || task.id)}
+                    value={task.status}
+                    onChange={(e) => void updateStatus(task, e.target.value)}
+                  >
+                    {statuses.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </article>
+              ))
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  );
 }

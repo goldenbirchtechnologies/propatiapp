@@ -1,3 +1,4 @@
+import s from '@/components/support/support.module.css';
 import { redirect } from 'next/navigation';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { getNavigationForRole } from '@/lib/navigation';
@@ -14,7 +15,7 @@ export default async function SupportLayout({ children }: { children: React.Reac
       userName={user.fullName}
       userAvatar={user.avatarUrl || undefined}
     >
-      {children}
+      <div className={s.support}>{children}</div>
     </DashboardShell>
   );
 }

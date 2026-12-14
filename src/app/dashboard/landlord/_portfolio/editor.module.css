@@ -10,25 +10,85 @@
 .title:focus {
   outline: none;
 }
-.rail,
-.sheet {
-  border-radius: var(--radius-panel);
+
+.steps {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: space-between;
+}
+.steps button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.84rem;
+  color: var(--secondary-ink);
+  text-align: left;
+  padding: 0.75rem 0.3rem 1rem;
+  border-bottom: 3px solid var(--line);
+}
+.steps button:disabled {
+  opacity: 1;
+}
+.steps span {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--brand);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.steps button:disabled span {
   background: var(--paper);
   border: 1px solid var(--line);
-  min-width: 0;
+  color: inherit;
+}
+.steps button:enabled {
+  border-color: var(--aqua);
+  color: var(--brand);
+}
+.steps button[aria-current],
+.steps button:enabled:hover {
+  border-color: var(--active);
+  color: var(--ink);
+}
+.steps button[aria-current] span {
+  background: var(--button);
+  color: var(--on-button);
+}
+.layout:not(:has(.rail)) {
+  grid-template-columns: 1fr;
 }
 .rail {
+  display: grid;
+  gap: 1rem;
   grid-column: 2;
   grid-row: 1;
   position: sticky;
-  top: calc(var(--topbar-height) + 1rem);
-  overflow: hidden;
+  top: calc(var(--topbar-height, 4rem) + 1rem);
+  min-width: 0;
+}
+.summary,
+.readiness,
+.sheet > section,
+.sheet > .section {
+  border-radius: var(--radius-panel);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 5px rgba(18, 52, 37, 0.025);
+  min-width: 0;
 }
 .summary {
+  overflow: hidden;
   overflow-wrap: anywhere;
 }
 .art {
-  aspect-ratio: 2.25;
+  aspect-ratio: 2.05;
   background: var(--subtle);
 }
 .art img {
@@ -37,98 +97,46 @@
   object-fit: cover;
 }
 .summary > div:last-child {
-  padding: 1.1rem 1.35rem;
-  border-bottom: 1px solid var(--line);
+  padding: 1.1rem 1.25rem;
 }
 .summary strong {
-  font-size: 1rem;
+  font-size: 1.04rem;
   letter-spacing: -0.02em;
 }
-.steps {
-  display: grid;
-  gap: 1.2rem;
-  padding: 1.4rem;
-}
-.steps button {
-  display: flex;
-  position: relative;
-  align-items: center;
-  gap: 0.8rem;
-  text-align: left;
-  color: var(--secondary-ink);
-  font-size: 0.84rem;
-}
-.steps button:disabled {
-  opacity: 1;
-}
-.steps b {
-  font-weight: 500;
-}
-.steps span {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 1.8rem;
-  aspect-ratio: 1;
-  flex: none;
-  background: var(--tint);
+.summary .price {
   color: var(--brand);
-  font-size: 0.77rem;
+  font-size: 1rem;
   font-weight: 600;
-}
-.steps button:disabled span {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  color: var(--secondary-ink);
-}
-.steps button:not(:last-child):after {
-  content: '';
-  background: var(--line);
-  position: absolute;
-  top: 100%;
-  left: 0.9rem;
-  width: 1px;
-  height: 1.2rem;
-}
-.steps button[aria-current] span {
-  background: var(--button);
-  color: var(--on-button);
-  box-shadow: 0 0 0 4px var(--tint);
-}
-.steps button[aria-current] b,
-.steps button:enabled:hover b {
-  color: var(--brand);
-  font-weight: 600;
+  margin-top: 0.65rem;
 }
 .sheet {
+  min-width: 0;
   grid-column: 1;
   grid-row: 1;
   container-type: inline-size;
-  padding: clamp(1.1rem, 2.35vw, 2rem);
+}
+.sheet > section,
+.sheet > .section {
+  padding: clamp(1.1rem, 2.1vw, 1.9rem);
+}
+.sheet > section + section,
+.section {
+  margin-top: 1rem;
 }
 .caption {
+  display: none;
   font-weight: 600;
-  font-size: 0.77rem;
+  font-size: 0.85rem;
   color: var(--brand);
-  margin-bottom: 0.65rem;
-}
-.caption span {
-  margin: 0 0.3rem;
-  color: var(--faint);
+  margin-bottom: 0.85rem;
 }
 .sheet h2 {
-  font-size: 1.23rem;
+  font-size: 1.15rem;
   margin-bottom: 0.4rem;
 }
 .sheet h3 {
   font-size: 0.96rem;
   font-weight: 600;
-}
-.sheet section + section,
-.section {
-  padding-top: 1.4rem;
-  border-top: 1px solid var(--line);
-  margin-top: 1.5rem;
 }
 .sheet section > p {
   color: var(--secondary-ink);
@@ -166,10 +174,9 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  border-top: 1px solid var(--line);
-  padding-top: 1.25rem;
+  padding-bottom: 3rem;
   gap: 0.8rem;
-  margin-top: 1.7rem;
+  margin-top: 1rem;
 }
 .fields,
 .choices,
@@ -198,7 +205,7 @@
   width: 100%;
   font-weight: 400;
   background-color: var(--paper);
-  border: 1px solid var(--faint);
+  border: 1px solid color-mix(in srgb, var(--faint) 68%, var(--paper));
   color: var(--ink);
   border-radius: 0.55rem;
   font-size: 0.87rem;
@@ -353,28 +360,63 @@
   height: 2.5rem;
   font-size: 0.8rem;
 }
+
 .readiness {
-  border-top: 1px solid var(--line);
-  padding: 1.2rem 1.35rem;
+  padding: 1.15rem 1.25rem;
 }
 .readiness summary {
-  font-size: 0.81rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
   font-weight: 600;
+}
+.readiness summary::-webkit-details-marker {
+  display: none;
+}
+.readiness summary span {
+  margin-left: auto;
   color: var(--brand);
+}
+.readiness[open] summary svg {
+  transform: rotate(180deg);
+}
+.readiness progress {
+  width: 100%;
+  height: 0.375rem;
+  border: none;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--subtle);
+  accent-color: var(--active);
+}
+.readiness progress::-webkit-progress-bar {
+  background: var(--subtle);
+}
+.readiness progress::-webkit-progress-value {
+  background: var(--active);
+  border-radius: 1rem;
 }
 .readiness button {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 0.55rem;
-  font-size: 0.8rem;
+  font-size: 0.81rem;
   color: var(--secondary-ink);
-  margin-top: 0.75rem;
+  padding-block: 0.35rem;
 }
-.readiness button svg {
+.readiness button:first-of-type {
+  margin-top: 0.6rem;
+}
+.readiness button[data-complete='true'] svg,
+.readiness button:hover {
   color: var(--brand);
 }
 .readiness button:hover {
-  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .bulk {
   margin: 1rem 0;
@@ -392,23 +434,12 @@
   .summary {
     display: none;
   }
-  .steps {
-    display: flex;
-    justify-content: space-between;
-    gap: 0;
-    padding: 1rem 1.3rem;
-  }
   .steps button {
-    flex: 1;
-    flex-direction: column;
-    font-size: 0.72rem;
-    text-align: center;
+    font-size: 0.78rem;
+    gap: 0.45rem;
   }
-  .steps button:not(:last-child):after {
-    top: 0.9rem;
-    left: calc(50% + 1.35rem);
-    width: calc(100% - 2.7rem);
-    height: 1px;
+  .sheet {
+    width: 100%;
   }
   .readiness {
     padding: 0.75rem 1rem;
@@ -461,15 +492,22 @@
     font-size: 1rem;
   }
 }
-@container (max-width:33rem) {
+@container (max-width:42rem) {
+  .caption {
+    display: block;
+  }
+  .steps button {
+    justify-content: center;
+    padding: 0.25rem 0 0.65rem;
+  }
   .steps b {
     display: none;
   }
   .steps {
-    padding-inline: 0.25rem;
+    gap: 0.35rem;
   }
 }
-@media (max-height: 730px) {
+@media (max-height: 780px) {
   .rail {
     position: static;
   }
@@ -479,4 +517,259 @@
 }
 .sheet input[name='price'] {
   padding-left: 1.8rem;
+}
+
+.dropzone {
+  background: var(--canvas);
+  text-align: center;
+  padding: 1.7rem 1rem;
+  border: 1px dashed var(--faint);
+  border-radius: 0.8rem;
+}
+.dropzone:focus-within,
+.dropzone:hover {
+  background: var(--tint);
+  border-color: var(--brand);
+}
+.photos {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+  margin-top: 1rem;
+}
+.photos > div {
+  max-width: 18rem;
+}
+.gallery > img {
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+  border-radius: 0.8rem;
+}
+.gallery > div {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding: 0.5rem 0;
+}
+.gallery button {
+  width: 4.8rem;
+  flex: none;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 0.6rem;
+}
+.gallery button[aria-pressed='true'] {
+  border-color: var(--active);
+}
+.gallery button img {
+  width: 100%;
+  aspect-ratio: 1.45;
+  object-fit: cover;
+  border-radius: 0.35rem;
+}
+.previewHead,
+.specs {
+  display: flex;
+  gap: 0.65rem;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.previewHead div {
+  min-width: 0;
+}
+.previewHead h3 {
+  font-size: 1.45rem;
+  letter-spacing: -0.04em;
+}
+.previewHead p,
+.previewHead button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+  color: var(--secondary-ink);
+}
+.previewHead button {
+  font-weight: 600;
+  color: var(--brand);
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+.specs {
+  justify-content: flex-start;
+  gap: 0.55rem 1rem;
+  padding-block: 0.9rem;
+  border-block: 1px solid var(--line);
+  font-weight: 500;
+  font-size: 0.82rem;
+}
+.sheet .checks:has(button) {
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+}
+.sheet .checks button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  text-align: left;
+  padding: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+.checks button::before {
+  content: '';
+  border: 1px solid var(--faint);
+  border-radius: 0.25rem;
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.checks button[aria-pressed='true']::before {
+  display: none;
+}
+.checks button[aria-pressed='true'] svg {
+  background: var(--button);
+  color: var(--on-button);
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+  padding: 1px;
+  flex: none;
+  margin: 0;
+}
+.sheet .checks button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--brand);
+  border-color: var(--active);
+}
+.sheet .checks button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@container (max-width:25rem) {
+  .photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gallery > img {
+    aspect-ratio: 1.35;
+  }
+}
+
+.sheet .groups {
+  padding-block: 0;
+}
+.groups summary,
+.fees summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 600;
+  list-style: none;
+  padding: 1.15rem 0;
+}
+.groups summary::-webkit-details-marker,
+.fees summary::-webkit-details-marker {
+  display: none;
+}
+.groups summary svg,
+.fees summary svg {
+  color: var(--brand);
+  flex: none;
+}
+.groups summary svg:last-child,
+.fees summary svg:last-child {
+  margin-left: auto;
+}
+.groups details[open] summary svg:last-child,
+.fees details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.groups details + details {
+  border-top: 1px solid var(--line);
+}
+.groups details > div {
+  display: grid;
+  gap: 1.25rem;
+  padding-bottom: 1.5rem;
+}
+.groups fieldset {
+  min-width: 0;
+}
+.sheet input[type='checkbox'] {
+  accent-color: var(--button);
+  color: var(--button);
+  border-radius: 0.25rem;
+}
+.fees {
+  border-radius: 0.8rem;
+  background: var(--subtle);
+  padding: 1.1rem 1.25rem;
+}
+.fees > div {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  margin-bottom: 1rem;
+  font-size: 0.8rem;
+  color: var(--secondary-ink);
+}
+.fees strong {
+  display: block;
+  color: var(--ink);
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.fees p:last-child strong {
+  color: var(--brand);
+}
+.fees details {
+  border-top: 1px solid var(--faint);
+}
+.fees summary {
+  font-size: 0.83rem;
+  padding: 0.8rem 0;
+  color: var(--brand);
+}
+.fees dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.fees small {
+  font-size: 0.76rem;
+}
+
+.noSpaces {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  max-width: 45rem;
+  width: 100%;
+  margin: 2rem auto;
+  overflow: hidden;
+  text-align: center;
+  padding-bottom: 2rem;
+}
+.noSpaces > div:first-child {
+  aspect-ratio: 740/220;
+}
+.noSpaces h2 {
+  justify-content: center;
+  font-size: 1.3rem;
+  margin: 1.6rem 1rem 0.5rem;
+}
+.noSpaces p {
+  margin: 0 1.25rem 1.5rem;
+  color: var(--secondary-ink);
+}
+.noSpaces > div:last-child {
+  justify-content: center;
+  padding-inline: 0.75rem;
 }

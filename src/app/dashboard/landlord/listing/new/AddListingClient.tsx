@@ -14,7 +14,9 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
-  CircleDollarSign,
+  ChevronDown,
+  Save,
+  Banknote,
   FileText,
   Home,
   Image as ImageIcon,
@@ -29,7 +31,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import Architecture from '../../_portfolio/Architecture';
 
 import { ErrorDialog, SuccessDialog } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
@@ -91,7 +93,9 @@ const schema = z.object({
   address: z.string().min(5, 'Address is required'),
   area: z.string().min(2, 'Area is required'),
   state: z.string().min(2),
-  price: z.number().positive('Enter a price greater than 0'),
+  price: z
+    .number({ invalid_type_error: 'Enter a price greater than 0' })
+    .positive('Enter a price greater than 0'),
   pricePeriod: z.enum(['night', 'month', 'year', 'total']).optional(),
   cautionDeposit: z.number().nonnegative().optional(),
   serviceCharge: z.number().nonnegative().optional(),
@@ -109,7 +113,7 @@ const categories = [
     id: 'sale',
     label: 'Sale',
     description: 'Transfer ownership',
-    icon: CircleDollarSign,
+    icon: Banknote,
   },
   {
     id: 'short_let',
@@ -306,6 +310,11 @@ export default function AddListingClient({
       Boolean(shortletDetails.guests_count) &&
       Boolean(shortletDetails.beds_count));
   const shortletReady = shortletDetailsReady && (type !== 'short_let' || images.length >= 5);
+  const previewTitle = type === 'short_let' ? values.title?.slice(0, 50) : values.title;
+  const priceLabel =
+    values.price && values.price > 0
+      ? naira(values.price) + (type === 'sale' ? '' : ' / ' + (values.pricePeriod || 'month'))
+      : '';
   const readinessChecks = [
     { label: 'Property selected', step: 0, ok: hasSelectedInventory },
     {
@@ -313,7 +322,11 @@ export default function AddListingClient({
       step: 0,
       ok: Boolean((values.title?.trim().length ?? 0) >= 5 && values.propertyType),
     },
-    { label: 'Pricing', step: 1, ok: Boolean(values.price && values.price > 0) },
+    {
+      label: 'Pricing',
+      step: 1,
+      ok: Boolean(values.price && values.price > 0 && shortletDetailsReady),
+    },
     {
       label: 'Photos uploaded',
       step: 2,
@@ -328,7 +341,7 @@ export default function AddListingClient({
         (values.state?.trim().length ?? 0) >= 2
       ),
     },
-    { label: 'Description', step: 2, ok: Boolean((values.description?.length ?? 0) >= 50) },
+    { label: 'Description', step: 2, ok: Boolean((values.description?.trim().length ?? 0) >= 50) },
   ];
   const completed = readinessChecks.filter((item) => item.ok).length;
   const readiness = Math.round((completed / readinessChecks.length) * 100);
@@ -635,24 +648,23 @@ export default function AddListingClient({
   if (!vacantUnits.length && !registeredSpaces.length)
     return (
       <div className={s.workspace}>
-        <div className={s.list}>
-          <Empty
-            title="No available spaces"
-            icon={Building2}
-            detail="Register a property or add an available space before creating a listing."
-            action={
-              <div className={s.actions}>
-                <Link className={s.btn} href={propertiesHref ?? basePath + '/properties'}>
-                  View properties
-                </Link>
-                <Link className={s.primary} href={newPropertyHref ?? basePath + '/properties/new'}>
-                  <Plus size={16} />
-                  Add property
-                </Link>
-              </div>
-            }
-          />
-        </div>
+        <h1>Create listing</h1>
+        <section className={e.noSpaces}>
+          <div>
+            <Architecture panorama />
+          </div>
+          <h2>No available spaces</h2>
+          <p>Register a property or add an available space before creating a listing.</p>
+          <div className={s.actions}>
+            <Link className={s.btn} href={propertiesHref ?? basePath + '/properties'}>
+              View properties
+            </Link>
+            <Link className={s.primary} href={newPropertyHref ?? basePath + '/properties/new'}>
+              <Plus size={16} />
+              Add property
+            </Link>
+          </div>
+        </section>
       </div>
     );
   return (
@@ -667,15 +679,16 @@ export default function AddListingClient({
           space?.property.category ?? (type === 'commercial' ? 'commercial' : 'residential')
         }
         photo={images[0]?.url}
-        name={values.title || 'Marketplace listing'}
+        name={previewTitle || 'Marketplace listing'}
         detail={[
           categories.find((item) => item.id === type)?.label,
           space?.identifier || unit?.unitNumber,
           values.area,
-          values.price ? naira(values.price) : '',
+          values.state,
         ]
           .filter(Boolean)
           .join(' · ')}
+        price={priceLabel}
         blocked={publishBlocked}
         actions={
           <>
@@ -686,18 +699,27 @@ export default function AddListingClient({
                 : 'Local draft'}
             </small>
             <button className={s.btn} disabled={submitting} onClick={() => saveLocal()}>
-              <Check size={16} />
+              <Save size={16} />
               Save draft
             </button>
           </>
         }
         sidebar={
-          <details className={e.readiness}>
+          <details className={e.readiness} key={currentStep}>
             <summary>
-              {completed}/{readinessChecks.length} checks complete · {readiness}%
+              Listing checks{' '}
+              <span>
+                {completed} of {readinessChecks.length}
+              </span>
+              <ChevronDown size={16} />
+              <progress max={100} value={readiness} aria-label="Listing completeness" />
             </summary>
             {readinessChecks.map((check) => (
-              <button key={check.label} onClick={() => setCurrentStep(check.step)}>
+              <button
+                data-complete={check.ok}
+                key={check.label}
+                onClick={() => setCurrentStep(check.step)}
+              >
                 {check.ok ? <CheckCircle2 size={15} /> : <Circle size={15} />}
                 {check.label}
               </button>
@@ -735,7 +757,10 @@ export default function AddListingClient({
         {currentStep === 0 && (
           <>
             <section>
-              <h2>Listing type</h2>
+              <h2>
+                <Store size={18} />
+                Listing type
+              </h2>
               <p>Choose how you want to offer this space.</p>
               <div className={e.options}>
                 {categories.map(({ id, label, description, icon: Icon }) => (
@@ -752,7 +777,10 @@ export default function AddListingClient({
               </div>
             </section>
             <section>
-              <h2>Choose a space</h2>
+              <h2>
+                <Building2 size={18} />
+                Choose a space
+              </h2>
               <p>
                 {count(inventoryGroups.length, 'property', 'properties')} ·{' '}
                 {count(filteredSpaces.length + filteredUnits.length, 'available space')}
@@ -894,7 +922,7 @@ export default function AddListingClient({
               id="media"
               icon={ImageIcon}
               title="Photos"
-              hint="Add up to 10 images. Drag to reorder and put your cover first. Photos are not saved in local drafts."
+              hint={`Add ${type === 'short_let' ? '5' : '1'} to 10 photos. Drag to reorder or choose a cover. Local drafts don’t include photos.`}
             >
               <div
                 onDragOver={(event) => event.preventDefault()}
@@ -902,23 +930,21 @@ export default function AddListingClient({
                   event.preventDefault();
                   addFiles(event.dataTransfer.files);
                 }}
-                className="rounded-lg border border-dashed border-zinc-300 p-6 text-center dark:border-zinc-700"
+                className={e.dropzone}
               >
                 <Upload className="mx-auto h-6 w-6 text-emerald-600" />
-                <p className="mt-2 text-sm font-medium">Drop photos here or browse your files</p>
+                <p className="mt-2 text-sm font-medium">Drop photos here</p>
                 <p className="mt-1 text-xs text-zinc-500">
                   JPG, PNG or WebP · up to 10MB each · {images.length}/10 added
                 </p>
-                <Button
+                <button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-4"
+                  className={s.btn + ' mt-4'}
                   onClick={() => fileInput.current?.click()}
                 >
-                  <Plus className="mr-2 h-4 w-4" />
+                  <Plus size={16} />
                   Choose photos
-                </Button>
+                </button>
                 <input
                   ref={fileInput}
                   type="file"
@@ -932,7 +958,7 @@ export default function AddListingClient({
                 />
               </div>
               {images.length > 0 && (
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className={e.photos}>
                   {images.map((image, index) => (
                     <div
                       key={image.id}
@@ -961,6 +987,21 @@ export default function AddListingClient({
                           <Star className="mr-1 inline h-3 w-3" />
                           Cover
                         </span>
+                      )}
+                      {index > 0 && (
+                        <button
+                          type="button"
+                          aria-label={`Make photo ${index + 1} the cover`}
+                          className="absolute bottom-2 left-2 rounded bg-white px-2 py-1 text-xs font-medium text-zinc-900"
+                          onClick={() =>
+                            setImages((current) => [
+                              image,
+                              ...current.filter((item) => item.id !== image.id),
+                            ])
+                          }
+                        >
+                          Set cover
+                        </button>
                       )}
                       <button
                         type="button"
@@ -1066,9 +1107,15 @@ export default function AddListingClient({
           <>
             <Section
               id="pricing"
-              icon={CircleDollarSign}
+              icon={Banknote}
               title={`${type === 'sale' ? 'Sale' : type === 'short_let' ? 'Shortlet' : type === 'commercial' ? 'Commercial' : type === 'share' ? 'Room share' : 'Rental'} pricing & terms`}
-              hint="Charges are shown separately so everyone knows what is due and who pays it."
+              hint={
+                type === 'short_let'
+                  ? 'Set the price per night. Shortlet bookings use the standard refundable deposit.'
+                  : type === 'sale'
+                    ? 'Enter the full asking price.'
+                    : 'Set the advertised price and any additional charges.'
+              }
             >
               <div className={e.fields}>
                 <label>
@@ -1086,6 +1133,7 @@ export default function AddListingClient({
                       type="number"
                       min="0"
                       className="pl-7"
+                      aria-invalid={Boolean(form.formState.errors.price)}
                       {...form.register('price', { valueAsNumber: true })}
                     />
                   </div>
@@ -1108,7 +1156,7 @@ export default function AddListingClient({
                     )}
                   </select>
                 </label>
-                {type !== 'sale' && (
+                {type !== 'sale' && type !== 'short_let' && (
                   <>
                     <label>
                       <span className="field-label">Refundable deposit</span>
@@ -1215,7 +1263,7 @@ export default function AddListingClient({
             <Section
               id="marketing"
               icon={Megaphone}
-              title="Marketing information"
+              title="Description"
               hint="Be specific about the home, the neighbourhood and what makes it a good fit."
             >
               <label>
@@ -1238,17 +1286,17 @@ export default function AddListingClient({
         )}
         {currentStep === 3 && (
           <section className="space-y-5">
-            <div className="flex items-start justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
               <div>
                 <h2 className="text-base font-semibold">Marketplace preview</h2>
                 <p className="mt-1 text-sm text-zinc-500">
-                  This is the information buyers will see first.
+                  Check your photos, price and details before publishing.
                 </p>
               </div>
-              <Button type="button" variant="outline" size="sm" onClick={() => setCurrentStep(0)}>
-                <Pencil className="mr-2 h-4 w-4" />
+              <button className={s.btn} type="button" onClick={() => setCurrentStep(0)}>
+                <Pencil size={15} />
                 Edit details
-              </Button>
+              </button>
             </div>
             {showReviewErrors && reviewIssues.length > 0 && (
               <div
@@ -1272,49 +1320,58 @@ export default function AddListingClient({
                 </div>
               </div>
             )}
-            {images[0] ? (
-              <img
-                src={images[0].url}
-                alt="Selected listing cover"
-                className="h-56 w-full rounded-lg object-cover"
-              />
-            ) : (
-              <div className="grid h-40 place-items-center rounded-lg bg-zinc-100 text-sm text-zinc-500 dark:bg-zinc-800">
-                No cover photo added
-              </div>
-            )}
-            <div>
-              <h3 className="text-xl font-semibold">{values.title || 'Untitled listing'}</h3>
-              <p className="mt-1 text-sm text-zinc-500">
-                {values.area || 'Area not added'}
-                {values.state ? `, ${values.state}` : ''}
-              </p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50">
-                <p className="text-xs text-zinc-500">Price</p>
-                <p className="mt-1 font-semibold">
-                  {naira(Number(values.price || 0))}
-                  {type === 'sale' ? '' : ` / ${values.pricePeriod || 'month'}`}
+            <Gallery images={images} />
+            <div className={e.previewHead}>
+              <div>
+                <h3>{previewTitle || 'Untitled listing'}</h3>
+                <p>
+                  <MapPin size={15} />
+                  {[values.area, values.state].filter(Boolean).join(', ') || 'Area not added'}
                 </p>
               </div>
-              <div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50">
-                <p className="text-xs text-zinc-500">Property</p>
-                <p className="mt-1 font-semibold">{values.propertyType || 'Not added'}</p>
-              </div>
-              <div className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950/50">
-                <p className="text-xs text-zinc-500">Photos</p>
-                <p className="mt-1 font-semibold">{images.length} uploaded</p>
-              </div>
+              <button
+                type="button"
+                onClick={() => setCurrentStep(1)}
+                aria-label={'Edit price ' + priceLabel}
+              >
+                {priceLabel || 'Set price'} <Pencil size={14} />
+              </button>
             </div>
-            <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-              <p className="text-sm leading-6 text-zinc-700 dark:text-zinc-300">
-                {values.description || 'Add a description to help buyers understand this property.'}
+            <div className={e.specs}>
+              <span>{categories.find((c) => c.id === type)?.label}</span>
+              {values.propertyType && <span>{pretty(values.propertyType)}</span>}
+              {!!values.bedrooms && <span>{count(values.bedrooms, 'bedroom')}</span>}
+              {!!values.bathrooms && <span>{count(values.bathrooms, 'bathroom')}</span>}
+              {!!values.sizeSqm && <span>{values.sizeSqm} m²</span>}
+              {type === 'short_let' && shortletDetails.guests_count && (
+                <span>{count(shortletDetails.guests_count, 'guest')}</span>
+              )}
+              {type === 'short_let' && !!shortletDetails.beds_count && (
+                <span>{count(shortletDetails.beds_count, 'bed')}</span>
+              )}
+              {values.furnished && <span>Furnished</span>}
+            </div>
+            <div>
+              <h3>About this property</h3>
+              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
+                {(type === 'short_let' && shortletDetails.stay_description) ||
+                  values.description ||
+                  'Add a description.'}
               </p>
             </div>
+            {type === 'short_let' && !!shortletDetails.house_rules?.length && (
+              <div>
+                <h3>House rules</h3>
+                <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
+                  {shortletDetails.house_rules.map((rule) => (
+                    <li key={rule}>{rule}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {values.amenities?.length ? (
               <div>
-                <p className="text-xs font-semibold tracking-[0.14em] text-zinc-500">Amenities</p>
+                <h3>Amenities</h3>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {values.amenities.map((amenity) => (
                     <span
@@ -1356,5 +1413,30 @@ export default function AddListingClient({
         actionLabel="View listing"
       />
     </>
+  );
+}
+
+function Gallery({ images }: { images: { url: string; id: string }[] }) {
+  const [selected, setSelected] = useState(0);
+  if (!images.length) return <div className={e.dropzone}>No cover photo added</div>;
+  return (
+    <div className={e.gallery}>
+      <img src={images[selected].url} alt={`Listing photo ${selected + 1} of ${images.length}`} />
+      {images.length > 1 && (
+        <div>
+          {images.map((item, i) => (
+            <button
+              type="button"
+              key={item.id}
+              aria-label={`Show photo ${i + 1}`}
+              aria-pressed={selected === i}
+              onClick={() => setSelected(i)}
+            >
+              <img src={item.url} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

@@ -23,6 +23,7 @@ export function Editor({
   detail,
   blocked,
   sidebar,
+  price,
   back = propertiesPath,
 }: {
   title: string;
@@ -37,6 +38,7 @@ export function Editor({
   name: string;
   detail: string;
   blocked?: boolean;
+  price?: string;
   sidebar?: ReactNode;
   back?: string;
 }) {
@@ -63,35 +65,40 @@ export function Editor({
         </div>
         {actions && <div className={s.actions}>{actions}</div>}
       </header>
+      <nav aria-label={title + ' progress'} className={styles.steps}>
+        {steps.map((item, i) => (
+          <button
+            key={item}
+            type="button"
+            aria-current={step === i ? 'step' : undefined}
+            aria-label={'Step ' + (i + 1) + ' · ' + item}
+            disabled={i > step}
+            onClick={() => goTo(i)}
+          >
+            <span>{i < step ? <Check size={15} /> : i + 1}</span>
+            <b>{item}</b>
+          </button>
+        ))}
+      </nav>
       <div className={styles.layout}>
-        <aside className={styles.rail}>
-          <div className={styles.summary}>
-            <div className={styles.art}>
-              <Cover category={category} name={name} src={photo} />
-            </div>
-            <div>
-              <strong>{name}</strong>
-              <small>{detail}</small>
-            </div>
-          </div>
-          <nav aria-label={title + ' progress'} className={styles.steps}>
-            {steps.map((item, i) => (
-              <button
-                key={item}
-                type="button"
-                aria-current={step === i ? 'step' : undefined}
-                aria-label={'Step ' + (i + 1) + ' · ' + item}
-                disabled={i > step}
-                onClick={() => goTo(i)}
-              >
-                <span>{i < step ? <Check size={15} /> : i + 1}</span>
-                <b>{item}</b>
-              </button>
-            ))}
-          </nav>
-          {sidebar}
-        </aside>
-        <div className={styles.sheet}>
+        {(sidebar || step !== steps.length - 1) && (
+          <aside className={styles.rail}>
+            {step !== steps.length - 1 && (
+              <div className={styles.summary}>
+                <div className={styles.art}>
+                  <Cover category={category} name={name} src={photo} />
+                </div>
+                <div>
+                  <strong>{name}</strong>
+                  <small>{detail}</small>
+                  {price && <p className={styles.price}>{price}</p>}
+                </div>
+              </div>
+            )}
+            {sidebar}
+          </aside>
+        )}
+        <div className={styles.sheet} key={step}>
           {blocked && (
             <div className={styles.note}>
               <LockKeyhole size={16} />
@@ -102,7 +109,7 @@ export function Editor({
             </div>
           )}
           <div className={styles.caption}>
-            Step {step + 1} of {steps.length} <span> / </span> {steps[step]}
+            Step {step + 1} of {steps.length} <span>·</span> {steps[step]}
           </div>
           {children}
           <footer className={styles.footer}>{footer}</footer>

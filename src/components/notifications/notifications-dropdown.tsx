@@ -1,86 +1,23 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ArrowRight, BellOff, CheckCheck, RefreshCw, X, CircleAlert } from 'lucide-react';
+import { formatNotificationTime } from '@/lib/notification-utils';
+import { eventHref, eventMeta } from './events';
 import type { Notification } from './notification-card';
-import { Button, Card, CardHeader, CardFooter } from '@/components/ui';
-import { NotificationCard } from './notification-card';
-
-interface NotificationsPanelProps {
-  notifications: Notification[];
-  loading: boolean;
-  onNotificationClick: (notification: Notification) => void;
-}
-
-export function NotificationsPanel({
-  notifications,
-  loading,
-  onNotificationClick,
-}: NotificationsPanelProps) {
-  if (loading) {
-    return (
-      <div className="space-y-px bg-popover p-1" aria-label="Loading notifications" aria-busy="true">
-        {[0, 1, 2].map((item) => (
-          <div key={item} className="flex gap-3 px-3 py-3.5">
-            <div className="size-10 shrink-0 animate-pulse rounded-xl bg-muted" />
-            <div className="min-w-0 flex-1 space-y-2 py-0.5">
-              <div className="h-3.5 w-2/5 animate-pulse rounded bg-muted" />
-              <div className="h-3 w-4/5 animate-pulse rounded bg-muted" />
-              <div className="h-3 w-1/5 animate-pulse rounded bg-muted" />
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  if (notifications.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-        <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-3">
-          <svg
-            className="w-8 h-8 text-muted-foreground"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-            />
-          </svg>
-        </div>
-        <p className="font-medium mb-1">No notifications</p>
-        <p className="text-sm text-muted-foreground">You're all caught up!</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="bg-popover">
-      {notifications.map((notification) => {
-        return (
-          <NotificationCard
-            key={notification.id}
-            notification={notification}
-            onClick={onNotificationClick}
-          />
-        );
-      })}
-    </div>
-  );
-}
+import s from './notifications.module.css';
 
 interface NotificationsDropdownProps {
   isOpen: boolean;
   onClose: () => void;
   position?: 'left' | 'right';
   userRole?: string;
+  viewAllHref?: string;
+  count?: number;
+  refreshCount?: () => void;
+  embedded?: boolean;
 }
 
 export function NotificationsDropdown({
@@ -88,178 +25,195 @@ export function NotificationsDropdown({
   onClose,
   position = 'right',
   userRole = 'tenant',
+  viewAllHref,
+  count,
+  refreshCount,
+  embedded,
 }: NotificationsDropdownProps) {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [markingAll, setMarkingAll] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [items, setItems] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [unread, setUnread] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [expanded, setExpanded] = useState('');
+  const root = useRef<HTMLDivElement>(null);
   const router = useRouter();
-
-  const fetchNotifications = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch('/api/notifications?limit=10&unreadOnly=false');
-      if (!response.ok) throw new Error('Failed to fetch notifications');
-      const data = await response.json();
-      setNotifications(data.data || []);
-    } catch (error) {
-      console.error('Failed to fetch notifications:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const role = userRole === 'estate_manager' ? 'estate-manager' : userRole;
+  const total = count ?? items.filter((n) => !n.read).length;
 
   useEffect(() => {
-    if (isOpen) {
-      fetchNotifications();
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('notifications:dropdown:toggled', { detail: { isOpen } }));
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        onClose();
-      }
+    if (embedded || !isOpen) return;
+    const outside = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) onClose();
     };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [isOpen, onClose]);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('mousedown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('mousedown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [embedded, isOpen, onClose]);
 
   useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
+    if (!isOpen) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setError('');
+    setLoading(true);
+    setExpanded('');
+    refreshCount?.();
+    async function load() {
+      try {
+        const response = await fetch('/api/notifications?limit=10&unreadOnly=' + unread, {
+          signal,
+        });
+        if (!response.ok) throw new Error();
+        const payload = await response.json();
+        if (!signal.aborted) setItems(payload.data ?? []);
+      } catch {
+        if (!signal.aborted) {
+          setItems([]);
+          setError('Could not load notifications.');
+        }
+      } finally {
+        if (!signal.aborted) setLoading(false);
       }
-    };
-
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
-      return () => document.removeEventListener('keydown', handleEscape);
     }
-  }, [isOpen, onClose]);
+    void load();
+    return () => controller.abort();
+  }, [isOpen, revision, unread, refreshCount]);
 
-  const handleNotificationClick = async (notification: Notification) => {
-    await markAsRead(notification.id);
-    const actionUrl = (notification.data?.actionUrl || notification.actionUrl) as string | undefined;
-    if (actionUrl) {
-      router.push(actionUrl);
-    }
-    onClose();
-  };
-
-  const markAsRead = async (notificationId: string) => {
+  async function markRead(item?: Notification) {
+    setBusy(item?.id ?? 'all');
+    setError('');
     try {
-      await fetch(`/api/notifications/${notificationId}/read`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ read: true }),
-      });
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
+      const response = item
+        ? await fetch('/api/notifications/' + item.id + '/read', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ read: true }),
+          })
+        : await fetch('/api/notifications/mark-all-read', { method: 'POST' });
+      if (!response.ok) throw new Error();
+      setItems((current) =>
+        current.map((n) => (!item || item.id === n.id ? { ...n, read: true } : n))
       );
-    } catch (error) {
-      console.error('Failed to mark notification as read:', error);
-    }
-  };
-
-  const handleMarkAllRead = async () => {
-    try {
-      setMarkingAll(true);
-      const response = await fetch('/api/notifications/mark-all-read', {
-        method: 'POST',
-      });
-      if (!response.ok) throw new Error('Failed to mark all as read');
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    } catch (error) {
-      console.error('Failed to mark all as read:', error);
+      window.dispatchEvent(new Event('notifications:dropdown-updated'));
+      if (unread) setRevision((v) => v + 1);
+      else refreshCount?.();
+      return true;
+    } catch {
+      setError('Could not mark as read. Try again.');
+      return false;
     } finally {
-      setMarkingAll(false);
+      setBusy('');
     }
-  };
+  }
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  async function open(item: Notification) {
+    const href = eventHref(item, role);
+    if (!item.read && !(await markRead(item))) return;
+    if (href) {
+      onClose();
+      router.push(href);
+    } else setExpanded((old) => (old === item.id ? '' : item.id));
+  }
 
   if (!isOpen) return null;
-
   return (
-    <Card
-      ref={dropdownRef}
-      className={cn(
-        'w-96 max-w-[calc(100vw-2rem)] shadow-xl border',
-        position === 'right' ? 'right-0' : 'left-0'
-      )}
-      role="dialog"
-      aria-label="Notifications"
+    <div
+      ref={root}
+      className={s.panel}
+      data-position={position}
+      role={embedded ? undefined : 'dialog'}
+      aria-label={embedded ? undefined : 'Notifications'}
     >
-      <CardHeader className="flex flex-row items-center justify-between p-4 border-b border-border">
-        <div className="flex items-center gap-2">
-          <h3 className="font-semibold">Notifications</h3>
-          {unreadCount > 0 && (
-            <span className="px-2 py-0.5 text-xs font-semibold bg-primary text-primary-foreground rounded-full">
-              {unreadCount} new
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1">
-          <Button
-            onClick={fetchNotifications}
-            disabled={loading || markingAll}
-            size="icon"
-            variant="ghost"
-            aria-label="Refresh notifications"
-          >
-            <svg className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.005A7.5 7.5 0 0119 10.5v.006a7.005 7.005 0 01.527 2.93M4 4v5h.005A7.5 7.5 0 0119 15v.005a7.005 7.005 0 01.527 2.93M19 4v5h-.005A7.5 7.5 0 014 15V14.995" />
-            </svg>
-          </Button>
-          <Button
-            onClick={onClose}
-            size="icon"
-            variant="ghost"
-            aria-label="Close notifications"
-          >
-            <X className="w-4 h-4" />
-          </Button>
-        </div>
-      </CardHeader>
-
-      <NotificationsPanel
-        notifications={notifications}
-        loading={loading}
-        onNotificationClick={handleNotificationClick}
-      />
-
-      {notifications.length > 0 && (
-        <CardFooter className="flex items-center justify-between p-3 border-t border-border bg-muted/30">
-          {unreadCount > 0 && (
-            <Button
-              onClick={handleMarkAllRead}
-              disabled={markingAll}
-              variant="ghost"
-              size="sm"
-            >
-              {markingAll ? 'Marking...' : 'Mark all read'}
-            </Button>
-          )}
-          {unreadCount === 0 && <div />}
-          <Link
-            href={`/dashboard/${userRole}/notifications`}
-            onClick={onClose}
-            className="text-sm font-medium text-primary hover:text-primary/80"
-          >
-            View all →
-          </Link>
-        </CardFooter>
-      )}
-    </Card>
+      <header>
+        <h2>Notifications</h2>
+        <button
+          type="button"
+          onClick={() => setRevision((v) => v + 1)}
+          disabled={loading || !!busy}
+          aria-label="Refresh notifications"
+        >
+          <RefreshCw size={16} className={loading ? 'motion-safe:animate-spin' : ''} />
+        </button>
+        <button type="button" onClick={onClose} aria-label="Close notifications">
+          <X size={18} />
+        </button>
+      </header>
+      <div className={s.filters}>
+        <button aria-pressed={!unread} disabled={!!busy} onClick={() => setUnread(false)}>
+          All
+        </button>
+        <button aria-pressed={unread} disabled={!!busy} onClick={() => setUnread(true)}>
+          Unread {total > 0 && <span>{total}</span>}
+        </button>
+        {total > 0 && (
+          <button className={s.mark} onClick={() => markRead()} disabled={loading || !!busy}>
+            <CheckCheck size={16} />
+            {busy === 'all' ? 'Marking…' : 'Mark all read'}
+          </button>
+        )}
+      </div>
+      <div className={s.feed} aria-busy={loading}>
+        {error && (
+          <div role="alert" className={s.notice}>
+            <CircleAlert size={23} />
+            {error}
+            <button onClick={() => setRevision((v) => v + 1)}>Refresh</button>
+          </div>
+        )}
+        {loading ? (
+          <div aria-label="Loading notifications">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className={s.skeleton} />
+            ))}
+          </div>
+        ) : !items.length && !error ? (
+          <div className={s.notice}>
+            <BellOff size={24} />
+            {unread ? 'You’re all caught up' : 'No notifications yet'}
+          </div>
+        ) : (
+          items.map((item) => {
+            const { icon: Icon, category, title } = eventMeta(item);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={s.row}
+                data-read={item.read}
+                disabled={!!busy}
+                onClick={() => open(item)}
+              >
+                <span className={s.symbol} data-category={category}>
+                  <Icon size={18} />
+                </span>
+                <span className={s.copy}>
+                  <span className={s.line}>
+                    <strong>{title}</strong>
+                    <time>{formatNotificationTime(item.createdAt)}</time>
+                    {!item.read && (
+                      <i>
+                        <span className="sr-only">Unread</span>
+                      </i>
+                    )}
+                  </span>
+                  <span className={expanded === item.id ? '' : 'line-clamp-2'}>{item.body}</span>
+                </span>
+              </button>
+            );
+          })
+        )}
+      </div>
+      <Link href={viewAllHref || '/dashboard/' + role + '/notifications'} onClick={onClose}>
+        View all notifications <ArrowRight size={15} />
+      </Link>
+    </div>
   );
 }

@@ -26,11 +26,19 @@ export default async function SupportPage() {
       take: 5,
       include: { assignedTo: { select: { fullName: true } } },
     });
-    tickets = records.map((ticket) => ({ ...ticket, updatedAt: ticket.updatedAt.toISOString(), assignedTo: ticket.assignedTo?.fullName ?? null }));
+    tickets = records.map((ticket) => ({
+      ...ticket,
+      updatedAt: ticket.updatedAt.toISOString(),
+      assignedTo: ticket.assignedTo?.fullName ?? null,
+    }));
   } catch (error) {
     console.error('Support home activity lookup failed:', error);
   }
 
-  const visibleArticles = SUPPORT_ARTICLES.filter((article) => article.roles.includes(user.role) || user.role === 'admin');
-  return <SupportCenter role={user.role} fullName={user.fullName} tickets={tickets} articles={visibleArticles.slice(0, 6)} faqs={SUPPORT_FAQS.slice(0, 5)} />;
+  const visibleArticles = SUPPORT_ARTICLES.filter(
+    (article) => article.roles.includes(user.role) || user.role === 'admin'
+  );
+  return (
+    <SupportCenter tickets={tickets} articles={visibleArticles} faqs={SUPPORT_FAQS.slice(0, 5)} />
+  );
 }

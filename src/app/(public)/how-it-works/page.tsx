@@ -1,95 +1,214 @@
-'use client';
-
+import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { SectionLabel } from '@/components/ui/section-label';
-import { Search, ShieldCheck, Home, ArrowRight, CheckCircle2 } from 'lucide-react';
+import * as Tabs from '@radix-ui/react-tabs';
+import { ArrowDown, ArrowRight, BriefcaseBusiness, House, KeyRound, Plus } from 'lucide-react';
+import { MAX_COMPARE_LISTINGS } from '@/lib/compare-selection';
+import styles from './how-it-works.module.css';
 
-const steps = [
+const description =
+  'See how tenants, landlords and agents use PropatiBox to find, list and rent homes in Nigeria.';
+
+export const metadata: Metadata = {
+  title: 'How it works',
+  description,
+  alternates: { canonical: '/how-it-works' },
+  openGraph: {
+    title: 'How PropatiBox works',
+    description,
+    url: '/how-it-works',
+    images: [{ url: '/images/how-it-works/homecoming.webp', alt: 'A couple arriving at their new home in Lagos' }],
+  },
+};
+
+const guides = [
   {
-    n: '01',
-    title: 'Search & shortlist',
-    desc: 'Browse verified listings with photos, floor plans, and virtual tours. Filter by budget, area, and verification tier — certified listings surface first.',
-    icon: Search,
-    cta: { label: 'Browse listings', href: '/listings' },
-    bullets: ['Photos + floor plans + video', 'Certified / verified / inspected badges', 'Save and compare up to 3 properties'],
+    role: 'Tenant',
+    icon: KeyRound,
+    heading: 'Rent a home in three steps',
+    steps: [
+      {
+        title: 'Shortlist homes',
+        body: `Filter by neighbourhood and budget. Save your favourites and compare up to ${MAX_COMPARE_LISTINGS} homes side by side, including fees and verification status.`,
+        link: 'Compare homes',
+        href: '/compare',
+      },
+      {
+        title: 'Inspect and apply',
+        body: 'Message the landlord or agent to arrange a viewing. Check the property, confirm the total move-in cost and submit your application.',
+        link: 'How verification works',
+        href: '/verification',
+      },
+      {
+        title: 'Sign and move in',
+        body: 'Review and sign your tenancy agreement, pay rent and collect your keys. Find receipts and request repairs in your dashboard.',
+        link: 'Tenancy agreements',
+        href: '/agreements',
+      },
+    ],
   },
   {
-    n: '02',
-    title: 'Verify & agree',
-    desc: 'Message landlords or agents directly, schedule viewings, and submit applications. When both sides agree, e-sign a stamp-duty-compliant tenancy agreement via the official government gateway.',
-    icon: ShieldCheck,
-    cta: { label: 'How verification works', href: '/verification' },
-    bullets: ['5-layer verification (document → certified)', 'In-app messaging, no middleman', 'E-signature + stamp certificate'],
+    role: 'Landlord',
+    icon: House,
+    heading: 'Let a home in three steps',
+    steps: [
+      {
+        title: 'List your property',
+        body: 'Register your property, add photos and describe the available unit. Set the rent, list extra charges and submit your documents for verification.',
+        link: 'List a property',
+        href: '/sign-up?role=landlord',
+      },
+      {
+        title: 'Choose a tenant',
+        body: 'Reply to enquiries and schedule inspections. Review applications and screening results before agreeing on rent and a move-in date.',
+        link: 'How verification works',
+        href: '/verification',
+      },
+      {
+        title: 'Hand over the keys',
+        body: 'Send the tenancy agreement for signature and confirm payment. Record the handover, track rent and manage repairs from your dashboard.',
+        link: 'Tenancy agreements',
+        href: '/agreements',
+      },
+    ],
   },
   {
-    n: '03',
-    title: 'Move in, pay securely',
-    desc: 'Pay rent securely — funds are released only when handover is confirmed. Get receipts, rent schedules, and maintenance tracking in one dashboard.',
-    icon: Home,
-    cta: { label: 'How agreements work', href: '/agreements' },
-    bullets: ['Secure payment until handover confirmed', 'Automated receipts + rent schedule', 'Maintenance & turnover in one place'],
+    role: 'Agent',
+    icon: BriefcaseBusiness,
+    heading: 'Manage a letting in three steps',
+    steps: [
+      {
+        title: 'Set up your listing',
+        body: 'Complete your agent profile and confirm permission from the owner. Choose an assigned property and add photos, pricing and availability.',
+        link: 'Get started as an agent',
+        href: '/sign-up?role=agent',
+      },
+      {
+        title: 'Arrange viewings',
+        body: 'Match enquiries to suitable homes, explain the verification status and schedule inspections. Share applications with the owner for review.',
+        link: 'How verification works',
+        href: '/verification',
+      },
+      {
+        title: 'Coordinate the handover',
+        body: 'Confirm the agreed terms with both parties, follow up on signatures and arrange key collection. Track the deal and your commission in your dashboard.',
+        link: 'Tenancy agreements',
+        href: '/agreements',
+      },
+    ],
   },
 ];
 
+const questions = [
+  {
+    question: 'What does a verification badge mean?',
+    answer: 'A verified badge can reflect document or identity checks. An inspected badge means an inspector has visited the property. Certification includes a final review by PropatiBox. Open the listing to see which checks are complete.',
+  },
+  {
+    question: 'What should I check during a viewing?',
+    answer: 'Test the taps, check the power supply and look for signs of damp. Ask how the building handles waste, security and repairs. Check that the unit you see matches the photos and details in the listing.',
+  },
+  {
+    question: 'What costs should I confirm before signing?',
+    answer: 'Ask for a written breakdown of the rent, deposit, service charge and any agency or agreement fees. Confirm which charges recur, which are refundable and when each payment is due.',
+  },
+];
+
+function StepConnector() {
+  return (
+    <svg className={styles.connector} viewBox="0 0 240 40" fill="none" aria-hidden="true">
+      <path d="M2 28Q110 -12 233 25" stroke="currentColor" strokeWidth="1.6" strokeDasharray="5 7" strokeLinecap="round" />
+      <path d="m226 17 10 9-13 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export default function HowItWorksPage() {
   return (
-    <div className="public-page bg-background min-h-screen pt-16">
-      <section className="relative overflow-hidden border-b border-border">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#002113] via-black to-black" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(0, 108, 73,0.12),transparent_60%)]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-20 relative">
-          <SectionLabel>How it works</SectionLabel>
-          <h1 className="mt-4 text-3xl md:text-4xl lg:text-5xl font-bold leading-tight text-foreground tracking-tight">Renting reimagined — from search to keys</h1>
-          <p className="mt-4 text-lg text-zinc-400 max-w-2xl leading-relaxed">
-            Three clear steps for finding, renting, or managing property in Nigeria.
-          </p>
+    <div className={styles.page}>
+      <section className={styles.hero} aria-labelledby="how-heading">
+        <div className={styles.container}>
+          <div>
+            <p className={styles.eyebrow}>How it works</p>
+            <h1 id="how-heading">
+              From search<br />
+              <em>
+                to keys.
+                <svg viewBox="0 0 250 18" fill="none" aria-hidden="true">
+                  <path d="M3 14C62 -1 176 -6 247 12C181 5 85 7 3 17Z" fill="currentColor" />
+                </svg>
+              </em>
+            </h1>
+            <p className={styles.description}>{description}</p>
+            <div className={styles.actions}>
+              <Link className={styles.primary} href="/properties/rent">
+                Browse rentals <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <a className={styles.secondary} href="#steps">
+                See the steps <ArrowDown size={17} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+          <Image
+            src="/images/how-it-works/homecoming.webp"
+            alt="A couple carrying a moving box to their new home by the Lagos lagoon"
+            width={1672}
+            height={941}
+            priority
+            className={styles.art}
+          />
         </div>
       </section>
 
-      <section className="py-12 md:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid gap-6 md:grid-cols-3">
-            {steps.map((s) => (
-              <div key={s.n} className="glass-card p-6 flex flex-col">
-                <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-[#4edea3]">
-                    <s.icon className="h-5 w-5" />
-                  </div>
-                  <span className="text-2xl font-black tracking-tight text-white/[0.06]">{s.n}</span>
-                </div>
-                <h3 className="mt-4 text-base font-bold text-foreground">{s.title}</h3>
-                <p className="mt-2 text-sm text-zinc-500 leading-relaxed flex-1">{s.desc}</p>
-                <ul className="mt-4 space-y-1.5">
-                  {s.bullets.map((b) => (
-                    <li key={b} className="flex gap-2 text-sm text-zinc-400">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5" />
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Button asChild variant="outline" size="sm" className="mt-5 border-border text-white hover:bg-white/10">
-                  <Link href={s.cta.href}>
-                    {s.cta.label} <ArrowRight className="ml-2 h-3.5 w-3.5" />
-                  </Link>
-                </Button>
-              </div>
+      <section className={styles.container} id="steps" aria-label="Step-by-step guides">
+        <Tabs.Root defaultValue="Tenant" className={styles.guides}>
+          <Tabs.List className={styles.tabs} aria-label="Choose your role">
+            {guides.map(({ role, icon: Icon }) => (
+              <Tabs.Trigger key={role} value={role}>
+                <Icon size={17} aria-hidden="true" />
+                {role}
+              </Tabs.Trigger>
             ))}
-          </div>
+          </Tabs.List>
+          {guides.map(({ role, heading, steps }) => (
+            <Tabs.Content key={role} value={role} className={styles.guide}>
+              <h2>{heading}</h2>
+              <ol className={styles.steps}>
+                {steps.map(({ title, body, link, href }, index) => (
+                  <li key={title}>
+                    <div className={styles.spot} aria-hidden="true" />
+                    {index < steps.length - 1 && <StepConnector />}
+                    <span className={styles.number}>Step 0{index + 1}</span>
+                    <h3>{title}</h3>
+                    <p>{body}</p>
+                    <Link className={styles.link} href={href}>
+                      {link} <ArrowRight size={16} aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </Tabs.Content>
+          ))}
+        </Tabs.Root>
+      </section>
 
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {[
-              { role: 'Tenant', desc: 'Find verified homes, pay rent securely, track your lease lifecycle.', cta: 'Find a home', href: '/listings?listingType=rent' },
-              { role: 'Landlord', desc: 'List property, verify tenants, collect rent in one place.', cta: 'List a property', href: '/signup?role=landlord' },
-              { role: 'Agent', desc: 'Showcase listings, schedule viewings, close deals faster.', cta: 'Get started', href: '/signup?role=agent' },
-            ].map((card) => (
-              <div key={card.role} className="glass-card p-6">
-                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{card.role}</p>
-                <p className="mt-2 text-sm text-zinc-400 leading-relaxed">{card.desc}</p>
-                <Button asChild size="sm" className="mt-4">
-                  <Link href={card.href}>{card.cta} →</Link>
-                </Button>
-              </div>
+      <section className={styles.faq} aria-labelledby="questions-heading">
+        <div className={styles.container}>
+          <div>
+            <h2 id="questions-heading">Common questions</h2>
+            <Link className={styles.link} href="/contact-us">
+              Contact our team <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className={styles.questions}>
+            {questions.map(({ question, answer }) => (
+              <details key={question}>
+                <summary>
+                  {question}
+                  <Plus size={19} aria-hidden="true" />
+                </summary>
+                <p>{answer}</p>
+              </details>
             ))}
           </div>
         </div>

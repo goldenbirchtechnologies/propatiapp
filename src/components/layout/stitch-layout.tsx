@@ -274,14 +274,8 @@ function AccountMenu({ onNavigate }: { onNavigate?: () => void }) {
 
 export function StitchHeader() {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { userId } = useAuth();
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
   useEffect(() => setMobileMenuOpen(false), [pathname]);
   const listHref = userId
     ? "/dashboard/landlord/properties/new"
@@ -296,21 +290,21 @@ export function StitchHeader() {
         )}
         onClick={() => setMobileMenuOpen(false)}
       />
-      <header
-        className={cn(
-          "fixed inset-x-0 top-0 z-50 border-b transition-colors duration-200",
-          scrolled
-            ? "border-border bg-background/95 backdrop-blur-sm"
-            : "border-border/70 bg-background",
-        )}
-      >
-        <div className="mx-auto flex h-[4.5rem] w-full max-w-[1360px] items-center gap-4 px-4 sm:px-6 lg:px-8">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background">
+        <div className="mx-auto flex h-[4.5rem] w-full max-w-[1360px] items-center gap-2 px-4 sm:gap-4 sm:px-6 lg:px-8">
           <Link
             href="/"
             className="shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="PropatiBox home"
           >
-            <PropatiBoxLogo size="sm" href={null} />
+            <PropatiBoxLogo
+              size="sm"
+              href={null}
+              textClassName={cn(
+                "max-sm:w-[5.5rem] max-sm:overflow-hidden",
+                userId && "max-[385px]:hidden",
+              )}
+            />
           </Link>
           <nav
             aria-label="Property discovery"

@@ -3,6 +3,8 @@ const nextConfig = {
   reactStrictMode: true,
   // Allow isolated local QA/build output while another preview is running.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // PDFKit reads built-in font metrics relative to its installed module.
+  serverExternalPackages: ['pdfkit'],
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
   images: {

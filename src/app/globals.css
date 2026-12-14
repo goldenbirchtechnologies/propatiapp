@@ -862,6 +862,34 @@ a:hover {
   --border: #e1e6e3;
 }
 
+/* Inbox panes scroll independently, with the composer above the mobile nav. */
+.app-layout.shell-inbox,
+.shell-inbox > .main-area {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.shell-inbox > .main-area > .topbar {
+  position: relative;
+  background: var(--card);
+}
+.shell-inbox > .main-area > .content-area {
+  min-height: 0;
+  overflow: hidden;
+  padding: 1rem;
+}
+:root:not(.dark) .shell-inbox {
+  --background: #f5f8f7;
+  --sidebar: #fff;
+  --border: #e0e7e4;
+  --muted: #eff4f1;
+}
+@media (max-width: 1023px) {
+  .shell-inbox > .main-area > .content-area {
+    padding: 0 0 calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* Entity tabs use an underline. The legacy global active-state rule must not
    put a green frame around an entire active tab panel. */
 .building-workspace [data-slot='tabs-content'][data-state='active'],
@@ -1499,34 +1527,6 @@ html.dark .dossier-theme {
 }
 .public-page .glass-card:hover { border-color: rgba(130, 245, 193, 0.28); }
 .public-page section:not(:first-child) { scroll-margin-top: 6rem; }
-
-/* Mortgage calculator is authored against the dark landing canvas. The public
-   shell intentionally keeps light root tokens for shared navigation and footer,
-   so scope the calculator cards explicitly to avoid white text on pale cards. */
-.mortgage-calculator-page .glass-card {
-  background: var(--card, var(--surface));
-  border-color: var(--border);
-}
-
-/* The calculator contains a few legacy dark utility classes. Re-map them only
-   in light mode so the global theme switch remains authoritative. */
-html:not(.dark) .mortgage-calculator-page {
-  background: var(--background) !important;
-  color: var(--foreground);
-}
-html:not(.dark) .mortgage-calculator-page .text-white { color: var(--foreground) !important; }
-html:not(.dark) .mortgage-calculator-page .text-zinc-400,
-html:not(.dark) .mortgage-calculator-page .text-zinc-500,
-html:not(.dark) .mortgage-calculator-page .text-zinc-600 { color: var(--muted-foreground) !important; }
-html:not(.dark) .mortgage-calculator-page .border-white\/\[0\.08\],
-html:not(.dark) .mortgage-calculator-page .border-white\/\[0\.1\],
-html:not(.dark) .mortgage-calculator-page .border-white\/15 { border-color: var(--border) !important; }
-html:not(.dark) .mortgage-calculator-page .bg-white\/\[0\.02\],
-html:not(.dark) .mortgage-calculator-page .bg-white\/\[0\.03\] { background: var(--muted) !important; }
-html:not(.dark) .mortgage-calculator-page > section:first-child > div:first-child {
-  background: linear-gradient(135deg, #ecfdf5, var(--background), var(--background)) !important;
-}
-html:not(.dark) .mortgage-calculator-page > section:first-child > div:nth-child(2) { background: none !important; }
 
 /* Light-mode compatibility for legacy screens that predate the token system.
    These exact utility classes are the main reason a theme toggle can appear to

@@ -33,7 +33,7 @@ export function SectionFinancial({
         value={values.otherIncomeSources ?? ''}
         placeholder="Rent from a flat in Yaba, about ₦180,000 a month."
         onChange={(v) => setValues({ otherIncomeSources: v || null })}
-        hint="Freelance work, rent from property, investments or support. Write “none” if there is nothing to add."
+        hint="Include any freelance work, rental income or investment returns."
         rows={4}
       />
     </SectionPanel>

@@ -4,7 +4,6 @@ import TenantRailShell from '@/components/layout/TenantRailShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { TENANT_NAVIGATION } from '@/lib/navigation';
 import MessagePage from "@/components/ui/message-page";
-import { SidebarProvider } from '@/components/blocks/sidebar';
 
 export default async function TenantMessagesPage() {
   const user = await getCurrentUserWithProfile();
@@ -19,11 +18,7 @@ export default async function TenantMessagesPage() {
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
-        <div className="space-y-6">
-          <SidebarProvider>
-            <MessagePage userId={user.id} userName={user.fullName} userRole={user.role} />
-          </SidebarProvider>
-        </div>
+        <MessagePage userId={user.id} userName={user.fullName} userRole={user.role} />
       </ErrorBoundary>
     </TenantRailShell>
   );

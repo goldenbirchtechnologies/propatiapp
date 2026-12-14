@@ -8,8 +8,9 @@ import { useCallback } from 'react';
 export const messagesKeys = {
   all: ['messages'] as const,
   conversations: () => [...messagesKeys.all, 'conversations'] as const,
+  conversationLists: () => [...messagesKeys.conversations(), 'list'] as const,
   conversationList: (params?: { page?: number; limit?: number; search?: string }) =>
-    [...messagesKeys.conversations(), 'list', params] as const,
+    [...messagesKeys.conversationLists(), params] as const,
   conversation: (id: string) => [...messagesKeys.conversations(), id] as const,
   conversationDetails: (id: string) => [...messagesKeys.conversations(), id, 'details'] as const,
   messages: (filters: MessageFilters) => [...messagesKeys.all, 'messages', filters] as const,
@@ -25,6 +26,7 @@ export type ConversationContact = {
 };
 
 export type ConversationDetails = {
+  unavailable?: string[];
   contacts: ConversationContact[];
   property: { id: string; name: string; address: string; city: string | null; state: string; category: string } | null;
   listing: {
@@ -92,10 +94,11 @@ export type ConversationDetails = {
 /**
  * Get all conversations for the current user
  */
-export function useConversations(params?: { page?: number; limit?: number; search?: string }) {
+export function useConversations(params?: { page?: number; limit?: number; search?: string }, enabled = true) {
   return useQuery({
     queryKey: messagesKeys.conversationList(params),
     queryFn: () => apiEndpoints.messages.getConversations(params),
+    enabled,
     staleTime: 30 * 1000,
   });
 }
@@ -104,12 +107,11 @@ export function useConversationDetails(conversationId: string, enabled = true) {
   return useQuery({
     queryKey: messagesKeys.conversationDetails(conversationId),
     queryFn: async (): Promise<ConversationDetails> => {
-      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/details`);
-      const body = await response.json();
-      if (!response.ok || body?.success !== true) {
-        throw new Error(body?.error || 'Could not load conversation details.');
-      }
-      return body.data as ConversationDetails;
+      const body = await api.get<{ success: boolean; data: ConversationDetails }>(
+        `/conversations/${encodeURIComponent(conversationId)}/details`,
+      );
+      if (!body.success || !body.data) throw new Error('Could not load conversation details.');
+      return body.data;
     },
     enabled: enabled && !!conversationId,
     staleTime: 30 * 1000,
@@ -172,7 +174,7 @@ export function useSendMessage(conversationId: string, sender?: { id: string; fu
     mutationFn: (data: Omit<SendMessageInput, 'conversationId'>) =>
       apiEndpoints.messages.sendMessage({ ...data, conversationId }),
     onMutate: async (newMessage) => {
-      await queryClient.cancelQueries({ queryKey: messagesKeys.conversation(conversationId) });
+      await queryClient.cancelQueries({ queryKey: messagesKeys.conversation(conversationId), exact: true });
 
       const previousData = queryClient.getQueryData(messagesKeys.conversation(conversationId)) as { data?: unknown } | undefined;
 
@@ -207,7 +209,7 @@ export function useSendMessage(conversationId: string, sender?: { id: string; fu
 
       // Also update the conversation list with latest message preview
       queryClient.setQueriesData(
-        { queryKey: messagesKeys.conversations() },
+        { queryKey: messagesKeys.conversationLists() },
         (old: { data: Conversation[]; pagination: unknown } | undefined) => {
           if (!old) return old;
           return {
@@ -217,6 +219,7 @@ export function useSendMessage(conversationId: string, sender?: { id: string; fu
                 ? {
                     ...conv,
                     lastMessage: newMessage.content.substring(0, 200),
+                    lastMessageSenderId: optimisticMessage.senderId,
                     lastMessageAt: optimisticMessage.createdAt,
                   }
                 : conv
@@ -258,7 +261,7 @@ export function useSendMessage(conversationId: string, sender?: { id: string; fu
 
       // Update conversation in list
       queryClient.setQueriesData(
-        { queryKey: messagesKeys.conversations() },
+        { queryKey: messagesKeys.conversationLists() },
         (old: { data: Conversation[]; pagination: unknown } | undefined) => {
           if (!old) return old;
           return {
@@ -268,6 +271,7 @@ export function useSendMessage(conversationId: string, sender?: { id: string; fu
                 ? {
                     ...conv,
                     lastMessage: serverMessage.content.substring(0, 200),
+                    lastMessageSenderId: serverMessage.senderId,
                     lastMessageAt: serverMessage.createdAt,
                   }
                 : conv
@@ -278,12 +282,8 @@ export function useSendMessage(conversationId: string, sender?: { id: string; fu
     },
     onSettled: () => {
       // Refetch to ensure consistency
-      queryClient.invalidateQueries({
-        queryKey: messagesKeys.conversation(conversationId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: messagesKeys.conversations(),
-      });
+      queryClient.invalidateQueries({ queryKey: messagesKeys.conversation(conversationId), exact: true });
+      queryClient.invalidateQueries({ queryKey: messagesKeys.conversationLists() });
     },
   });
 }
@@ -297,8 +297,8 @@ export function useMarkAsRead() {
   return useMutation({
     mutationFn: (conversationId: string) => apiEndpoints.messages.markAsRead(conversationId),
     onSuccess: (_, conversationId) => {
-      queryClient.invalidateQueries({ queryKey: messagesKeys.conversation(conversationId) });
-      queryClient.invalidateQueries({ queryKey: messagesKeys.conversations() });
+      queryClient.invalidateQueries({ queryKey: messagesKeys.conversation(conversationId), exact: true });
+      queryClient.invalidateQueries({ queryKey: messagesKeys.conversationLists() });
     },
   });
 }
@@ -309,7 +309,7 @@ export function useDeleteConversation() {
   return useMutation({
     mutationFn: (conversationId: string) =>
       fetch(`/api/conversations/${conversationId}`, { method: 'DELETE' }).then((res) => {
-        if (!res.ok) return res.json().then((err: any) => Promise.reject(new Error(err?.error || 'Failed to delete conversation')));
+        if (!res.ok) return res.json().then((err: { error?: string }) => Promise.reject(new Error(err?.error || 'Failed to delete conversation')));
         return res.json();
       }),
     onSuccess: () => {
@@ -324,7 +324,7 @@ export function useDeleteMessage() {
   return useMutation({
     mutationFn: ({ conversationId, messageId }: { conversationId: string; messageId: string }) =>
       fetch(`/api/conversations/${conversationId}/messages/${messageId}`, { method: 'DELETE' }).then((res) => {
-        if (!res.ok) return res.json().then((err: any) => Promise.reject(new Error(err?.error || 'Failed to delete message')));
+        if (!res.ok) return res.json().then((err: { error?: string }) => Promise.reject(new Error(err?.error || 'Failed to delete message')));
         return res.json();
       }),
     onSuccess: (_, { conversationId }) => {
@@ -389,13 +389,13 @@ export function useReceiveMessage() {
 
     // Update conversation list
     queryClient.setQueriesData(
-      { queryKey: messagesKeys.conversations() },
+      { queryKey: messagesKeys.conversationLists() },
       (old: { data: Conversation[]; pagination: unknown } | undefined) => {
         if (!old) return old;
         return {
           ...old,
-          data: old.data.map((conv: any) => 
-            conv.id === message.conversationId 
+          data: old.data.map((conv) =>
+            conv.id === message.conversationId
               ? { ...conv, lastMessageAt: message.createdAt, unreadCount: Number(conv.unreadCount || 0) + 1 }
               : conv
           ),

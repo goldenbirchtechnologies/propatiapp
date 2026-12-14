@@ -290,7 +290,12 @@ export function StitchHeader() {
         )}
         onClick={() => setMobileMenuOpen(false)}
       />
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background">
+      <header
+        className={cn(
+          "inset-x-0 top-0 z-50 border-b border-border bg-background",
+          isActive(pathname, "/properties") ? "absolute" : "fixed",
+        )}
+      >
         <div className="mx-auto flex h-[4.5rem] w-full max-w-[1360px] items-center gap-2 px-4 sm:gap-4 sm:px-6 lg:px-8">
           <Link
             href="/"

@@ -46,7 +46,7 @@ export function SectionPersonal({
     <SectionPanel
       index={1}
       title="Personal details"
-      description="Who you are, as a landlord will see it on your application."
+      description="Keep your personal details and place of residence up to date."
       footer={<SaveBar state={state} error={error} onSave={() => onSave(values)} />}
     >
       <div className="grid gap-4 sm:grid-cols-2">

@@ -4,7 +4,6 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import MessagePage from "@/components/ui/message-page";
-import { SidebarProvider } from '@/components/blocks/sidebar';
 
 export default async function Page() {
   const user = await getCurrentUserWithProfile();
@@ -19,9 +18,7 @@ export default async function Page() {
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
-        <SidebarProvider>
-          <MessagePage userId={user.id} userName={user.fullName} userRole={user.role} />
-        </SidebarProvider>
+        <MessagePage userId={user.id} userName={user.fullName} userRole={user.role} />
       </ErrorBoundary>
     </DashboardShell>
   );

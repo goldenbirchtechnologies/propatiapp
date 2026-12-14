@@ -62,7 +62,7 @@ export function SectionEmployment({
     <SectionPanel
       index={3}
       title="Employment"
-      description="How you earn. Landlords weigh this against the rent they are asking."
+      description="Add your work details and annual income for rental applications."
       footer={<SaveBar state={state} error={error} onSave={() => onSave(values)} />}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -115,7 +115,7 @@ export function SectionEmployment({
           placeholder="9600000"
           inputMode="numeric"
           onChange={(v) => set('yearlyIncome', v.replace(/[^\d]/g, ''))}
-          hint="Before tax, per year. Leave blank if you would rather not say."
+          hint="Enter your annual income before tax in naira."
         />
       </div>
     </SectionPanel>

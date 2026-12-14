@@ -64,6 +64,7 @@ export default function TenantRailShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
   const isTenantFinance = userRole === 'tenant' && /^\/dashboard\/tenant\/(payments|receipts)(\/|$)/.test(pathname || '');
+  const isInbox = /^\/dashboard\/[^/]+\/messages\/?$/.test(pathname);
   const isTenantShell = userRole === 'tenant' || userRole === 'agent';
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
@@ -176,7 +177,7 @@ export default function TenantRailShell({
   };
 
   return (
-    <div className={cn('app-layout theme-tenant shell-tenant isolate', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance')}>
+    <div className={cn('app-layout theme-tenant shell-tenant isolate', userRole === 'estate_manager' && 'shell-estate', isTenantFinance && 'shell-finance', isInbox && 'shell-inbox')}>
       <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
       {isTenantShell && (
@@ -296,14 +297,14 @@ export default function TenantRailShell({
         </header>
 
         <div id="main-content" className="content-area bg-background pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-6">
-          {userRole === 'agent' ? (
+          {!isInbox && (userRole === 'agent' ? (
             <AgentWorkspaceNavigation userRole={userRole} />
           ) : (
             <WorkspaceNavigation userRole={userRole} />
-          )}
-          {!hideOnboardingOverlay && userRole === 'estate_manager' && <OnboardingOverlay />}
+          ))}
+          {!isInbox && !hideOnboardingOverlay && userRole === 'estate_manager' && <OnboardingOverlay />}
           {children}
-          {!hideOnboardingOverlay && (isTenantFinance || userRole === 'tenant') && <OnboardingOverlay inline />}
+          {!isInbox && !hideOnboardingOverlay && (isTenantFinance || userRole === 'tenant') && <OnboardingOverlay inline />}
         </div>
 
         {/* Minimal mobile bottom nav: 4 primary items + menu */}
@@ -342,7 +343,7 @@ export default function TenantRailShell({
         </nav>
       </main>
 
-      {!hideOnboardingOverlay && userRole !== 'estate_manager' && userRole !== 'tenant' && !isTenantFinance && <OnboardingOverlay />}
+      {!isInbox && !hideOnboardingOverlay && userRole !== 'estate_manager' && userRole !== 'tenant' && !isTenantFinance && <OnboardingOverlay />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { SectionPanel, SaveBar, TextField, TextAreaField, type SaveState } from '../_components/parts';
 
@@ -32,6 +33,8 @@ export function SectionContact({
   onSave: (values: ContactValues) => void;
 }) {
   const [values, setValues] = useState<ContactValues>(initial);
+  const savedPhone = Boolean(initial.phone) && values.phone?.trim() === initial.phone;
+  const verified = phoneVerified && savedPhone;
   const set = <K extends keyof ContactValues>(key: K, value: ContactValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
 
@@ -59,20 +62,21 @@ export function SectionContact({
             placeholder="+234 801 234 5678"
             onChange={(v) => set('phone', v || null)}
             hint={
-              phoneVerified
-                ? 'Verified — changing this number will require verifying it again.'
-                : 'Not verified yet.'
+              verified
+                ? 'Changing this number requires a new verification.'
+                : savedPhone ? undefined : 'Save your number before verifying it.'
             }
           />
-          <Badge
-            className={
-              phoneVerified
-                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
-                : 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
-            }
-          >
-            {phoneVerified ? 'Phone verified' : 'Phone unverified'}
-          </Badge>
+          {verified && (
+            <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+              Phone verified
+            </Badge>
+          )}
+          {savedPhone && !verified && (
+            <Link href="/dashboard/tenant?onboarding=1" className="inline-block text-xs font-semibold text-primary underline underline-offset-2">
+              Verify phone in onboarding
+            </Link>
+          )}
         </div>
         <TextField
           id="contactAddressLine1"

@@ -4,7 +4,6 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { LANDLORD_NAVIGATION } from '@/lib/navigation';
 import MessagePage from "@/components/ui/message-page";
-import { SidebarProvider } from '@/components/blocks/sidebar';
 
 export const metadata = {
   title: 'Messages',
@@ -24,9 +23,7 @@ export default async function LandlordMessagesPage() {
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
-        <SidebarProvider>
-          <MessagePage userId={user.id} userName={user.fullName} userRole={user.role} />
-        </SidebarProvider>
+        <MessagePage userId={user.id} userName={user.fullName} userRole={user.role} />
       </ErrorBoundary>
     </DashboardShell>
   );

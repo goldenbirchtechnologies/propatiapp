@@ -1,0 +1,9 @@
+# Lagos home illustration
+
+Created with the built-in ImageGen tool for PropatiBox’s mortgage calculator. The original PNG was encoded as `lagos-home.webp` for the site.
+
+## Generation prompt
+
+Create a single panoramic 3:1 editorial illustration for a Lagos home buying calculator. It will be the artwork to the right of a page title. Draw the illustration alone. No UI, letters, logos, labels, numbers, or text.
+A refined architect's pen and watercolor perspective of a beautiful contemporary two-storey Nigerian home in a lush, upscale Lekki neighborhood. Bold horizontal white cantilevered flat roofs and balconies, a tall warm teak slatted accent panel, pale stone walls, large deep green glass windows, slender black frames, and a low front garden wall. Three-quarter street view with the building in the middle-right, filling half of the image width and about 80 percent of its height. A tall elegant coconut palm and tropical banana foliage frame the right side. On the left in the distance, delicately sketch the Lekki-Ikoyi cable stayed bridge with its lone tall pylon and a faint Lagos lagoon skyline fading out into white. A few fine, loose horizontal strokes for the street at the base.
+Elegant confident thin dark forest-green ink outlines, precise architectural details, fine hand-drawn hatching, translucent washes of fresh soft mint, eucalyptus, sage, rich emerald green foliage and very restrained warm sand and wood. Mostly white paper and white walls with some deep green shadows, not too busy. Stylish luxury real estate magazine illustration. Airy, open white sky. Very wide and low landscape composition, fit all of the house and tops of palms in the frame, fade to clean pure white on both outer edges and bottom, white unprinted margins. No border, no people, no cars, no gradient or colored background.

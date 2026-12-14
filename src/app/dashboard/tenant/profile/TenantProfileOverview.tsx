@@ -1,46 +1,240 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, CheckCircle2, Copy, Edit3, Eye, FileText, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  ArrowRight, CalendarDays, Check, ChevronRight, CircleAlert, CircleCheck, Copy,
+  Eye, Fingerprint, LockKeyhole, MapPin, PencilLine, Phone, ShieldCheck,
+} from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import type { TenantSectionResult } from '@/lib/tenant-profile/completion';
 import type { TenantProfileData } from './TenantProfileClient';
-import { AccountPageHeader, AccountSection, ProgressBar, StatusPill } from '@/components/tenant-account/AccountUI';
+import { editPath, sectionInfo, VERIFICATION_PATH } from './profileSections';
+import styles from './profile.module.css';
 
-const sections = [
-  ['personal', 'Personal details', 'Date of birth, nationality and residence'],
-  ['identity', 'Identity information', 'ID type and verification status'],
-  ['employment', 'Employment', 'Work and income information'],
-  ['financial', 'Other income', 'Additional income sources'],
-  ['guarantor', 'Guarantor', 'Guarantor contact details'],
-  ['nextOfKin', 'Next of kin', 'Your nominated contact'],
-  ['addressHistory', 'Address history', 'Current and previous addresses'],
-  ['emergencyContacts', 'Emergency contacts', 'Who to contact in an emergency'],
-  ['preferences', 'Rental preferences', 'What you are looking for'],
-  ['verification', 'Contact information', 'Phone, email and address'],
-] as const;
+type ProfileProps = { data: TenantProfileData };
 
-function value(input: unknown) { return input === null || input === undefined || input === '' ? 'Not provided' : String(input); }
+function Avatar({ name, url }: { name: string; url: string | null }) {
+  const [failed, setFailed] = useState(false);
+  const words = name.trim().split(/\s+/);
+  const initials = (words[0][0] || '') + (words.length > 1 ? words[words.length - 1][0] : '');
+  return (
+    <span className={styles.avatar} aria-hidden="true">
+      {url && !failed
+        ? <img src={url} alt="" onError={() => setFailed(true)} />
+        : initials.toUpperCase() || 'T'}
+    </span>
+  );
+}
 
-export default function TenantProfileOverview({ data }: { data: TenantProfileData }) {
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const incomplete = data.completion.sections.filter((section) => !section.done);
+function LandlordPreview({ data: { account, preferences } }: ProfileProps) {
+  const { preferredState, preferredBedrooms, maxMonthlyBudget, preferredMoveInDate } = preferences;
+  const bedrooms = preferredBedrooms === '0' ? 'Studio' : preferredBedrooms;
+  const budget = maxMonthlyBudget && Number(maxMonthlyBudget).toLocaleString('en-NG', {
+    style: 'currency', currency: 'NGN', maximumFractionDigits: 0,
+  });
+  const moveIn = preferredMoveInDate && new Date(preferredMoveInDate).toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+  });
 
-  const copyId = async () => {
-    await navigator.clipboard.writeText(data.account.id);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
-  };
+  return (
+    <Dialog>
+      <DialogTrigger className={styles.secondary}>
+        <Eye size={17} aria-hidden /> Landlord preview
+      </DialogTrigger>
+      <DialogContent className={styles.preview}>
+        <DialogTitle>Landlord preview</DialogTitle>
+        <DialogDescription>
+          This sample shows how your rental preferences could appear in an application.
+        </DialogDescription>
+        <div className={styles.previewName}>
+          <Avatar name={account.fullName} url={null} />
+          <strong>{account.fullName}</strong>
+        </div>
+        <dl className={styles.facts}>
+          <div><dt>Preferred area</dt><dd>{preferredState || 'Not provided'}</dd></div>
+          <div><dt>Bedrooms</dt><dd>{bedrooms || 'Not provided'}</dd></div>
+          <div><dt>Monthly budget</dt><dd>{budget || 'Not provided'}</dd></div>
+          <div><dt>Move-in date</dt><dd>{moveIn || 'Not provided'}</dd></div>
+        </dl>
+        <div className={styles.privacy}>
+          <LockKeyhole size={16} aria-hidden />
+          <p>Opening this preview shares nothing. Review each application before submitting documents or guarantor details.</p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
-  return <div className="mx-auto w-full max-w-6xl space-y-6">
-    <AccountPageHeader eyebrow="Tenant account" title="My profile" description="Manage your personal, employment, contact and rental information." actions={<><Link href="/dashboard/tenant/profile?edit=1" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"><Edit3 className="h-4 w-4" />Edit profile</Link><button type="button" onClick={() => setPreviewOpen((open) => !open)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-white/[0.05]"><Eye className="h-4 w-4" />{previewOpen ? 'Close preview' : 'Preview as landlord'}</button></>} />
+function ProfileBanner({ data: { account, personal, address } }: ProfileProps) {
+  const joined = new Date(account.createdAt).toLocaleDateString('en-GB', {
+    month: 'short', year: 'numeric', timeZone: 'UTC',
+  });
+  const location = [...new Set([address.city, personal.stateOfResidence].filter(Boolean))].join(', ');
+  return (
+    <section className={styles.banner} aria-labelledby="profile-name">
+      <Avatar key={account.avatarUrl} name={account.fullName} url={account.avatarUrl} />
+      <div className={styles.identity}>
+        <div className={styles.nameLine}>
+          <h2 id="profile-name">{account.fullName}</h2>
+          <span className={styles.accountState} data-active={account.isActive}>
+            {account.isActive ? 'Active account' : 'Inactive account'}
+          </span>
+        </div>
+        <p>{account.email}</p>
+        <div className={styles.meta}>
+          {location && <span><MapPin size={15} aria-hidden />{location}</span>}
+          <span><CalendarDays size={15} aria-hidden />Member since {joined}</span>
+        </div>
+      </div>
+    </section>
+  );
+}
 
-    {previewOpen && <section className="rounded-xl border border-blue-200 bg-blue-50/70 p-5 dark:border-blue-500/25 dark:bg-blue-500/[0.08]" aria-label="Landlord visibility preview"><div className="flex items-start gap-3"><Eye className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold text-blue-950 dark:text-blue-100">Landlord view preview</h2><StatusPill status="neutral">Preview only</StatusPill></div><p className="mt-1 max-w-3xl text-sm leading-6 text-blue-900/75 dark:text-blue-100/70">This is a permission explanation, not a live landlord account. Application-specific sharing still depends on the application flow and authorised access.</p><div className="mt-4 grid gap-3 sm:grid-cols-3"><div className="rounded-lg bg-white/70 p-4 dark:bg-black/15"><p className="text-xs font-semibold text-blue-900 dark:text-blue-100">Shared for an application</p><p className="mt-1 text-sm text-blue-900/75 dark:text-blue-100/70">Name, rental preferences and relevant application information.</p></div><div className="rounded-lg bg-white/70 p-4 dark:bg-black/15"><p className="text-xs font-semibold text-blue-900 dark:text-blue-100">Shared with consent</p><p className="mt-1 text-sm text-blue-900/75 dark:text-blue-100/70">Supporting documents and guarantor details when you submit them.</p></div><div className="rounded-lg bg-white/70 p-4 dark:bg-black/15"><p className="text-xs font-semibold text-blue-900 dark:text-blue-100">Private by default</p><p className="mt-1 text-sm text-blue-900/75 dark:text-blue-100/70">Account identifiers, security data and documents in your private library.</p></div></div></div></div></section>}
+function ProfileRow({ item }: { item: TenantSectionResult }) {
+  const { label, description, icon: Icon } = sectionInfo[item.sectionId];
+  return (
+    <li>
+      <Link className={styles.row} href={editPath(item.sectionId)}>
+        <span className={styles.icon}><Icon size={19} aria-hidden /></span>
+        <span className={styles.rowText}>
+          <strong>{label}</strong>
+          <span>{item.done ? description : `Needed — ${item.missing.join(', ')}`}</span>
+        </span>
+        <span className={item.done ? styles.done : styles.pending}>
+          {item.done ? <CircleCheck size={15} aria-hidden /> : <CircleAlert size={15} aria-hidden />}
+          {item.done ? 'Complete' : 'Incomplete'}
+        </span>
+        <ChevronRight className={styles.chevron} size={17} aria-hidden />
+      </Link>
+    </li>
+  );
+}
 
-    <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-zinc-900/60 sm:p-6"><div className="flex flex-col gap-5 sm:flex-row sm:items-center"><div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{data.account.avatarUrl ? <img src={data.account.avatarUrl} alt={`${data.account.fullName} profile`} className="h-full w-full object-cover" /> : <UserRound className="h-7 w-7" />}</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold text-zinc-950 dark:text-white">{data.account.fullName}</h2><StatusPill status="active">Active account</StatusPill></div><p className="mt-1 text-sm text-zinc-500">{data.account.email}</p><p className="mt-1 text-xs text-zinc-500">Member since {new Date(data.account.createdAt).toLocaleDateString('en-NG', { month: 'short', year: 'numeric' })}</p></div><div className="w-full sm:w-56"><ProgressBar value={data.completion.percent} label="Profile completion" /><p className="mt-2 text-xs text-zinc-500">{data.completion.completedCount} of {sections.length} sections complete</p></div></div></section>
+function Completion({ data: { completion } }: ProfileProps) {
+  const { sections, completedCount, percent } = completion;
+  const next = sections.find((item) => !item.done);
+  return (
+    <section className={styles.progress} aria-labelledby="progress-title">
+      <div className={styles.progressHeader}>
+        <div className={styles.ring} role="progressbar" aria-labelledby="progress-title"
+          aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+          <svg viewBox="0 0 88 88" aria-hidden="true">
+            <circle cx="44" cy="44" r="39" />
+            <circle cx="44" cy="44" r="39" pathLength="100" strokeDasharray={`${percent} 100`}
+              strokeLinecap={percent ? 'round' : 'butt'} transform="rotate(-90 44 44)" />
+          </svg>
+          {percent}%
+        </div>
+        <div>
+          <h2 id="progress-title">Profile completion</h2>
+          <p>{completedCount} of {sections.length} sections complete</p>
+        </div>
+      </div>
+      {next ? (
+        <Link href={editPath(next.sectionId)} className={styles.continue}
+          aria-label={`Continue profile with ${sectionInfo[next.sectionId].label}`}>
+          Continue profile <ArrowRight size={16} aria-hidden />
+        </Link>
+      ) : <p className={styles.finished}><CircleCheck size={16} aria-hidden />All sections complete</p>}
+    </section>
+  );
+}
 
-    {incomplete.length > 0 && <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-500/25 dark:bg-amber-500/[0.08]"><div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" /><div><h2 className="font-semibold text-amber-950 dark:text-amber-100">Finish the information landlords need</h2><p className="mt-1 text-sm leading-6 text-amber-900/75 dark:text-amber-100/70">Outstanding: {incomplete.map((item) => sections.find(([id]) => id === item.sectionId)?.[1]).filter(Boolean).join(', ')}.</p><Link href="/dashboard/tenant/profile?edit=1" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-900 hover:underline dark:text-amber-200">Continue profile <ArrowRight className="h-4 w-4" /></Link></div></div></section>}
+function AccountDetails({ data: { account, verification } }: ProfileProps) {
+  const [feedback, setFeedback] = useState('');
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(''), 3000);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
 
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]"><AccountSection title="Profile information" description="Only mark a section complete when the required information is saved and valid." action={<FileText className="h-5 w-5 text-zinc-400" />}><div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">{sections.map(([id, label, description]) => { const item = data.completion.sections.find((section) => section.sectionId === id); return <div key={id} className="flex items-center justify-between gap-4 px-5 py-4"><div className="min-w-0"><p className="font-medium text-zinc-900 dark:text-white">{label}</p><p className="mt-0.5 truncate text-xs text-zinc-500">{description}</p>{item && !item.done && item.missing.length > 0 && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">Missing: {item.missing.slice(0, 2).join(', ')}</p>}</div><div className="flex shrink-0 items-center gap-3">{item?.done ? <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" />Complete</span> : <span className="text-xs font-medium text-amber-700 dark:text-amber-300">Needs attention</span>}<Link href="/dashboard/tenant/profile?edit=1" className="text-xs font-semibold text-primary hover:underline">Edit</Link></div></div>; })}</div></AccountSection><aside className="space-y-6"><AccountSection title="Account information" description="Internal identifiers stay out of the profile preview."><dl className="space-y-3 p-5 text-sm"><div className="flex items-start justify-between gap-4"><dt className="text-zinc-500">Account ID</dt><dd className="flex max-w-[70%] items-center gap-2 text-right font-mono text-xs text-zinc-800 dark:text-zinc-200"><span className="truncate">{data.account.id}</span><button type="button" onClick={copyId} className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-white/[0.06]" aria-label="Copy account ID" title="Copy account ID">{copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}</button></dd></div><div className="flex justify-between gap-4"><dt className="text-zinc-500">Phone</dt><dd className="text-right text-zinc-800 dark:text-zinc-200">{value(data.account.phone)}</dd></div><div className="flex justify-between gap-4"><dt className="text-zinc-500">Location</dt><dd className="text-right text-zinc-800 dark:text-zinc-200">{value(data.address.city)}</dd></div></dl></AccountSection><AccountSection title="Verification is separate" description="A complete profile does not automatically verify your identity."><div className="p-5"><Link href="/dashboard/tenant/verification" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">Open verification centre <ArrowRight className="h-4 w-4" /></Link></div></AccountSection><p className="px-1 text-xs leading-5 text-zinc-500">Landlords, agents and property managers should only see information necessary for a relevant application.</p></aside></div>
-  </div>;
+  async function copyId() {
+    try {
+      await navigator.clipboard.writeText(account.id);
+      setFeedback('Account ID copied');
+    } catch {
+      setFeedback('Select the account ID to copy it manually.');
+    }
+  }
+
+  return (
+    <section className={styles.account} aria-labelledby="account-title">
+      <h2 id="account-title">Account details</h2>
+      <dl className={styles.facts}>
+        <div>
+          <dt><Fingerprint size={16} aria-hidden />Account ID</dt>
+          <dd className={styles.accountId}>
+            <code title={account.id}>{account.id}</code>
+            <button type="button" onClick={copyId} title="Copy account ID" aria-label="Copy account ID">
+              {feedback === 'Account ID copied' ? <Check size={15} /> : <Copy size={15} />}
+            </button>
+          </dd>
+        </div>
+        <div>
+          <dt><Phone size={16} aria-hidden />Phone</dt>
+          <dd>{account.phone || <Link href={editPath('verification')}>Add phone</Link>}</dd>
+        </div>
+        <div>
+          <dt><ShieldCheck size={16} aria-hidden />Identity</dt>
+          <dd>{verification.idVerified ? 'Verified' : 'Not verified'}</dd>
+        </div>
+      </dl>
+      <p role="status" className={styles.feedback}>{feedback}</p>
+      <Link className={styles.verify} href={VERIFICATION_PATH}>
+        Verification centre <ArrowRight size={15} aria-hidden />
+      </Link>
+    </section>
+  );
+}
+
+export default function TenantProfileOverview({ data }: ProfileProps) {
+  const [showIncomplete, setShowIncomplete] = useState(false);
+  const { sections } = data.completion;
+  const incomplete = sections.filter((section) => !section.done);
+  const filtered = showIncomplete && incomplete.length > 0;
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.heading}>
+        <div>
+          <h1>My profile</h1>
+          <p>Manage the details you use for rental applications.</p>
+        </div>
+        <div className={styles.actions}>
+          <LandlordPreview data={data} />
+          <Link href={editPath('personal')} className={styles.primary}>
+            <PencilLine size={16} aria-hidden /> Edit profile
+          </Link>
+        </div>
+      </header>
+      <ProfileBanner data={data} />
+      <div className={styles.columns}>
+        <section className={styles.directory} aria-labelledby="sections-title">
+          <div className={styles.directoryHeader}>
+            <h2 id="sections-title">Profile information</h2>
+            {incomplete.length > 0 && (
+              <div className={styles.filter} role="group" aria-label="Filter sections">
+                <button type="button" aria-pressed={!filtered} onClick={() => setShowIncomplete(false)}>All</button>
+                <button type="button" aria-pressed={filtered} onClick={() => setShowIncomplete(true)}>
+                  Incomplete <span>{incomplete.length}</span>
+                </button>
+              </div>
+            )}
+          </div>
+          <ul>
+            {(filtered ? incomplete : sections).map((item) => <ProfileRow key={item.sectionId} item={item} />)}
+          </ul>
+        </section>
+        <aside className={styles.side} aria-label="Profile status">
+          <Completion data={data} />
+          <AccountDetails data={data} />
+          <div className={styles.privacy}>
+            <LockKeyhole size={16} aria-hidden />
+            <p>Use the landlord preview to check your rental details before you apply. Your account ID stays private.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
 }

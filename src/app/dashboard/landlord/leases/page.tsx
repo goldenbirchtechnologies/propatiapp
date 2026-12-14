@@ -1,15 +1,12 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
-import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
-import { LANDLORD_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
 import LandlordLeasesClient from './LeasesClient';
 
 export const metadata = {
   title: 'Leases – Landlord',
-  description:
-    'Overview of legal covenants, tenure expirations, stamp-duty verifications, and tenant payment liabilities across Lagos asset clusters.',
+  description: 'Manage tenancy agreements, renewals and deposits.',
 };
 
 export default async function LandlordLeasesPage() {
@@ -57,7 +54,7 @@ export default async function LandlordLeasesPage() {
       select: { agreementId: true, status: true },
     }),
     prisma.transaction.findMany({
-      where: { payeeId: user.id, type: 'caution', status: { in: ['in_escrow', 'pending'] } },
+      where: { payeeId: user.id, type: 'caution', status: 'in_escrow' },
       select: { amount: true },
     }),
   ]);
@@ -66,8 +63,8 @@ export default async function LandlordLeasesPage() {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
   // ---- Stamp duty certification health (footer) ----
-  const certifiedStatuses = ['paid', 'issued', 'processing'];
-  const inProgressStatuses = ['pending', 'payment_pending'];
+  const certifiedStatuses = ['issued'];
+  const inProgressStatuses = ['pending', 'payment_pending', 'paid', 'processing'];
   const stampHealth = {
     certified: stampDuties.filter((s) => certifiedStatuses.includes(s.status)).length,
     inProgress: stampDuties.filter((s) => inProgressStatuses.includes(s.status)).length,
@@ -77,7 +74,9 @@ export default async function LandlordLeasesPage() {
   const escrowDeposits = transactions.reduce((sum, t) => sum + Number(t.amount) / 100, 0);
 
   // ---- Occupancy across the landlord's unit clusters ----
-  const occupiedUnits = units.filter((u) => u.currentTenantId !== null || u.occupancy === 'OCCUPIED').length;
+  const occupiedUnits = units.filter(
+    (u) => u.currentTenantId !== null || u.occupancy === 'OCCUPIED',
+  ).length;
   const occupancy = {
     totalUnits: units.length,
     occupiedUnits,
@@ -95,15 +94,15 @@ export default async function LandlordLeasesPage() {
   // ---- Unit lookup per tenant ----
   const unitMap = new Map<string, (typeof units)[number]>();
   for (const u of units) {
-    if (u.currentTenantId && !unitMap.has(u.currentTenantId)) {
-      unitMap.set(u.currentTenantId, u);
+    if (u.currentTenantId && !unitMap.has(`${u.listingId}:${u.currentTenantId}`)) {
+      unitMap.set(`${u.listingId}:${u.currentTenantId}`, u);
     }
   }
 
   const stampByAgreement = new Map(stampDuties.map((s) => [s.agreementId, s.status]));
 
   const leases = agreements.map((agr) => {
-    const unit = unitMap.get(agr.tenantId) || null;
+    const unit = unitMap.get(`${agr.listingId}:${agr.tenantId}`) || null;
     return {
       id: agr.id,
       property: agr.listing,
@@ -129,21 +128,14 @@ export default async function LandlordLeasesPage() {
   });
 
   return (
-    <DashboardShell
-      navigation={LANDLORD_NAVIGATION}
-      userRole="landlord"
-      userName={user.fullName}
-      userAvatar={user.avatarUrl || undefined}
-    >
-      <ErrorBoundary>
-        <LandlordLeasesClient
-          leases={leases}
-          stampHealth={stampHealth}
-          escrowDeposits={escrowDeposits}
-          occupancy={occupancy}
-          monthStart={monthStart.toISOString()}
-        />
-      </ErrorBoundary>
-    </DashboardShell>
+    <ErrorBoundary>
+      <LandlordLeasesClient
+        leases={leases}
+        stampHealth={stampHealth}
+        escrowDeposits={escrowDeposits}
+        occupancy={occupancy}
+        monthStart={monthStart.toISOString()}
+      />
+    </ErrorBoundary>
   );
 }

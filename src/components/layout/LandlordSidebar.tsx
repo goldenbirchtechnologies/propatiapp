@@ -3,9 +3,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import {
-  Menu, X, Home,
-} from 'lucide-react';
+import { Menu, X, Home, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import * as Dialog from '@radix-ui/react-dialog';
+import * as Tip from '@radix-ui/react-tooltip';
+import styles from './landlord-navigation.module.css';
 import { cn } from '@/lib/utils';
 import { LANDLORD_NAVIGATION } from '@/lib/navigation';
 import type { NavItem, NavSection } from '@/lib/navigation';
@@ -262,6 +263,79 @@ export function LandlordSidebar({
       return next;
     });
   };
+
+  if (roleLabel === 'Landlord') {
+    const compact = !isMobile && collapsed;
+    const body = (
+      <>
+        <div className={styles.brand}>
+          <Link href="/dashboard/landlord" onClick={onMobileClose} aria-label="PropatiBox landlord dashboard">
+            <PropatiBoxLogo size="md" variant="iconOnly" href={null} />
+            {!compact && <span>PropatiBox<small>Landlord workspace</small></span>}
+          </Link>
+          {isMobile && <Dialog.Close aria-label="Close menu"><X size={20} /></Dialog.Close>}
+        </div>
+        <Tip.Provider delayDuration={200}>
+          <nav aria-label="Landlord navigation" className={styles.links}>
+            {nav.map((entry) => {
+              const title = 'items' in entry ? entry.title : '';
+              const items = 'items' in entry ? entry.items : [entry];
+              return (
+                <div key={title || items[0].label} role="group" aria-label={title || undefined}>
+                  {title && !compact && <p>{title}</p>}
+                  {items.map((item) => {
+                    const current = isItemActive(pathname, item);
+                    const link = (
+                      <Link key={item.label} href={item.href || '/dashboard/landlord'}
+                        aria-label={item.label} aria-current={current ? 'page' : undefined}
+                        onClick={onMobileClose}>
+                        {item.icon}
+                        {!compact && <span>{item.label}</span>}
+                        {!compact && item.badge != null && <b>{item.badge}</b>}
+                      </Link>
+                    );
+                    return !compact ? link : (
+                      <Tip.Root key={item.label}>
+                        <Tip.Trigger asChild>{link}</Tip.Trigger>
+                        <Tip.Portal>
+                          <Tip.Content className={styles.tip} side="right" sideOffset={12}>{item.label}</Tip.Content>
+                        </Tip.Portal>
+                      </Tip.Root>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </nav>
+        </Tip.Provider>
+      </>
+    );
+    if (isMobile) {
+      return (
+        <Dialog.Root open={mobileOpen} onOpenChange={(open) => { if (!open) onMobileClose?.(); }}>
+          <Dialog.Portal>
+            <Dialog.Overlay className={styles.overlay} />
+            <Dialog.Content aria-describedby={undefined} className={cn(styles.rail, styles.drawer)}>
+              <Dialog.Title className="sr-only">Landlord menu</Dialog.Title>
+              {body}
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      );
+    }
+    return (
+      <aside className={cn(className, styles.rail)} data-compact={compact}>
+        {body}
+        <footer>
+          <button onClick={toggleCollapse} aria-expanded={!collapsed}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+            {collapsed ? <PanelLeftOpen /> : <><PanelLeftClose /> Collapse sidebar</>}
+          </button>
+        </footer>
+      </aside>
+    );
+  }
 
   // ── Mobile drawer mode ──────────────────────────────────────────────
   if (isMobile) {

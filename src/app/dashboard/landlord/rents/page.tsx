@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
-import { DashboardShell } from '@/components/layout/DashboardShell';
+import { rentalPayments } from '../_rental/payments';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
-import { LANDLORD_NAVIGATION } from '@/lib/navigation';
+
 import LandlordRentsClient from './LandlordRentsClient';
 
 export default async function LandlordRentsPage() {
@@ -12,19 +12,10 @@ export default async function LandlordRentsPage() {
     redirect('/dashboard');
   }
 
+  const payments = await rentalPayments(user.id);
   return (
-    <DashboardShell
-      navigation={LANDLORD_NAVIGATION}
-      userRole={user.role}
-      userName={user.fullName}
-      userAvatar={user.avatarUrl || undefined}
-    >
-
-      <ErrorBoundary>
-
-      <LandlordRentsClient userId={user.id} />
-    
-      </ErrorBoundary>
-</DashboardShell>
+    <ErrorBoundary>
+      <LandlordRentsClient payments={payments} />
+    </ErrorBoundary>
   );
 }

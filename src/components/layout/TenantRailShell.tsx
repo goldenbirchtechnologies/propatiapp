@@ -74,15 +74,17 @@ export default function TenantRailShell({
   const agent = userRole === 'agent';
   const isTenantShell = tenant || agent;
   const agentPortfolio = agent && /^\/dashboard\/agent(?:\/properties(?:\/.*)?)?$/.test(pathname);
-  const propertyWorkspace = userRole === 'landlord' &&
-    getWorkspaceContext(userRole, pathname)?.group?.tabs[0]?.href === '/dashboard/landlord/properties';
-  const navigationPath = propertyWorkspace ? '/dashboard/landlord/properties' : pathname;
+  const landlordGroup = userRole === 'landlord' ? getWorkspaceContext(userRole, pathname)?.group?.tabs[0]?.href : null;
+  const propertyWorkspace = landlordGroup === '/dashboard/landlord/properties';
+  const rentalView = landlordGroup === '/dashboard/landlord/rents';
+  const inlineOnboarding = isTenantShell || portfolioView || rentalView;
+  const navigationPath = rentalView || propertyWorkspace ? landlordGroup : pathname;
   const scrollArea = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Nested property routes share the shell, including its scroll position.
-    if (agentPortfolio || propertyWorkspace || tenant) scrollArea.current?.scrollTo(0, 0);
-  }, [agentPortfolio, propertyWorkspace, pathname, tenant]);
+    if (agentPortfolio || propertyWorkspace || rentalView || tenant) scrollArea.current?.scrollTo(0, 0);
+  }, [agentPortfolio, propertyWorkspace, rentalView, pathname, tenant]);
 
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
 
@@ -191,7 +193,7 @@ export default function TenantRailShell({
       {isTenantShell ? (
         <TenantWorkspaceSidebar role={agent ? 'agent' : 'tenant'} navigation={navigation} activeHref={tenantActiveHref} mobileOpen={drawerOpen} onMobileChange={setDrawerOpen} />
       ) : (
-        <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
+        userRole !== 'landlord' && <SidebarOverlay isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
       )}
 
       {/* Icon rail — desktop only, non-tenant roles except landlord */}
@@ -318,7 +320,7 @@ export default function TenantRailShell({
           ))}
           {!isInbox && !hideOnboardingOverlay && userRole === 'estate_manager' && <OnboardingOverlay />}
           {tenant && !isInbox ? <div className={styles.page}>{children}</div> : children}
-          {!isInbox && !hideOnboardingOverlay && (isTenantShell || portfolioView) && <OnboardingOverlay inline />}
+          {!isInbox && !hideOnboardingOverlay && inlineOnboarding && <OnboardingOverlay inline />}
         </div>
 
         {/* Minimal mobile bottom nav: 4 primary items + menu */}
@@ -359,7 +361,7 @@ export default function TenantRailShell({
         </nav>
       </MainArea>
 
-      {!isInbox && !hideOnboardingOverlay && userRole !== 'estate_manager' && !isTenantShell && !portfolioView && <OnboardingOverlay />}
+      {!isInbox && !hideOnboardingOverlay && userRole !== 'estate_manager' && !inlineOnboarding && <OnboardingOverlay />}
     </div>
   );
 }

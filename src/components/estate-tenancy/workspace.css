@@ -1,0 +1,143 @@
+.tenancy {
+  container: tenancy / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 22px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.tenancy .em-heading > div:first-child { min-width: 0 }
+.tenancy .em-heading p { text-wrap: pretty }
+.tenancy [data-slot=button][data-variant=default] { color: var(--primary-foreground); background: var(--primary) }
+.tenancy [data-slot=button][data-variant=default]:hover { background: color-mix(in srgb,var(--primary) 86%,black) }
+.tenancy [data-slot=button]:active { transform: translateY(1px) }
+.tn-panel, .tn-summary {
+  background: var(--card);
+  border: var(--em-line);
+  border-radius: var(--radius-card);
+  box-shadow: 0 2px 5px #16393405;
+  overflow: hidden;
+  min-width: 0;
+}
+.tn-summary {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 1px;
+  background: var(--border);
+}
+.tn-summary[data-count="6"] { grid-template-columns: repeat(6,minmax(0,1fr)) }
+.tn-summary > * {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 3px 14px;
+  padding: 19px clamp(14px,1.6cqw,26px);
+  background: var(--card);
+  text-align: left;
+  transition: background-color .18s;
+}
+.tn-summary > button:hover { background: color-mix(in srgb,var(--card) 50%,var(--muted)) }
+.tn-summary > button[aria-pressed=true] { background: var(--em-soft); box-shadow: inset 0 -3px var(--primary) }
+.tenancy .tn-summary button:focus-visible { outline-offset: -4px }
+.tn-summary svg {
+  grid-row: span 2;
+  color: var(--primary);
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  background: color-mix(in srgb,currentColor 10%,transparent);
+  border-radius: 12px;
+}
+.tn-summary [data-tone=blue] { color: #457cb8 }
+.tn-summary [data-tone=amber] { color: #c47b18 }
+.tn-summary [data-tone=violet] { color: #8064b2 }
+.tn-summary [data-tone=red] { color: #c45145 }
+.tn-summary span { font-size: 13px; font-weight: 650; color: var(--muted-foreground) }
+.tn-summary strong { font-weight: 800; font-size: 27px; letter-spacing: -.04em; line-height: 1.15 }
+.tn-summary[data-count="6"] > * { gap: 7px; grid-template-columns: 18px 1fr }
+.tn-summary[data-count="6"] svg { grid-row: auto; width: 17px; height: 17px; padding: 0; background: transparent }
+.tn-summary[data-count="6"] strong { grid-column: span 2 }
+.tn-panel > header { padding: 16px 20px; min-height: 69px; border-bottom: var(--em-line) }
+.tn-panel .em-tools h2 { display: flex; align-items: center; gap: 5px }
+.tn-panel .em-tools small { font-weight: 750; letter-spacing: 0 }
+.tn-search,.tn-filter { position: relative; min-width: 0 }
+.tenancy .tn-search {max-width: 320px}
+.tn-search svg,.tn-filter svg { position: absolute; top: 50%; transform: translateY(-50%); color: var(--muted-foreground); pointer-events: none }
+.tn-search svg { left: 12px }
+.tn-filter svg { right: 11px }
+.tn-filter { max-width: min(100%, 220px) }
+.tenancy .tn-filter select,.tenancy .tn-search input {
+  border: var(--em-line);
+  min-height: 38px;
+  appearance: none;
+  background-image: none;
+  padding: 7px 12px;
+  width: 100%;
+}
+.tenancy .tn-filter select { cursor: pointer; padding-right: 34px }
+.tenancy .tn-search input { padding-left: 36px }
+.tenancy .tn-search input::placeholder { color: var(--muted-foreground); opacity: 1 }
+.tenancy .tn-panel .tn-filter select {text-overflow: ellipsis}
+.tn-empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: clamp(30px,5cqw,68px) 18px;
+  text-align: center;
+  flex: 1;
+}
+.tn-scene { width: 158px; color: var(--primary); margin-bottom: 14px }
+.tenancy .tn-empty h3 { font-size: 19px; font-weight: 800; letter-spacing: -.03em }
+.tn-empty p { margin-top: 6px; max-width: 48ch; color: var(--muted-foreground); line-height: 1.6; text-wrap: pretty }
+.tn-empty .em-actions { justify-content: center; margin-top: 20px }
+.tenancy .em-table { width: 100%; font-size: 13px; text-align: left }
+.tenancy .em-table tr + tr { border-top: var(--em-line) }
+.tenancy .em-table .em-state { white-space: nowrap }
+.tenancy .em-table td small,.tn-steps small { font-size: 12px; font-weight: 500; display: block; margin-top: 3px; color: var(--muted-foreground) }
+.tenancy .em-table a:not([data-slot]) { color: var(--primary); font-weight: 700; display: inline-flex; gap: 5px; align-items: center }
+.tenancy .em-table a:hover { text-decoration: underline }
+.tn-split { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 20px }
+.tn-split .tn-panel { display: flex; flex-direction: column }
+.tn-steps > * { display: flex; padding: 20px; gap: 14px; align-items: start }
+.tn-steps > * + * { border-top: var(--em-line) }
+.tn-steps svg { color: var(--primary); flex-shrink: 0 }
+.tn-steps small { font-size: 13px }
+.tn-steps a { display: inline-flex; gap: 6px; font-size: 13px; font-weight: 700; color: var(--primary); align-items: center; margin-top: 9px }
+.tn-steps a:hover { text-decoration: underline }
+@container tenancy (max-width: 1030px) {
+  .tn-summary[data-count="6"] {grid-template-columns: repeat(3,minmax(0,1fr))}
+  .tn-summary > * {gap: 4px 9px; padding: 16px}
+  .tn-summary svg {width: 34px; height: 34px; padding: 8px}
+}
+@container tenancy (max-width: 925px) {
+  .tn-split {grid-template-columns: minmax(0,1fr)}
+  .tn-summary { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .tn-panel .em-tools h2 {width: 100%}
+  .tn-panel .tn-search {max-width: none}
+  .tenancy .em-table, .tenancy .em-table :is(tbody,tr,td) { display: block; min-width: 0; width: 100% }
+  .tenancy .em-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  .tenancy .em-table tr {padding: 12px 16px}
+  .tenancy .em-table tr td {display: flex; align-items: center; justify-content: space-between; text-align: right; padding: 6px 0; gap: 12px}
+  .tenancy .em-table tr td:last-child {position: static; padding-top: 6px}
+  .tenancy .em-table tr td:first-child {padding-right: 0; margin-bottom: 6px}
+  .tenancy .em-table td:first-child {text-align: left; font-size: 15px}
+  .tenancy .em-table td[data-label]::before {content: attr(data-label); font-size: 12px; color: var(--muted-foreground); flex-shrink: 0; font-weight: 600}
+}
+@container tenancy (max-width: 540px) {
+  .tn-summary[data-count="6"] {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .tn-summary > * {padding: 14px; grid-template-columns: 18px 1fr; gap: 6px}
+  .tn-summary span {font-size: 12px}
+  .tn-summary strong {grid-column: span 2; font-size: 24px}
+  .tn-summary svg {grid-row: auto; padding: 0; width: 17px; height: 17px; background: transparent}
+  .tn-panel > header {padding: 15px}
+  .tenancy .em-tools .tn-filter {flex: 1 1 124px; max-width: 100%}
+  .tenancy .em-tools .tn-filter:nth-of-type(3) {flex-basis: 100%}
+  .tenancy .tn-search {flex-basis: 100%}
+  .tn-scene {width: 125px}
+  .tn-empty {padding-block: 28px 36px}
+}
+@media print {
+  .shell-estate:has(.tenancy) :is(.topbar,aside,nav,.em-sections,.em-actions,.tn-filter) {display:none}
+  .shell-estate.app-layout:has(.tenancy),.shell-estate:has(.tenancy) > .main-area,.shell-estate .content-area:has(.tenancy) {height:auto; overflow:visible}
+}

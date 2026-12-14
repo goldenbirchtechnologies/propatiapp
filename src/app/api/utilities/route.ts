@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse, type AuthenticatedRequest } from '@/lib/api-auth';
-import { createUtilityAllocationSchema, updateUtilityAllocationSchema } from '@/lib/validators.commercial';
+import { createUtilityAllocationSchema } from '@/lib/validators.commercial';
 
 export async function GET(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'tenant', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult as AuthenticatedRequest;
 
@@ -12,6 +12,19 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const unitId = searchParams.get('unitId');
     const status = searchParams.get('status');
+
+    if (searchParams.get('view') === 'units' && user.role === 'estate_manager') {
+      const units = await prisma.unit.findMany({
+        where: { organization: { ownerId: user.id } },
+        select: {
+          id: true, unitNumber: true, buildingName: true,
+          building: { select: { name: true } },
+          organization: { select: { name: true } },
+        },
+        orderBy: [{ buildingName: 'asc' }, { unitNumber: 'asc' }],
+      });
+      return NextResponse.json({ units });
+    }
 
     const where: Record<string, unknown> = {};
 
@@ -41,21 +54,20 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult as AuthenticatedRequest;
 
   try {
-    if (user.role !== 'estate_manager' && user.role !== 'admin') {
-      return NextResponse.json({ error: 'Only estate managers and admins can create utility allocations' }, { status: 403 });
-    }
-
     const body = await request.json();
     const validated = createUtilityAllocationSchema.parse(body);
 
-    const unit = await prisma.unit.findUnique({
-      where: { id: validated.unitId },
-      select: { id: true, organizationId: true },
+    const unit = await prisma.unit.findFirst({
+      where: {
+        id: validated.unitId,
+        ...(user.role === 'estate_manager' ? { organization: { ownerId: user.id } } : {}),
+      },
+      select: { id: true },
     });
 
     if (!unit) return NextResponse.json({ error: 'Unit not found' }, { status: 404 });

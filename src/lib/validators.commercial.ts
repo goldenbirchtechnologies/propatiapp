@@ -25,7 +25,7 @@ export const updateServiceChargeSchema = z.object({
 export const utilityTypeSchema = z.enum(['electricity', 'water', 'waste', 'security', 'other']);
 
 export const createUtilityAllocationSchema = z.object({
-  unitId: uuidSchema,
+  unitId: z.union([z.string().cuid(), uuidSchema]),
   type: utilityTypeSchema,
   reading: z.number().nonnegative().optional(),
   amount: z.number().nonnegative(),

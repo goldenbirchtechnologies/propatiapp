@@ -1,322 +1,356 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { StatusBadge } from '@/components/ui';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogDescription,
   DialogTitle,
   DialogTrigger,
+  DialogFooter,
 } from '@/components/ui/dialog';
-import { Zap, Plus, Filter } from 'lucide-react';
+import { Zap, Plus, FileText, CheckCircle, AlarmClock, Send, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { StatusPill, formatDate } from '@/components/estate-portfolio/primitives';
+import {
+  base,
+  Workspace,
+  Summary,
+  Panel,
+  Filter,
+  Empty,
+  NoResults,
+  Loading,
+  LoadError,
+  SearchField,
+} from '@/components/estate-tenancy/Workspace';
 
-interface UtilityAllocationItem {
+interface Unit {
+  id: string;
+  unitNumber: string;
+  buildingName: string | null;
+  building?: { name: string } | null;
+  organization: { name: string };
+}
+interface Allocation {
   id: string;
   type: string;
-  reading?: number;
-  amount: number;
+  amount: number | string;
   currency: string;
   billingPeriod: string;
   dueDate: string;
   status: string;
-  unit: {
-    unitNumber: string;
-    buildingName: string;
-    organization: { name: string };
-  };
+  unit: Unit;
 }
 
-const invoiceStatusSchema: Record<string, { class: string; label: string }> = {
-  draft: { class: 'bg-surface text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-white/[0.08]', label: 'Draft' },
-  sent: { class: 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white border-zinc-200 dark:border-white/[0.08]/20', label: 'Sent' },
-  paid: { class: 'bg-primary/10 text-[#006c49] border-success/20', label: 'Paid' },
-  overdue: { class: 'bg-red-500/10 text-red-500 border-red-500/20', label: 'Overdue' },
-  cancelled: { class: 'bg-red-500/10 text-red-500 border-red-500/20', label: 'Cancelled' },
-};
-
-const utilityTypeLabels: Record<string, string> = {
+const utilityTypes: Record<string, string> = {
   electricity: 'Electricity',
   water: 'Water',
   waste: 'Waste',
   security: 'Security',
   other: 'Other',
 };
+const statuses: Record<string, string> = {
+  draft: 'Draft',
+  sent: 'Sent',
+  paid: 'Paid',
+  overdue: 'Overdue',
+  cancelled: 'Cancelled',
+};
 
-export default function UtilitiesPage() {
-  const [allocations, setAllocations] = useState<UtilityAllocationItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const { toast } = useToast();
+function unitName(unit: Unit) {
+  return [unit.building?.name || unit.buildingName, unit.organization.name].filter(Boolean).join(' · ');
+}
 
-  const fetchAllocations = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/utilities');
-      const json = await res.json();
-      setAllocations(json.allocations || []);
-    } catch {
-      toast({
-        title: 'Error',
-        description: 'Failed to load utility allocations',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchAllocations();
-  }, []);
-
-  const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const payload = {
-      unitId: formData.get('unitId') as string,
-      type: formData.get('type') as string,
-      reading: formData.get('reading') ? parseFloat(formData.get('reading') as string) : undefined,
-      amount: parseFloat(formData.get('amount') as string),
-      currency: formData.get('currency') as string || 'NGN',
-      billingPeriod: formData.get('billingPeriod') as string,
-      dueDate: formData.get('dueDate') as string,
-    };
-
-    try {
-      const res = await fetch('/api/utilities', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Failed to create');
-      }
-
-      toast({ title: 'Success', description: 'Utility allocation created' });
-      setIsCreateDialogOpen(false);
-      fetchAllocations();
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create utility allocation';
-      toast({ title: 'Error', description: message, variant: 'destructive' });
-    }
-  };
-
-  const filtered = allocations.filter((a) => {
-    const matchesStatus = statusFilter === 'all' || a.status === statusFilter;
-    const matchesType = typeFilter === 'all' || a.type === typeFilter;
-    return matchesStatus && matchesType;
+function AllocationForm({ onSave, onClose }: { onSave: () => void; onClose: () => void }) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const units = useQuery<Unit[]>({
+    queryKey: ['utilities', 'unit-options'],
+    queryFn: async () => {
+      const response = await fetch('/api/utilities?view=units');
+      if (!response.ok) throw new Error('Could not load units.');
+      return (await response.json()).units;
+    },
   });
 
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    const form = new FormData(event.currentTarget);
+    setSaving(true);
+    setError('');
+    try {
+      const response = await fetch('/api/utilities', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          unitId: form.get('unitId'),
+          type: form.get('type'),
+          amount: Number(form.get('amount')),
+          currency: 'NGN',
+          reading: form.get('reading') ? Number(form.get('reading')) : undefined,
+          billingPeriod: form.get('billingPeriod'),
+          dueDate: form.get('dueDate'),
+        }),
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(
+          typeof result.error === 'string' ? result.error : 'Check the allocation details and try again.'
+        );
+      }
+      onSave();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the allocation.');
+      setSaving(false);
+    }
+  }
+
+  if (units.isPending) return <p role="status">Loading units…</p>;
+  if (units.isError) return <LoadError message="Could not load units." retry={units.refetch} />;
+  if (!units.data.length)
+    return (
+      <div>
+        <p className="mb-5">Add a unit to your portfolio before recording a utility charge.</p>
+        <Button asChild>
+          <Link href={base + '/portfolio?tab=units&addUnit=1'}>
+            Add unit
+            <ArrowRight />
+          </Link>
+        </Button>
+      </div>
+    );
+  const selectClass =
+    'block h-10 w-full min-w-0 text-ellipsis rounded-lg border bg-background pl-3 pr-10 text-sm font-normal';
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1
-            className="text-zinc-900 dark:text-white"
-            style={{ color: 'var(--primary)' }}
-          >
-            Utility Allocations
-          </h1>
-          <p className="text-zinc-600 dark:text-zinc-400" style={{ marginTop: 'var(--space-vs)' }}>
-            View and manage utility allocations for your portfolio
-          </p>
-        </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+    <form
+      onSubmit={submit}
+      className="grid min-w-0 gap-4 sm:grid-cols-2 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-2 [&_label]:font-medium [&_input]:h-10"
+    >
+      <label className="sm:col-span-2">
+        Unit
+        <select name="unitId" required className={selectClass} defaultValue="">
+          <option value="" disabled>
+            Select a unit
+          </option>
+          {units.data.map((unit) => (
+            <option key={unit.id} value={unit.id}>
+              {unit.unitNumber} · {unitName(unit)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Utility type
+        <select name="type" className={selectClass}>
+          {Object.entries(utilityTypes).map(([type, label]) => (
+            <option key={type} value={type}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Reading (optional)
+        <Input name="reading" type="number" min="0" step="0.01" placeholder="0.00" />
+      </label>
+      <label className="sm:col-span-2">
+        Amount (₦)
+        <Input name="amount" required type="number" min="0" step="0.01" placeholder="0.00" />
+      </label>
+      <label>
+        Billing period
+        <Input name="billingPeriod" required minLength={4} maxLength={20} placeholder="YYYY-MM" />
+      </label>
+      <label>
+        Due date
+        <Input name="dueDate" type="date" required />
+      </label>
+      {error && (
+        <p role="alert" className="text-destructive sm:col-span-2">
+          {error}
+        </p>
+      )}
+      <DialogFooter className="mt-2 sm:col-span-2">
+        <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={saving}>
+          {saving ? 'Saving…' : 'Create allocation'}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+export default function UtilitiesPage() {
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState('all');
+  const [type, setType] = useState('all');
+  const [query, setQuery] = useState('');
+  const { toast } = useToast();
+  const records = useQuery<Allocation[]>({
+    queryKey: ['utilities', 'allocations'],
+    queryFn: async () => {
+      const response = await fetch('/api/utilities');
+      if (!response.ok) throw new Error('Failed to load utility allocations.');
+      return (await response.json()).allocations;
+    },
+  });
+  function reset() {
+    setStatus('all');
+    setType('all');
+    setQuery('');
+  }
+  function onSave() {
+    setOpen(false);
+    reset();
+    void records.refetch();
+    toast({ title: 'Utility allocation created' });
+  }
+  if (records.isPending) return <Loading />;
+  if (records.isError)
+    return <LoadError message="Could not load utility allocations." retry={records.refetch} />;
+  const allocations = records.data;
+  const filtered = allocations.filter(
+    (a) =>
+      (status === 'all' || a.status === status) &&
+      (type === 'all' || a.type === type) &&
+      [a.unit.unitNumber, unitName(a.unit)].some((v) =>
+        v.toLowerCase().includes(query.toLowerCase().trim())
+      )
+  );
+  function scope(key: string) {
+    return {
+      value: key === 'all' ? allocations.length : allocations.filter((a) => a.status === key).length,
+      selected: status === key,
+      onClick: () => setStatus(key),
+    };
+  }
+  return (
+    <Workspace
+      title="Utility allocations"
+      description="Assign charges to units and track payment by billing period."
+      actions={
+        <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Utility Allocation
+              <Plus />
+              Add allocation
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="grid-cols-[minmax(0,1fr)]">
             <DialogHeader>
-              <DialogTitle>Add Utility Allocation</DialogTitle>
+              <DialogTitle>Add utility allocation</DialogTitle>
+              <DialogDescription>Record a utility charge for one unit.</DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Unit ID
-                </label>
-                <Input name="unitId" placeholder="Unit ID" required />
-              </div>
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Type
-                </label>
-                <select
-                  name="type"
-                  defaultValue="electricity"
-                  className="mt-1 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
-                  style={{ color: 'var(--text)' }}
-                >
-                  <option value="electricity">Electricity</option>
-                  <option value="water">Water</option>
-                  <option value="waste">Waste</option>
-                  <option value="security">Security</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Reading
-                </label>
-                <Input name="reading" type="number" placeholder="Reading (optional)" />
-              </div>
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Amount
-                </label>
-                <Input name="amount" type="number" placeholder="Amount" required />
-              </div>
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Billing Period
-                </label>
-                <Input name="billingPeriod" placeholder="e.g. 2024-01" required />
-              </div>
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Due Date
-                </label>
-                <Input name="dueDate" type="date" required />
-              </div>
-              <Button type="submit" className="w-full">
-                Create
-              </Button>
-            </form>
+            <AllocationForm onSave={onSave} onClose={() => setOpen(false)} />
           </DialogContent>
         </Dialog>
-      </div>
-
-      <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-none p-4 flex flex-wrap items-center gap-4">
-        <Filter className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-full sm:w-[180px]">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="draft">Draft</SelectItem>
-            <SelectItem value="sent">Sent</SelectItem>
-            <SelectItem value="paid">Paid</SelectItem>
-            <SelectItem value="overdue">Overdue</SelectItem>
-            <SelectItem value="cancelled">Cancelled</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-full sm:w-[180px]">
-            <SelectValue placeholder="Utility Type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="electricity">Electricity</SelectItem>
-            <SelectItem value="water">Water</SelectItem>
-            <SelectItem value="waste">Waste</SelectItem>
-            <SelectItem value="security">Security</SelectItem>
-            <SelectItem value="other">Other</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-none overflow-hidden hover:shadow-none transition-shadow">
-        {loading ? (
-          <div className="p-4 space-y-4">
-            {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-12">
-            <Zap className="mx-auto h-12 w-12 text-zinc-600 dark:text-zinc-400 opacity-50" />
-            <p className="mt-2 text-zinc-600 dark:text-zinc-400">No utility allocations found</p>
-          </div>
+      }
+    >
+      <Summary
+        items={[
+          { label: 'All allocations', icon: FileText, ...scope('all') },
+          { label: 'Sent', icon: Send, tone: 'blue', ...scope('sent') },
+          { label: 'Paid', icon: CheckCircle, ...scope('paid') },
+          { label: 'Overdue', icon: AlarmClock, tone: 'red', ...scope('overdue') },
+        ]}
+      />
+      <Panel
+        title="Allocations"
+        count={filtered.length}
+        tools={
+          <>
+            <SearchField placeholder="Search by unit or building" value={query} onChange={setQuery} />
+            <Filter label="Payment status" value={status} onChange={setStatus}>
+              <option value="all">All statuses</option>
+              {Object.entries(statuses).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </Filter>
+            <Filter label="Utility type" value={type} onChange={setType}>
+              <option value="all">All types</option>
+              {Object.entries(utilityTypes).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </Filter>
+          </>
+        }
+      >
+        {!filtered.length ? (
+          status !== 'all' || type !== 'all' || query ? (
+            <NoResults reset={reset} />
+          ) : (
+            <Empty
+              icon={Zap}
+              title="No utility allocations yet"
+              description="Add a charge for electricity, water, waste or security to start tracking payments."
+            >
+              <Button variant="outline" onClick={() => setOpen(true)}>
+                <Plus />
+                Add first allocation
+              </Button>
+            </Empty>
+          )
         ) : (
-          <table className="w-full">
+          <table className="em-table">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-white/[0.08]">
-                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Unit
-                </th>
-                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Type
-                </th>
-                <th className="text-right p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Amount
-                </th>
-                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Billing Period
-                </th>
-                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Due Date
-                </th>
-                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Status
-                </th>
+              <tr>
+                <th>Unit</th>
+                <th>Utility</th>
+                <th>Billing period</th>
+                <th>Due date</th>
+                <th>Status</th>
+                <th>Amount</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((allocation) => {
-                const sc = invoiceStatusSchema[allocation.status] || {
-                  class: '',
-                  label: allocation.status,
-                };
-                return (
-                  <tr
-                    key={allocation.id}
-                    className="border-b border-zinc-200 dark:border-white/[0.08] transition-colors hover:bg-zinc-100 dark:hover:bg-white dark:bg-zinc-900/30"
-                  >
-                    <td className="p-4 text-sm text-zinc-900 dark:text-white">
-                      <span className="font-medium">{allocation.unit?.unitNumber}</span>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                        {allocation.unit?.buildingName}
-                      </p>
-                    </td>
-                    <td className="p-4 text-sm text-zinc-900 dark:text-white">
-                      {utilityTypeLabels[allocation.type] || allocation.type}
-                    </td>
-                    <td className="p-4 text-sm text-right font-medium text-zinc-900 dark:text-white">
-                      ₦{Number(allocation.amount).toLocaleString()}
-                    </td>
-                    <td className="p-4 text-sm text-zinc-900 dark:text-white">
-                      {allocation.billingPeriod}
-                    </td>
-                    <td className="p-4 text-sm text-zinc-900 dark:text-white">
-                      {new Date(allocation.dueDate).toLocaleDateString('en-NG', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
-                    <td className="p-4">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${sc.class}`}
-                      >
-                        {sc.label}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
+              {filtered.map((a) => (
+                <tr key={a.id}>
+                  <td>
+                    {a.unit.unitNumber}
+                    <small>{unitName(a.unit)}</small>
+                  </td>
+                  <td data-label="Utility">{utilityTypes[a.type] || a.type}</td>
+                  <td data-label="Billing period">{a.billingPeriod}</td>
+                  <td data-label="Due date">{formatDate(a.dueDate)}</td>
+                  <td data-label="Status">
+                    <StatusPill
+                      value={a.status}
+                      tone={
+                        a.status === 'paid'
+                          ? 'success'
+                          : a.status === 'overdue'
+                            ? 'danger'
+                            : a.status === 'sent'
+                              ? 'info'
+                              : 'neutral'
+                      }
+                    />
+                  </td>
+                  <td data-label="Amount" className="font-bold">
+                    {Number(a.amount).toLocaleString('en-NG', {
+                      style: 'currency',
+                      currency: a.currency || 'NGN',
+                    })}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         )}
-      </div>
-    </div>
+      </Panel>
+    </Workspace>
   );
 }

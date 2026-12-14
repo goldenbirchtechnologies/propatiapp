@@ -8,6 +8,7 @@ export interface Tenant {
   name: string;
   email: string;
   unit: string;
+  unitId?: string;
   status: string;
   leaseEnd: string;
   noticePeriod: boolean;

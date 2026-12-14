@@ -8,7 +8,6 @@ import { managedListingWhere } from '@/lib/org-scope';
 import EstateManagerApplicationsClient from './EstateManagerApplicationsClient';
 import { getOrgPropertyAccess } from '@/lib/org-property-access';
 import { unitListingScope } from '@/lib/unit-detail';
-import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
@@ -134,8 +133,7 @@ export default async function EstateManagerApplicationsPage({ searchParams }: { 
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
-        {unitContext && <div className="mb-6 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"><Link className="text-sm font-medium text-emerald-900 underline dark:text-emerald-300" href={`/dashboard/estate-manager/units/${unitContext.id}?tab=tenants`}>Back to Unit {unitContext.unitNumber}</Link><h1 className="mt-3 text-xl font-semibold">Create a tenancy for Unit {unitContext.unitNumber}</h1><p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Review an application below. Approval prepares a draft agreement for the applicant; the tenancy remains pending until the agreement is signed.</p></div>}
-        <EstateManagerApplicationsClient applications={serialized} unitId={unitContext?.id} />
+        <EstateManagerApplicationsClient applications={serialized} unit={unitContext ?? undefined} />
       </ErrorBoundary>
     </DashboardShell>
   );

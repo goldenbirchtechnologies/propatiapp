@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
         fullName: true,
         email: true,
         currentlyRentingUnits: {
+          where: { organizationId: orgId },
           select: {
             id: true,
             buildingName: true,
@@ -70,6 +71,7 @@ export async function GET(request: NextRequest) {
         id: tenant.id,
         name: tenant.fullName,
         email: tenant.email,
+        unitId: unit?.id,
         unit: unit ? `${unit.buildingName ? `${unit.buildingName} ` : ''}${unit.unitNumber}` : '-',
         status,
         leaseEnd,

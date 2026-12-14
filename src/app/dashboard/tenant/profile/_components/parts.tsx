@@ -7,6 +7,9 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { TENANT_SECTIONS } from '@/lib/tenant-profile/completion';
+import { sectionInfo } from '../profileSections';
+import styles from '../profile.module.css';
 
 /* ------------------------------------------------------------------ */
 /* Field                                                               */
@@ -41,12 +44,12 @@ export function Field({
       </Label>
       {children}
       {error ? (
-        <p className="flex items-start gap-1 text-xs text-destructive" role="alert">
+        <p id={`${htmlFor}-error`} className="flex items-start gap-1 text-xs text-destructive" role="alert">
           <AlertCircle className="mt-px h-3 w-3 shrink-0" aria-hidden />
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{hint}</p>
+        <p id={`${htmlFor}-hint`} className="text-xs text-zinc-500 dark:text-zinc-400">{hint}</p>
       ) : null}
     </div>
   );
@@ -102,7 +105,8 @@ export function TextField({
         max={max}
         step={step}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-required={required}
+        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
         onChange={(e) => onChange(e.target.value)}
       />
     </Field>
@@ -139,6 +143,7 @@ export function TextAreaField({
         value={value}
         placeholder={placeholder}
         aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
         onChange={(e) => onChange(e.target.value)}
       />
     </Field>
@@ -162,21 +167,17 @@ export function SectionPanel({
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  const Icon = sectionInfo[TENANT_SECTIONS[index - 1]].icon;
   return (
-    <section
-      aria-labelledby={`section-${index}-title`}
-      className="rounded-xl border border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900/50"
-    >
-      <header className="border-b border-zinc-200 px-5 py-4 dark:border-white/[0.08] sm:px-6">
-        <p className="text-[11px] font-semibold tabular-nums text-primary">
-          {String(index).padStart(2, '0')}
-        </p>
-        <h2 id={`section-${index}-title`} className="mt-0.5 font-semibold text-zinc-900 dark:text-white">
-          {title}
-        </h2>
-        <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{description}</p>
+    <section aria-labelledby={`section-${index}-title`} className={styles.panel}>
+      <header className={styles.panelHeading}>
+        <span className={styles.icon}><Icon size={21} aria-hidden /></span>
+        <div>
+          <h2 id={`section-${index}-title`}>{title}</h2>
+          <p>{description}</p>
+        </div>
       </header>
-      <div className="space-y-5 p-5 sm:p-6">{children}</div>
+      <div className={styles.panelBody}>{children}</div>
       {footer}
     </section>
   );
@@ -202,8 +203,8 @@ export function SaveBar({
   const saving = state === 'saving';
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 px-5 py-3.5 dark:border-white/[0.08] sm:px-6">
-      <p aria-live="polite" className="text-xs">
+    <div className={styles.saveBar}>
+      <p aria-live="polite">
         {state === 'saving' && (
           <span className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Saving…
@@ -220,16 +221,11 @@ export function SaveBar({
           </span>
         )}
         {state === 'dirty' && <span className="text-zinc-500 dark:text-zinc-400">Unsaved changes</span>}
-        {state === 'idle' && <span className="text-zinc-400 dark:text-zinc-500">Nothing to save yet</span>}
       </p>
 
-      {/* Section forms keep their draft values locally, so the parent cannot
-          reliably switch `idle` to `dirty` on every field change. Allow the
-          current draft to be submitted from idle; only an active request
-          should lock the action. */}
-      <Button type="button" size="sm" onClick={onSave} disabled={saving}>
-        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Save className="h-3.5 w-3.5" aria-hidden />}
-        {state === 'saved' ? labels.saved : labels.idle}
+      <Button type="button" className={styles.primary} onClick={onSave} disabled={saving}>
+        <Save size={16} aria-hidden />
+        {labels.idle}
       </Button>
     </div>
   );

@@ -62,15 +62,15 @@ export function SectionAddressHistory({
   return (
     <SectionPanel
       index={7}
-      title="Where you have lived"
-      description="Your last few addresses. Landlords use these to ask previous landlords about you."
+      title="Address history"
+      description="Start with your current address, then add previous addresses."
       footer={
         <SaveBar
           state={state}
           error={error}
-          onSave={() =>
-            onSave(rows.filter((r) => r.addressLine1.trim() && r.city.trim()))
-          }
+          onSave={() => onSave(rows.map((row) => ({
+            ...row, addressLine1: row.addressLine1.trim(), city: row.city.trim(),
+          })))}
         />
       }
     >

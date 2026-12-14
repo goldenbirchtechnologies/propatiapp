@@ -1,8 +1,13 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft, CircleAlert } from 'lucide-react';
+import { editPath, PROFILE_PATH, selectedSection } from './profileSections';
+import styles from './profile.module.css';
 import { toast } from 'sonner';
-import { SectionRail, type RailItem } from './_components/SectionRail';
+import { SectionRail } from './_components/SectionRail';
 import type { SaveState } from './_components/parts';
 import type { TenantSectionId, TenantSectionSummary } from '@/lib/tenant-profile/completion';
 
@@ -20,6 +25,7 @@ import { SectionContact, type ContactValues } from './_sections/SectionContact';
 export interface TenantProfileData {
   account: {
     id: string;
+    isActive: boolean;
     fullName: string;
     email: string;
     phone: string | null;
@@ -46,19 +52,6 @@ export interface TenantProfileData {
   completion: TenantSectionSummary;
 }
 
-const SECTION_META: Record<TenantSectionId, { index: number; label: string }> = {
-  personal: { index: 1, label: 'Personal details' },
-  identity: { index: 2, label: 'Identity' },
-  employment: { index: 3, label: 'Employment' },
-  financial: { index: 4, label: 'Other income' },
-  guarantor: { index: 5, label: 'Guarantor' },
-  nextOfKin: { index: 6, label: 'Next of kin' },
-  addressHistory: { index: 7, label: 'Address history' },
-  emergencyContacts: { index: 8, label: 'Emergency contacts' },
-  preferences: { index: 9, label: 'Looking for' },
-  verification: { index: 10, label: 'Contact' },
-};
-
 /** Which API section each rail section writes to. Identity is read-only. */
 type ApiSection =
   | 'personal'
@@ -72,49 +65,77 @@ type ApiSection =
   | 'emergencyContacts';
 
 export default function TenantProfileClient({ data: initial }: { data: TenantProfileData }) {
-  const [activeId, setActiveId] = useState<TenantSectionId>('personal');
-  const [completion, setCompletion] = useState<TenantSectionSummary>(initial.completion);
+  const router = useRouter();
+  const params = useSearchParams();
+  const activeId = selectedSection(params.get('section'));
+  const [completion, setCompletion] = useState(initial.completion);
   const [states, setStates] = useState<Record<string, SaveState>>({});
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const active = completion.sections.find((section) => section.sectionId === activeId);
+  const panel = useRef<HTMLDivElement>(null);
+  const saving = Object.values(states).includes('saving');
 
-  const setState = (key: string, state: SaveState, error?: string) => {
-    setStates((s) => ({ ...s, [key]: state }));
-    setErrors((e) => ({ ...e, [key]: error }));
-  };
+  useEffect(() => setCompletion(initial.completion), [initial.completion]);
 
-  /**
-   * One save path for every section. Returns the recomputed summary so the
-   * rail can update without a reload, and surfaces the server's validation
-   * message instead of a generic "Save failed".
-   */
-  const saveSection = useCallback(
-    async (section: ApiSection, data: unknown) => {
-      setState(section, 'saving');
-      try {
-        const res = await fetch('/api/users/me/tenant-profile', {
+  useEffect(() => {
+    const content = panel.current?.closest('#main-content');
+    if (content) content.scrollTop = 0;
+  }, [activeId]);
+
+  function selectSection(id: TenantSectionId) {
+    // Updating the URL locally keeps the other section forms and their drafts mounted.
+    window.history.replaceState(null, '', editPath(id));
+  }
+
+  function markChanged() {
+    const key = activeId === 'verification' ? 'contact' : activeId;
+    if (states[key] !== 'dirty') setStates((previous) => ({ ...previous, [key]: 'dirty' }));
+  }
+
+  async function saveSection(section: ApiSection, data: unknown, contact?: ContactValues) {
+    const key = contact ? 'contact' : section;
+    setStates((previous) => ({ ...previous, [key]: 'saving' }));
+    try {
+      // Save the phone first. The address response will then include its current verification state.
+      if (contact) {
+        if (!contact.fullName.trim()) throw new Error('Enter your full name.');
+        const account = await fetch('/api/users/me/profile', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ section, data }),
+          body: JSON.stringify({
+            fullName: contact.fullName.trim(),
+            phone: contact.phone,
+            profileBio: contact.profileBio,
+          }),
         });
-        const json = await res.json().catch(() => ({}));
-
-        if (!res.ok) {
-          const detail =
-            json?.details?.[0]?.message || json?.error || 'Could not save that section';
-          throw new Error(detail);
+        if (!account.ok) {
+          const result = await account.json().catch(() => ({}));
+          throw new Error(result?.details?.[0]?.message || result?.error || 'Could not save your contact details.');
         }
-
-        if (json?.data?.completion) setCompletion(json.data.completion);
-        setState(section, 'saved');
-        toast.success('Saved');
-        // Let the "Saved" line stand for a moment, then go quiet.
-        setTimeout(() => setStates((s) => ({ ...s, [section]: 'idle' })), 2500);
-      } catch (e) {
-        setState(section, 'error', e instanceof Error ? e.message : 'Could not save that section');
       }
-    },
-    [],
-  );
+      const response = await fetch('/api/users/me/tenant-profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section, data }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = result?.details?.[0];
+        const row = typeof detail?.path?.[0] === 'number' ? `Entry ${detail.path[0] + 1} — ` : '';
+        throw new Error(row + (detail?.message || result?.error || 'Could not save this section.'));
+      }
+      if (result?.data?.completion) setCompletion(result.data.completion);
+      setStates((previous) => ({ ...previous, [key]: 'saved' }));
+      toast.success('Changes saved');
+      router.refresh();
+    } catch (error) {
+      setStates((previous) => ({ ...previous, [key]: 'error' }));
+      setErrors((previous) => ({
+        ...previous, [key]: error instanceof Error ? error.message : 'Could not save this section.',
+      }));
+      if (contact) router.refresh();
+    }
+  }
 
   /** Numbers come off the wire as strings in form state; the API wants numbers. */
   const num = (value: string): number | null => {
@@ -124,216 +145,158 @@ export default function TenantProfileClient({ data: initial }: { data: TenantPro
     return Number.isFinite(n) ? n : null;
   };
 
-  const railItems: RailItem[] = useMemo(
-    () =>
-      completion.sections.map((s) => ({
-        id: s.sectionId,
-        index: SECTION_META[s.sectionId]?.index ?? 0,
-        label: SECTION_META[s.sectionId]?.label ?? s.sectionId,
-        done: s.done,
-        missing: s.missing,
-      })),
-    [completion],
-  );
-
   return (
-    <div className="min-w-0">
-      <header className="mb-5">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white sm:text-2xl tracking-tight">Your profile</h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          This is what a landlord sees when you apply. The more complete it is, the faster you hear back.
-        </p>
+    <div className={styles.page}>
+      <Link className={styles.back} href={PROFILE_PATH}><ArrowLeft size={16} aria-hidden /> Back to my profile</Link>
+      <header className={styles.heading}>
+        <div>
+          <h1>Edit profile</h1>
+          <p>Save each section before leaving the editor.</p>
+        </div>
       </header>
-
-      {/* `min-w-0` on both columns: a grid child defaults to min-width:auto and
-          would otherwise refuse to shrink, re-introducing the page overflow. */}
-      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[248px_minmax(0,1fr)]">
-        <SectionRail
-          items={railItems}
-          activeId={activeId}
-          onSelect={setActiveId}
-          percent={completion.percent}
-          completedCount={completion.completedCount}
-        />
-
-        <div className="min-w-0 space-y-5">
-          {activeId === 'personal' && (
-            <SectionPersonal
-              values={initial.personal}
-              state={states.personal ?? 'idle'}
-              error={errors.personal}
-              onSave={(v) =>
-                saveSection('personal', {
-                  dateOfBirth: v.dateOfBirth ? new Date(v.dateOfBirth) : null,
-                  gender: v.gender,
-                  nationality: v.nationality,
-                  stateOfResidence: v.stateOfResidence,
-                  lga: v.lga,
-                  maritalStatus: v.maritalStatus,
-                })
-              }
-            />
-          )}
-
-          {activeId === 'identity' && (
-            <SectionIdentity
-              idType={initial.account.idType}
-              idVerified={initial.verification.idVerified}
-              ninVerified={initial.verification.ninVerified}
-              incomeVerified={initial.verification.incomeVerified}
-            />
-          )}
-
-          {activeId === 'employment' && (
-            <SectionEmployment
-              values={initial.employment}
-              state={states.employment ?? 'idle'}
-              error={errors.employment}
-              onSave={(v) =>
-                saveSection('employment', {
-                  employmentStatus: v.employmentStatus,
-                  employmentType: v.employmentType,
-                  employerName: v.employerName,
-                  jobTitle: v.jobTitle,
-                  yearsInEmployment: v.yearsInEmployment,
-                  yearlyIncome: num(v.yearlyIncome),
-                })
-              }
-            />
-          )}
-
-          {activeId === 'financial' && (
-            <SectionFinancial
-              values={initial.financial}
-              state={states.financial ?? 'idle'}
-              error={errors.financial}
-              onSave={(v) => saveSection('financial', v)}
-            />
-          )}
-
-          {activeId === 'guarantor' && (
-            <SectionGuarantor
-              values={initial.guarantor}
-              state={states.guarantor ?? 'idle'}
-              error={errors.guarantor}
-              onSave={(v) => saveSection('guarantor', v)}
-            />
-          )}
-
-          {activeId === 'nextOfKin' && (
-            <SectionNextOfKin
-              values={initial.nextOfKin}
-              state={states.nextOfKin ?? 'idle'}
-              error={errors.nextOfKin}
-              onSave={(v) => saveSection('nextOfKin', v)}
-            />
-          )}
-
-          {activeId === 'addressHistory' && (
-            <SectionAddressHistory
-              values={initial.addresses}
-              state={states.addressHistory ?? 'idle'}
-              error={errors.addressHistory}
-              onSave={(v) =>
-                saveSection(
-                  'addressHistory',
-                  v.map((row) => ({
-                    ...row,
-                    addressLine2: row.addressLine2 || null,
-                    state: row.state || null,
-                    moveInDate: row.moveInDate ? new Date(row.moveInDate) : null,
-                    moveOutDate: row.moveOutDate ? new Date(row.moveOutDate) : null,
-                  })),
-                )
-              }
-            />
-          )}
-
-          {activeId === 'emergencyContacts' && (
-            <SectionEmergencyContacts
-              values={initial.emergencyContacts}
-              state={states.emergencyContacts ?? 'idle'}
-              error={errors.emergencyContacts}
-              onSave={(v) => saveSection('emergencyContacts', v)}
-            />
-          )}
-
-          {activeId === 'preferences' && (
-            <SectionPreferences
-              values={initial.preferences}
-              state={states.preferences ?? 'idle'}
-              error={errors.preferences}
-              onSave={(v) =>
-                saveSection('preferences', {
-                  preferredState: v.preferredState,
-                  preferredBedrooms: num(v.preferredBedrooms),
-                  maxMonthlyBudget: num(v.maxMonthlyBudget),
-                  preferredMoveInDate: v.preferredMoveInDate ? new Date(v.preferredMoveInDate) : null,
-                  pendingLeaseDuration: v.pendingLeaseDuration,
-                  occupants: num(v.occupants),
-                  hasPets: v.hasPets,
-                  petsDetail: v.petsDetail,
-                })
-              }
-            />
-          )}
-
-          {activeId === 'verification' && (
-            <SectionContact
-              values={{
-                fullName: initial.account.fullName,
-                phone: initial.account.phone,
-                addressLine1: initial.address.addressLine1,
-                city: initial.address.city,
-                profileBio: initial.profileBio,
-              }}
-              phoneVerified={initial.verification.phoneVerified}
-              state={states.contact ?? 'idle'}
-              error={errors.contact}
-              onSave={async (v) => {
-                // Two routes: account fields, then the address. Both must
-                // succeed before the section reports Saved.
-                setState('contact', 'saving');
-                try {
-                  const [accountRes, addressRes] = await Promise.all([
-                    fetch('/api/users/me/profile', {
-                      method: 'PATCH',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({
-                        fullName: v.fullName.trim() || undefined,
-                        phone: v.phone,
-                        profileBio: v.profileBio,
-                      }),
-                    }),
-                    fetch('/api/users/me/tenant-profile', {
-                      method: 'PATCH',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({
-                        section: 'address',
-                        data: { addressLine1: v.addressLine1, city: v.city },
-                      }),
-                    }),
-                  ]);
-
-                  if (!accountRes.ok) {
-                    const j = await accountRes.json().catch(() => ({}));
-                    throw new Error(j?.error || j?.details?.[0]?.message || 'Could not save your details');
-                  }
-                  if (!addressRes.ok) {
-                    const j = await addressRes.json().catch(() => ({}));
-                    throw new Error(j?.error || j?.details?.[0]?.message || 'Could not save your address');
-                  }
-
-                  const json = await addressRes.json().catch(() => ({}));
-                  if (json?.data?.completion) setCompletion(json.data.completion);
-                  setState('contact', 'saved');
-                  toast.success('Saved');
-                  setTimeout(() => setStates((s) => ({ ...s, contact: 'idle' })), 2500);
-                } catch (e) {
-                  setState('contact', 'error', e instanceof Error ? e.message : 'Could not save');
+      <div className={styles.editor}>
+        <SectionRail activeId={activeId} completion={completion} onSelect={selectSection} />
+        <div ref={panel} className="min-w-0">
+          <fieldset className="min-w-0" disabled={saving} onChange={markChanged}>
+            <div hidden={activeId !== 'personal'}>
+              <SectionPersonal
+                values={initial.personal}
+                state={states.personal ?? 'idle'}
+                error={errors.personal}
+                onSave={(v) =>
+                  saveSection('personal', {
+                    dateOfBirth: v.dateOfBirth ? new Date(v.dateOfBirth) : null,
+                    gender: v.gender,
+                    nationality: v.nationality,
+                    stateOfResidence: v.stateOfResidence,
+                    lga: v.lga,
+                    maritalStatus: v.maritalStatus,
+                  })
                 }
-              }}
-            />
+              />
+            </div>
+
+            <div hidden={activeId !== 'identity'}>
+              <SectionIdentity
+                idType={initial.account.idType}
+                idVerified={initial.verification.idVerified}
+                ninVerified={initial.verification.ninVerified}
+                incomeVerified={initial.verification.incomeVerified}
+              />
+            </div>
+
+            <div hidden={activeId !== 'employment'}>
+              <SectionEmployment
+                values={initial.employment}
+                state={states.employment ?? 'idle'}
+                error={errors.employment}
+                onSave={(v) =>
+                  saveSection('employment', {
+                    employmentStatus: v.employmentStatus,
+                    employmentType: v.employmentType,
+                    employerName: v.employerName,
+                    jobTitle: v.jobTitle,
+                    yearsInEmployment: v.yearsInEmployment,
+                    yearlyIncome: num(v.yearlyIncome),
+                  })
+                }
+              />
+            </div>
+
+            <div hidden={activeId !== 'financial'}>
+              <SectionFinancial
+                values={initial.financial}
+                state={states.financial ?? 'idle'}
+                error={errors.financial}
+                onSave={(v) => saveSection('financial', v)}
+              />
+            </div>
+
+            <div hidden={activeId !== 'guarantor'}>
+              <SectionGuarantor
+                values={initial.guarantor}
+                state={states.guarantor ?? 'idle'}
+                error={errors.guarantor}
+                onSave={(v) => saveSection('guarantor', v)}
+              />
+            </div>
+
+            <div hidden={activeId !== 'nextOfKin'}>
+              <SectionNextOfKin
+                values={initial.nextOfKin}
+                state={states.nextOfKin ?? 'idle'}
+                error={errors.nextOfKin}
+                onSave={(v) => saveSection('nextOfKin', v)}
+              />
+            </div>
+
+            <div hidden={activeId !== 'addressHistory'}>
+              <SectionAddressHistory
+                values={initial.addresses}
+                state={states.addressHistory ?? 'idle'}
+                error={errors.addressHistory}
+                onSave={(v) =>
+                  saveSection(
+                    'addressHistory',
+                    v.map((row) => ({
+                      ...row,
+                      addressLine2: row.addressLine2 || null,
+                      state: row.state || null,
+                      moveInDate: row.moveInDate ? new Date(row.moveInDate) : null,
+                      moveOutDate: row.moveOutDate ? new Date(row.moveOutDate) : null,
+                    })),
+                  )
+                }
+              />
+            </div>
+
+            <div hidden={activeId !== 'emergencyContacts'}>
+              <SectionEmergencyContacts
+                values={initial.emergencyContacts}
+                state={states.emergencyContacts ?? 'idle'}
+                error={errors.emergencyContacts}
+                onSave={(v) => saveSection('emergencyContacts', v)}
+              />
+            </div>
+
+            <div hidden={activeId !== 'preferences'}>
+              <SectionPreferences
+                values={initial.preferences}
+                state={states.preferences ?? 'idle'}
+                error={errors.preferences}
+                onSave={(v) =>
+                  saveSection('preferences', {
+                    preferredState: v.preferredState,
+                    preferredBedrooms: num(v.preferredBedrooms),
+                    maxMonthlyBudget: num(v.maxMonthlyBudget),
+                    preferredMoveInDate: v.preferredMoveInDate ? new Date(v.preferredMoveInDate) : null,
+                    pendingLeaseDuration: v.pendingLeaseDuration,
+                    occupants: num(v.occupants),
+                    hasPets: v.hasPets,
+                    petsDetail: v.petsDetail,
+                  })
+                }
+              />
+            </div>
+
+            <div hidden={activeId !== 'verification'}>
+              <SectionContact
+                values={{
+                  fullName: initial.account.fullName,
+                  phone: initial.account.phone,
+                  addressLine1: initial.address.addressLine1,
+                  city: initial.address.city,
+                  profileBio: initial.profileBio,
+                }}
+                phoneVerified={initial.verification.phoneVerified}
+                state={states.contact ?? 'idle'}
+                error={errors.contact}
+                onSave={(v) => saveSection('address', { addressLine1: v.addressLine1, city: v.city }, v)}
+              />
+            </div>
+          </fieldset>
+          {active && !active.done && (
+            <p className={styles.missing}><CircleAlert size={16} aria-hidden />Still needed — {active.missing.join(', ')}</p>
           )}
         </div>
       </div>

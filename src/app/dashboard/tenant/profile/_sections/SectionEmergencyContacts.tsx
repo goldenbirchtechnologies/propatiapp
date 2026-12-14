@@ -54,7 +54,9 @@ export function SectionEmergencyContacts({
         <SaveBar
           state={state}
           error={error}
-          onSave={() => onSave(rows.filter((r) => r.name.trim() && r.phone.trim()))}
+          onSave={() => onSave(rows.map((row) => ({
+            ...row, name: row.name.trim(), relationship: row.relationship.trim(), phone: row.phone.trim(),
+          })))}
         />
       }
     >

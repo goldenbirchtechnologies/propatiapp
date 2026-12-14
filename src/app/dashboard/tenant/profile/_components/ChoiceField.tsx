@@ -38,7 +38,8 @@ export function ChoiceField<T extends string>({
         value={value ?? NONE}
         onValueChange={(next) => onChange(next === NONE ? null : (next as T))}
       >
-        <SelectTrigger id={id} aria-invalid={error ? true : undefined}>
+        <SelectTrigger id={id} aria-invalid={error ? true : undefined} aria-required={required}
+          aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

@@ -7,6 +7,7 @@ import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { tenantProfileSummary } from '@/lib/tenant-profile/completion';
 import TenantProfileClient, { type TenantProfileData } from './TenantProfileClient';
 import TenantProfileOverview from './TenantProfileOverview';
+import styles from './profile.module.css';
 
 const iso = (d: Date | null | undefined): string | null =>
   d ? new Date(d).toISOString().slice(0, 10) : null;
@@ -64,6 +65,7 @@ export default async function TenantProfilePage({ searchParams }: { searchParams
   const data: TenantProfileData = {
     account: {
       id: user.id,
+      isActive: user.isActive,
       fullName: user.fullName,
       email: user.email,
       phone: u.phone ?? null,
@@ -144,16 +146,19 @@ export default async function TenantProfilePage({ searchParams }: { searchParams
     completion,
   };
 
+  const editing = (await searchParams)?.edit === '1';
   return (
-    <TenantRailShell
-      navigation={TENANT_NAVIGATION}
-      userRole={user.role}
-      userName={user.fullName}
-      userAvatar={user.avatarUrl || undefined}
-    >
-      <ErrorBoundary>
-        {(await searchParams)?.edit === '1' ? <TenantProfileClient data={data} /> : <TenantProfileOverview data={data} />}
-      </ErrorBoundary>
-    </TenantRailShell>
+    <div className={styles.workspace}>
+      <TenantRailShell
+        navigation={TENANT_NAVIGATION}
+        userRole={user.role}
+        userName={user.fullName}
+        userAvatar={user.avatarUrl || undefined}
+      >
+        <ErrorBoundary>
+          {editing ? <TenantProfileClient data={data} /> : <TenantProfileOverview data={data} />}
+        </ErrorBoundary>
+      </TenantRailShell>
+    </div>
   );
 }

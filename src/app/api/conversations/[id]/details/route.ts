@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { withAuth } from '@/lib/api-auth';
 import { canAccessConversation, parseConversationParticipants } from '@/lib/conversation-access';
 import { prisma } from '@/lib/prisma';
@@ -48,8 +49,6 @@ export async function GET(request: NextRequest, { params }: RouteProps) {
     const conversation = await prisma.conversation.findUnique({
       where: { id },
       include: {
-        landlord: { select: { id: true, fullName: true, avatarUrl: true, role: true, email: true, phone: true } },
-        tenant: { select: { id: true, fullName: true, avatarUrl: true, role: true, email: true, phone: true } },
         agent: { select: { id: true, fullName: true, avatarUrl: true, role: true, email: true, phone: true } },
         booking: {
           select: {
@@ -145,7 +144,8 @@ export async function GET(request: NextRequest, { params }: RouteProps) {
         })
       : null);
 
-    const [tenancy, application, maintenanceTicket, inspection, sharedFiles] = await Promise.all([
+    // A failed optional lookup should not discard the authorised conversation.
+    const results = await Promise.allSettled([
       conversation.listingId && landlordId && tenantId
         ? prisma.agreement.findFirst({
             where: { listingId: conversation.listingId, landlordId, tenantId },
@@ -164,7 +164,13 @@ export async function GET(request: NextRequest, { params }: RouteProps) {
         ? prisma.maintenanceTicket.findFirst({
             where: { listingId: conversation.listingId, tenantId },
             orderBy: { updatedAt: 'desc' },
-            select: { id: true, reference: true, title: true, status: true, createdAt: true, scheduledAppointmentAt: true },
+            select: {
+              id: true, reference: true, title: true, status: true,
+              // Older maintenance schemas only have the tenant's preferred time.
+              ...('scheduledAppointmentAt' in Prisma.MaintenanceTicketScalarFieldEnum
+                ? { scheduledAppointmentAt: true }
+                : {}),
+            },
           })
         : Promise.resolve(null),
       conversation.listingId && tenantId
@@ -188,6 +194,18 @@ export async function GET(request: NextRequest, { params }: RouteProps) {
         },
       }),
     ]);
+
+    const sections = ['tenancy', 'application', 'maintenance', 'inspection', 'shared files'];
+    const unavailable = results.flatMap((result, index) => {
+      if (result.status === 'fulfilled') return [];
+      console.error(`[conversation details] ${sections[index]} unavailable`, result.reason);
+      return [sections[index]];
+    });
+    const tenancy = results[0].status === 'fulfilled' ? results[0].value : null;
+    const application = results[1].status === 'fulfilled' ? results[1].value : null;
+    const maintenanceTicket = results[2].status === 'fulfilled' ? results[2].value : null;
+    const inspection = results[3].status === 'fulfilled' ? results[3].value : null;
+    const sharedFiles = results[4].status === 'fulfilled' ? results[4].value : [];
 
     const assignedTeamMember = conversation.agent
       ?? conversation.listing?.agent
@@ -243,6 +261,7 @@ export async function GET(request: NextRequest, { params }: RouteProps) {
     return NextResponse.json({
       success: true,
       data: {
+        unavailable,
         contacts: maskedContacts,
         property: property ? {
           id: property.id,
@@ -301,7 +320,9 @@ export async function GET(request: NextRequest, { params }: RouteProps) {
           createdAt: conversation.createdAt,
           lastActivityAt: conversation.lastMessageAt ?? conversation.updatedAt,
           applicationCreatedAt: application?.createdAt ?? null,
-          maintenanceAppointmentAt: maintenanceTicket?.scheduledAppointmentAt ?? null,
+          maintenanceAppointmentAt: maintenanceTicket && 'scheduledAppointmentAt' in maintenanceTicket
+            ? maintenanceTicket.scheduledAppointmentAt ?? null
+            : null,
           inspectionDate: inspection?.date ?? null,
         },
       },

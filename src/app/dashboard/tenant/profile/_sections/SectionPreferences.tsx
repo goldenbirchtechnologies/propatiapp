@@ -41,8 +41,8 @@ export function SectionPreferences({
   return (
     <SectionPanel
       index={9}
-      title="What you are looking for"
-      description="Used to match you with homes, and to show landlords you fit their listing."
+      title="Rental preferences"
+      description="Choose where you want to live and what you can spend each month."
       footer={<SaveBar state={state} error={error} onSave={() => onSave(values)} />}
     >
       <div className="grid gap-4 sm:grid-cols-2">

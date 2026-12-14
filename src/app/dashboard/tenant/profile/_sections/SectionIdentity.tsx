@@ -5,6 +5,7 @@ import { SectionPanel } from '../_components/parts';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import styles from '../profile.module.css';
 
 /**
  * Read-only: this section reports verification, it does not collect it. The
@@ -33,7 +34,7 @@ export function SectionIdentity({
           icon={<IdCard className="h-4 w-4" aria-hidden />}
           label={idType ? idType.toUpperCase() : 'Government ID'}
           ok={idVerified}
-          hint="Verified with Dojah"
+          hint="Identity check with Dojah"
         />
         <StatusRow
           icon={<ShieldCheck className="h-4 w-4" aria-hidden />}
@@ -54,10 +55,10 @@ export function SectionIdentity({
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-500/10">
           <p className="font-medium text-amber-900 dark:text-amber-200">Your ID is not verified yet</p>
           <p className="mt-1 text-xs text-amber-800 dark:text-amber-300/90">
-            Most landlords will not consider an application without a verified ID.
+            Complete the identity check to finish this section.
           </p>
-          <Button asChild size="sm" className="mt-3">
-            <Link href="/verification">Start verification</Link>
+          <Button asChild className={`mt-3 ${styles.primary}`}>
+            <Link href="/dashboard/verification/dojah-kyc">Start verification</Link>
           </Button>
         </div>
       )}

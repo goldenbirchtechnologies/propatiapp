@@ -4,7 +4,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
-import { Button } from '@/components/ui/button';
+import { ArrowLeft, Building2, ChevronRight, Users, BadgeCheck, CreditCard, Save } from 'lucide-react';
+import { WorkspaceHeading } from '../EstateWorkspace';
 import {
   Feedback,
   Field,
@@ -12,8 +13,6 @@ import {
   LoadState,
   request,
   ROOT,
-  Section,
-  SettingsPage,
   Status,
   useSettingsOrganization,
   useUnsavedChanges,
@@ -23,6 +22,7 @@ export default function OrganizationSettingsPage() {
   const query = useSettingsOrganization();
   const cache = useQueryClient();
   const { organizations, setOrganization } = useActiveOrganization();
+  const choices = Array.from(new Map(organizations.map((item) => [item.id, item])).values());
   const profile = useQuery({
     queryKey: ['estate-settings', 'profile'],
     queryFn: async () => (await request<{ data: { id: string } }>('/api/users/me/profile')).data,
@@ -73,7 +73,12 @@ export default function OrganizationSettingsPage() {
         }),
       });
       cache.setQueryData(['estate-settings', 'organization', org.id], { ...org, ...result.data });
-      setDraft({ name: result.data.name, billingEmail: result.data.billingEmail || '', address: result.data.address || '', cacNumber: result.data.cacNumber || '' });
+      setDraft({
+        name: result.data.name,
+        billingEmail: result.data.billingEmail || '',
+        address: result.data.address || '',
+        cacNumber: result.data.cacNumber || '',
+      });
       if (query.selected) setOrganization({ ...query.selected, name: draft.name.trim() });
       setFeedback('Organization details saved.');
     } catch (error) {
@@ -84,138 +89,164 @@ export default function OrganizationSettingsPage() {
     }
   };
   return (
-    <SettingsPage
-      title="Organization Settings"
-      description="Manage the shared details of your estate management organization."
-      action={
-        <Button asChild variant="outline">
-          <Link href={`${ROOT}/profile#organization`}>Back to profile</Link>
-        </Button>
-      }
-    >
-      {organizations.length > 1 && (
+    <div className="em-work">
+      <WorkspaceHeading
+        title="Organization settings"
+        description="Manage the business details and billing contact your team shares."
+      >
+        <Link className="ew-button" href={`${ROOT}/profile#organization`}>
+          <ArrowLeft size={16} />
+          Back to profile
+        </Link>
+      </WorkspaceHeading>
+      {choices.length > 1 && (
         <Field htmlFor="settings-org" label="Organization">
           <select
             id="settings-org"
             className={`${inputClass} max-w-md`}
             value={query.selected?.id || ''}
-            onChange={(e) => {
-              if (dirty && !window.confirm('Discard unsaved changes and switch organization?'))
-                return;
-              const next = organizations.find((item) => item.id === e.target.value);
+            disabled={saving}
+            onChange={(event) => {
+              if (dirty && !window.confirm('Discard unsaved changes and switch organization?')) return;
+              const next = choices.find((item) => item.id === event.target.value);
               if (next) {
                 setOrganization(next);
                 setFeedback('');
+                setFailed(false);
               }
             }}
           >
-            {Array.from(new Map(organizations.map((item) => [item.id, item])).values()).map(
-              (item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              )
-            )}
+            {choices.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
           </select>
         </Field>
       )}
       <LoadState loading={query.isFetching && !org} error={query.error} retry={query.refetch} />
       {!query.selected && (
-        <Section title="Link your organization">
-          <p className="text-sm text-muted-foreground">
-            Create an organization to manage its business details and team.
-          </p>
-          <Button asChild className="mt-4">
-            <Link href={`${ROOT}/organizations/new`}>Create organization</Link>
-          </Button>
-        </Section>
+        <section className="ew-panel ew-pad space-y-4">
+          <h2>Link your organization</h2>
+          <p>Create an organization to manage its business details and team.</p>
+          <Link className="ew-button ew-primary" href={`${ROOT}/organizations/new`}>
+            Create organization
+          </Link>
+        </section>
       )}
       {org && (
-        <Section
-          title="Business details"
-          description={
-            canEdit
-              ? 'These details are shared with your organization. Changes save to the selected organization.'
-              : 'Only an organization owner or manager can edit these details.'
-          }
-        >
-          <div className="mb-6">
-            <Status value={org.verified ? 'verified' : 'Not verified'} />
-          </div>
-          <form onSubmit={save} className="space-y-6">
-            <fieldset disabled={!canEdit || saving} className="grid gap-5 sm:grid-cols-2">
-              <Field htmlFor="org-name" label="Organization name *" error={nameError}>
-                <input
-                  id="org-name"
-                  required
-                  maxLength={100}
-                  className={inputClass}
-                  value={draft.name}
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+        <div className="ew-split">
+          <section className="ew-panel">
+            <header className="ew-section-head">
+              <h2>Business details</h2>
+              {!canEdit && !profile.isPending && <span className="ew-tag">Read only</span>}
+            </header>
+            <form onSubmit={save}>
+              <fieldset disabled={!canEdit || saving} className="ew-fields ew-pad">
+                <Field htmlFor="org-name" label="Organization name *" error={nameError}>
+                  <input
+                    id="org-name"
+                    required
+                    maxLength={100}
+                    className={inputClass}
+                    value={draft.name}
+                    onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                  />
+                </Field>
+                <Field htmlFor="org-cac" label="CAC registration number">
+                  <input
+                    id="org-cac"
+                    placeholder="Registration number"
+                    maxLength={100}
+                    className={inputClass}
+                    value={draft.cacNumber}
+                    onChange={(e) => setDraft({ ...draft, cacNumber: e.target.value })}
+                  />
+                </Field>
+                <Field htmlFor="org-billing-email" label="Billing email" error={emailError}>
+                  <input
+                    id="org-billing-email"
+                    type="email"
+                    className={inputClass}
+                    value={draft.billingEmail}
+                    onChange={(e) => setDraft({ ...draft, billingEmail: e.target.value })}
+                  />
+                </Field>
+                <Field htmlFor="org-address" label="Office address">
+                  <textarea
+                    id="org-address"
+                    placeholder="Street, city and state"
+                    autoComplete="street-address"
+                    rows={2}
+                    className={inputClass}
+                    value={draft.address}
+                    onChange={(e) => setDraft({ ...draft, address: e.target.value })}
+                  />
+                </Field>
+              </fieldset>
+              <p className="ew-note">
+                {canEdit
+                  ? 'Saving changes does not submit a verification request.'
+                  : 'Only an organization owner or manager can edit these details.'}
+              </p>
+              <div className="ew-section-head border-t">
+                <Feedback
+                  message={dirty && !failed ? 'You have unsaved changes.' : feedback}
+                  error={failed}
                 />
-              </Field>
-              <Field htmlFor="org-billing-email" label="Billing email" error={emailError}>
-                <input
-                  id="org-billing-email"
-                  type="email"
-                  className={inputClass}
-                  value={draft.billingEmail}
-                  onChange={(e) => setDraft({ ...draft, billingEmail: e.target.value })}
-                />
-              </Field>
-              <Field htmlFor="org-cac" label="CAC registration number">
-                <input
-                  id="org-cac"
-                  maxLength={100}
-                  className={inputClass}
-                  value={draft.cacNumber}
-                  onChange={(e) => setDraft({ ...draft, cacNumber: e.target.value })}
-                />
-              </Field>
-              <Field htmlFor="org-address" label="Business address / office location">
-                <textarea
-                  id="org-address"
-                  autoComplete="street-address"
-                  rows={3}
-                  className={inputClass}
-                  value={draft.address}
-                  onChange={(e) => setDraft({ ...draft, address: e.target.value })}
-                />
-              </Field>
-            </fieldset>
-            <p className="text-xs leading-5 text-muted-foreground">
-              Separate legal names, trading names, and organization types are not currently
-              recorded. Updating these details does not submit a verification request.
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-              <Feedback
-                message={feedback || (dirty ? 'You have unsaved changes.' : '')}
-                error={failed}
-              />
-              {canEdit && (
-                <Button type="submit" disabled={!dirty || !!nameError || !!emailError || saving}>
-                  {saving ? 'Saving…' : 'Save organization details'}
-                </Button>
-              )}
+                {canEdit && (
+                  <div className="em-actions">
+                    {dirty && (
+                      <button
+                        className="ew-button"
+                        type="button"
+                        disabled={saving}
+                        onClick={() => {
+                          setDraft(saved);
+                          setFeedback('');
+                          setFailed(false);
+                        }}
+                      >
+                        Discard
+                      </button>
+                    )}
+                    <button
+                      className="ew-button ew-primary"
+                      type="submit"
+                      disabled={!dirty || !!nameError || !!emailError || saving}
+                    >
+                      <Save size={16} />
+                      {saving ? 'Saving…' : 'Save changes'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </form>
+          </section>
+          <aside className="ew-panel">
+            <div className="ew-identity">
+              <Building2 size={24} />
+              <h2>{org.name}</h2>
+              <Status value={org.verified ? 'verified' : 'Not verified'} />
             </div>
-          </form>
-        </Section>
+            <Link className="ew-row" href={`${ROOT}/invite-property-manager`}>
+              <Users size={18} />
+              <span>Invite a team member</span>
+              <ChevronRight size={16} />
+            </Link>
+            <Link className="ew-row" href={`${ROOT}/verification`}>
+              <BadgeCheck size={18} />
+              <span>View verification</span>
+              <ChevronRight size={16} />
+            </Link>
+            <Link className="ew-row" href={`${ROOT}/subscription`}>
+              <CreditCard size={18} />
+              <span>Subscription</span>
+              <ChevronRight size={16} />
+            </Link>
+          </aside>
+        </div>
       )}
-      {org && (
-        <Section
-          title="Team and verification"
-          description="Organization access is separate from your personal sign-in security."
-        >
-          <div className="flex flex-wrap gap-3">
-            <Button asChild variant="outline">
-              <Link href={`${ROOT}/invite-property-manager`}>Manage team access</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`${ROOT}/verification`}>View verification</Link>
-            </Button>
-          </div>
-        </Section>
-      )}
-    </SettingsPage>
+    </div>
   );
 }

@@ -1,12 +1,18 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ESTATE_MANAGER_NAVIGATION, estateMenuPath, getActiveNavHref } from '@/lib/navigation';
+import { getWorkspaceTabs } from '@/lib/workspace-navigation';
 
 const home = '/dashboard/estate-manager';
 const items = ESTATE_MANAGER_NAVIGATION.flatMap(section => section.items);
 const links = items.flatMap(item => [item, ...(item.children ?? [])]);
 
 describe('estate manager workspace navigation', () => {
+  it.each(['organizations', 'invite-property-manager'])('groups %s with organization access', path => {
+    const { tabs } = getWorkspaceTabs('estate_manager', home + '/' + path);
+    expect(tabs.map(tab => tab.href)).toEqual([home + '/organizations', home + '/invite-property-manager']);
+  });
+
   it('keeps the same four workspace shortcuts as the landlord shell', () => {
     expect(items.flatMap(item => item.mobileLabel || [])).toEqual(['Home', 'Portfolio', 'Tenants', 'Messages']);
   });

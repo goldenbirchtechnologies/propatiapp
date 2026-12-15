@@ -286,6 +286,11 @@
   .header > button[aria-label="Open quick navigation"] svg { height: 1.125rem; width: 1.125rem; }
 }
 
+@media (max-width: 430px) {
+  /* The full page title is already visible below the section tabs. */
+  .workspace:global(.shell-estate):has(:global(.em-work)) .crumb strong { display: none; }
+}
+
 /* Agent workspace shares the shell's viewport, search, drawer and theme. */
 .agent > :global(.main-area) > .agentContent {
   --foreground: var(--ink);

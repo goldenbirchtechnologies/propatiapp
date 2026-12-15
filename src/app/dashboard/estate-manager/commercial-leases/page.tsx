@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  Store,
   TrendingUp,
   AlertTriangle,
   Receipt,
   CalendarClock,
-  Search,
   Download,
   Eye,
   Mail,
@@ -17,8 +15,7 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
-import { DashboardShell } from '@/components/layout/DashboardShell';
+import { EmptyRecords, Metric, RecordSearch, WorkspaceHeading } from '../EstateWorkspace';
 import { useActiveOrganization, useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
 import { NoOrgState } from '@/components/organizations/NoOrgState';
 
@@ -43,12 +40,8 @@ interface UtilityRollup {
 }
 
 // ─── Style primitives ───
-const CARD = 'rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900';
-const LABEL = 'text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
 const MUTED = 'text-xs text-zinc-500 dark:text-zinc-400';
 const TH = 'px-6 py-4 text-left text-[11px] font-semibold text-zinc-500 dark:text-zinc-400';
-const SELECT =
-  'appearance-none rounded-lg border border-zinc-200 bg-white py-2.5 pl-3.5 pr-8 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white';
 
 function ngn(amount: number): string {
   return `₦${Math.round(amount).toLocaleString('en-NG')}`;
@@ -82,9 +75,21 @@ function formatDate(value: string | null): string {
 type DerivedStatus = 'paid' | 'overdue' | 'partial';
 
 const STATUS_META: Record<DerivedStatus, { label: string; cls: string; dot: string }> = {
-  paid: { label: 'Paid', cls: 'bg-[var(--sovereign-container-bg)] text-[var(--sovereign-hover)] border-primary dark:bg-primary/10 dark:text-[#4edea3] dark:border-primary/30', dot: 'bg-primary' },
-  overdue: { label: 'Overdue', cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/30', dot: 'bg-rose-500' },
-  partial: { label: 'Partial', cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30', dot: 'bg-amber-500' },
+  paid: {
+    label: 'Paid',
+    cls: 'ew-positive',
+    dot: 'bg-primary',
+  },
+  overdue: {
+    label: 'Overdue',
+    cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/30',
+    dot: 'bg-rose-500',
+  },
+  partial: {
+    label: 'Partial',
+    cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30',
+    dot: 'bg-amber-500',
+  },
 };
 
 function initialsOf(name: string | null | undefined, email?: string): string {
@@ -128,7 +133,9 @@ export default function EstateManagerCommercialLeasesPage() {
       // org's utility data through the estate-manager utilities endpoint.
       const rollup: UtilityRollup = {};
       try {
-        const uRes = await fetch(`/api/dashboard/estate-manager/utilities?orgId=${orgId}`, { cache: 'no-store' });
+        const uRes = await fetch(`/api/dashboard/estate-manager/utilities?orgId=${orgId}`, {
+          cache: 'no-store',
+        });
         if (uRes.ok) {
           const uJson = await uRes.json();
           const allocs = uJson?.data ?? uJson?.allocations ?? [];
@@ -173,7 +180,7 @@ export default function EstateManagerCommercialLeasesPage() {
       else if (unpaidUtilities > 0) status = 'partial';
       else if (days !== null && days <= 0) status = 'overdue';
 
-      const arrears = status === 'paid' ? 0 : unpaidUtilities || (billed - serviceCharge - utilities);
+      const arrears = status === 'paid' ? 0 : unpaidUtilities || billed - serviceCharge - utilities;
 
       return { unit: u, baseRent, serviceCharge, utilities, billed, status, arrears, daysLeft: days };
     });
@@ -191,7 +198,13 @@ export default function EstateManagerCommercialLeasesPage() {
       const matchesPortfolio = portfolio === 'all' || r.unit.listing?.title === portfolio;
       const matchesQuery =
         !q ||
-        [r.unit.unitNumber, r.unit.buildingName, r.unit.currentTenant?.fullName, r.unit.currentTenant?.email, r.unit.listing?.title]
+        [
+          r.unit.unitNumber,
+          r.unit.buildingName,
+          r.unit.currentTenant?.fullName,
+          r.unit.currentTenant?.email,
+          r.unit.listing?.title,
+        ]
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(q));
       return matchesStatus && matchesPortfolio && matchesQuery;
@@ -202,11 +215,21 @@ export default function EstateManagerCommercialLeasesPage() {
   const totalBilled = rows.reduce((s, r) => s + r.billed, 0);
   const totalArrears = rows.reduce((s, r) => s + r.arrears, 0);
   const serviceChargesCollected = rows.reduce((s, r) => s + r.serviceCharge, 0);
-  const collectionRate = totalBilled > 0 ? Math.round(((totalBilled - totalArrears) / totalBilled) * 1000) / 10 : 0;
+  const collectionRate =
+    totalBilled > 0 ? Math.round(((totalBilled - totalArrears) / totalBilled) * 1000) / 10 : 0;
   const expiringSoon = rows.filter((r) => r.daysLeft !== null && r.daysLeft > 0 && r.daysLeft <= 60).length;
 
   const exportCsv = () => {
-    const header = ['Unit', 'Tenant', 'Portfolio', 'Base Rent', 'Service Charge', 'Utilities', 'Status', 'Lease End'];
+    const header = [
+      'Unit',
+      'Tenant',
+      'Portfolio',
+      'Base Rent',
+      'Service Charge',
+      'Utilities',
+      'Status',
+      'Lease End',
+    ];
     const csvRows = filtered.map((r) => [
       r.unit.unitNumber,
       r.unit.currentTenant?.fullName ?? '',
@@ -217,7 +240,9 @@ export default function EstateManagerCommercialLeasesPage() {
       r.status,
       r.unit.leaseEndDate ?? '',
     ]);
-    const csv = [header, ...csvRows].map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = [header, ...csvRows]
+      .map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -229,328 +254,286 @@ export default function EstateManagerCommercialLeasesPage() {
 
   if (orgLoading || (loading && units.length === 0)) {
     return (
-      <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager">
-        <div className="mx-auto w-full max-w-[1240px] space-y-6" aria-busy="true">
-          <div className="h-9 w-64 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-32 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-800" />
-            ))}
-          </div>
-          <div className="h-72 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-800" />
+      <div className="mx-auto w-full max-w-[1240px] space-y-6" aria-busy="true">
+        <div className="h-9 w-64 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-32 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-800" />
+          ))}
         </div>
-      </DashboardShell>
+        <div className="h-72 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-800" />
+      </div>
     );
   }
 
   if (!organization || !orgId) {
     return (
-      <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager">
-        <NoOrgState
-          title="No Organization"
-          description="Commercial leases are scoped to an organization. Create one to start managing them."
-          actionLabel="Create Organization"
-          actionHref="/dashboard/estate-manager/organizations/new"
-        />
-      </DashboardShell>
+      <NoOrgState
+        title="No Organization"
+        description="Commercial leases are scoped to an organization. Create one to start managing them."
+        actionLabel="Create organization"
+        actionHref="/dashboard/estate-manager/organizations/new"
+      />
     );
   }
 
   if (error) {
     return (
-      <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager">
-        <div className="mx-auto w-full max-w-md rounded-xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-900/50 dark:bg-red-950/30">
-          <AlertCircle className="mx-auto h-8 w-8 text-red-500" />
-          <p className="mt-3 text-sm font-semibold text-zinc-900 dark:text-white">Could not load commercial leases</p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{error}</p>
-          <button
-            onClick={load}
-            className="mt-4 inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Retry
-          </button>
-        </div>
-      </DashboardShell>
+      <div className="mx-auto w-full max-w-md rounded-xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-900/50 dark:bg-red-950/30">
+        <AlertCircle className="mx-auto h-8 w-8 text-red-500" />
+        <p className="mt-3 text-sm font-semibold text-zinc-900 dark:text-white">
+          Could not load commercial leases
+        </p>
+        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{error}</p>
+        <button
+          onClick={load}
+          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        >
+          <RefreshCw className="h-3.5 w-3.5" /> Retry
+        </button>
+      </div>
     );
   }
 
-  const Kpi = ({ icon: Icon, label, value, sub, tone = 'default', barPct }: {
-    icon: typeof TrendingUp;
-    label: string;
-    value: string;
-    sub: string;
-    tone?: 'default' | 'emerald' | 'rose' | 'amber';
-    barPct?: number;
-  }) => {
-    const iconCls =
-      tone === 'emerald' ? 'bg-[var(--sovereign-container-bg)] text-primary dark:bg-primary/10 dark:text-[#4edea3]'
-      : tone === 'rose' ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400'
-      : tone === 'amber' ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400'
-      : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400';
-    const barCls = tone === 'rose' ? 'bg-rose-500' : tone === 'amber' ? 'bg-amber-500' : tone === 'emerald' ? 'bg-primary' : 'bg-primary';
-    return (
-      <div className={CARD}>
-        <div className="mb-3 flex items-center justify-between">
-          <span className={LABEL}>{label}</span>
-          <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${iconCls}`}>
-            <Icon className="h-5 w-5" />
-          </div>
-        </div>
-        <div className="mb-2 flex items-baseline gap-2">
-          <span className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{value}</span>
-        </div>
-        <div className={`flex items-center gap-1.5 ${MUTED}`}>{sub}</div>
-        {barPct !== undefined && (
-          <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-            <div className={`h-full rounded-full transition-all duration-700 ${barCls}`} style={{ width: `${Math.min(100, barPct)}%` }} />
-          </div>
-        )}
-      </div>
-    );
-  };
-
+  const overdueCount = rows.filter((row) => row.arrears > 0).length;
   return (
-    <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Estate Manager">
-      <main className="mx-auto w-full max-w-[1240px] space-y-6 p-6 lg:p-10">
-        {/* Header */}
-        <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <div className="mb-1 flex items-center gap-2">
-              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Commercial Lease Collection</h1>
-              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-                {organization.name}
-              </span>
-            </div>
-            <p className={`max-w-2xl text-sm ${MUTED}`}>
-              Revenue, invoicing, and receivables for commercial suites across {organization.name}.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={exportCsv}
-              disabled={filtered.length === 0}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              <Download className="h-[18px] w-[18px]" /> Export Report
-            </button>
-            <Link
-              href="/dashboard/estate-manager/service-charges"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--sovereign-hover)]"
-            >
-              <Receipt className="h-[18px] w-[18px]" /> Bulk Invoice
-            </Link>
-          </div>
-        </div>
-
-        {/* KPI grid */}
-        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Kpi
-            icon={TrendingUp}
-            label="Collection Rate"
-            value={`${collectionRate}%`}
-            sub={`${compactNgn(totalBilled - totalArrears)} of ${compactNgn(totalBilled)} billed`}
-            tone="emerald"
-            barPct={collectionRate}
+    <div className="em-work">
+      <WorkspaceHeading
+        title="Commercial leases"
+        description={`Rent, service charges and lease expiry dates for ${organization.name}.`}
+      >
+        {rows.length > 0 && (
+          <button className="ew-button" onClick={exportCsv} disabled={!filtered.length}>
+            <Download size={16} /> Export report
+          </button>
+        )}
+        <Link className="ew-button ew-primary" href="/dashboard/estate-manager/service-charges">
+          <Receipt size={17} /> Bulk invoice
+        </Link>
+      </WorkspaceHeading>
+      <dl className="ew-metrics">
+        <Metric
+          icon={TrendingUp}
+          label="Collection rate"
+          value={`${collectionRate}%`}
+          detail={`${compactNgn(totalBilled - totalArrears)} of ${compactNgn(totalBilled)} billed`}
+        />
+        <Metric
+          icon={AlertTriangle}
+          label="Total arrears"
+          value={compactNgn(totalArrears)}
+          tone="negative"
+          detail={`${overdueCount} ${overdueCount === 1 ? 'suite' : 'suites'} in arrears`}
+        />
+        <Metric
+          icon={Receipt}
+          label="Service charges"
+          value={compactNgn(serviceChargesCollected)}
+          detail="Billed this cycle"
+        />
+        <Metric
+          icon={CalendarClock}
+          label="Expiring leases"
+          value={expiringSoon}
+          detail="Within 60 days"
+          tone="warning"
+        />
+      </dl>
+      <div className="ew-panel">
+        {rows.length === 0 ? (
+          <EmptyRecords
+            kind="commercial"
+            title="No commercial leases yet"
+            description="Add a commercial unit to track its rent, service charges and lease dates here."
+            href="/dashboard/estate-manager/units/new"
+            action="Add a unit"
           />
-          <Kpi
-            icon={AlertTriangle}
-            label="Total Arrears"
-            value={compactNgn(totalArrears)}
-            sub={`${rows.filter((r) => r.arrears > 0).length} suite${rows.filter((r) => r.arrears > 0).length === 1 ? '' : 's'} in arrears`}
-            tone="rose"
-            barPct={totalBilled > 0 ? (totalArrears / totalBilled) * 100 : 0}
-          />
-          <Kpi
-            icon={Receipt}
-            label="Service Charges"
-            value={compactNgn(serviceChargesCollected)}
-            sub="Billed this cycle"
-            barPct={totalBilled > 0 ? (serviceChargesCollected / totalBilled) * 100 : 0}
-          />
-          <Kpi
-            icon={CalendarClock}
-            label="Expiring Leases"
-            value={`${expiringSoon} Units`}
-            sub="Ending within 60 days"
-            tone="amber"
-            barPct={rows.length > 0 ? (expiringSoon / rows.length) * 100 : 0}
-          />
-        </div>
-
-        {/* Search & filters */}
-        <div className="mb-6 flex flex-col items-stretch justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search corporate tenant, suite, or unit code..."
-              className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-2.5 pl-11 pr-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-primary focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-white dark:focus:bg-zinc-900"
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {portfolios.length > 1 && (
-              <div className="relative">
-                <select value={portfolio} onChange={(e) => setPortfolio(e.target.value)} className={SELECT}>
-                  <option value="all">All Portfolios</option>
-                  {portfolios.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-              </div>
-            )}
-            <div className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
-              {(['all', 'paid', 'overdue', 'partial'] as const).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setStatusFilter(s)}
-                  className={`rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-                    statusFilter === s
-                      ? 'bg-white text-primary shadow-sm dark:bg-zinc-900 dark:text-[#4edea3]'
-                      : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'
-                  }`}
+        ) : (
+          <>
+            <div className="ew-toolbar">
+              <RecordSearch
+                label="Search by tenant, suite or unit code"
+                value={query}
+                onChange={setQuery}
+              />
+              {portfolios.length > 1 && (
+                <select
+                  aria-label="Portfolio"
+                  value={portfolio}
+                  onChange={(e) => setPortfolio(e.target.value)}
                 >
-                  {s === 'all' ? 'All' : s}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Table */}
-        <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          {rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800">
-                <Store className="h-9 w-9 opacity-50" />
+                  <option value="all">All portfolios</option>
+                  {portfolios.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <div className="ew-switch" role="group" aria-label="Payment status">
+                {(['all', 'paid', 'overdue', 'partial'] as const).map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => setStatusFilter(status)}
+                    aria-pressed={statusFilter === status}
+                  >
+                    {status === 'all' ? 'All' : STATUS_META[status].label}
+                  </button>
+                ))}
               </div>
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">No commercial leases</h3>
-              <p className={`mt-2 max-w-md text-sm ${MUTED}`}>
-                Commercial suites appear here once units with a commercial listing type are added under{' '}
-                {organization.name}.
-              </p>
-              <Link
-                href="/dashboard/estate-manager/units"
-                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-[var(--sovereign-hover)]"
-              >
-                Add a unit
-              </Link>
             </div>
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/40">
-                      <th className={TH}>Unit / Tenant</th>
-                      <th className={`${TH} text-right`}>Base Rent</th>
-                      <th className={`${TH} text-right`}>Service Charge</th>
-                      <th className={`${TH} text-right`}>Utilities</th>
-                      <th className={`${TH} text-center`}>Status</th>
-                      <th className={TH}>Lease Expiry</th>
-                      <th className={`${TH} text-right`}>Actions</th>
+            <div className="overflow-x-auto">
+              <table className="ew-table w-full text-left">
+                <thead>
+                  <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/40">
+                    <th className={TH}>Unit / tenant</th>
+                    <th className={`${TH} text-right`}>Base rent</th>
+                    <th className={`${TH} text-right`}>Service charge</th>
+                    <th className={`${TH} text-right`}>Utilities</th>
+                    <th className={`${TH} text-center`}>Status</th>
+                    <th className={TH}>Lease expiry</th>
+                    <th className={`${TH} text-right`}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
+                  {filtered.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-6 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400"
+                      >
+                        No leases match these filters.{' '}
+                        <button
+                          className="ew-link"
+                          onClick={() => {
+                            setQuery('');
+                            setPortfolio('all');
+                            setStatusFilter('all');
+                          }}
+                        >
+                          Clear filters
+                        </button>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
-                    {filtered.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="px-6 py-10 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                          No leases match these filters.
-                        </td>
-                      </tr>
-                    ) : (
-                      filtered.map((r) => {
-                        const meta = STATUS_META[r.status];
-                        return (
-                          <tr key={r.unit.id} className="group transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
-                            <td className="px-6 py-4">
-                              <div className="flex items-center gap-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-mono text-sm font-bold text-primary shadow-xs dark:text-[#4edea3]">
-                                  {initialsOf(r.unit.currentTenant?.fullName, r.unit.currentTenant?.email)}
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">
-                                    {r.unit.currentTenant?.fullName ?? 'Vacant commercial suite'}
-                                  </p>
-                                  <p className={`truncate ${MUTED}`}>
-                                    Unit {r.unit.unitNumber}
-                                    {r.unit.listing?.title ? ` — ${r.unit.listing.title}` : ''}
-                                  </p>
-                                </div>
+                  ) : (
+                    filtered.map((r) => {
+                      const meta = STATUS_META[r.status];
+                      return (
+                        <tr
+                          key={r.unit.id}
+                          className="group transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+                        >
+                          <td data-label="Unit / tenant" className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-10 w-10 ew-initials shrink-0 items-center justify-center rounded-xl text-sm font-bold">
+                                {initialsOf(r.unit.currentTenant?.fullName, r.unit.currentTenant?.email)}
                               </div>
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-4 text-right font-mono text-sm text-zinc-900 dark:text-white">
-                              {ngn(r.baseRent)} <span className={MUTED}>/ yr</span>
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-4 text-right font-mono text-sm text-zinc-900 dark:text-white">
-                              {r.serviceCharge > 0 ? ngn(r.serviceCharge) : '—'}
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-4 text-right font-mono text-sm text-zinc-900 dark:text-white">
-                              {r.utilities > 0 ? ngn(r.utilities) : '—'}
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-4 text-center">
-                              <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.cls}`}>
-                                <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
-                                {meta.label}
-                              </span>
-                              {r.arrears > 0 && (
-                                <p className="mt-1 text-[10px] font-medium text-rose-600 dark:text-rose-400">
-                                  {compactNgn(r.arrears)} arrears
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">
+                                  {r.unit.currentTenant?.fullName ?? 'Vacant commercial suite'}
                                 </p>
-                              )}
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-4">
-                              <p className="font-mono text-sm text-zinc-900 dark:text-white">{formatDate(r.unit.leaseEndDate)}</p>
-                              {r.daysLeft !== null && (
-                                <p className={MUTED}>
-                                  {r.daysLeft > 0 ? `${r.daysLeft} days remaining` : 'Expired'}
+                                <p className={`truncate ${MUTED}`}>
+                                  {'Unit'} {r.unit.unitNumber}
+                                  {r.unit.listing?.title ? ` — ${r.unit.listing.title}` : ''}
                                 </p>
-                              )}
-                            </td>
-                            <td className="whitespace-nowrap px-6 py-4 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                <Link
-                                  href={`/dashboard/estate-manager/units/${r.unit.id}`}
-                                  title="Preview lease report"
+                              </div>
+                            </div>
+                          </td>
+                          <td
+                            data-label="Base rent"
+                            className="whitespace-nowrap px-6 py-4 text-right font-mono text-sm text-zinc-900 dark:text-white"
+                          >
+                            {ngn(r.baseRent)} <span className={MUTED}>/ yr</span>
+                          </td>
+                          <td
+                            data-label="Service charge"
+                            className="whitespace-nowrap px-6 py-4 text-right font-mono text-sm text-zinc-900 dark:text-white"
+                          >
+                            {r.serviceCharge > 0 ? ngn(r.serviceCharge) : '—'}
+                          </td>
+                          <td
+                            data-label="Utilities"
+                            className="whitespace-nowrap px-6 py-4 text-right font-mono text-sm text-zinc-900 dark:text-white"
+                          >
+                            {r.utilities > 0 ? ngn(r.utilities) : '—'}
+                          </td>
+                          <td
+                            data-label="Status"
+                            className="whitespace-nowrap px-6 py-4 text-center"
+                          >
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.cls}`}
+                            >
+                              <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                              {meta.label}
+                            </span>
+                            {r.arrears > 0 && (
+                              <p className="mt-1 text-[10px] font-medium text-rose-600 dark:text-rose-400">
+                                {compactNgn(r.arrears)} arrears
+                              </p>
+                            )}
+                          </td>
+                          <td data-label="Lease expiry" className="whitespace-nowrap px-6 py-4">
+                            <p className="font-mono text-sm text-zinc-900 dark:text-white">
+                              {formatDate(r.unit.leaseEndDate)}
+                            </p>
+                            {r.daysLeft !== null && (
+                              <p className={MUTED}>
+                                {r.daysLeft > 0
+                                  ? `${r.daysLeft} days remaining`
+                                  : 'Expired'}
+                              </p>
+                            )}
+                          </td>
+                          <td
+                            data-label="Actions"
+                            className="whitespace-nowrap px-6 py-4 text-right"
+                          >
+                            <div className="flex items-center justify-end gap-1.5">
+                              <Link
+                                href={`/dashboard/estate-manager/units/${r.unit.id}`}
+                                title="Preview lease report"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-800"
+                              >
+                                <Eye className="h-[18px] w-[18px]" />
+                              </Link>
+                              {r.unit.currentTenant?.email && (
+                                <a
+                                  href={`mailto:${r.unit.currentTenant.email}`}
+                                  title="Send invoice reminder"
                                   className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-800"
                                 >
-                                  <Eye className="h-[18px] w-[18px]" />
-                                </Link>
-                                {r.unit.currentTenant?.email && (
-                                  <a
-                                    href={`mailto:${r.unit.currentTenant.email}`}
-                                    title="Send invoice reminder"
-                                    className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-800"
-                                  >
-                                    <Mail className="h-[18px] w-[18px]" />
-                                  </a>
-                                )}
-                                <Link
-                                  href="/dashboard/estate-manager/service-charges"
-                                  title="Service charges"
-                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800"
-                                >
-                                  <FileText className="h-[18px] w-[18px]" />
-                                </Link>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-6 py-3 text-xs dark:border-zinc-800 dark:bg-zinc-800/30">
-                <span className={MUTED}>
-                  Showing <span className="font-semibold text-zinc-900 dark:text-white">{filtered.length}</span> of{' '}
-                  <span className="font-semibold text-zinc-900 dark:text-white">{rows.length}</span> commercial suites
-                </span>
-                {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" />}
-              </div>
-            </>
-          )}
-        </div>
-      </main>
-    </DashboardShell>
+                                  <Mail className="h-[18px] w-[18px]" />
+                                </a>
+                              )}
+                              <Link
+                                href="/dashboard/estate-manager/service-charges"
+                                title="Service charges"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800"
+                              >
+                                <FileText className="h-[18px] w-[18px]" />
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-6 py-3 text-xs dark:border-zinc-800 dark:bg-zinc-800/30">
+              <span className={MUTED}>
+                Showing{' '}
+                <span className="font-semibold text-zinc-900 dark:text-white">{filtered.length}</span> of{' '}
+                <span className="font-semibold text-zinc-900 dark:text-white">{rows.length}</span>{' '}
+                commercial suites
+              </span>
+              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" />}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

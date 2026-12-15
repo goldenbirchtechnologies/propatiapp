@@ -21,9 +21,9 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character] || character);
 }
 
-async function getActiveOrgForUser(userId: string) {
+async function getActiveOrgForUser(userId: string, orgId: string | null) {
   return prisma.organisation.findFirst({
-    where: { OR: [{ ownerId: userId }, { members: { some: { userId, status: 'active' } } }] },
+    where: { id: orgId ?? undefined, OR: [{ ownerId: userId }, { members: { some: { userId, status: 'active' } } }] },
     select: { id: true, name: true, maxSeats: true, ownerId: true },
     orderBy: { createdAt: 'asc' },
   });
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
   const { user } = authResult;
 
   try {
-    const activeOrg = await getActiveOrgForUser(user.id);
+    const activeOrg = await getActiveOrgForUser(user.id, request.nextUrl.searchParams.get('orgId'));
     if (!activeOrg || !(await canManageOrg(activeOrg.id, user.id, user.role))) return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
 
     const email = request.nextUrl.searchParams.get('email')?.trim().toLowerCase();
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
     const permissions = normalizeInvitationPermissions(validated.permissions, 'manager');
     if (!permissions.length || permissions.some((permission) => !MANAGER_PERMISSION_GROUPS.some((group) => group.permissions.some((item) => item.id === permission)))) return NextResponse.json({ error: 'One or more permissions are not valid for a property manager' }, { status: 400 });
 
-    const activeOrg = await getActiveOrgForUser(user.id);
+    const activeOrg = await getActiveOrgForUser(user.id, request.nextUrl.searchParams.get('orgId'));
     if (!activeOrg || !(await canManageOrg(activeOrg.id, user.id, user.role))) return NextResponse.json({ error: 'FORBIDDEN: You cannot invite members to this organization' }, { status: 403 });
 
     const activeMembersCount = await prisma.orgMember.count({ where: { orgId: activeOrg.id, status: 'active' } });

@@ -2,18 +2,10 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
+import { ArrowUpRight, Check, ReceiptText, Headphones, Building2, Users } from 'lucide-react';
+import { WorkspaceHeading } from '../EstateWorkspace';
 import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
-import {
-  dateLabel,
-  Fact,
-  LoadState,
-  request,
-  ROOT,
-  Section,
-  SettingsPage,
-  Status,
-} from '@/components/estate-settings/shared';
+import { dateLabel, Fact, LoadState, request, ROOT, Status } from '@/components/estate-settings/shared';
 
 interface Plan {
   id: string;
@@ -54,9 +46,12 @@ interface SubscriptionData {
   billingHistory: Billing[];
 }
 const money = (value: number, currency = 'NGN') =>
-  new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 2 }).format(
-    value
-  );
+  new Intl.NumberFormat('en-NG', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value);
 const limit = (value: number) => (value === -1 ? 'Unlimited' : String(value));
 
 export default function SubscriptionPage() {
@@ -69,123 +64,122 @@ export default function SubscriptionPage() {
       ),
   });
   const data = query.data;
+  const activeTier = data?.org?.planTier === 'growth' ? 'professional' : data?.org?.planTier;
   return (
-    <SettingsPage
-      title="Subscription"
-      description="Review your organization’s plan, usage, and recorded subscription payments."
-      action={
-        <Button asChild variant="outline">
-          <Link href="/contact-us">Manage plan with support</Link>
-        </Button>
-      }
-    >
+    <div className="em-work">
+      <WorkspaceHeading
+        title="Subscription"
+        description="Check plan limits, compare options and find your receipts."
+      >
+        <Link className="ew-button ew-primary" href="/contact-us">
+          <Headphones size={17} /> Manage plan with support
+        </Link>
+      </WorkspaceHeading>
       <LoadState loading={query.isPending} error={query.error} retry={query.refetch} />
       {data?.noOrg && (
-        <Section title="No organization linked">
-          <p className="text-sm text-muted-foreground">
-            Create an organization to access its plan and billing information.
-          </p>
-          <Button asChild className="mt-4">
-            <Link href={`${ROOT}/organizations/new`}>Create organization</Link>
-          </Button>
-        </Section>
+        <section className="ew-panel ew-pad space-y-4">
+          <h2>No organization linked</h2>
+          <p>Create an organization to access its plan and billing information.</p>
+          <Link className="ew-button ew-primary" href={`${ROOT}/organizations/new`}>
+            Create organization
+          </Link>
+        </section>
       )}
       {data?.org && (
         <>
-          <Section title="Current plan" description={data.org.name}>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-2xl font-semibold">
-                {data.planDetails?.name || data.org.planTier}
-              </p>
+          <section className="ew-panel ew-plan">
+            <div className="ew-pad ew-featured">
+              <p>Current plan</p>
+              <h2>{data.planDetails?.name || data.org.planTier}</h2>
+              <p>{data.org.name}</p>
               <Status value={data.subscription?.status || 'No subscription recorded'} />
             </div>
-            <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              <Fact
-                label="Subscription amount"
-                value={data.subscription ? money(data.subscription.amount) : 'No billing record'}
-              />
-              <Fact
-                label="Current period ends"
-                value={dateLabel(data.subscription?.currentPeriodEnd)}
-              />
-              <Fact
-                label="Next billing date"
-                value={dateLabel(data.subscription?.nextBillingDate)}
-              />
-              <Fact label="Billing email" value={data.org.billingEmail} />
-            </dl>
-            <div className="mt-6 grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
-              {[
-                { label: 'Units', used: data.unitCount, max: data.org.maxUnits },
-                { label: 'Team members', used: data.teamMemberCount, max: data.org.maxSeats },
-              ].map((usage) => (
-                <div key={usage.label}>
-                  <div className="mb-2 flex justify-between text-sm">
-                    <span>{usage.label}</span>
-                    <span>
-                      {usage.used} / {limit(usage.max)}
-                    </span>
+            <div className="ew-pad">
+              <div className="ew-usage">
+                {[
+                  { label: 'Units', icon: Building2, used: data.unitCount, max: data.org.maxUnits },
+                  {
+                    label: 'Team members',
+                    icon: Users,
+                    used: data.teamMemberCount,
+                    max: data.org.maxSeats,
+                  },
+                ].map(({ label, icon: Icon, used, max }) => (
+                  <div key={label}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Icon size={16} />
+                      {label}
+                      <span className="ml-auto">
+                        <strong>{used}</strong> / {limit(max)}
+                      </span>
+                    </div>
+                    {max > 0 && <progress aria-label={`${label} usage`} value={used} max={max} />}
                   </div>
-                  {usage.max > 0 && (
-                    <progress
-                      className="h-1.5 w-full accent-primary"
-                      aria-label={`${usage.label} usage`}
-                      value={usage.used}
-                      max={usage.max}
-                    />
-                  )}
-                </div>
-              ))}
+                ))}
+              </div>
+              <dl className="ew-billing">
+                <Fact
+                  label="Subscription amount"
+                  value={data.subscription ? money(data.subscription.amount) : 'No billing record'}
+                />
+                <Fact label="Current period ends" value={dateLabel(data.subscription?.currentPeriodEnd)} />
+                <Fact label="Next billing date" value={dateLabel(data.subscription?.nextBillingDate)} />
+                <Fact label="Billing email" value={data.org.billingEmail} />
+              </dl>
+              <Link href={`${ROOT}/organizations`} className="ew-link">
+                Update billing contact <ArrowUpRight size={15} />
+              </Link>
             </div>
-            <Link
-              href={`${ROOT}/organizations`}
-              className="mt-5 inline-block text-sm font-medium text-primary underline"
-            >
-              Update billing contact
-            </Link>
-          </Section>
-          <Section
-            title="Available plans"
-            description="Compare current plan features. Contact support to request a plan change or cancellation."
-          >
-            <div className="grid gap-6 md:grid-cols-3">
-              {data.availablePlans.map((plan) => (
-                <div key={plan.id} className="border-t-2 border-border pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-semibold">{plan.name}</h3>
-                    {(data.org.planTier === 'growth' ? 'professional' : data.org.planTier) ===
-                      plan.id && (
-                      <span className="text-xs font-medium text-primary">Current plan</span>
-                    )}
-                  </div>
-                  <p className="mt-3 text-xl font-semibold">
-                    {money(plan.price)}
-                    <span className="text-xs font-normal text-muted-foreground"> / month</span>
-                  </p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {limit(plan.maxUnits)} units · {limit(plan.maxTeamMembers)} team members
-                  </p>
-                  <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-                    {plan.features.map((feature) => (
-                      <li key={feature}>{feature}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </Section>
-          <Section
-            title="Billing history and receipts"
-            description="Recorded subscription payments made by your account. These may cover more than one organization."
-          >
+          </section>
+
+          {data.availablePlans.length > 0 && (
+            <section>
+              <h2>Compare plans</h2>
+              <p className="mt-1 text-muted-foreground">Contact support to change or cancel your plan.</p>
+              <div className="ew-plans">
+                {data.availablePlans.map((plan) => (
+                  <article className="ew-panel ew-pad" key={plan.id} data-current={activeTier === plan.id}>
+                    <header>
+                      <h3>{plan.name}</h3>
+                      {activeTier === plan.id && (
+                        <span className="ew-tag">Current plan</span>
+                      )}
+                    </header>
+                    <p>
+                      <strong>{money(plan.price)}</strong> / month
+                    </p>
+                    <ul>
+                      {plan.features.map((feature) => (
+                        <li key={feature}>
+                          <Check size={16} aria-hidden />
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="ew-panel">
+            <header className="ew-section-head">
+              <div>
+                <h2>Billing history and receipts</h2>
+                <p>Settled payments from your account may cover multiple organizations.</p>
+              </div>
+              <Link className="ew-link" href="/contact-us">
+                Request an invoice <ArrowUpRight size={15} />
+              </Link>
+            </header>
             {data.billingHistory.length ? (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="ew-table w-full text-left text-sm">
                   <caption className="sr-only">Subscription payment history</caption>
                   <thead>
                     <tr className="border-b border-border text-xs text-muted-foreground">
                       <th scope="col" className="py-3 pr-4">
-                        Date / reference
+                        Date / Reference
                       </th>
                       <th scope="col" className="py-3 pr-4">
                         Amount
@@ -201,19 +195,19 @@ export default function SubscriptionPage() {
                   <tbody>
                     {data.billingHistory.map((item) => (
                       <tr key={item.id} className="border-b border-border last:border-0">
-                        <td className="py-4 pr-4">
+                        <td data-label="Date / Reference" className="py-4 pr-4">
                           <p>{dateLabel(item.date)}</p>
                           <p className="mt-1 max-w-52 break-all text-xs text-muted-foreground">
                             {item.reference}
                           </p>
                         </td>
-                        <td className="whitespace-nowrap py-4 pr-4">
+                        <td data-label="Amount" className="whitespace-nowrap py-4 pr-4">
                           {money(item.amount, item.currency || 'NGN')}
                         </td>
-                        <td className="py-4 pr-4">
+                        <td data-label="Status" className="py-4 pr-4">
                           <Status value={item.status} />
                         </td>
-                        <td className="py-4">
+                        <td data-label="Receipt" className="py-4">
                           <Link
                             className="text-primary underline"
                             href={`${ROOT}/payments/${item.id}/receipt`}
@@ -227,17 +221,13 @@ export default function SubscriptionPage() {
                 </table>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                No settled subscription payments were found for your account.
+              <p className="ew-pad flex items-center gap-3 text-muted-foreground">
+                <ReceiptText size={19} /> No settled subscription payments yet.
               </p>
             )}
-            <p className="mt-5 text-xs leading-5 text-muted-foreground">
-              Subscription invoice downloads are not available here. Contact support for a billing
-              invoice or changes to your payment arrangement.
-            </p>
-          </Section>
+          </section>
         </>
       )}
-    </SettingsPage>
+    </div>
   );
 }

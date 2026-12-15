@@ -1,0 +1,235 @@
+/* Shared lease records and organization settings inside the estate shell. */
+.em-work {
+  --ew-gap: clamp(16px, 2vw, 24px);
+  --ew-tint: color-mix(in srgb, var(--primary) 7%, var(--card));
+  container: workspace / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ew-gap);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.em-work .em-heading > div:first-child {flex: 1 1 26rem; min-width: 0}
+.em-work .em-heading p {max-width: 66ch; text-wrap: pretty}
+.em-work h2 {font-size: 18px; line-height: 1.35; letter-spacing: -.03em; font-weight: 780}
+.em-work :is(button,a) {transition: background-color .16s, color .16s, border-color .16s, box-shadow .16s}
+.em-work :is(button,a):focus-visible {outline: 2px solid var(--primary); outline-offset: 2px}
+.em-work svg {flex-shrink: 0}
+.dark .em-work {
+  --card: #151e1c;
+  --muted: #21302c;
+  --border: #32413e;
+  --muted-foreground: #a6b9b3;
+}
+.ew-panel,.ew-metrics {
+  background: var(--card);
+  border: var(--em-line);
+  border-radius: var(--radius-card);
+  box-shadow: 0 2px 5px #143c3305;
+  min-width: 0;
+  overflow: clip;
+}
+.ew-pad {padding: var(--ew-gap)}
+.ew-button,.ew-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--primary);
+}
+.ew-button {
+  min-height: 41px;
+  padding: 9px 15px;
+  justify-content: center;
+  background: var(--card);
+  border: var(--em-line);
+  color: var(--foreground);
+  border-radius: var(--radius-btn);
+}
+.ew-button:not(:disabled):hover {background: var(--muted); border-color: var(--muted-foreground)}
+.ew-button.ew-primary {background: var(--primary); color: var(--primary-foreground); border-color: transparent}
+.ew-button.ew-primary:not(:disabled):hover {background: color-mix(in srgb,var(--primary) 88%,var(--foreground)); border-color: transparent}
+.ew-button:disabled {color: var(--muted-foreground); background: var(--muted); cursor: not-allowed}
+.ew-button:not(:disabled):active,.ew-choice:active {transform: translateY(1px)}
+.ew-link:hover {text-decoration: underline; text-underline-offset: 4px}
+.ew-tag,.ew-step {
+  display: inline-flex;
+  align-items: center;
+  background: var(--em-soft);
+  color: var(--primary);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 750;
+  padding: 4px 9px;
+  letter-spacing: normal;
+}
+.ew-step {margin-right: 10px; vertical-align: 2px}
+.ew-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px var(--ew-gap);
+  border-color: var(--border);
+}
+header.ew-section-head {border-bottom: var(--em-line)}
+.ew-section-head p {margin-top: 4px; color: var(--muted-foreground); font-size: 13px}
+.ew-section-head > svg,.ew-row > svg,.ew-usage svg,.ew-plans li svg {color: var(--primary)}
+.ew-split {display: grid; align-items: start; gap: var(--ew-gap); grid-template-columns: minmax(0, 1fr) clamp(19rem, 30%, 24rem)}
+.ew-row {display: flex; align-items: center; gap: 12px; padding: 17px var(--ew-gap); font-weight: 700}
+.ew-row + .ew-row {border-top: var(--em-line)}
+.ew-row span {flex: 1}
+.ew-row small {display: block; margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--muted-foreground)}
+.ew-row:hover,.ew-group:hover {background: var(--ew-tint); color: var(--primary)}
+.ew-metrics {display: grid; grid-template-columns: repeat(4,minmax(0,1fr))}
+.ew-metrics > div {padding: 20px var(--ew-gap)}
+.ew-metrics > div + div {border-left: var(--em-line)}
+.ew-metrics dt {display: flex; align-items: center; gap: 8px; font-weight: 650; color: var(--muted-foreground)}
+.ew-metrics dt svg {color: var(--primary)}
+.ew-metrics [data-tone=warning] svg {color: #c37a1c}
+.ew-metrics [data-tone=negative] svg {color: #d25454}
+.ew-metrics dd {font-size: clamp(24px, 2.8cqi, 32px); letter-spacing: -.045em; line-height: 1.2; font-weight: 800; margin-top: 12px}
+.ew-metrics small {display: block; font-size: 12px; margin-top: 7px; letter-spacing: normal; font-weight: 500; line-height: 1.4; color: var(--muted-foreground)}
+.ew-metrics > div:first-child,.ew-featured {background: #10463d; color: #f7fffb}
+.ew-metrics > div:first-child :is(dt,small),.ew-featured p {color: #d0ece1}
+.ew-metrics > div:first-child svg {color: #96e9bd}
+.ew-empty {display: grid; justify-items: center; text-align: center; gap: 9px; padding: clamp(32px, 5cqi, 66px) var(--ew-gap)}
+.ew-empty > svg[viewBox="0 0 152 94"] {width: 142px; color: var(--primary); margin-bottom: 11px}
+.ew-empty :is(h1,h2) {font-size: 21px; font-weight: 780; letter-spacing: -.03em}
+.ew-empty p {max-width: 48ch; text-wrap: pretty; color: var(--muted-foreground); font-size: 14px; line-height: 1.65}
+.ew-empty > :is(a,div) {margin-top: 11px}
+.ew-toolbar {display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px var(--ew-gap); border-bottom: var(--em-line)}
+.ew-search {position: relative; flex: 1 1 16rem; max-width: 28rem; margin-right: auto}
+.ew-search svg {position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted-foreground)}
+.ew-search input,.ew-toolbar select {height: 41px; border: var(--em-line); max-width: 100%; padding-inline: 12px}
+.ew-search input {padding-left: 38px; width: 100%}
+.ew-search input::placeholder,.em-work textarea::placeholder,.em-work input::placeholder {color: var(--muted-foreground)}
+.ew-switch {display: flex; padding: 4px; background: var(--muted); border-radius: 10px}
+.ew-switch button {flex: 1 0 auto; white-space: nowrap; padding: 7px 12px; border-radius: 7px; font-weight: 700; font-size: 12px; color: var(--muted-foreground)}
+.ew-switch button:hover {color: var(--foreground)}
+.ew-switch [aria-pressed=true] {background: var(--card); color: var(--primary); box-shadow: 0 1px 4px #143c331c}
+.ew-table :is(td,th) {padding: 14px; border-color: var(--border)}
+.ew-table :is(thead tr,th) {background: var(--muted); font-weight: 700; font-size: 12px}
+.ew-table td :is(.truncate,.text-sm),.ew-table td,.ew-table .font-mono {font-family: inherit; font-size: 13px}
+.ew-table td .truncate {white-space: normal; overflow-wrap: anywhere}
+.ew-table .ew-initials,.ew-table .ew-positive {background: var(--em-soft); color: var(--primary)}
+.ew-table .ew-positive {border-color: color-mix(in srgb, var(--primary) 32%, var(--card))}
+.ew-table td a[title] {color: var(--muted-foreground)}
+.ew-table td a[title]:hover {color: var(--primary); background: var(--em-soft)}
+.ew-table tbody tr:hover {background: var(--ew-tint)}
+.ew-terms {text-align: left; width: 100%; table-layout: fixed}
+.ew-terms :is(th,td) {padding: 17px var(--ew-gap)}
+.ew-terms tbody th {font-weight: 700}
+.ew-terms thead {font-size: 12px; color: var(--muted-foreground)}
+.ew-terms tr > :last-child {background: var(--ew-tint); font-weight: 700; color: var(--primary)}
+.ew-terms tbody tr {border-top: var(--em-line)}
+.ew-fields,.ew-options,.ew-usage,.ew-billing {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px}
+.ew-fields {min-width: 0}
+.ew-fields > :nth-child(n+3) {grid-column: 1/-1}
+.ew-fields label,.ew-label,.em-work > div > label[for=settings-org] {font-size: 13px; font-weight: 700}
+.ew-note {margin: 0 var(--ew-gap) var(--ew-gap); color: var(--muted-foreground)}
+.ew-identity {background: var(--ew-tint); border-bottom: var(--em-line); padding: var(--ew-gap)}
+.ew-identity > svg {color: var(--primary)}
+.ew-identity h2 {margin: 13px 0 9px}
+.ew-plan {display: grid; grid-template-columns: minmax(13rem, 26%) 1fr}
+.ew-featured {position: relative; isolation: isolate; overflow: hidden}
+.ew-featured::before {content:""; position:absolute; inset:0; background: url('/estate-skyline.svg') right bottom / auto 65% no-repeat; opacity:.12; z-index:-1}
+.ew-featured h2 {color: inherit; font-size: 26px; margin: 6px 0}
+.ew-featured > span {margin-top: 18px; color: #dbffeb; background: #123f39; border-color: #75bf9d}
+.ew-usage {font-weight: 650; gap: 24px}
+.ew-usage progress {display: block; appearance: none; width: 100%; height: 7px; border-radius: 5px; border: 0; overflow: hidden; accent-color: var(--primary); background: var(--muted); margin-top: 10px}
+.ew-usage progress::-webkit-progress-bar {background: var(--muted)}
+.ew-usage progress::-webkit-progress-value {background: var(--primary); border-radius: 5px}
+.ew-billing {border-top: var(--em-line); padding-block: 16px; margin-top: 20px; grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.4fr)}
+.ew-billing dd {margin-top: 4px; font-size: 13px; font-weight: 700}
+.ew-plans {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin-top: 16px}
+.ew-plans [data-current=true] {border-color: var(--primary); background: var(--ew-tint); box-shadow: inset 0 3px var(--primary)}
+.ew-plans header {display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 28px}
+.ew-plans h3 {font-size: 16px; font-weight: 750}
+.ew-plans p {font-size: 12px; color: var(--muted-foreground); margin: 12px 0 16px}
+.ew-plans strong {font-size: 24px; color: var(--foreground); font-weight: 800; letter-spacing: -.04em}
+.ew-plans ul {border-top: var(--em-line); padding-top: 16px; display: grid; gap: 9px}
+.ew-plans li {display: flex; align-items: baseline; gap: 9px}
+.ew-plans li svg {align-self: flex-start; margin-top: 2px}
+
+.ew-options {gap: 12px; margin-top: 18px}
+.ew-scope {grid-template-columns: repeat(auto-fit,minmax(min(100%, 11rem),1fr))}
+.ew-choice {display: flex; flex-direction: column; text-align: left; gap: 6px; border: var(--em-line); border-radius: 11px; padding: 15px}
+.ew-choice:hover,.ew-choice[aria-pressed=true] {border-color: var(--primary)}
+.ew-choice[aria-pressed=true] {background: var(--ew-tint); color: var(--primary)}
+.ew-choice > span {width: 100%; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 750}
+.ew-choice i {margin-left: auto; flex: none; border: 1px solid var(--border); width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center}
+.ew-choice[aria-pressed=true] i {background: var(--primary); color: var(--primary-foreground); border-color: var(--primary)}
+.ew-choice small {font-size: 13px; color: var(--muted-foreground)}
+.ew-label {display: block; margin: 18px 0 7px}
+.ew-label small {font-size: 12px; font-weight: 500; color: var(--muted-foreground); margin-left: 5px}
+.ew-permissions {margin-top: 22px}
+.ew-group {width: 100%; padding: 15px 2px; display: flex; gap: 10px; align-items: center; text-align: left; font-weight: 700}
+.ew-group span {margin-left: auto; white-space: nowrap; color: var(--muted-foreground); font-weight: 600}
+.ew-warning {color: #93510d; font-weight: 650}
+.dark .ew-warning {color: #ffd18a}
+.ew-review header {background: var(--ew-tint); color: var(--primary)}
+.ew-review dl > div {display: flex; justify-content: space-between; gap: 12px; padding: 11px 0}
+.ew-review dl > div:first-child {padding-top: 0}
+.ew-review dl > div + div {border-top: var(--em-line)}
+.ew-review dt {color: var(--muted-foreground)}
+.ew-review dd {text-align: right; font-weight: 700; max-width: 62%}
+@container workspace (min-width: 861px) {
+  .ew-review {position: sticky; top: 16px; max-height: calc(100dvh - var(--topbar-height, 68px) - 48px); overflow: auto}
+}
+@container workspace (max-width: 1050px) {
+  .ew-billing {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .ew-table :is(td,th) {padding-inline: 9px}
+  .ew-table td[data-label="Lease term"] {white-space: normal}
+}
+@container workspace (max-width: 835px) {
+  .ew-table,.ew-table tbody,.ew-table tr {display: block}
+  .ew-table thead {position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden}
+  .ew-table tbody tr {padding: 12px var(--ew-gap)}
+  .ew-table td[data-label] {display: block; padding: 7px 0; text-align: right; white-space: normal; min-height: 34px}
+  .ew-table td[data-label]::before {content: attr(data-label); float: left; margin-right: 10px; font-weight: 650; font-size: 12px; color: var(--muted-foreground)}
+  .ew-table td[data-label] > div {justify-content: end; align-items: end}
+  .ew-table td[data-label] > p {margin-left: auto}
+  .ew-table td[data-label] a {display: inline-flex; min-height: 36px; min-width: 36px; justify-content: center; align-items: center}
+}
+@container workspace (min-width: 620px) and (max-width: 835px) {
+  .ew-table tbody tr {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 32px}
+  .ew-table td[colspan],.ew-table td:last-child:nth-child(odd) {grid-column: 1/-1}
+}
+@container workspace (max-width: 860px) {
+  .ew-split,.ew-plan {grid-template-columns: minmax(0,1fr)}
+  .ew-metrics {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .ew-metrics > div:nth-child(3) {border-left: none}
+  .ew-metrics > div:nth-child(n+3) {border-top: var(--em-line)}
+  .ew-featured::before {background-size: auto 100%}
+  .ew-search {max-width: none}
+  .ew-plans {gap: 10px}
+  .ew-plans header {align-items: start; min-height: 60px; flex-direction: column}
+}
+@container workspace (max-width: 690px) {
+  .ew-plans {grid-template-columns: minmax(0,1fr); gap: 14px}
+  .ew-plans header {min-height: 28px; flex-direction: row}
+  .ew-metrics > div {padding: 15px}
+  .ew-metrics dt {gap: 6px; font-size: 12px}
+  .ew-terms :is(th,td) {padding: 13px 8px; font-size: 12px}
+  .ew-toolbar > * {width: 100%}
+  .ew-switch button {padding: 9px 6px}
+  .ew-search {flex-basis: 100%}
+}
+@container workspace (max-width: 520px) {
+  .ew-fields,.ew-options,.ew-usage {grid-template-columns: minmax(0,1fr)}
+  .ew-metrics dt {flex-direction: column; align-items: start}
+  .ew-metrics dd {margin-top: 6px}
+  .ew-empty svg[viewBox] {max-width: 112px}
+  .em-work .em-actions {width: 100%}
+  .em-work .em-actions > * {flex-grow: 1}
+  .ew-button {min-height: 44px}
+  .ew-choice {padding: 13px}
+  .ew-table td[data-label]::before {max-width: 35%; text-align: left; overflow-wrap: anywhere}
+  .ew-table td[data-label] {display: flow-root}
+  .ew-usage {gap: 16px}
+}

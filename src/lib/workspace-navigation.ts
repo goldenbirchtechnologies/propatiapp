@@ -179,7 +179,6 @@ const ESTATE_MANAGER_WORKSPACE: WorkspaceDefinition = {
         '/dashboard/estate-manager/units',
         '/dashboard/estate-manager/listings',
         '/dashboard/estate-manager/bulk-import',
-        '/dashboard/estate-manager/organizations',
         '/dashboard/estate-manager/electricity',
       ],
       tabs: [
@@ -218,9 +217,12 @@ const ESTATE_MANAGER_WORKSPACE: WorkspaceDefinition = {
       tabs: [{ label: 'Requests', href: '/dashboard/estate-manager/maintenance' }],
     },
     {
-      label: 'Staff & Vendors',
-      match: ['/dashboard/estate-manager/invite-property-manager'],
-      tabs: [{ label: 'Team access', href: '/dashboard/estate-manager/invite-property-manager' }],
+      label: 'Organization',
+      match: ['/dashboard/estate-manager/organizations', '/dashboard/estate-manager/invite-property-manager'],
+      tabs: [
+        { label: 'Organization', href: '/dashboard/estate-manager/organizations' },
+        { label: 'Team access', href: '/dashboard/estate-manager/invite-property-manager' },
+      ],
     },
     {
       label: 'Agreements & Documents',

@@ -1,0 +1,215 @@
+/* Maintenance stays inside the estate shell, including when the rail collapses. */
+.mm {
+  container: maintenance / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 20px;
+  --pad: clamp(15px, 2cqi, 24px);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.mm .em-heading p {max-width: 64ch; text-wrap: pretty}
+.mm h2,.mm h3 {font-weight: 800; font-size: 17px; letter-spacing: -.025em}
+.mm h3 {font-size: 15px; font-weight: 750}
+.mm :is(.text-\[10px\],.text-\[11px\]) {font-size: 11.5px}
+.mm :is(.text-xs,.text-sm) {font-size: 13px}
+.mm :is(.border-zinc-100,.border-zinc-200) {border-color: var(--border)}
+.mm :is(a,button) {transition: background-color .18s,color .18s,box-shadow .18s}
+.mm [data-slot=button] {font-size: 13px; font-weight: 700}
+.mm [data-slot=button][data-size=default] {min-height: 39px; padding-inline: 14px}
+.mm [data-slot=button]:active {transform: translateY(1px)}
+.mm .em-actions [data-variant=default], .mm-limit [data-variant=default] {background: #006954; color: white}
+.mm .em-actions [data-variant=default]:hover,.mm-limit [data-variant=default]:hover {background: #005141}
+.mm-navigation {container:maintenance / inline-size}
+.mm-nav {display:flex; align-items:center; gap:clamp(15px,2cqi,32px); border-bottom:var(--em-line); overflow-x:auto}
+.mm-nav a,.mm-link,.mm-row,.mm-head,.mm-switch,.mm-tools,.mm-guide h2,.mm-failure {display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.mm-nav a {
+  flex-shrink:0; gap:7px; padding: 8px 1px 13px; position:relative;
+  font-size:13px; color:var(--muted-foreground); font-weight:650;
+}
+.mm-nav a[aria-current],.mm-nav a:hover {color:var(--primary)}
+.mm-nav a[aria-current] {font-weight:800}
+.mm-nav a[aria-current]::after {content:"";position:absolute;inset:auto 0 0; height:3px; border-radius:4px 4px 0 0; background:currentColor}
+.mm-nav label {display:none}
+.shell-estate .content-area :is(.mm-nav a,.mm-stat > :is(a,button)):focus-visible {outline-offset:-3px}
+.mm-link {display:inline-flex; gap:6px; font-weight:700; font-size:13px; color:var(--primary)}
+.mm-link:hover,.mm-stat footer button:hover {text-decoration:underline; text-underline-offset:3px}
+.mm-panel,.mm-stats {
+  min-width:0; background:var(--card); border:var(--em-line);
+  border-radius:var(--radius-card); box-shadow:0 2px 5px #153c3105; overflow:clip;
+}
+.mm-stats {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; background:var(--border)}
+.mm-three {grid-template-columns:1.3fr 1fr 1fr}
+.mm-stat {display:flex; flex-direction:column; background:var(--card); --tone:var(--primary)}
+.mm-stat:first-child {background:linear-gradient(110deg,var(--em-soft),var(--card))}
+.mm-stat[data-tone=blue] {--tone:light-dark(#29679b,#8dc9ff)}
+.mm-stat[data-tone=red] {--tone:light-dark(#b44538,#ffa497)}
+.mm-stat[data-tone=amber] {--tone:light-dark(#916119,#ffcd83)}
+.dark .shell-estate .content-area:has(> .mm) {
+  color-scheme:dark;
+  --card:var(--bar,#17221d);
+  --background:var(--canvas,#101714);
+  --border:var(--divider,#2d3b35);
+  --muted:#20302b;
+  --muted-foreground:var(--quiet,#acc0b6);
+  --primary:var(--action,#78e1ba);
+  --foreground:var(--ink,#eef7f2);
+}
+.mm-stat > :first-child {display:block; padding:18px var(--pad); text-align:left}
+.mm-stat:has(footer) > :first-child {padding-bottom:3px}
+.mm-stat > :first-child > span {display:flex; align-items:center; gap:8px; color:var(--muted-foreground);font-size:13px; font-weight:700}
+.mm-stat svg {color:var(--tone); flex-shrink:0}
+.mm-stat strong {display:block; font-size:clamp(23px,2.5cqi,32px); letter-spacing:-.045em; line-height:1.22; margin-top:8px; font-weight:800}
+.mm-stat:first-child strong {color:var(--primary)}
+.mm-stat footer {padding:0 var(--pad) 14px; color:var(--muted-foreground); font-size:12.5px; font-weight:600; margin-top:auto; line-height:24px}
+.mm-stat footer button {display:inline-flex; align-items:center; gap:5px; text-align:left; line-height:1.4; min-height:24px}
+.mm-stat:has([aria-pressed=true]) {background:var(--em-soft); box-shadow:inset 0 -3px var(--primary)}
+.mm-stat [aria-pressed=true],.mm-stat :is(button,a):hover {color:var(--primary)}
+.mm-stat:has(> :is(button,a):hover) {background:var(--em-soft)}
+.mm-period {height:39px; padding-left:12px; border:var(--em-line); font-weight:650}
+.shell-estate .mm-stat .mm-period {display:block; border:none; padding:0 24px 0 0; height:24px; max-width:100%; font-size:12.5px; color:var(--muted-foreground); background-color:transparent; background-position:right center; cursor:pointer}
+.mm-head {justify-content:space-between; padding:16px var(--pad); border-bottom:var(--em-line)}
+.mm-head h2 {display:flex; gap:9px; align-items:center}
+.mm-count {display:inline-grid; place-items:center; min-width:23px; padding:2px 6px; border-radius:7px; font-size:12px; font-weight:750; color:var(--primary); background:var(--em-soft); letter-spacing:0}
+.mm-head .mm-link {font-size:12px; color:var(--muted-foreground); font-weight:600; margin-left:4px}
+.mm-head:has(+.mm-tools) {border:none; padding-bottom:0}
+.mm-switch {flex-wrap:nowrap;gap:2px; border-radius:10px; padding:4px; background:var(--muted); max-width:100%}
+.mm-switch button {flex:1 0 auto; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:7px; padding:0 12px; height:31px; font-size:12.5px; font-weight:700; color:var(--muted-foreground)}
+.mm-switch button:hover {color:var(--primary)}
+.mm-switch button[aria-pressed=true] {color:var(--primary); background:var(--card); box-shadow:0 1px 3px #10312826}
+.mm-tools,.mm-filters {padding:16px var(--pad)}
+.mm-tools :is(input,select),.mm-filters select,.mm-limit input {height:39px; font-weight:550}
+.mm-tools input::placeholder {color:var(--muted-foreground); opacity:1}
+.mm-tools [aria-expanded=true] {background:var(--em-soft); color:var(--primary)}
+.mm-filters:not([hidden]) {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; border-top:var(--em-line); background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.mm-filters label,.mm-limit label {font-size:12px; font-weight:700}
+.mm-filters select,.mm-limit input {display:block; margin-top:6px; width:100%}
+.mm-empty {display:flex; flex-direction:column; align-items:center; text-align:center; padding:clamp(38px,5cqi,68px) 18px clamp(48px,6cqi,84px)}
+.mm-tools + .mm-empty,.mm-filters + .mm-empty {border-top:var(--em-line)}
+.mm-empty h3 {font-size:18px; font-weight:800}
+.mm-empty p,.mm-note p,.mm-guide p,.mm-limit p {font-size:13.5px; color:var(--muted-foreground); line-height:1.65; text-wrap:pretty}
+.mm-empty p {max-width:48ch; margin-top:6px; text-wrap:balance}
+.mm-empty > :is(a,button) {margin-top:18px}
+.mm-art {display:grid; place-items:center; position:relative; width:150px; height:92px; color:var(--primary); margin-bottom:13px}
+.mm-art::before {content:""; position:absolute; inset:0; background:radial-gradient(currentColor 1px, transparent 1.2px) center / 10px 10px; opacity:.33; mask-image:radial-gradient(ellipse,black 24%,transparent 73%)}
+.mm-art::after,.mm-art div {content:""; position:absolute; width:53px; height:64px; background:var(--em-soft); border:1.5px solid color-mix(in srgb,currentColor 32%,var(--border)); border-radius:10px; transform:rotate(-14deg) translate(-6px,-1px)}
+.mm-art div {z-index:1; transform:rotate(8deg); background:var(--card); padding:14px 10px; box-shadow:0 5px 9px #00695415}
+.mm-art i {display:block; height:3px; border-radius:3px; margin-bottom:7px; background:currentColor; opacity:.3}
+.mm-art i:first-child {width:55%; opacity:.75}
+.mm-art i:last-child {width:70%}
+.mm-art span {z-index:1; position:absolute; bottom:7px; right:29px; display:grid; place-items:center; width:39px; height:39px; border-radius:13px; color:white; background:#00745c; box-shadow:0 0 0 3px var(--card); transform:rotate(-5deg)}
+.mm-failure {color:light-dark(#a52e29,#ffafa7); padding:18px var(--pad); font-size:14px}
+.mm-board {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px}
+.mm-board section {background:var(--muted)}
+.mm-board h2 {font-size:13px}
+.mm-board h3 {font-size:14px}
+.mm-board a {background:var(--card)}
+.mm-board a:hover {box-shadow:0 2px 7px #153e3818}
+.mm-table {width:100%; text-align:left; font-size:13px; border-collapse:collapse}
+.mm-table thead {background:var(--muted); font-size:11px}
+.mm-table :is(th,td) {padding:14px; border-bottom:var(--em-line)}
+.mm-table tr:last-child td {border:0}
+.mm-table td:first-child a {font-weight:750; color:var(--primary)}
+.mm-table tbody tr:hover {background:var(--em-soft)}
+.mm-table td span {display:inline-block}
+.mm-table td p.inline-flex {display:flex; gap:4px}
+.mm-directory,.mm-split {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; background:var(--border)}
+.mm-directory {grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); background:var(--background)}
+.mm-directory article {background:var(--card); padding:var(--pad); outline:var(--em-line)}
+.mm-building + .mm-building,.mm-service + .mm-service,.mm-limit + .mm-limit {border-top:var(--em-line)}
+.mm-building .mm-head {background:color-mix(in srgb,var(--muted) 55%,var(--card))}
+.mm-inspection,.mm-service {display:flex; flex-wrap:wrap; gap:15px; justify-content:space-between; align-items:start; padding:var(--pad)}
+.mm-inspection > div:first-child {flex:1 1 340px; min-width:0}
+.mm-service > div {flex:1; min-width:0}
+.mm-icon {color:var(--primary); background:var(--em-soft); width:39px; height:39px; border-radius:11px; display:grid; place-items:center; flex-shrink:0}
+.mm-split {align-items:start; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:20px; background:none}
+.mm-split .mm-empty {padding-block:38px 54px}
+.mm-bars,.mm-costs,.mm-limit,.mm-guide {display:grid; gap:21px; padding:var(--pad)}
+.mm-guide {gap:14px; background:var(--em-soft); border-radius:var(--radius-card)}
+.mm-guide h2 svg {color:var(--primary)}
+.mm-limit .mm-row:last-child {align-items:end}
+.mm-limit label {flex:1 1 180px}
+.mm-costs dt,.mm-bars li {color:var(--muted-foreground); font-weight:650; font-size:13px}
+.mm-costs dd {margin-top:4px; font-size:24px; font-weight:800; letter-spacing:-.035em}
+.mm-costs div:last-child dd {color:var(--primary)}
+.mm-note {display:grid; gap:12px; padding:18px var(--pad); border-top:var(--em-line)}
+.mm-bars li {display:grid; grid-template-columns:1fr auto; gap:9px}
+.mm-bars li span:first-letter {text-transform:uppercase}
+.mm-bars strong {color:var(--foreground)}
+.mm-bars progress {width:100%; grid-column:1/-1}
+.mm-editor {--pad:16px; font-family:Manrope,system-ui,sans-serif}
+.mm-editor :is(form,label,fieldset,form > div) {min-width:0}
+.mm-editor label,.mm-editor legend {font-size:13px; font-weight:650}
+.mm-editor :is(input:not([type=checkbox]),textarea,select) {display:block; border-radius:9px; max-width:100%; min-width:0; width:100%; font-size:14px; font-weight:500; margin-top:6px}
+.mm-editor select {padding-right:30px}
+.mm-editor form > div:last-child {flex-wrap:wrap}
+.mm-editor form [type=submit] {max-width:100%}
+
+@container maintenance (max-width: 1040px) {
+  .mm-board {grid-template-columns:repeat(3,minmax(0,1fr))}
+
+  .mm-nav {justify-content:space-between; gap:10px}
+  .mm-nav a svg {display:none}
+  .mm-filters:not([hidden]) {grid-template-columns:1fr 1fr}
+  .mm-stat footer {font-size:12px}
+}
+@container maintenance (max-width: 830px) {
+  .mm-split {grid-template-columns:minmax(0,1fr)}
+  .mm-table td .truncate {white-space:normal}
+  .mm-table,.mm-table tbody {display:block}
+  .mm-table thead {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+  .mm-table tbody tr {display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:var(--pad); border-top:var(--em-line)}
+  .mm-table td {padding:0; border:0; min-width:0}
+  .mm-table td::before {content:attr(data-label); display:block; color:var(--muted-foreground); font-size:11px; font-weight:650; margin-bottom:3px}
+  .mm-table td:first-child {grid-column:1/-1; font-size:15px}
+}
+@container maintenance (max-width: 700px) {
+  .mm-board,.mm-stats:not(.mm-three) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mm-nav {display:block; border:0}
+  .mm-nav a {display:none}
+  .mm-nav label {display:flex; align-items:center; position:relative}
+  .mm-nav label svg {position:absolute; left:14px; color:var(--primary); pointer-events:none}
+  .mm-nav select {width:100%; padding-left:40px; height:43px; font-weight:750; border:var(--em-line)}
+  .mm-head .mm-row {justify-content:space-between; flex:1 1 100%; gap:7px}
+  .mm-building .mm-row {justify-content:start; flex:auto}
+  .mm-tools > div {flex-basis:100%}
+  .mm-tools select {min-width:0; flex:1}
+  .mm-tools {gap:8px}
+  .mm-switch {width:100%}
+  .mm-switch button {padding:0 6px; min-height:34px}
+  .mm-switch svg {width:13px}
+  .mm-three {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mm-three > :first-child {grid-column:1/-1}
+  .mm-calendar {gap:3px}
+  .mm-calendar button {text-align:center; min-height:40px; padding:0}
+  .mm-calendar button span + span {padding:0; font-size:8px}
+}
+@container maintenance (max-width: 460px) {
+  .mm-board {grid-template-columns:minmax(0,1fr)}
+  .mm .em-heading {gap:12px}
+  .mm .em-actions {gap:7px}
+  .mm .em-actions > * {padding-inline:10px; font-size:12.5px}
+  .mm-stat > :first-child {padding:14px 12px}
+  .mm-stat:has(footer) > :first-child {padding-bottom:3px}
+  .mm-stat > :first-child > span {font-size:12px; gap:6px}
+  .mm-stat footer {padding:0 12px 10px; line-height:1.4}
+  .mm-stat footer button svg,.mm-stat a svg:last-child {display:none}
+  .mm-stat strong {margin-top:4px; font-size:21px}
+  .mm-filters:not([hidden]) {grid-template-columns:minmax(0,1fr)}
+  .mm-head {gap:12px}
+  .mm-service > .mm-icon {display:none}
+  .mm-tools [data-slot=button] {padding-inline:9px}
+}
+@container maintenance (max-width: 330px) {
+  .mm-switch svg,.mm-stat > :first-child svg {display:none}
+  .mm .em-actions > * {padding-inline:8px; font-size:12px}
+  .mm-head .mm-link {margin-left:0}
+  .mm-switch button {font-size:12px}
+  .mm-tools {gap:6px}
+  .mm-tools select {flex-basis:120px}
+}
+@media(max-width:640px) {
+  .mm {gap:14px}
+  .mm-editor :is(input:not([type=checkbox]),textarea,select) {font-size:16px}
+}

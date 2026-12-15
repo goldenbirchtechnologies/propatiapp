@@ -2,26 +2,169 @@
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Check, Settings2 } from 'lucide-react';
+import { Building2, Check, Settings2, History, LockKeyhole, ArrowRight } from 'lucide-react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import MaintenanceSectionFrame from '../MaintenanceSectionFrame';
+import MaintenanceSectionFrame, { Empty } from '../MaintenanceSectionFrame';
 
-type Setting = { id: string; name: string; maintenanceApprovalThreshold: string | number; canManageSettings: boolean };
+type Setting = {
+  id: string;
+  name: string;
+  maintenanceApprovalThreshold: string | number;
+  canManageSettings: boolean;
+};
 
 export default function MaintenanceSettingsWorkspace() {
-  const qc = useQueryClient(); const { toast } = useToast(); const [values, setValues] = useState<Record<string, string>>({}); const [saving, setSaving] = useState<string | null>(null);
-  const query = useQuery({ queryKey: ['maintenance-settings'], queryFn: async () => { const response = await fetch('/api/maintenance/settings', { cache: 'no-store' }); const json = await response.json(); if (!response.ok) throw new Error(json.error || 'Settings could not be loaded'); return json.data as Setting[]; } });
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState<string | null>(null);
+  const query = useQuery({
+    queryKey: ['maintenance-settings'],
+    queryFn: async () => {
+      const response = await fetch('/api/maintenance/settings', { cache: 'no-store' });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || 'Settings could not be loaded');
+      return json.data as Setting[];
+    },
+  });
   const records = query.data ?? [];
   const save = async (setting: Setting) => {
     setSaving(setting.id);
-    const response = await fetch('/api/maintenance/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orgId: setting.id, maintenanceApprovalThreshold: Number(values[setting.id] ?? setting.maintenanceApprovalThreshold) }) });
-    const json = await response.json(); setSaving(null);
-    if (!response.ok) { toast({ title: 'Approval limit not saved', description: json.error || 'Please try again', variant: 'destructive' }); return; }
-    await qc.invalidateQueries({ queryKey: ['maintenance-settings'] }); await qc.invalidateQueries({ queryKey: ['maintenance-create-options'] }); toast({ title: 'Approval limit updated', description: 'Work orders above this amount require authorised approval.' });
+    try {
+      const response = await fetch('/api/maintenance/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orgId: setting.id, maintenanceApprovalThreshold: Number(values[setting.id]) }),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || 'Please try again');
+      await qc.invalidateQueries({ queryKey: ['maintenance-settings'] });
+      await qc.invalidateQueries({ queryKey: ['maintenance-create-options'] });
+      toast({ title: 'Approval limit updated' });
+    } catch (error) {
+      toast({
+        title: 'Approval limit not saved',
+        description: error instanceof Error ? error.message : 'Please try again',
+        variant: 'destructive',
+      });
+    } finally {
+      setSaving(null);
+    }
   };
-  return <MaintenanceSectionFrame title="Maintenance settings" description="Approval controls for repair estimates and emergency authorisation oversight.">
-    {query.isError ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{query.error.message}</div> : query.isLoading ? <div className="h-32 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" /> : records.length ? <section className="space-y-3">{records.map((setting) => <article key={setting.id} className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex items-start gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-600 dark:bg-zinc-800"><Settings2 className="h-4 w-4" aria-hidden="true" /></span><div className="min-w-0 flex-1"><h2 className="text-sm font-semibold">{setting.name}</h2><p className="mt-1 max-w-2xl text-xs text-muted-foreground">Work orders with estimates above this amount enter the landlord approval queue. The system records approvals and emergency authorisation in the work-order audit history.</p><div className="mt-4 flex flex-wrap items-end gap-3"><label className="space-y-1 text-xs font-medium">Approval limit (₦)<Input className="w-56" type="number" min="0" step="0.01" disabled={!setting.canManageSettings} value={values[setting.id] ?? String(setting.maintenanceApprovalThreshold)} onChange={(event) => setValues((current) => ({ ...current, [setting.id]: event.target.value }))} /></label><Button disabled={!setting.canManageSettings || saving === setting.id || values[setting.id] === undefined || Number(values[setting.id]) === Number(setting.maintenanceApprovalThreshold)} onClick={() => void save(setting)}>{saving === setting.id ? 'Saving…' : <><Check className="h-4 w-4" aria-hidden="true" />Save limit</>}</Button></div>{!setting.canManageSettings && <p className="mt-3 inline-flex items-center gap-1 text-xs text-muted-foreground"><AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />Only this organisation’s owner can change the approval limit.</p>}</div></div></article>)}</section> : <div className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-sm text-muted-foreground dark:border-zinc-700">No maintenance organisation settings are available for your account.</div>}
-  </MaintenanceSectionFrame>;
+
+  return (
+    <MaintenanceSectionFrame
+      title="Maintenance settings"
+      description="Set the repair estimate that triggers landlord approval for each organisation."
+    >
+      {query.isError ? (
+        <div role="alert" className="mm-failure">
+          {query.error.message}
+          <Button variant="outline" onClick={() => query.refetch()}>
+            Retry
+          </Button>
+        </div>
+      ) : query.isLoading ? (
+        <div className="h-32 animate-pulse rounded-lg bg-muted" />
+      ) : records.length ? (
+        <div className="mm-split">
+          <section className="mm-panel">
+            <header className="mm-head">
+              <h2>Approval limits</h2>
+            </header>
+            {records.map((setting) => {
+              const value = values[setting.id] ?? String(setting.maintenanceApprovalThreshold);
+              const changed = Number(value) !== Number(setting.maintenanceApprovalThreshold);
+              return (
+                <form
+                  key={setting.id}
+                  className="mm-limit"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void save(setting);
+                  }}
+                >
+                  <div className="mm-row">
+                    <span className="mm-icon">
+                      <Building2 size={19} aria-hidden />
+                    </span>
+                    <div>
+                      <h3>{setting.name}</h3>
+                      <p>
+                        Current limit · ₦
+                        {Number(setting.maintenanceApprovalThreshold).toLocaleString('en-NG')}
+                      </p>
+                    </div>
+                  </div>
+                  {setting.canManageSettings ? (
+                    <div className="mm-row">
+                      <label>
+                        Approval limit (₦)
+                        <Input
+                          type="number"
+                          inputMode="decimal"
+                          required
+                          min="0"
+                          max="1000000000"
+                          step="0.01"
+                          disabled={saving === setting.id}
+                          value={value}
+                          onChange={(event) =>
+                            setValues((current) => ({ ...current, [setting.id]: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <Button type="submit" disabled={!!saving || !value || !changed}>
+                        {saving === setting.id ? (
+                          'Saving…'
+                        ) : (
+                          <>
+                            <Check aria-hidden />
+                            Save limit
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="flex items-center gap-2">
+                      <LockKeyhole size={15} aria-hidden />
+                      Only the organisation owner can change this limit.
+                    </p>
+                  )}
+                </form>
+              );
+            })}
+          </section>
+          <aside className="mm-guide">
+            <h2>
+              <History size={19} aria-hidden />
+              How approval works
+            </h2>
+            <p>
+              Estimates above the limit go to the landlord for approval. With a ₦0 limit, every positive
+              estimate requires approval unless emergency authorisation applies.
+            </p>
+            <p>Each work order keeps a history of approvals and emergency authorisations.</p>
+            <Link
+              className="mm-link"
+              href="/dashboard/estate-manager/maintenance/work-orders?status=awaiting_approval"
+            >
+              Review pending orders <ArrowRight size={15} aria-hidden />
+            </Link>
+          </aside>
+        </div>
+      ) : (
+        <section className="mm-panel">
+          <Empty
+            icon={Settings2}
+            title="No approval limits available"
+            description="Your account has no organisations with maintenance settings."
+          />
+        </section>
+      )}
+    </MaintenanceSectionFrame>
+  );
 }

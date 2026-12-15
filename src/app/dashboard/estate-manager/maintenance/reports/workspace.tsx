@@ -1,29 +1,151 @@
 'use client';
 
+import { useState } from 'react';
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, Clock3, RefreshCw, Wrench } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { BarChart3, Clock3, RefreshCw, Wrench, ArrowRight, TimerOff, ClipboardList } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import MaintenanceSectionFrame from '../MaintenanceSectionFrame';
+import MaintenanceSectionFrame, { Empty, Metric, Period } from '../MaintenanceSectionFrame';
 
-type Report = { period: { from: string; to: string }; requestVolume: number; averageResolutionHours: number | null; overdueRequests: number; byCategory: { category: string; count: number }[]; byPriority: { priority: string; count: number }[]; byStatus: { status: string; count: number }[]; workOrders: { total: number; active: number; completed: number; estimatedTotal: number; finalCostTotal: number } };
+type Report = {
+  period: { from: string; to: string };
+  requestVolume: number;
+  averageResolutionHours: number | null;
+  overdueRequests: number;
+  byCategory: { category: string; count: number }[];
+  byPriority: { priority: string; count: number }[];
+  byStatus: { status: string; count: number }[];
+  workOrders: {
+    total: number;
+    active: number;
+    completed: number;
+    estimatedTotal: number;
+    finalCostTotal: number;
+  };
+};
 
 export default function MaintenanceReportsWorkspace() {
-  const query = useQuery({ queryKey: ['maintenance-reports'], queryFn: async () => { const response = await fetch('/api/maintenance/reports?from=' + encodeURIComponent(new Date(Date.now() - 90 * 86_400_000).toISOString()), { cache: 'no-store' }); const json = await response.json(); if (!response.ok) throw new Error(json.error || 'Maintenance report could not be loaded'); return json.data as Report; } });
+  const [period, setPeriod] = useState('90');
+  const [breakdown, setBreakdown] = useState<'Category' | 'Status' | 'Priority'>('Category');
+  const query = useQuery({
+    queryKey: ['maintenance-reports', period],
+    queryFn: async () => {
+      const response = await fetch(
+        '/api/maintenance/reports?from=' +
+          encodeURIComponent(new Date(Date.now() - Number(period) * 86_400_000).toISOString()),
+        { cache: 'no-store' },
+      );
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || 'Maintenance report could not be loaded');
+      return json.data as Report;
+    },
+  });
   const report = query.data;
-  const maxCategory = Math.max(1, ...(report?.byCategory.map((item) => item.count) ?? []));
-  const metrics: { Icon: LucideIcon; label: string; value: string }[] = report ? [
-    { Icon: BarChart3, label: 'Requests', value: report.requestVolume.toLocaleString('en-NG') },
-    { Icon: Clock3, label: 'Average resolution', value: report.averageResolutionHours == null ? 'No completed records' : `${report.averageResolutionHours} hours` },
-    { Icon: Wrench, label: 'Overdue requests', value: report.overdueRequests.toLocaleString('en-NG') },
-    { Icon: Wrench, label: 'Work orders', value: `${report.workOrders.completed} completed · ${report.workOrders.active} active` },
-  ] : [];
-  return <MaintenanceSectionFrame title="Reports" description="Request, service and expenditure reporting from recorded maintenance activity in the last 90 days.">
-    {query.isError ? <div role="alert" className="rounded-lg bg-rose-50 p-4 text-sm text-rose-800 dark:bg-rose-950/30">{query.error.message}<Button size="sm" variant="outline" className="ml-3" onClick={() => query.refetch()}><RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />Retry</Button></div> : query.isLoading ? <div className="grid gap-3 md:grid-cols-3">{[0, 1, 2].map((item) => <div key={item} className="h-24 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />)}</div> : report ? <>
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(({ Icon, label, value }) => <div key={label} className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"><div className="flex items-center gap-2 text-xs text-muted-foreground"><Icon className="h-4 w-4" aria-hidden="true" />{label}</div><p className="mt-2 text-lg font-semibold">{value}</p></div>)}</section>
-      <section className="grid gap-4 lg:grid-cols-2"><article className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"><h2 className="text-sm font-semibold">Requests by category</h2>{report.byCategory.length ? <div className="mt-4 space-y-3">{report.byCategory.map((item) => <div key={item.category}><div className="mb-1 flex justify-between text-xs"><span className="capitalize">{item.category.replaceAll('_', ' ')}</span><span className="tabular-nums text-muted-foreground">{item.count}</span></div><div className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800"><div className="h-full rounded-full bg-emerald-600" style={{ width: `${item.count / maxCategory * 100}%` }} /></div></div>)}</div> : <p className="mt-4 text-xs text-muted-foreground">No requests were recorded in this period.</p>}</article>
-      <article className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"><h2 className="text-sm font-semibold">Work order cost summary</h2><div className="mt-4 grid gap-4 sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Estimated work orders</p><p className="mt-1 text-lg font-semibold">₦{report.workOrders.estimatedTotal.toLocaleString('en-NG')}</p></div><div><p className="text-xs text-muted-foreground">Recorded final costs</p><p className="mt-1 text-lg font-semibold">₦{report.workOrders.finalCostTotal.toLocaleString('en-NG')}</p></div></div><p className="mt-4 border-t border-zinc-100 pt-3 text-xs text-muted-foreground dark:border-zinc-800">A recorded final cost does not mean that payment has been made.</p><div className="mt-3 space-y-2">{report.byPriority.map((item) => <p key={item.priority} className="flex justify-between text-xs"><span className="capitalize">{item.priority} requests</span><span className="tabular-nums">{item.count}</span></p>)}</div></article></section>
-      <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800"><h2 className="text-sm font-semibold">Current request statuses</h2><div className="mt-3 flex flex-wrap gap-2">{report.byStatus.map((item) => <span key={item.status} className="rounded-full bg-zinc-100 px-3 py-1.5 text-xs dark:bg-zinc-800">{item.status.replaceAll('_', ' ')} · {item.count}</span>)}</div></section>
-    </> : null}
-  </MaintenanceSectionFrame>;
+  const labels: Record<string, string> = {
+    medium: 'Routine',
+    open: 'New',
+    resolved: 'Awaiting verification',
+  };
+  const rows = report
+    ? (breakdown === 'Category'
+        ? report.byCategory.map((r) => ({ name: r.category, count: r.count }))
+        : breakdown === 'Priority'
+          ? report.byPriority.map((r) => ({ name: r.priority, count: r.count }))
+          : report.byStatus.map((r) => ({ name: r.status, count: r.count }))
+      ).sort((a, b) => b.count - a.count)
+    : [];
+  const total = rows.reduce((sum, row) => sum + row.count, 0);
+  const orders = report?.workOrders;
+  return (
+    <MaintenanceSectionFrame
+      title="Reports"
+      description="Review requests and work orders created during the selected period."
+      actions={<Period value={period} onChange={setPeriod} />}
+    >
+      {query.isError ? (
+        <div role="alert" className="mm-failure">
+          {query.error.message}
+          <Button size="sm" variant="outline" onClick={() => query.refetch()}>
+            <RefreshCw aria-hidden />
+            Retry
+          </Button>
+        </div>
+      ) : query.isLoading ? (
+        <div className="h-56 animate-pulse rounded-lg bg-muted" />
+      ) : report && orders ? (
+        <>
+          <section className="mm-stats" aria-label="Maintenance activity">
+            <Metric icon={Wrench} label="Requests" value={report.requestVolume} />
+            <Metric
+              icon={Clock3}
+              label="Avg. resolution"
+              tone="blue"
+              value={report.averageResolutionHours == null ? '—' : report.averageResolutionHours + ' hr'}
+            >
+              {report.averageResolutionHours == null ? 'No resolved requests' : 'Per resolved request'}
+            </Metric>
+            <Metric icon={TimerOff} label="Overdue" tone="red" value={report.overdueRequests} />
+            <Metric icon={ClipboardList} label="Work orders" value={orders.total}>
+              {orders.completed} completed · {orders.active} active
+            </Metric>
+          </section>
+          <div className="mm-split">
+            <section className="mm-panel">
+              <header className="mm-head">
+                <h2>Request breakdown</h2>
+                <div className="mm-switch" role="group" aria-label="Group requests by">
+                  {(['Category', 'Status', 'Priority'] as const).map((key) => (
+                    <button key={key} onClick={() => setBreakdown(key)} aria-pressed={breakdown === key}>
+                      {key}
+                    </button>
+                  ))}
+                </div>
+              </header>
+              {rows.length ? (
+                <ul className="mm-bars">
+                  {rows.map(({ name, count }) => (
+                    <li key={name}>
+                      <span>{labels[name] ?? name.replaceAll('_', ' ')}</span>
+                      <strong>{count}</strong>
+                      <progress aria-label={name} value={count} max={total} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Empty
+                  icon={BarChart3}
+                  title="No requests this period"
+                  description="The breakdown will appear here when you have requests in this period."
+                />
+              )}
+            </section>
+            <section className="mm-panel">
+              <header className="mm-head">
+                <h2>Work order costs</h2>
+              </header>
+              <dl className="mm-costs">
+                <div>
+                  <dt>Estimated costs</dt>
+                  <dd>₦{orders.estimatedTotal.toLocaleString('en-NG')}</dd>
+                </div>
+                <div>
+                  <dt>Recorded final costs</dt>
+                  <dd>₦{orders.finalCostTotal.toLocaleString('en-NG')}</dd>
+                </div>
+              </dl>
+              <footer className="mm-note">
+                <p>Check payment records to confirm whether these costs have been paid.</p>
+                <Link
+                  className="mm-link"
+                  href={'/dashboard/estate-manager/maintenance/expenses?period=' + period}
+                >
+                  View expenses <ArrowRight size={15} aria-hidden />
+                </Link>
+              </footer>
+            </section>
+          </div>
+        </>
+      ) : null}
+    </MaintenanceSectionFrame>
+  );
 }

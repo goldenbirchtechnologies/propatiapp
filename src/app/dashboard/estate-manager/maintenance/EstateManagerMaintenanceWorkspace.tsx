@@ -3,22 +3,37 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Building2, CalendarDays, CheckCircle2, Coins,
-  CircleDot, Clock3, Columns3, Download, List, Paperclip, Plus, RefreshCw,
-  Search, SlidersHorizontal, UserRound, Wrench,
+  AlertTriangle,
+  ArrowUpRight,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CalendarDays,
+  CheckCircle2,
+  Coins,
+  CircleDot,
+  Clock3,
+  Columns3,
+  Download,
+  List,
+  Paperclip,
+  Plus,
+  RefreshCw,
+  Search,
+  SlidersHorizontal,
+  UserRound,
+  Wrench,
 } from 'lucide-react';
-import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog';
+
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import MaintenanceNavigation from './MaintenanceNavigation';
+import MaintenanceSectionFrame, { Editor, Empty, Metric, Period } from './MaintenanceSectionFrame';
+import { useMaintenanceOptions } from './useMaintenanceOptions';
 
 type TicketStatus = 'open' | 'assigned' | 'in_progress' | 'resolved' | 'closed';
 type Ticket = {
@@ -39,8 +54,16 @@ type Ticket = {
   evidence: { id: string }[];
   slaState?: string;
   listing: { id: string; title: string; address: string | null; area: string | null } | null;
-  space: { identifier: string | null; name: string | null; property: { name: string; address: string | null } } | null;
-  unit: { unitNumber: string; building: { name: string; streetAddress: string | null } | null; organization: { name: string; address: string | null } | null } | null;
+  space: {
+    identifier: string | null;
+    name: string | null;
+    property: { name: string; address: string | null };
+  } | null;
+  unit: {
+    unitNumber: string;
+    building: { name: string; streetAddress: string | null } | null;
+    organization: { name: string; address: string | null } | null;
+  } | null;
   raisedByUser: { id: string; fullName: string | null } | null;
   assignedToUser: { id: string; fullName: string | null } | null;
 };
@@ -63,8 +86,19 @@ type MaintenanceResponse = {
   statusCounts: Record<TicketStatus, number>;
 };
 
-type LocationOption = { id: string; title: string; address: string | null; area: string | null };
-type ScheduledWorkOrder = { id: string; reference: string; title: string; scheduledAt: string | null; ticket: { id: string; reference: string | null; listing: { title: string } | null; space: { identifier: string | null; property: { name: string } } | null; unit: { unitNumber: string } | null } };
+type ScheduledWorkOrder = {
+  id: string;
+  reference: string;
+  title: string;
+  scheduledAt: string | null;
+  ticket: {
+    id: string;
+    reference: string | null;
+    listing: { title: string } | null;
+    space: { identifier: string | null; property: { name: string } } | null;
+    unit: { unitNumber: string } | null;
+  };
+};
 type WorkspaceView = 'board' | 'list' | 'calendar';
 
 const columns: { status: TicketStatus; title: string; hint: string; icon: typeof CircleDot }[] = [
@@ -76,7 +110,10 @@ const columns: { status: TicketStatus; title: string; hint: string; icon: typeof
 ];
 
 const priorityText: Record<Ticket['priority'], string> = {
-  urgent: 'Urgent', high: 'High', medium: 'Routine', low: 'Low',
+  urgent: 'Urgent',
+  high: 'High',
+  medium: 'Routine',
+  low: 'Low',
 };
 
 const priorityStyle: Record<Ticket['priority'], string> = {
@@ -86,10 +123,17 @@ const priorityStyle: Record<Ticket['priority'], string> = {
   low: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
 };
 
-const controlClass = 'h-9 rounded-md border border-input bg-white px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring dark:bg-zinc-900';
+const controlClass =
+  'h-9 rounded-md border border-input bg-white px-3 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-ring dark:bg-zinc-900';
 
 function locationLabel(ticket: Ticket) {
-  return ticket.space?.property?.name ?? ticket.listing?.title ?? ticket.unit?.building?.name ?? ticket.unit?.organization?.name ?? 'Property not recorded';
+  return (
+    ticket.space?.property?.name ??
+    ticket.listing?.title ??
+    ticket.unit?.building?.name ??
+    ticket.unit?.organization?.name ??
+    'Property not recorded'
+  );
 }
 
 function unitLabel(ticket: Ticket) {
@@ -101,16 +145,17 @@ function dateLabel(value: string | null) {
   return new Date(value).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
 }
 
-function dateTimeLabel(value: string) {
-  return new Date(value).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-}
-
 function titleize(value: string) {
   return value.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 function TicketCard({ ticket }: { ticket: Ticket }) {
-  const isOverdue = ticket.slaState === 'overdue' || (!!ticket.resolutionDueAt && new Date(ticket.resolutionDueAt).getTime() < Date.now() && !ticket.resolvedAt && ticket.status !== 'closed');
+  const isOverdue =
+    ticket.slaState === 'overdue' ||
+    (!!ticket.resolutionDueAt &&
+      new Date(ticket.resolutionDueAt).getTime() < Date.now() &&
+      !ticket.resolvedAt &&
+      ticket.status !== 'closed');
   const attachmentCount = ticket.photoUrls.length + (ticket.evidence?.length ?? 0);
 
   return (
@@ -119,44 +164,63 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
       className="group block rounded-lg border border-zinc-200 bg-white p-3.5 transition-colors hover:border-emerald-300 hover:bg-emerald-50/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-700 dark:hover:bg-emerald-500/[0.04]"
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="font-mono text-[11px] font-medium text-muted-foreground">{ticket.reference ?? ticket.id}</span>
-        <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', priorityStyle[ticket.priority])}>
-          {ticket.priority === 'urgent' && <AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden="true" />}
+        <span className="font-mono text-[11px] font-medium text-muted-foreground">
+          {ticket.reference ?? ticket.id}
+        </span>
+        <span
+          className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', priorityStyle[ticket.priority])}
+        >
+          {ticket.priority === 'urgent' && (
+            <AlertTriangle className="mr-1 inline h-3 w-3" aria-hidden="true" />
+          )}
           {priorityText[ticket.priority]}
         </span>
       </div>
-      <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-5 text-foreground group-hover:text-primary">{ticket.title}</h3>
+      <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-5 text-foreground group-hover:text-primary">
+        {ticket.title}
+      </h3>
       <p className="mt-2 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-        <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{locationLabel(ticket)}
+        <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        {locationLabel(ticket)}
         {unitLabel(ticket) && <span className="truncate">· {unitLabel(ticket)}</span>}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1"><Wrench className="h-3 w-3" aria-hidden="true" />{titleize(ticket.subcategory ?? ticket.category)}</span>
-        <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" aria-hidden="true" />{dateLabel(ticket.resolutionDueAt)}</span>
+        <span className="inline-flex items-center gap-1">
+          <Wrench className="h-3 w-3" aria-hidden="true" />
+          {titleize(ticket.subcategory ?? ticket.category)}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <Clock3 className="h-3 w-3" aria-hidden="true" />
+          {dateLabel(ticket.resolutionDueAt)}
+        </span>
       </div>
       <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5 text-[11px] dark:border-zinc-800">
         <span className="flex min-w-0 items-center gap-1.5 truncate text-muted-foreground">
-          <UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />{ticket.raisedByUser?.fullName ?? 'Reporter not recorded'}
+          <UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />
+          {ticket.raisedByUser?.fullName ?? 'Reporter not recorded'}
         </span>
         <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
-          {attachmentCount > 0 && <span className="inline-flex items-center gap-1" title={`${attachmentCount} attachments`}><Paperclip className="h-3 w-3" aria-hidden="true" />{attachmentCount}</span>}
+          {attachmentCount > 0 && (
+            <span className="inline-flex items-center gap-1" title={`${attachmentCount} attachments`}>
+              <Paperclip className="h-3 w-3" aria-hidden="true" />
+              {attachmentCount}
+            </span>
+          )}
           <span>{dateLabel(ticket.createdAt)}</span>
         </span>
       </div>
-      {isOverdue && <div className="mt-2 inline-flex items-center gap-1 rounded bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-800 dark:bg-rose-500/10 dark:text-rose-300"><AlertTriangle className="h-3 w-3" aria-hidden="true" />Overdue response target</div>}
-      {ticket.assignedToUser?.fullName && <p className="mt-2 text-[11px] text-muted-foreground">Assigned to <span className="font-medium text-foreground">{ticket.assignedToUser.fullName}</span></p>}
+      {isOverdue && (
+        <div className="mt-2 inline-flex items-center gap-1 rounded bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-800 dark:bg-rose-500/10 dark:text-rose-300">
+          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+          Overdue response target
+        </div>
+      )}
+      {ticket.assignedToUser?.fullName && (
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          Assigned to <span className="font-medium text-foreground">{ticket.assignedToUser.fullName}</span>
+        </p>
+      )}
     </Link>
-  );
-}
-
-function Metric({ label, value, icon: Icon, selected, onClick, href }: { label: string; value: number | string; icon: typeof CircleDot; selected?: boolean; onClick?: () => void; href?: string }) {
-  const className = cn('min-w-[145px] flex-1 rounded-lg border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', selected ? 'border-emerald-600 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-500/10' : 'border-zinc-200 bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700');
-  const contents = <><div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>{label}</span><Icon className="h-4 w-4" aria-hidden="true" /></div><div className="mt-1 text-xl font-semibold tabular-nums text-foreground">{typeof value === 'number' ? value.toLocaleString('en-NG') : value}</div></>;
-  if (href) return <Link href={href} className={className}>{contents}</Link>;
-  return (
-    <button onClick={onClick} aria-pressed={selected} className={className}>
-      {contents}
-    </button>
   );
 }
 
@@ -185,7 +249,9 @@ export default function EstateManagerMaintenanceWorkspace() {
   const [description, setDescription] = useState('');
   const [createCategory, setCreateCategory] = useState('other');
   const [createPriority, setCreatePriority] = useState('medium');
-  const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [calendarMonth, setCalendarMonth] = useState(
+    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+  );
   const [selectedDate, setSelectedDate] = useState(() => getLocalKey(new Date()));
 
   useEffect(() => {
@@ -194,7 +260,12 @@ export default function EstateManagerMaintenanceWorkspace() {
   }, [search]);
 
   const queryString = useMemo(() => {
-    const params = new URLSearchParams({ page: String(page), limit: '100', sort, periodDays: String(reportingDays) });
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: '100',
+      sort,
+      periodDays: String(reportingDays),
+    });
     if (debouncedSearch) params.set('q', debouncedSearch);
     if (status) params.set('status', status);
     if (priority) params.set('priority', priority);
@@ -205,6 +276,7 @@ export default function EstateManagerMaintenanceWorkspace() {
 
   const maintenanceQuery = useQuery({
     queryKey: ['estate-manager-maintenance', queryString],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const response = await fetch(`/api/maintenance?${queryString}`, { cache: 'no-store' });
       const json = await response.json();
@@ -224,37 +296,55 @@ export default function EstateManagerMaintenanceWorkspace() {
     enabled: view === 'calendar',
   });
 
-  const locationQuery = useQuery({
-    queryKey: ['maintenance-create-options'],
-    queryFn: async () => {
-      const response = await fetch('/api/maintenance/options', { cache: 'no-store' });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.error || 'Property options could not be loaded');
-      return json.data.properties as LocationOption[];
-    },
-    enabled: createOpen,
-  });
-
+  const locationQuery = useMaintenanceOptions(createOpen);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const result = maintenanceQuery.data;
-  const tickets = result?.data ?? [];
+  const tickets = useMemo(() => result?.data ?? [], [result]);
   const metrics = result?.summary;
-  const activeFilters = [status, priority, category, target, debouncedSearch].filter(Boolean).length;
+  const activeFilters = [status, priority, category, target].filter(Boolean).length;
   const hasFilters = !!(search || status || priority || category || target);
 
   const calendarEvents = useMemo(() => {
-    const events = new Map<string, { key: string; href: string; label: string; title: string; location: string; reference: string }[]>();
+    const events = new Map<
+      string,
+      { key: string; href: string; label: string; title: string; location: string; reference: string }[]
+    >();
     for (const ticket of tickets) {
-      for (const [dateValue, label] of [[ticket.scheduledAppointmentAt, 'Scheduled visit'], [ticket.resolutionDueAt, 'Response target']] as const) {
+      for (const [dateValue, label] of [
+        [ticket.scheduledAppointmentAt, 'Scheduled visit'],
+        [ticket.resolutionDueAt, 'Response target'],
+      ] as const) {
         if (!dateValue) continue;
         const key = getLocalKey(new Date(dateValue));
-        events.set(key, [...(events.get(key) ?? []), { key: `${ticket.id}-${label}`, href: `/dashboard/estate-manager/maintenance/${ticket.id}`, label, title: ticket.title, location: locationLabel(ticket), reference: ticket.reference ?? ticket.id }]);
+        events.set(key, [
+          ...(events.get(key) ?? []),
+          {
+            key: `${ticket.id}-${label}`,
+            href: `/dashboard/estate-manager/maintenance/${ticket.id}`,
+            label,
+            title: ticket.title,
+            location: locationLabel(ticket),
+            reference: ticket.reference ?? ticket.id,
+          },
+        ]);
       }
     }
     for (const workOrder of workOrderCalendarQuery.data ?? []) {
       if (!workOrder.scheduledAt) continue;
       const key = getLocalKey(new Date(workOrder.scheduledAt));
-      const location = workOrder.ticket.space?.property.name ?? workOrder.ticket.listing?.title ?? 'Managed property';
-      events.set(key, [...(events.get(key) ?? []), { key: workOrder.id, href: `/dashboard/estate-manager/maintenance/${workOrder.ticket.id}`, label: 'Work-order visit', title: workOrder.title, location, reference: workOrder.reference }]);
+      const location =
+        workOrder.ticket.space?.property.name ?? workOrder.ticket.listing?.title ?? 'Managed property';
+      events.set(key, [
+        ...(events.get(key) ?? []),
+        {
+          key: workOrder.id,
+          href: `/dashboard/estate-manager/maintenance/${workOrder.ticket.id}`,
+          label: 'Work-order visit',
+          title: workOrder.title,
+          location,
+          reference: workOrder.reference,
+        },
+      ]);
     }
     return events;
   }, [tickets, workOrderCalendarQuery.data]);
@@ -263,15 +353,29 @@ export default function EstateManagerMaintenanceWorkspace() {
     const first = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
     const offset = (first.getDay() + 6) % 7;
     const count = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
-    return Array.from({ length: offset + count }, (_, index) => index < offset ? null : index - offset + 1);
+    return Array.from({ length: offset + count }, (_, index) => (index < offset ? null : index - offset + 1));
   }, [calendarMonth]);
 
+  const changeMonth = (step: number) => {
+    const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + step, 1);
+    setCalendarMonth(next);
+    setSelectedDate(getLocalKey(next));
+  };
+
   const resetFilters = () => {
-    setSearch(''); setDebouncedSearch(''); setStatus(''); setPriority(''); setCategory(''); setTarget(''); setPage(1);
+    setSearch('');
+    setDebouncedSearch('');
+    setStatus('');
+    setPriority('');
+    setCategory('');
+    setTarget('');
+    setPage(1);
   };
 
   const applyMetric = (key: 'open' | 'new' | 'progress' | 'overdue' | 'urgent' | 'verification') => {
-    setStatus(''); setPriority(''); setTarget('');
+    setStatus('');
+    setPriority('');
+    setTarget('');
     if (key === 'open') setStatus('active');
     if (key === 'new') setStatus('open');
     if (key === 'progress') setStatus('in_progress');
@@ -287,16 +391,31 @@ export default function EstateManagerMaintenanceWorkspace() {
     setCreateError('');
     try {
       const response = await fetch('/api/maintenance', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ listingId, title, description, category: createCategory, priority: createPriority }),
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listingId,
+          title,
+          description,
+          category: createCategory,
+          priority: createPriority,
+        }),
       });
       const json = await response.json();
       if (!response.ok) throw new Error(json.error || 'The request could not be created');
-      toast({ title: 'Request created', description: `${json.data.reference ?? 'Maintenance request'} is ready for review.` });
-      setCreateOpen(false); setTitle(''); setDescription(''); setListingId('');
+      toast({
+        title: 'Request created',
+        description: `${json.data.reference ?? 'Maintenance request'} is ready for review.`,
+      });
+      setCreateOpen(false);
+      setTitle('');
+      setDescription('');
+      setListingId('');
       await queryClient.invalidateQueries({ queryKey: ['estate-manager-maintenance'] });
     } catch (error) {
-      setCreateError(error instanceof Error ? error.message : 'The request could not be created. Please try again.');
+      setCreateError(
+        error instanceof Error ? error.message : 'The request could not be created. Please try again.',
+      );
     } finally {
       setCreating(false);
     }
@@ -305,125 +424,313 @@ export default function EstateManagerMaintenanceWorkspace() {
   const exportHref = `/api/maintenance/export?${queryString.replace(/(^|&)page=\d+/, '').replace(/^&/, '')}`;
 
   return (
-    <main className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-5 sm:px-6 lg:px-8">
-      <PageHeader
-        title="Maintenance"
-        description="Manage property requests, service targets and repair progress across your portfolio."
-        actions={(
-          <>
-            <a href={exportHref} download className="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-foreground transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
-              <Download className="h-4 w-4" aria-hidden="true" />Export CSV
+    <MaintenanceSectionFrame
+      title="Maintenance"
+      description="Track requests, response targets and repairs across your properties."
+      actions={
+        <>
+          <Button asChild variant="outline">
+            <a href={exportHref} download>
+              <Download aria-hidden />
+              Export CSV
             </a>
-            <Button onClick={() => { setCreateError(''); setCreateOpen(true); }}>
-              <Plus className="h-4 w-4" aria-hidden="true" />Create Request
-            </Button>
-          </>
-        )}
-      />
-
-      <MaintenanceNavigation />
-
-      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs font-medium text-muted-foreground">Portfolio overview</p><label className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">Spend period<select className={controlClass} value={reportingDays} onChange={(event) => setReportingDays(Number(event.target.value) as 30 | 90 | 365)}><option value="30">30 days</option><option value="90">90 days</option><option value="365">12 months</option></select></label></div>
-
-      {maintenanceQuery.isError ? (
-        <section role="alert" className="flex flex-col gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-rose-900 dark:bg-rose-950/30">
-          <div><h2 className="text-sm font-semibold text-rose-900 dark:text-rose-200">Requests could not be loaded</h2><p className="mt-1 text-sm text-rose-800 dark:text-rose-300">{maintenanceQuery.error.message}</p></div>
-          <Button variant="outline" onClick={() => maintenanceQuery.refetch()}><RefreshCw className="h-4 w-4" aria-hidden="true" />Try again</Button>
+          </Button>
+          <Button
+            onClick={() => {
+              setCreateError('');
+              setCreateOpen(true);
+            }}
+          >
+            <Plus aria-hidden />
+            Create request
+          </Button>
+        </>
+      }
+    >
+      {metrics && result ? (
+        <section aria-label="Maintenance overview" className="mm-stats">
+          <Metric
+            label="Open requests"
+            value={metrics.totalOpen}
+            icon={Wrench}
+            selected={status === 'active'}
+            onClick={() => applyMetric('open')}
+          >
+            <button aria-pressed={status === 'open'} onClick={() => applyMetric('new')}>
+              {metrics.newRequests} new <ArrowUpRight size={13} aria-hidden />
+            </button>
+          </Metric>
+          <Metric
+            label="In progress"
+            tone="blue"
+            value={metrics.inProgress}
+            icon={RefreshCw}
+            selected={status === 'in_progress'}
+            onClick={() => applyMetric('progress')}
+          >
+            <button aria-pressed={status === 'resolved'} onClick={() => applyMetric('verification')}>
+              {metrics.awaitingVerification} awaiting verification <ArrowUpRight size={13} aria-hidden />
+            </button>
+          </Metric>
+          <Metric
+            label="Overdue"
+            tone="red"
+            value={metrics.overdue}
+            icon={Clock3}
+            selected={target === 'overdue'}
+            onClick={() => applyMetric('overdue')}
+          >
+            <button aria-pressed={priority === 'urgent'} onClick={() => applyMetric('urgent')}>
+              {metrics.urgent} urgent <ArrowUpRight size={13} aria-hidden />
+            </button>
+          </Metric>
+          <Metric
+            label="Repair costs"
+            icon={Coins}
+            value={'₦' + metrics.expenditure.toLocaleString('en-NG')}
+            href={'/dashboard/estate-manager/maintenance/expenses?period=' + metrics.reportingDays}
+          >
+            <Period
+              label="Spend period"
+              value={String(reportingDays)}
+              onChange={(value) => setReportingDays(Number(value))}
+            />
+          </Metric>
         </section>
-      ) : null}
+      ) : (
+        maintenanceQuery.isLoading && <Skeleton className="h-32 rounded-xl" />
+      )}
 
-      <section aria-label="Maintenance overview" className="flex gap-2.5 overflow-x-auto pb-1">
-        {maintenanceQuery.isLoading ? Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-[72px] min-w-[145px] flex-1 rounded-lg" />) : (
-          <>
-            <Metric label="Open requests" value={metrics?.totalOpen ?? 0} icon={Wrench} selected={status === 'active'} onClick={() => applyMetric('open')} />
-            <Metric label="New" value={metrics?.newRequests ?? 0} icon={CircleDot} selected={status === 'open'} onClick={() => applyMetric('new')} />
-            <Metric label="In progress" value={metrics?.inProgress ?? 0} icon={RefreshCw} selected={status === 'in_progress'} onClick={() => applyMetric('progress')} />
-            <Metric label="Overdue" value={metrics?.overdue ?? 0} icon={Clock3} selected={target === 'overdue'} onClick={() => applyMetric('overdue')} />
-            <Metric label="Urgent priority" value={metrics?.urgent ?? 0} icon={AlertTriangle} selected={priority === 'urgent'} onClick={() => applyMetric('urgent')} />
-            <Metric label="Awaiting approval" value={metrics?.awaitingApproval ?? 0} icon={Clock3} href="/dashboard/estate-manager/maintenance/work-orders?status=awaiting_approval" />
-            <Metric label="Awaiting verification" value={metrics?.awaitingVerification ?? 0} icon={CheckCircle2} selected={status === 'resolved'} onClick={() => applyMetric('verification')} />
-            <Metric label={`Recorded spend · ${reportingDays}d`} value={`₦${Number(metrics?.expenditure ?? 0).toLocaleString('en-NG')}`} icon={Coins} href={`/dashboard/estate-manager/maintenance/expenses?period=${reportingDays}`} />
-          </>
-        )}
-      </section>
-
-      <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex flex-col gap-3 border-b border-zinc-200 p-3.5 dark:border-zinc-800 xl:flex-row xl:items-center">
-          <div className="relative min-w-[220px] flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input aria-label="Search maintenance requests" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search reference, property, issue, tenant or assignee" className="pl-9" />
+      <section className="mm-panel" aria-label="Request queue">
+        <header className="mm-head">
+          <div className="mm-row">
+            <h2>Requests {result && <span className="mm-count">{result.pagination.total}</span>}</h2>
+            {metrics && (
+              <Link
+                className="mm-link"
+                href="/dashboard/estate-manager/maintenance/work-orders?status=awaiting_approval"
+              >
+                <Clock3 size={14} aria-hidden />
+                {metrics.awaitingApproval} awaiting approval
+                <ArrowUpRight size={14} aria-hidden />
+              </Link>
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor="maintenance-status">Status</label>
-            <select id="maintenance-status" className={controlClass} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
-              <option value="">All statuses</option><option value="active">Open requests</option><option value="open">New</option><option value="assigned">Assigned</option><option value="in_progress">In progress</option><option value="resolved">Awaiting verification</option><option value="closed">Closed</option>
-            </select>
-            <label className="sr-only" htmlFor="maintenance-priority">Priority</label>
-            <select id="maintenance-priority" className={controlClass} value={priority} onChange={(event) => { setPriority(event.target.value); setPage(1); }}>
-              <option value="">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="medium">Routine</option><option value="low">Low</option>
-            </select>
-            <label className="sr-only" htmlFor="maintenance-category">Category</label>
-            <select id="maintenance-category" className={controlClass} value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }}>
-              <option value="">All categories</option><option value="plumbing">Plumbing</option><option value="electrical">Electrical</option><option value="structural">Structural</option><option value="security">Security</option><option value="cleaning">Cleaning</option><option value="other">Other</option>
-            </select>
-            <label className="sr-only" htmlFor="maintenance-target">Response target</label>
-            <select id="maintenance-target" className={controlClass} value={target} onChange={(event) => { setTarget(event.target.value); setPage(1); }}>
-              <option value="">All response targets</option><option value="overdue">Overdue</option><option value="on_track">On track</option><option value="not_recorded">No target recorded</option>
-            </select>
-            <label className="sr-only" htmlFor="maintenance-sort">Sort requests</label>
-            <select id="maintenance-sort" className={controlClass} value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
-              <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="priority">Priority</option><option value="due">Response target</option><option value="status">Status</option><option value="title">Issue</option>
-            </select>
-            {hasFilters && <Button variant="ghost" size="sm" onClick={resetFilters}><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Clear</Button>}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">{maintenanceQuery.isLoading ? 'Loading requests…' : `${result?.pagination.total ?? 0} requests`}</span>
-            {activeFilters > 0 && <span>{activeFilters} active {activeFilters === 1 ? 'filter' : 'filters'}</span>}
-            {result && result.pagination.total > result.data.length && <span>Showing {(result.pagination.page - 1) * result.pagination.limit + 1}–{(result.pagination.page - 1) * result.pagination.limit + result.data.length}</span>}
-            {maintenanceQuery.isFetching && !maintenanceQuery.isLoading && <span className="inline-flex items-center gap-1"><RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />Updating</span>}
-          </div>
-          <div className="flex items-center gap-1 rounded-md border border-zinc-200 p-1 dark:border-zinc-800" role="group" aria-label="Request view">
-            {([
-              ['board', 'Board', Columns3], ['list', 'List', List], ['calendar', 'Calendar', CalendarDays],
-            ] as const).map(([key, label, Icon]) => (
-              <button key={key} onClick={() => setView(key)} aria-pressed={view === key} className={cn('inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', view === key ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200' : 'text-muted-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800')}>
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />{label}
+          <div className="mm-switch" role="group" aria-label="Request view">
+            {(
+              [
+                ['board', 'Board', Columns3],
+                ['list', 'List', List],
+                ['calendar', 'Calendar', CalendarDays],
+              ] as const
+            ).map(([key, label, Icon]) => (
+              <button key={key} onClick={() => setView(key)} aria-pressed={view === key}>
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                {label}
               </button>
             ))}
           </div>
-        </div>
+        </header>
+        <div className="mm-tools">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              aria-label="Search maintenance requests"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search requests"
+              className="pl-9"
+            />
+          </div>
+          <Button
+            variant="outline"
+            aria-expanded={filtersOpen}
+            aria-controls="mm-filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            <SlidersHorizontal aria-hidden /> Filters{' '}
+            {activeFilters > 0 && <span className="mm-count">{activeFilters}</span>}
+          </Button>
+          <label className="sr-only" htmlFor="maintenance-sort">
+            Sort requests
+          </label>
+          <select
+            id="maintenance-sort"
+            className={controlClass}
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="priority">Priority</option>
+            <option value="due">Response target</option>
+            <option value="status">Status</option>
+            <option value="title">Issue</option>
+          </select>
 
+          {hasFilters && (
+            <Button variant="ghost" size="sm" onClick={resetFilters}>
+              Clear
+            </Button>
+          )}
+        </div>
+        <div id="mm-filters" className="mm-filters" hidden={!filtersOpen}>
+          <label>
+            Status
+            <select
+              id="maintenance-status"
+              className={controlClass}
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All statuses</option>
+              <option value="active">Open requests</option>
+              <option value="open">New</option>
+              <option value="assigned">Assigned</option>
+              <option value="in_progress">In progress</option>
+              <option value="resolved">Awaiting verification</option>
+              <option value="closed">Closed</option>
+            </select>
+          </label>
+          <label>
+            Priority
+            <select
+              id="maintenance-priority"
+              className={controlClass}
+              value={priority}
+              onChange={(event) => {
+                setPriority(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All priorities</option>
+              <option value="urgent">Urgent</option>
+              <option value="high">High</option>
+              <option value="medium">Routine</option>
+              <option value="low">Low</option>
+            </select>
+          </label>
+          <label>
+            Category
+            <select
+              id="maintenance-category"
+              className={controlClass}
+              value={category}
+              onChange={(event) => {
+                setCategory(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All categories</option>
+              <option value="plumbing">Plumbing</option>
+              <option value="electrical">Electrical</option>
+              <option value="structural">Structural</option>
+              <option value="security">Security</option>
+              <option value="cleaning">Cleaning</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label>
+            Response target
+            <select
+              id="maintenance-target"
+              className={controlClass}
+              value={target}
+              onChange={(event) => {
+                setTarget(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All response targets</option>
+              <option value="overdue">Overdue</option>
+              <option value="on_track">On track</option>
+              <option value="not_recorded">No target recorded</option>
+            </select>
+          </label>
+        </div>
+        {result && result.pagination.total > result.data.length && (
+          <p className="px-4 pb-3 text-xs text-muted-foreground">
+            Showing {(page - 1) * result.pagination.limit + 1}–
+            {(page - 1) * result.pagination.limit + result.data.length}
+          </p>
+        )}
         {maintenanceQuery.isError ? (
-          <div className="mx-3.5 mb-3.5 flex min-h-56 flex-col items-center justify-center rounded-lg border border-dashed border-zinc-300 px-6 text-center dark:border-zinc-700">
-            <p className="text-sm text-muted-foreground">Retry loading to see your maintenance requests.</p>
-            <Button variant="outline" className="mt-3" onClick={() => maintenanceQuery.refetch()}><RefreshCw className="h-4 w-4" aria-hidden="true" />Try again</Button>
+          <div className="mm-failure" role="alert">
+            {maintenanceQuery.error.message}
+            <Button variant="outline" onClick={() => maintenanceQuery.refetch()}>
+              <RefreshCw aria-hidden />
+              Try again
+            </Button>
           </div>
-        ) : maintenanceQuery.isLoading ? (
-          <div className="grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-2 xl:grid-cols-5">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-56 rounded-lg" />)}</div>
-        ) : result?.data.length === 0 ? (
-          <div className="mx-3.5 mb-3.5 flex min-h-64 flex-col items-center justify-center rounded-lg border border-dashed border-zinc-300 px-6 text-center dark:border-zinc-700">
-            <div className="grid h-11 w-11 place-items-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"><Wrench className="h-5 w-5" aria-hidden="true" /></div>
-            <h2 className="mt-3 text-base font-semibold text-foreground">{hasFilters ? 'No requests match these filters' : 'No maintenance requests yet'}</h2>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">{hasFilters ? 'Clear a filter or adjust your search to see other requests.' : 'Requests reported for properties in your authorised portfolio will appear here.'}</p>
-            <div className="mt-4 flex gap-2">{hasFilters && <Button variant="outline" onClick={resetFilters}>Clear filters</Button>}<Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" />Create Request</Button></div>
+        ) : maintenanceQuery.isLoading || maintenanceQuery.isPlaceholderData ? (
+          <div className="space-y-3 p-4" role="status" aria-label="Loading requests">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-16" />
+            ))}
           </div>
+        ) : !tickets.length && view !== 'calendar' ? (
+          <Empty
+            icon={Wrench}
+            title="No maintenance requests yet"
+            description="Create a request to log a repair, or check back when a resident reports an issue."
+            reset={hasFilters ? resetFilters : undefined}
+          >
+            <Button
+              variant="outline"
+              onClick={() => {
+                setCreateError('');
+                setCreateOpen(true);
+              }}
+            >
+              <Plus aria-hidden />
+              Create request
+            </Button>
+          </Empty>
         ) : view === 'board' ? (
-          <div className="overflow-x-auto px-3.5 pb-4">
-            <div className="grid min-w-[1050px] grid-cols-5 gap-3">
+          <div className="px-3.5 pb-4">
+            <div className="mm-board">
               {columns.map(({ status: columnStatus, title: columnTitle, hint, icon: Icon }) => {
                 const columnTickets = tickets.filter((ticket) => ticket.status === columnStatus);
                 return (
-                  <section key={columnStatus} aria-label={`${columnTitle}, ${result?.statusCounts?.[columnStatus] ?? columnTickets.length} requests`} className="min-w-0 rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-950/50">
+                  <section
+                    key={columnStatus}
+                    aria-label={`${columnTitle}, ${result?.statusCounts?.[columnStatus] ?? columnTickets.length} requests`}
+                    className="min-w-0 rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-950/50"
+                  >
                     <div className="mb-2.5 flex items-start justify-between gap-2 px-1 pt-1">
-                      <div className="min-w-0"><h2 className="flex items-center gap-1.5 text-xs font-semibold text-foreground"><Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />{columnTitle}</h2><p className="mt-0.5 pl-5 text-[10px] text-muted-foreground">{hint}</p></div>
-                      <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground dark:bg-zinc-900">{result?.statusCounts?.[columnStatus] ?? columnTickets.length}</span>
+                      <div className="min-w-0">
+                        <h2 className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                          <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                          {columnTitle}
+                        </h2>
+                        <p className="mt-0.5 pl-5 text-[10px] text-muted-foreground">{hint}</p>
+                      </div>
+                      <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground dark:bg-zinc-900">
+                        {result?.statusCounts?.[columnStatus] ?? columnTickets.length}
+                      </span>
                     </div>
                     <div className="space-y-2">
-                      {columnTickets.map((ticket) => <TicketCard key={ticket.id} ticket={ticket} />)}
-                      {columnTickets.length === 0 && <div className="rounded-md border border-dashed border-zinc-300 px-3 py-7 text-center text-xs text-muted-foreground dark:border-zinc-700">No requests in this stage</div>}
+                      {columnTickets.map((ticket) => (
+                        <TicketCard key={ticket.id} ticket={ticket} />
+                      ))}
+                      {columnTickets.length === 0 && (
+                        <div className="rounded-md border border-dashed border-zinc-300 px-3 py-7 text-center text-xs text-muted-foreground dark:border-zinc-700">
+                          No requests in this stage
+                        </div>
+                      )}
                     </div>
                   </section>
                 );
@@ -432,44 +739,172 @@ export default function EstateManagerMaintenanceWorkspace() {
           </div>
         ) : view === 'list' ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] border-collapse text-left text-sm">
+            <table className="mm-table">
               <thead className="bg-zinc-50 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground dark:bg-zinc-950/50">
-                <tr><th className="px-4 py-3">Request</th><th className="px-4 py-3">Property / unit</th><th className="px-4 py-3">Priority</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Reported by</th><th className="px-4 py-3">Response target</th></tr>
+                <tr>
+                  <th className="px-4 py-3">Request</th>
+                  <th className="px-4 py-3">Property / unit</th>
+                  <th className="px-4 py-3">Priority</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Reported by</th>
+                  <th className="px-4 py-3">Response target</th>
+                </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                {tickets.map((ticket) => <tr key={ticket.id} className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30">
-                  <td className="px-4 py-3"><Link href={`/dashboard/estate-manager/maintenance/${ticket.id}`} className="font-medium text-foreground hover:text-primary focus-visible:outline-none focus-visible:underline">{ticket.title}</Link><div className="mt-0.5 font-mono text-[11px] text-muted-foreground">{ticket.reference ?? ticket.id}</div></td>
-                  <td className="px-4 py-3"><div className="font-medium text-foreground">{locationLabel(ticket)}</div><div className="mt-0.5 text-xs text-muted-foreground">{unitLabel(ticket) ?? 'Property level'}</div></td>
-                  <td className="px-4 py-3"><span className={cn('rounded-full px-2 py-1 text-[11px] font-medium', priorityStyle[ticket.priority])}>{priorityText[ticket.priority]}</span></td>
-                  <td className="px-4 py-3 text-xs text-foreground">{columns.find((column) => column.status === ticket.status)?.title ?? titleize(ticket.status)}</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{ticket.raisedByUser?.fullName ?? 'Not recorded'}</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{dateLabel(ticket.resolutionDueAt)}</td>
-                </tr>)}
+                {tickets.map((ticket) => (
+                  <tr key={ticket.id} className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30">
+                    <td data-label="Request" className="px-4 py-3">
+                      <Link
+                        href={`/dashboard/estate-manager/maintenance/${ticket.id}`}
+                        className="font-medium text-foreground hover:text-primary focus-visible:outline-none focus-visible:underline"
+                      >
+                        {ticket.title}
+                      </Link>
+                      <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                        {ticket.reference ?? ticket.id}
+                      </div>
+                    </td>
+                    <td data-label="Property / unit" className="px-4 py-3">
+                      <div className="font-medium text-foreground">{locationLabel(ticket)}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        {unitLabel(ticket) ?? 'Property level'}
+                      </div>
+                    </td>
+                    <td data-label="Priority" className="px-4 py-3">
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-1 text-[11px] font-medium',
+                          priorityStyle[ticket.priority],
+                        )}
+                      >
+                        {priorityText[ticket.priority]}
+                      </span>
+                    </td>
+                    <td data-label="Status" className="px-4 py-3 text-xs text-foreground">
+                      {columns.find((column) => column.status === ticket.status)?.title ??
+                        titleize(ticket.status)}
+                    </td>
+                    <td data-label="Reported by" className="px-4 py-3 text-xs text-muted-foreground">
+                      {ticket.raisedByUser?.fullName ?? 'Not recorded'}
+                    </td>
+                    <td data-label="Response target" className="px-4 py-3 text-xs text-muted-foreground">
+                      {dateLabel(ticket.resolutionDueAt)}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         ) : (
           <div className="p-4">
-            <div className="flex items-center justify-between gap-3 border-b border-zinc-200 pb-3 dark:border-zinc-800">
-              <div><h2 className="text-sm font-semibold text-foreground">Maintenance dates</h2><p className="mt-0.5 text-xs text-muted-foreground">Request response targets, scheduled tenant visits and contractor work-order appointments.</p></div>
-              <div className="flex items-center gap-1.5"><Button variant="outline" size="icon-sm" aria-label="Previous month" onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))}><ArrowLeft className="h-4 w-4" aria-hidden="true" /></Button><span className="min-w-28 text-center text-sm font-medium">{calendarMonth.toLocaleDateString('en-NG', { month: 'long', year: 'numeric' })}</span><Button variant="outline" size="icon-sm" aria-label="Next month" onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))}><ArrowRight className="h-4 w-4" aria-hidden="true" /></Button></div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Maintenance dates</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Request response targets, scheduled tenant visits and contractor work-order appointments.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="Previous month"
+                  onClick={() => changeMonth(-1)}
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </Button>
+                <span className="min-w-28 text-center text-sm font-medium">
+                  {calendarMonth.toLocaleDateString('en-NG', { month: 'long', year: 'numeric' })}
+                </span>
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="Next month"
+                  onClick={() => changeMonth(1)}
+                >
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
             </div>
-            <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.8fr)]">
-              <div className="grid grid-cols-7 gap-1.5">
-                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => <div key={day} className="py-1 text-center text-[10px] font-semibold text-muted-foreground">{day}</div>)}
+            {workOrderCalendarQuery.isError && (
+              <p role="alert" className="mm-failure">
+                {workOrderCalendarQuery.error.message}
+                <Button variant="outline" onClick={() => workOrderCalendarQuery.refetch()}>
+                  Retry
+                </Button>
+              </p>
+            )}
+            <div className="mt-3 grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.8fr)]">
+              <div className="mm-calendar grid grid-cols-7 gap-1.5">
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+                  <div key={day} className="py-1 text-center text-[10px] font-semibold text-muted-foreground">
+                    {day}
+                  </div>
+                ))}
                 {days.map((day, index) => {
-                  const key = day ? getLocalKey(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day)) : `blank-${index}`;
-                  const events = day ? calendarEvents.get(key) ?? [] : [];
-                  return <button key={key} disabled={!day} onClick={() => day && setSelectedDate(key)} aria-pressed={!!day && selectedDate === key} className={cn('min-h-16 rounded-md border p-1.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', !day && 'border-transparent', day && selectedDate === key ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10' : day ? 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800' : '')}>
-                    {day && <><span className="text-xs font-medium text-foreground">{day}</span>{events.length > 0 && <span className="mt-1 block rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-medium text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200">{events.length} {events.length === 1 ? 'item' : 'items'}</span>}</>}
-                  </button>;
+                  const key = day
+                    ? getLocalKey(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day))
+                    : `blank-${index}`;
+                  const events = day ? (calendarEvents.get(key) ?? []) : [];
+                  return (
+                    <button
+                      key={key}
+                      disabled={!day}
+                      onClick={() => day && setSelectedDate(key)}
+                      aria-pressed={!!day && selectedDate === key}
+                      className={cn(
+                        'min-h-16 rounded-md border p-1.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                        !day && 'border-transparent',
+                        day && selectedDate === key
+                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10'
+                          : day
+                            ? 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800'
+                            : '',
+                      )}
+                    >
+                      {day && (
+                        <>
+                          <span className="text-xs font-medium text-foreground">{day}</span>
+                          {events.length > 0 && (
+                            <span className="mt-1 block rounded bg-emerald-100 px-1 py-0.5 text-[9px] font-medium text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200">
+                              {events.length} {events.length === 1 ? 'item' : 'items'}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </button>
+                  );
                 })}
               </div>
-              <aside className="border-t border-zinc-200 pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0 dark:border-zinc-800">
-                <h3 className="text-sm font-semibold text-foreground">{new Date(`${selectedDate}T12:00:00`).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+              <aside className="border-t border-zinc-200 pt-3 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0 dark:border-zinc-800">
+                <h3 className="text-sm font-semibold text-foreground">
+                  {new Date(`${selectedDate}T12:00:00`).toLocaleDateString('en-NG', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                  })}
+                </h3>
                 <div className="mt-3 space-y-2">
-                  {(calendarEvents.get(selectedDate) ?? []).map((event) => <Link key={event.key} href={event.href} className="block rounded-md border border-zinc-200 p-3 hover:border-emerald-300 dark:border-zinc-800 dark:hover:border-emerald-700"><span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">{event.label}</span><p className="mt-1 text-sm font-medium text-foreground">{event.title}</p><p className="mt-1 text-xs text-muted-foreground">{event.location} · {event.reference}</p></Link>)}
-                  {(calendarEvents.get(selectedDate) ?? []).length === 0 && <p className="rounded-md bg-zinc-50 p-3 text-xs text-muted-foreground dark:bg-zinc-950/50">No request or work-order dates recorded on this day.</p>}
+                  {(calendarEvents.get(selectedDate) ?? []).map((event) => (
+                    <Link
+                      key={event.key}
+                      href={event.href}
+                      className="block rounded-md border border-zinc-200 p-3 hover:border-emerald-300 dark:border-zinc-800 dark:hover:border-emerald-700"
+                    >
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                        {event.label}
+                      </span>
+                      <p className="mt-1 text-sm font-medium text-foreground">{event.title}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {event.location} · {event.reference}
+                      </p>
+                    </Link>
+                  ))}
+                  {(calendarEvents.get(selectedDate) ?? []).length === 0 && (
+                    <p className="rounded-md bg-zinc-50 p-3 text-xs text-muted-foreground dark:bg-zinc-950/50">
+                      No request or work-order dates recorded on this day.
+                    </p>
+                  )}
                 </div>
               </aside>
             </div>
@@ -478,25 +913,162 @@ export default function EstateManagerMaintenanceWorkspace() {
 
         {!maintenanceQuery.isLoading && result && result.pagination.totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-3 text-xs text-muted-foreground dark:border-zinc-800">
-            <span>Page {result.pagination.page} of {result.pagination.totalPages}</span>
-            <div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />Previous</Button><Button variant="outline" size="sm" disabled={page >= result.pagination.totalPages} onClick={() => setPage((value) => value + 1)}>Next<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Button></div>
+            <span>
+              Page {result.pagination.page} of {result.pagination.totalPages}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((value) => Math.max(1, value - 1))}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= result.pagination.totalPages}
+                onClick={() => setPage((value) => value + 1)}
+              >
+                Next
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </div>
           </div>
         )}
       </section>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader><DialogTitle>Create maintenance request</DialogTitle><DialogDescription>Record a property issue for review. The request will follow the existing maintenance workflow.</DialogDescription></DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
-            <div><label htmlFor="request-property" className="mb-1.5 block text-sm font-medium text-foreground">Property</label><select id="request-property" required className={cn(controlClass, 'h-10 w-full')} value={listingId} onChange={(event) => setListingId(event.target.value)}><option value="">Select an authorised property</option>{(locationQuery.data ?? []).map((property) => <option key={property.id} value={property.id}>{property.title}{property.area ? ` · ${property.area}` : ''}</option>)}</select>{locationQuery.isLoading && <p className="mt-1 text-xs text-muted-foreground">Loading authorised properties…</p>}{locationQuery.isError && <p role="alert" className="mt-1 text-xs text-rose-700 dark:text-rose-300">{locationQuery.error.message}</p>}{!locationQuery.isLoading && !locationQuery.isError && locationQuery.data?.length === 0 && <p className="mt-1 text-xs text-muted-foreground">No properties are available for request creation under your current permissions.</p>}</div>
-            <div><label htmlFor="request-title" className="mb-1.5 block text-sm font-medium text-foreground">Issue title</label><Input id="request-title" required minLength={5} maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="For example, leaking kitchen tap" /></div>
-            <div><label htmlFor="request-description" className="mb-1.5 block text-sm font-medium text-foreground">Description</label><textarea id="request-description" required minLength={10} maxLength={5000} rows={4} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe the issue and where it is happening" className="w-full resize-y rounded-md border border-input bg-white px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring dark:bg-zinc-900" /></div>
-            <div className="grid gap-4 sm:grid-cols-2"><div><label htmlFor="request-category" className="mb-1.5 block text-sm font-medium text-foreground">Category</label><select id="request-category" className={cn(controlClass, 'h-10 w-full')} value={createCategory} onChange={(event) => setCreateCategory(event.target.value)}><option value="plumbing">Plumbing</option><option value="electrical">Electrical</option><option value="structural">Structural</option><option value="security">Security</option><option value="cleaning">Cleaning</option><option value="other">Other</option></select></div><div><label htmlFor="request-priority" className="mb-1.5 block text-sm font-medium text-foreground">Priority</label><select id="request-priority" className={cn(controlClass, 'h-10 w-full')} value={createPriority} onChange={(event) => setCreatePriority(event.target.value)}><option value="low">Low</option><option value="medium">Routine</option><option value="high">High</option><option value="urgent">Urgent</option></select></div></div>
-            {createError && <p role="alert" className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">{createError}</p>}
-            <div className="flex justify-end gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800"><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button><Button type="submit" disabled={creating || !listingId || locationQuery.isError || locationQuery.isLoading}>{creating ? 'Creating…' : 'Create Request'}</Button></div>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </main>
+      <Editor
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Create maintenance request"
+        description="Choose a property and describe the issue for the repair team."
+      >
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div>
+            <label htmlFor="request-property" className="mb-1.5 block text-sm font-medium text-foreground">
+              Property
+            </label>
+            <select
+              id="request-property"
+              required
+              className={cn(controlClass, 'h-10 w-full')}
+              value={listingId}
+              onChange={(event) => setListingId(event.target.value)}
+            >
+              <option value="">Select a property</option>
+              {(locationQuery.data?.properties ?? []).map((property) => (
+                <option key={property.id} value={property.id}>
+                  {property.title}
+                  {property.area ? ` · ${property.area}` : ''}
+                </option>
+              ))}
+            </select>
+            {locationQuery.isLoading && (
+              <p className="mt-1 text-xs text-muted-foreground">Loading authorised properties…</p>
+            )}
+            {locationQuery.isError && (
+              <p role="alert" className="mt-1 text-xs text-rose-700 dark:text-rose-300">
+                {locationQuery.error.message}
+              </p>
+            )}
+            {!locationQuery.isLoading &&
+              !locationQuery.isError &&
+              locationQuery.data?.properties.length === 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  No properties are available for request creation under your current permissions.
+                </p>
+              )}
+          </div>
+          <div>
+            <label htmlFor="request-title" className="mb-1.5 block text-sm font-medium text-foreground">
+              Issue title
+            </label>
+            <Input
+              id="request-title"
+              required
+              minLength={5}
+              maxLength={200}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="For example, leaking kitchen tap"
+            />
+          </div>
+          <div>
+            <label htmlFor="request-description" className="mb-1.5 block text-sm font-medium text-foreground">
+              Description
+            </label>
+            <textarea
+              id="request-description"
+              required
+              minLength={10}
+              maxLength={5000}
+              rows={4}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Describe the issue and where it is happening"
+              className="w-full resize-y rounded-md border border-input bg-white px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring dark:bg-zinc-900"
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="request-category" className="mb-1.5 block text-sm font-medium text-foreground">
+                Category
+              </label>
+              <select
+                id="request-category"
+                className={cn(controlClass, 'h-10 w-full')}
+                value={createCategory}
+                onChange={(event) => setCreateCategory(event.target.value)}
+              >
+                <option value="plumbing">Plumbing</option>
+                <option value="electrical">Electrical</option>
+                <option value="structural">Structural</option>
+                <option value="security">Security</option>
+                <option value="cleaning">Cleaning</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="request-priority" className="mb-1.5 block text-sm font-medium text-foreground">
+                Priority
+              </label>
+              <select
+                id="request-priority"
+                className={cn(controlClass, 'h-10 w-full')}
+                value={createPriority}
+                onChange={(event) => setCreatePriority(event.target.value)}
+              >
+                <option value="low">Low</option>
+                <option value="medium">Routine</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
+          </div>
+          {createError && (
+            <p
+              role="alert"
+              className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-950/30 dark:text-rose-200"
+            >
+              {createError}
+            </p>
+          )}
+          <div className="flex justify-end gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={creating || !listingId || locationQuery.isError || locationQuery.isLoading}
+            >
+              {creating ? 'Creating…' : 'Create request'}
+            </Button>
+          </div>
+        </form>
+      </Editor>
+    </MaintenanceSectionFrame>
   );
 }

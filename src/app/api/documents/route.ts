@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { uploadDocument, uploadToCloudinary } from '@/lib/cloudinary';
+import { computeDocumentVersionChainHash, sha256Hex } from '@/lib/legal-hash';
 
 /**
  * GET /api/documents
@@ -102,6 +103,10 @@ export async function POST(request: NextRequest) {
     });
 
     const nextVersion = maxVersion ? maxVersion.version + 1 : 1;
+    const fileBytes = Buffer.from(await file.arrayBuffer());
+    const createdAt = new Date();
+    const contentHash = sha256Hex(fileBytes);
+    const chainHash = computeDocumentVersionChainHash(null, contentHash, createdAt);
 
     // Tenant documents use authenticated Cloudinary delivery. The private reference
     // is stored in the database; the browser only receives an authorized download route.
@@ -115,8 +120,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Secure document storage is not configured yet' }, { status: 503 });
       }
 
-      const bytes = await file.arrayBuffer();
-      const dataURI = `data:${file.type};base64,${Buffer.from(bytes).toString('base64')}`;
+      const dataURI = `data:${file.type};base64,${fileBytes.toString('base64')}`;
       const uploaded = await uploadDocument(dataURI, { folder, type: 'authenticated' });
       const extension = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
       url = `private:cloudinary:${uploaded.public_id}:${extension}`;
@@ -138,6 +142,20 @@ export async function POST(request: NextRequest) {
         mimeType: file.type,
         sizeBytes: BigInt(file.size),
         accessControl: 'private',
+        currentVersion: 1,
+        chainHash,
+        createdAt,
+        versions: {
+          create: {
+            version: 1,
+            url,
+            sizeBytes: BigInt(fileBytes.length),
+            mimeType: file.type,
+            contentHash,
+            chainHash,
+            createdAt,
+          },
+        },
       },
       select: {
         id: true,

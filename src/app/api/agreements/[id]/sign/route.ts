@@ -193,6 +193,13 @@ export async function POST(request: NextRequest, { params }: Params) {
             : 'additional';
     await prisma.$transaction(
       async (tx) => {
+        // Update the bytes while the agreement is still mutable. The database
+        // trigger freezes signing files as soon as the agreement becomes
+        // immutable; the surrounding transaction keeps this atomic.
+        await tx.agreementSigningFile.update({
+          where: { agreementId: id, currentHash: hash },
+          data: { current: bytes, currentHash: nextHash },
+        });
         await tx.agreement.update({
           where: { id, updatedAt: a.updatedAt, status: a.status, lockStatus: 'mutable' },
           data: {
@@ -217,10 +224,6 @@ export async function POST(request: NextRequest, { params }: Params) {
                 }
               : {}),
           },
-        });
-        await tx.agreementSigningFile.update({
-          where: { agreementId: id, currentHash: hash },
-          data: { current: bytes, currentHash: nextHash },
         });
         await tx.agreementSignature.create({
           data: {

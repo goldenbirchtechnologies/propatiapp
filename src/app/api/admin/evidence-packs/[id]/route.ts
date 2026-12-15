@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, successResponse, errorResponse } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { appendEvidenceCustody, EvidencePackIntegrityError } from '@/lib/evidence-pack-integrity';
 
 export const dynamic = 'force-dynamic';
 
@@ -91,6 +92,9 @@ export async function PATCH(
     if (!existing) {
       return errorResponse('Evidence pack not found', 404);
     }
+    if (existing.status === 'sealed' || existing.status === 'revoked') {
+      return errorResponse('Sealed evidence packs are immutable. Revoke a sealed pack through the revocation workflow.', 409);
+    }
 
     const allowedStatuses = ['draft', 'final', 'sealed', 'revoked'];
     if (status && !allowedStatuses.includes(status)) {
@@ -99,7 +103,7 @@ export async function PATCH(
 
     const updateData: Record<string, unknown> = {};
     if (status !== undefined) updateData.status = status;
-    if (firmId !== undefined) updateData.firmId = firmId;
+    if (firmId !== undefined) updateData.lawFirmId = firmId;
     if (metadata !== undefined) updateData.metadata = metadata;
 
     const pack = await prisma.evidencePack.update({
@@ -160,45 +164,23 @@ export async function POST(
     if (!action || typeof action !== 'string') {
       return errorResponse('Field "action" is required', 400);
     }
-
-    const pack = await prisma.evidencePack.findUnique({
-      where: { id: id },
-      select: { id: true, chainHash: true },
-    });
-
-    if (!pack) {
-      return errorResponse('Evidence pack not found', 404);
+    if (['sealed', 'revoked'].includes(action)) {
+      return errorResponse('Use the dedicated seal or revoke endpoint for legal state transitions.', 400);
     }
 
-    const clientIp = (ipAddress || request.headers.get('x-forwarded-for') || 'unknown') as string;
-    const createdAt = new Date();
-
-    // Build a simple deterministic state-hash for this entry.
-    // NOTE: Replace with a real HMAC/hash-chain scheme in production.
-    const hashInput = `${pack.id}:${action}:${createdAt.toISOString()}:${clientIp}:${note ?? ''}:${exhibitRef ?? ''}:${pack.chainHash ?? ''}`;
-    const stateHash = Buffer.from(hashInput).toString('base64').slice(0, 32);
-
-    // Persist the custody entry
-    const entry = await prisma.evidenceCustodyEntry.create({
-      data: {
-        packId: id,
-        action,
-        note: note ?? null,
-        exhibitRef: exhibitRef ?? null,
-        ipAddress: clientIp,
-        stateHash,
-        createdAt,
-      },
-    });
-
-    // Update the pack's chainHash to the new head
-    await prisma.evidencePack.update({
-      where: { id: id },
-      data: { chainHash: stateHash, updatedAt: createdAt },
+    const clientIp = ipAddress || request.headers.get('x-forwarded-for') || null;
+    const entry = await appendEvidenceCustody({
+      packId: id,
+      actorId: user.id,
+      action,
+      note: note ?? null,
+      exhibitRef: exhibitRef ?? null,
+      ipAddress: clientIp,
     });
 
     return successResponse(entry, 'Chain-of-custody entry added');
-  } catch {
+  } catch (error) {
+    if (error instanceof EvidencePackIntegrityError) return errorResponse(error.message, error.status);
     return errorResponse('Failed to add custody entry', 500);
   }
 }
@@ -222,6 +204,13 @@ export async function DELETE(
 
     if (!existing) {
       return errorResponse('Evidence pack not found', 404);
+    }
+    if (existing.status !== 'draft' && existing.status !== 'final') {
+      return errorResponse('Only unsealed evidence pack drafts can be deleted.', 409);
+    }
+    const custodyCount = await prisma.evidenceCustodyEntry.count({ where: { packId: id } });
+    if (custodyCount > 0) {
+      return errorResponse('Evidence packs with custody history cannot be deleted.', 409);
     }
 
     await prisma.evidencePack.delete({

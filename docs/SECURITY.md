@@ -288,7 +288,7 @@ function getSignedDocUrl(publicId: string): string {
 |-------|----------------|-----|
 | Access | `GET /api/users/me/profile` returns all user data | Immediate (self-service) |
 | Correction | `PATCH /api/users/me/profile` | Immediate |
-| Deletion | Admin: soft-delete user, null PII fields | 30 days |
+| Deletion | `POST /api/users/me/privacy/delete` anonymises direct identifiers, clears transient credentials, revokes the Clerk account, and reports legal-hold records retained | 30 days |
 | Portability | JSON export of user data (Phase 2) | 7 days |
 | Objection to processing | Support email | 14 days |
 
@@ -598,7 +598,7 @@ export async function POST(req: Request) {
 ### Compliance
 - [ ] Privacy policy published and linked at signup
 - [ ] NIN/BVN consent modal implemented
-- [ ] Data deletion procedure documented
+- [x] Data deletion procedure documented in `docs/COMPLIANCE_SIGNOFF.md`
 - [ ] NDPB registration completed (if > 2000 data subjects)
 
 ---

@@ -6,6 +6,7 @@ import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { uploadToCloudinary } from '@/lib/cloudinary';
 import { extractAgreementDocument } from '@/lib/agreements/document-intelligence';
+import { computeDocumentVersionChainHash, sha256Hex } from '@/lib/legal-hash';
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const ACCEPTED_EXTENSIONS = ['.pdf', '.doc', '.docx'];
@@ -79,6 +80,12 @@ export async function POST(request: NextRequest) {
           ),
     ]);
 
+    const storedBytes = converted ?? original;
+    if (!storedBytes) throw new SigningError('The uploaded document has no readable bytes.', 422);
+    const createdAt = new Date();
+    const contentHash = sha256Hex(storedBytes);
+    const chainHash = computeDocumentVersionChainHash(null, contentHash, createdAt);
+
     const document = await prisma.document.create({
       data: {
         id,
@@ -92,6 +99,19 @@ export async function POST(request: NextRequest) {
         mimeType: file.type || null,
         sizeBytes: BigInt(file.size),
         accessControl: 'private',
+        createdAt,
+        versions: {
+          create: {
+            version: 1,
+            url: uploaded.url,
+            sizeBytes: BigInt(storedBytes.length),
+            mimeType: 'application/pdf',
+            contentHash,
+            chainHash,
+            createdAt,
+          },
+        },
+        chainHash,
       },
       select: {
         id: true,

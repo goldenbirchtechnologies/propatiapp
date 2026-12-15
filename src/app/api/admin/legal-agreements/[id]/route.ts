@@ -28,9 +28,12 @@ export async function POST(
 
     switch (action) {
       case 'lock':
+        if (agreement.finalizedAt || agreement.lockStatus === 'immutable') {
+          return errorResponse('Finalized agreements cannot be relocked through the administrative override.', 409);
+        }
         await prisma.agreement.update({
           where: { id: id },
-          data: { lockStatus: 'locked' },
+          data: { lockStatus: 'locked', lockedBy: user.id },
         });
         await createAuditLog({
           adminId: user.id,
@@ -42,6 +45,9 @@ export async function POST(
         return successResponse({ id: id, lockStatus: 'locked' }, 'Agreement locked');
 
       case 'unlock':
+        if (agreement.finalizedAt || agreement.lockStatus === 'immutable') {
+          return errorResponse('Finalized agreements cannot be unlocked. Create a superseding version instead.', 409);
+        }
         await prisma.agreement.update({
           where: { id: id },
           data: { lockStatus: 'mutable' },

@@ -138,7 +138,8 @@ export function getThumbnailUrl(publicId: string, width = 400, height = 300) {
 export async function uploadToCloudinary(
   file: File,
   folder: string,
-  resourceType: 'image' | 'video' | 'raw' = 'image'
+  resourceType: 'image' | 'video' | 'raw' = 'image',
+  deliveryType: 'upload' | 'authenticated' | 'private' = 'upload'
 ): Promise<{ url: string; publicId: string }> {
   // Convert File to Buffer for upload
   const bytes = await file.arrayBuffer();
@@ -154,7 +155,7 @@ export async function uploadToCloudinary(
   } else if (resourceType === 'video') {
     result = await uploadVideo(dataURI, { folder });
   } else {
-    result = await uploadDocument(dataURI, { folder });
+    result = await uploadDocument(dataURI, { folder, type: deliveryType });
   }
 
   return {

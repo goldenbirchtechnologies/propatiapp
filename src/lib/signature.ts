@@ -20,15 +20,24 @@ export async function createSignature(data: SignatureData) {
   // Fetch agreement to generate checksum
   const agreement = await prisma.agreement.findUnique({
     where: { id: agreementId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, lockStatus: true, signingFile: { select: { currentHash: true } } },
   });
 
   if (!agreement) {
     throw new Error('Agreement not found');
   }
+  if (agreement.lockStatus !== 'mutable' || agreement.status === 'fully_signed') {
+    throw new Error('Agreement is locked for signing');
+  }
+  if (!agreement.signingFile) {
+    throw new Error('Agreement signing file not found');
+  }
 
   // Generate checksum for audit trail
-  const checksum = generateAgreementChecksum(agreementId, signerId, new Date().toISOString());
+  const signedAt = new Date();
+  const documentHash = agreement.signingFile.currentHash;
+  const bindingHash = computeSignatureBindingHash(documentHash, signerId, signedAt, ipAddress);
+  const checksum = generateAgreementChecksum(agreementId, signerId, signedAt.toISOString());
 
   // Create signature record
   const signature = await prisma.agreementSignature.create({
@@ -40,7 +49,9 @@ export async function createSignature(data: SignatureData) {
       userAgent,
       consentText,
       checksum,
-      signedAt: new Date(),
+      signedAt,
+      documentHash,
+      bindingHash,
     },
     include: {
       signer: {

@@ -1,62 +1,41 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { loadCatalog } from '@/i18n/catalog';
-import { resolveLanguage, type Language } from '@/i18n/config';
-import english from '../../messages/en.json';
-import { InteractiveHoverButton } from '@/components/ui';
+import * as Sentry from "@sentry/nextjs";
+import Link from "next/link";
+import { useEffect } from "react";
+import { AlertTriangle, Home, RefreshCw } from "lucide-react";
 
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
-  // This boundary replaces the root layout, so no intl provider is available.
-  const [language, setLanguage] = useState<Language>('en');
-  const [messages, setMessages] = useState(english.errors);
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    const locale = resolveLanguage(document.documentElement.lang);
-    void loadCatalog(locale).then(({errors}) => { setLanguage(locale); setMessages(errors); });
-  }, []);
+    Sentry.captureException(error);
+  }, [error]);
 
   return (
-    <html lang={language}>
-      <body className="bg-black min-h-screen flex items-center justify-center p-6 antialiased">
-        <div className="max-w-md w-full text-center">
-          <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-6">
+    <html lang="en">
+      <body className="flex min-h-screen items-center justify-center bg-black p-6 antialiased">
+        <main className="w-full max-w-md text-center">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/10">
             <AlertTriangle size={28} className="text-red-400" />
           </div>
 
-          <h1 className="text-2xl font-bold text-white mb-2">{messages.systemError}</h1>
-          <p className="text-zinc-500 text-sm mb-6">
-            {messages.somethingWentWrongPleaseTryReloadingOrGoBackHome}
-          </p>
+          <h1 className="mb-2 text-2xl font-bold text-white">Something went wrong</h1>
+          <p className="mb-6 text-sm text-zinc-500">Please reload the page or return home.</p>
 
           {error?.digest && (
-            <p className="text-xs text-muted-foreground mb-6 font-mono">Ref: {error.digest}</p>
+            <p className="mb-6 font-mono text-xs text-zinc-500">Reference: {error.digest}</p>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <InteractiveHoverButton
-              onClick={reset}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary text-white text-sm font-medium rounded-lg transition-colors"
-            >
+          <div className="flex flex-col justify-center gap-3 sm:flex-row">
+            <button type="button" onClick={reset} className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-emerald-500">
               <RefreshCw size={14} />
-              {messages.reload}
-            </InteractiveHoverButton>
-            <Link
-              href="/"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 border border-white/[0.08] text-zinc-300 text-sm rounded-lg hover:text-white hover:border-zinc-600 transition-colors"
-            >
+              Reload
+            </button>
+            <Link href="/" className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/[0.08] px-5 py-2.5 text-sm text-zinc-300 hover:border-zinc-600 hover:text-white">
               <Home size={14} />
-              {messages.backHome}
+              Back home
             </Link>
           </div>
-        </div>
+        </main>
       </body>
     </html>
   );

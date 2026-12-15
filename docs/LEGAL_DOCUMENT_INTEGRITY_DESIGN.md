@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Current Gaps (Baseline)
+## 1. Historical Gaps (Baseline)
 
 | Area | Gap | Risk |
 |------|-----|------|
@@ -14,6 +14,10 @@
 | **Stamp duty linkage** | `StampDuty.certificateUrl`/`certificateNumber` is loose; no binding to a specific PDF digest | Certificate could be divorced from the signed document in court |
 | **EvidencePack** | `fileUrls`, `payments`, `messages`, `auditLogs` are untyped JSON blobs | No exhibit numbering, no seal hash, no chain-of-custody entries, no sealed immutability |
 | **Access audit** | No document-level access log | Cannot show who viewed, downloaded, or printed a sensitive legal document |
+
+## 1.1 Implementation status
+
+The baseline design is now backed by application and database controls: signing files and document versions carry SHA-256 digests; immutable agreements are guarded by a PostgreSQL trigger; evidence packs have canonical exhibit/custody hashes with seal, revoke, chain, and export endpoints; and legal-hold documents reject version changes. The remaining release work is operational evidence: apply the migration in each environment, run the database-backed tamper tests, perform a PITR restore drill, and obtain CAC/domain/TLS/DPO ownership sign-off.
 
 ---
 

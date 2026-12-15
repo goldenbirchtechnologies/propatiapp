@@ -1,3 +1,6 @@
+import { signingContext, signingFile, resolveSigners } from '@/lib/agreements/signing-service';
+import { SigningError } from '@/lib/agreements/signing';
+import { getRoleRedirectPath } from '@/lib/auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -9,7 +12,6 @@ import { userManagesListing } from '@/lib/org-scope';
 import {
   approvalStatusForRoute,
   createTimelineEvent,
-  defaultSignatories,
   getAgreementWorkflow,
   getTemplateVars,
 } from '@/lib/agreements/workflow';
@@ -31,6 +33,7 @@ const actionSchema = z.object({
     'update_extraction',
   ]),
   note: z.string().max(2000).optional(),
+  hash: z.string().optional(),
   signatureMode: z.enum(['sequential', 'parallel']).optional(),
   extraction: z
     .object({
@@ -48,20 +51,13 @@ function databaseStatusForWorkflow(status: AgreementWorkflowStatus) {
   if (status === 'cancelled' || status === 'rejected' || status === 'superseded') {
     return 'terminated' as const;
   }
-  if (
-    status === 'issued' ||
-    status === 'awaiting_signature' ||
-    status === 'partially_signed'
-  ) {
+  if (status === 'issued' || status === 'awaiting_signature' || status === 'partially_signed') {
     return 'pending_tenant' as const;
   }
   return 'draft' as const;
 }
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authResult = await withAuth(request, ['agent', 'landlord', 'estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
@@ -113,7 +109,20 @@ export async function POST(
       assignmentPermissions = assignment?.permissions ?? null;
     }
 
-    const current = workflow.status;
+    const context = await signingContext(id, user);
+    if (
+      agreement.lockStatus !== 'mutable' ||
+      agreement.finalizedAt ||
+      !['draft', 'pending_tenant', 'pending_landlord', 'landlord_signed', 'tenant_signed'].includes(
+        agreement.status
+      )
+    )
+      throw new SigningError('This agreement is closed or locked.', 409);
+    if (agreement.status !== 'draft' && !['cancel', 'send_reminder'].includes(body.action))
+      throw new SigningError('An issued agreement cannot be changed. Prepare a new version.', 409);
+    if (body.action === 'approve' && !workflow.status.startsWith('pending_'))
+      throw new SigningError('Submit this agreement for review first.', 409);
+    const current = context.workflow.status;
     let nextStatus = current;
     let timelineLabel = '';
     const now = new Date().toISOString();
@@ -159,10 +168,7 @@ export async function POST(
             { status: 403 }
           );
         }
-        if (
-          approvalRoute === 'legal' &&
-          user.role !== 'admin'
-        ) {
+        if (approvalRoute === 'legal' && user.role !== 'admin') {
           return NextResponse.json(
             { error: 'Legal review must be completed by an authorised reviewer.' },
             { status: 403 }
@@ -198,8 +204,7 @@ export async function POST(
         if (current !== 'approved' && !mayIssueWithinMandate) {
           return NextResponse.json(
             {
-              error:
-                'This agreement needs the required approval before signatures can be invited.',
+              error: 'This agreement needs the required approval before signatures can be invited.',
             },
             { status: 409 }
           );
@@ -222,10 +227,7 @@ export async function POST(
       }
       case 'request_correction': {
         if (!body.note?.trim()) {
-          return NextResponse.json(
-            { error: 'Describe the correction required.' },
-            { status: 400 }
-          );
+          return NextResponse.json({ error: 'Describe the correction required.' }, { status: 400 });
         }
         nextStatus = 'extraction_review';
         timelineLabel = 'Correction requested';
@@ -261,14 +263,25 @@ export async function POST(
       }
     }
 
-    const signatoryResult =
-      body.action === 'issue' || body.action === 'invite_signatures'
-        ? defaultSignatories({
-            owner: agreement.landlord,
-            client: agreement.tenant,
-            roles: type?.signatureRoles ?? ['Landlord / property owner', 'Tenant / renter'],
-          })
-        : workflow.signatories;
+    const issuing = body.action === 'issue' || body.action === 'invite_signatures';
+    const signatoryResult = context.signers;
+    if (issuing || body.action === 'submit_review' || body.action === 'approve') {
+      const resolved = await resolveSigners(signatoryResult, type?.signatureRoles);
+      if (
+        resolved.some(
+          (s, i) =>
+            (signatoryResult[i].id && signatoryResult[i].id !== s.id) ||
+            signatoryResult[i].name !== s.name
+        )
+      )
+        throw new SigningError('A signer account has changed. Review the draft again.', 409);
+      signatoryResult.splice(0, signatoryResult.length, ...resolved);
+      if (issuing || body.action === 'approve' || body.hash) {
+        const file = await signingFile(context);
+        if (body.hash && file.currentHash !== body.hash)
+          throw new SigningError('Document changed. Refresh before proceeding.', 409);
+      }
+    }
 
     if (body.action === 'issue' || body.action === 'invite_signatures') {
       signatoryResult.forEach((signer, index) => {
@@ -284,7 +297,9 @@ export async function POST(
       ...workflow,
       status: nextStatus,
       approvalRoute,
-      signatureMode: body.signatureMode ?? workflow.signatureMode,
+      signatureMode: issuing
+        ? (body.signatureMode ?? workflow.signatureMode)
+        : workflow.signatureMode,
       signatories: signatoryResult,
       timeline: [
         ...workflow.timeline,
@@ -296,14 +311,15 @@ export async function POST(
           actorName: user.fullName,
         }),
       ],
-      extraction: body.extraction
-        ? {
-            mode: body.extraction.mode ?? 'manual',
-            fields: body.extraction.fields,
-            confidence: body.extraction.confidence ?? {},
-            warnings: body.extraction.warnings ?? [],
-          }
-        : workflow.extraction,
+      extraction:
+        body.action === 'update_extraction' && body.extraction
+          ? {
+              mode: body.extraction.mode ?? 'manual',
+              fields: body.extraction.fields,
+              confidence: body.extraction.confidence ?? {},
+              warnings: body.extraction.warnings ?? [],
+            }
+          : workflow.extraction,
       versions:
         body.action === 'update_extraction'
           ? [
@@ -319,9 +335,14 @@ export async function POST(
     };
 
     const updated = await prisma.agreement.update({
-      where: { id },
+      where: { id, updatedAt: agreement.updatedAt },
       data: {
-        status: databaseStatusForWorkflow(nextStatus),
+        status:
+          body.action === 'send_reminder'
+            ? agreement.status
+            : issuing && (body.signatureMode ?? workflow.signatureMode) === 'sequential'
+              ? 'pending_landlord'
+              : databaseStatusForWorkflow(nextStatus),
         templateVars: {
           ...vars,
           workflow: nextWorkflow,
@@ -346,69 +367,55 @@ export async function POST(
           userIds: reviewers.map((reviewer) => reviewer.id),
           type: 'agreement',
           event: { name: 'review', property: agreement.listing.title, stage: nextStatus },
-          actionUrl: '/dashboard/admin/agreements',
-          metadata: { agreementId: agreement.id },
+          actionUrl: '/dashboard/admin/agreements/' + id + '/sign',
+          metadata: {
+            agreementId: agreement.id,
+            actionUrl: '/dashboard/admin/agreements/' + id + '/sign',
+          },
           channels: ['inapp'],
         })
         .catch(() => undefined);
     }
 
-    if (body.action === 'issue' || body.action === 'invite_signatures') {
+    if (issuing || body.action === 'send_reminder') {
+      const ids = signatoryResult
+        .filter((s) => s.status === 'invited' || s.status === 'viewed')
+        .map((s) => s.id)
+        .filter((id): id is string => !!id);
+      const accounts = await prisma.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, role: true },
+      });
       await Promise.all(
-        [agreement.landlordId, agreement.tenantId].map((signerId) =>
-          notificationService
+        accounts.map((account) => {
+          const actionUrl = getRoleRedirectPath(account.role) + '/agreements/' + id + '/sign';
+          return notificationService
             .notifyUsersForEvent({
-              userIds: [signerId],
+              userIds: [account.id],
               type: 'agreement',
-              event: { name: 'signature', property: agreement.listing.title },
-              actionUrl:
-                signerId === agreement.landlordId
-                  ? `/dashboard/landlord/agreements/${agreement.id}`
-                  : `/dashboard/tenant/agreements/${agreement.id}`,
-              metadata: { agreementId: agreement.id },
+              event: {
+                name: issuing ? 'signature' : 'reminder',
+                property: agreement.listing.title,
+              },
+              actionUrl,
+              metadata: { agreementId: id, actionUrl },
               channels: ['inapp'],
             })
-            .catch(() => undefined)
-        )
+            .catch(() => undefined);
+        })
       );
     }
-
-    if (body.action === 'send_reminder') {
-      const outstanding = signatoryResult
-        .filter((signatory) => signatory.status !== 'signed')
-        .map((signatory) => signatory.id)
-        .filter((signerId): signerId is string => Boolean(signerId));
-      await Promise.all(
-        outstanding.map((signerId) =>
-          notificationService
-            .notifyUsersForEvent({
-              userIds: [signerId],
-              type: 'agreement',
-              event: { name: 'reminder', property: agreement.listing.title },
-              actionUrl:
-                signerId === agreement.landlordId
-                  ? `/dashboard/landlord/agreements/${agreement.id}`
-                  : `/dashboard/tenant/agreements/${agreement.id}`,
-              metadata: { agreementId: agreement.id },
-              channels: ['inapp'],
-            })
-            .catch(() => undefined)
-        )
-      );
-    }
-
     return NextResponse.json({
       success: true,
       data: updated,
       workflow: nextWorkflow,
     });
   } catch (error) {
+    if (error instanceof SigningError)
+      return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('Agreement workflow action error:', error);
     if (error instanceof Error && error.name === 'ZodError') {
-      return NextResponse.json(
-        { error: 'Invalid workflow action.' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Invalid workflow action.' }, { status: 400 });
     }
     return NextResponse.json(
       { error: 'The workflow action could not be completed.' },

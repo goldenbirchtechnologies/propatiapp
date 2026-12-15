@@ -175,11 +175,11 @@ export default function AgreementDetailClient() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-2">
-          {canUserSign() && (
+        <div className="flex flex-wrap gap-2">
+          {(
             <Button onClick={handleSignAgreement} size="lg">
               <FileText className="h-4 w-4 mr-2" />
-              Review & Sign Agreement
+              {canUserSign() ? 'Review and sign' : 'View PDF and signatures'}
             </Button>
           )}
           {agreement.status === 'fully_signed' && (

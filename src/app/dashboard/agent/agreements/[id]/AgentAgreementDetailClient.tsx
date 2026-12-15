@@ -281,7 +281,7 @@ export default function AgentAgreementDetailClient({
     TABS.find((candidate) => candidate.id === initialTab)?.id ?? 'overview';
   const [activeTab, setActiveTab] = useState<DetailTab>(tab);
   const [previewMode, setPreviewMode] = useState<'original' | 'generated'>(
-    sourceUrl ? 'original' : 'generated'
+    status !=='executed' && sourceUrl ? 'original' : 'generated'
   );
   const [previewPage, setPreviewPage] = useState(1);
   const [previewZoom, setPreviewZoom] = useState(100);
@@ -309,7 +309,7 @@ export default function AgentAgreementDetailClient({
   const previewUrl =
     previewMode === 'original' && sourceUrl
       ? `${sourceUrl}${/\.pdf($|\?)/i.test(sourceName) || sourceUrl.includes('.pdf') ? `#page=${previewPage}&zoom=${previewZoom}` : ''}`
-      : `/api/agreements/${agreement.id}/preview?format=html#zoom=${previewZoom}`;
+      : `/api/agreements/${agreement.id}/pdf?preview=1#zoom=${previewZoom}`;
   const currentStep = workflowStep(status);
 
   const events = useMemo(() => {
@@ -372,17 +372,18 @@ export default function AgentAgreementDetailClient({
   };
 
   const downloadDocument = () => {
+    if (status==='executed') {window.location.assign('/api/agreements/'+agreement.id+'/pdf');return;}
     if (previewMode === 'original' && sourceUrl) {
       window.open(sourceUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    window.open(`/api/agreements/${agreement.id}/preview?format=html&download=1`, '_blank');
+    window.open(`/api/agreements/${agreement.id}/pdf?preview=1`, '_blank');
   };
 
   const copySigningLink = async () => {
     try {
       await navigator.clipboard.writeText(
-        `${window.location.origin}/dashboard/tenant/agreements/${agreement.id}`
+        `${window.location.origin}/dashboard/tenant/agreements/${agreement.id}/sign`
       );
       toast({
         title: 'Signing link copied',
@@ -442,6 +443,7 @@ export default function AgentAgreementDetailClient({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Button asChild><Link href={'/dashboard/agent/agreements/'+agreement.id+'/sign'}>Document and signatures</Link></Button>
             {['draft', 'extraction_review'].includes(status) ? (
               <Button
                 type="button"

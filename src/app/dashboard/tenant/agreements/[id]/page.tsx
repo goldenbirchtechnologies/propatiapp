@@ -1,3 +1,4 @@
+import { getAgreementWorkflow } from '@/lib/agreements/workflow';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import TenantRailShell from '@/components/layout/TenantRailShell';
@@ -21,7 +22,7 @@ export default async function TenantAgreementDetailPage({ params }: { params: Pr
         landlord: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true } },
         tenant: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true } },
         agent: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true } },
-        signatures: { select: { id: true, role: true, signedAt: true, consentText: true, checksum: true } },
+        signatures: { select: { id: true, signerId:true, role: true, signedAt: true, consentText: true, checksum: true } },
         transactions: { select: { id: true, type: true, amount: true, status: true, createdAt: true } },
         rentSchedule: true,
         stampDuty: true,
@@ -50,7 +51,8 @@ export default async function TenantAgreementDetailPage({ params }: { params: Pr
     governingStatute: agreement.governingStatute,
     landlordSignedAt: agreement.landlordSignedAt?.toISOString() ?? null,
     tenantSignedAt: agreement.tenantSignedAt?.toISOString() ?? null,
-    pdfUrl: agreement.pdfUrl,
+    pdfUrl: agreement.status==='fully_signed'?'/api/agreements/'+id+'/pdf':null,
+    parties:getAgreementWorkflow(agreement.templateVars).signatories.map(s=>({role:s.role,name:s.name,id:s.id})),
     pdfContentHash: agreement.pdfContentHash ?? null,
     lockStatus: agreement.lockStatus ?? 'mutable',
     integrityChainHash: agreement.integrityChainHash ?? null,
@@ -69,8 +71,9 @@ export default async function TenantAgreementDetailPage({ params }: { params: Pr
     landlord: agreement.landlord ? { id: agreement.landlord.id, fullName: agreement.landlord.fullName, email: agreement.landlord.email, phone: agreement.landlord.phone, avatarUrl: agreement.landlord.avatarUrl } : null,
     tenant: agreement.tenant ? { id: agreement.tenant.id, fullName: agreement.tenant.fullName, email: agreement.tenant.email, phone: agreement.tenant.phone, avatarUrl: agreement.tenant.avatarUrl } : null,
     agent: agreement.agent ? { id: agreement.agent.id, fullName: agreement.agent.fullName, email: agreement.agent.email, phone: agreement.agent.phone, avatarUrl: agreement.agent.avatarUrl } : null,
-    signatures: (agreement.signatures || []).map((s: { id: string; role: string; signedAt: Date; consentText: string | null; checksum: string | null }) => ({
+    signatures: (agreement.signatures || []).map((s: { id: string; signerId:string; role: string; signedAt: Date; consentText: string | null; checksum: string | null }) => ({
       id: s.id,
+      signerId:s.signerId,
       role: s.role,
       signedAt: s.signedAt.toISOString(),
       consentText: s.consentText,

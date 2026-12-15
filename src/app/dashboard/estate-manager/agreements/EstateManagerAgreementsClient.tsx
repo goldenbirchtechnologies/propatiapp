@@ -1,5 +1,6 @@
 'use client';
 
+import { SigningInvitations } from '@/components/agreements/SigningInvitations';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { EmptyRecords, Metric, RecordSearch, WorkspaceHeading } from '../EstateWorkspace';
@@ -212,6 +213,7 @@ export default function EstateManagerAgreementsClient({
 
   return (
     <div className="em-work">
+      <SigningInvitations/>
       <WorkspaceHeading
         title={copyText('navigation.agreements')}
         description="Track tenancy agreements from the first draft to the final signature."
@@ -302,10 +304,7 @@ export default function EstateManagerAgreementsClient({
                     filtered.map((a) => {
                       const meta = STATUS_META[a.status] ?? STATUS_META.draft;
                       const term = termMonths(a.startDate, a.endDate);
-                      const downloadable =
-                        a.status === 'fully_signed' ||
-                        a.status === 'tenant_signed' ||
-                        a.status === 'landlord_signed';
+                      const downloadable = a.status === 'fully_signed';
                       return (
                         <tr
                           key={a.id}
@@ -376,8 +375,8 @@ export default function EstateManagerAgreementsClient({
                           >
                             <div className="flex items-center justify-end gap-1">
                               <Link
-                                href={`/dashboard/estate-manager/agreements/${a.id}`}
-                                title="View agreement report"
+                                href={`/dashboard/estate-manager/agreements/${a.id}/sign`}
+                                title="Review document and signatures"
                                 className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-800"
                               >
                                 <Eye className="h-[18px] w-[18px]" />

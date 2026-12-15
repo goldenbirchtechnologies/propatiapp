@@ -1382,7 +1382,7 @@ export default function AgentAgreementNewClient({
                         type="email"
                         value={extraSignatoryEmail}
                         onChange={(event) => setExtraSignatoryEmail(event.target.value)}
-                        placeholder="name@example.com"
+                        placeholder="PropatiBox account email"
                         className={FORM_FIELD_CLASS}
                       />
                     </label>
@@ -1407,7 +1407,7 @@ export default function AgentAgreementNewClient({
                       variant="outline"
                       className="h-10 border-zinc-200 bg-white text-zinc-800 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-200"
                       onClick={addExtraSignatory}
-                      disabled={!extraSignatoryName.trim()}
+                      disabled={!extraSignatoryName.trim()||!extraSignatoryEmail.trim()}
                     >
                       <Plus className="h-4 w-4" />
                       {copyText('workspace.add')}

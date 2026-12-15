@@ -35,7 +35,7 @@ export function AgreementPreviewModal({
     queryFn: async () => {
       const res = await fetch(`/api/agreements/${agreementId}/preview`);
       if (!res.ok) throw new Error('Failed to load agreement preview');
-      return res.text();
+      return (await res.json()).data.html;
     },
     enabled: isOpen && !!agreementId,
   });
@@ -72,10 +72,10 @@ export function AgreementPreviewModal({
 
           {previewHtml && (
             <iframe
-              srcDoc={previewHtml}
+              src={'/api/agreements/'+agreementId+'/pdf?preview=1'}
               className="w-full min-h-[600px] border-0"
               title={copyText('workflow.preview')}
-              sandbox="allow-same-origin"
+
             />
           )}
         </ScrollArea>

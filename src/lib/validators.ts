@@ -473,7 +473,7 @@ export const createAgreementSchema = z.object({
   transactionType: z.string().max(80).optional(),
   dealId: z.string().max(100).optional(),
   sourceDocumentId: z.string().max(100).optional(),
-  sourceDocumentUrl: z.string().url().optional(),
+  sourceDocumentUrl: z.string().max(2048).optional(),
   sourceDocumentName: z.string().max(240).optional(),
   submitForReview: z.boolean().optional(),
   signatureMode: z.enum(['sequential', 'parallel']).optional(),
@@ -505,13 +505,10 @@ export const createAgreementSchema = z.object({
 });
 
 export const signAgreementSchema = z.object({
-  signature: z.string().min(1, 'Signature is required'),
-  consentGiven: z.boolean().refine((val) => val === true, {
-    message: 'You must consent to sign the agreement',
-  }),
-  consentText: z.string().optional(),
-  ipAddress: z.string().optional(),
-  userAgent: z.string().optional(),
+  signature: z.string().trim().min(1).max(2800000),
+  method: z.enum(['type','draw','upload']),
+  hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  consentGiven: z.literal(true),
 });
 
 // Message schemas (Phase E: Messaging System)

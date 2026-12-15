@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation';
-import { getCurrentUserWithProfile } from '@/lib/auth';
+import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
-import { TENANT_NAVIGATION, LANDLORD_NAVIGATION } from '@/lib/navigation';
-import AgreementDetailClient from './AgreementDetailClient';
+import { getNavigationForRole } from '@/lib/navigation';
 
 export default async function AgreementDetailLayout({
   params,
@@ -12,19 +11,15 @@ export default async function AgreementDetailLayout({
   children: React.ReactNode;
 }) {
   const user = await getCurrentUserWithProfile();
-  if (!user) {
-    redirect('/sign-in');
-  }
-
-  const { role } = await params;
-  const validRole = role === 'landlord' ? 'landlord' : 'tenant';
-  const navigation = validRole === 'landlord' ? LANDLORD_NAVIGATION : TENANT_NAVIGATION;
-
+  if (!user) redirect('/sign-in');
+  const { role, id } = await params;
+  const home = getRoleRedirectPath(user.role);
+  if (home !== '/dashboard/' + role) redirect(home + '/agreements/' + id + '/sign');
   return (
     <DashboardShell
-      navigation={navigation}
-      userRole={validRole}
-      userName={user.fullName || (validRole === 'landlord' ? 'Landlord' : 'Tenant')}
+      navigation={getNavigationForRole(user.role)}
+      userRole={user.role}
+      userName={user.fullName}
       userAvatar={user.avatarUrl || undefined}
     >
       {children}

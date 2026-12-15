@@ -185,7 +185,7 @@ export default function NewAgreementPage() {
             listingType: String(item.listingType ?? ''),
           })),
         );
-        setTemplates(Array.isArray(templateJson?.templates) ? templateJson.templates : []);
+        setTemplates([{id:'builtin',name:'PropatiBox standard agreement',version:1,propertyType:null,tenancyType:null,language:'en',effectiveDate:null,jurisdiction:null},...(Array.isArray(templateJson?.templates) ? templateJson.templates : [])]);
       })
       .catch(() => {
         if (active) setLoadError(true);
@@ -238,7 +238,7 @@ export default function NewAgreementPage() {
     body.append('file', file);
     body.append('type', 'agreement');
     try {
-      const response = await fetch('/api/documents', { method: 'POST', body });
+      const response = await fetch('/api/agreements/upload', { method: 'POST', body });
       const result = await response.json();
       if (!response.ok || !result.document?.id || !result.document?.url)
         throw new Error(result.error || copyText('workflow.uploadFailed'));
@@ -250,11 +250,11 @@ export default function NewAgreementPage() {
         url: result.document.url,
       });
       toast({ title: 'Agreement uploaded', description: 'The file is ready for review.' });
-    } catch {
+    } catch (error) {
       setUploaded(null);
       toast({
         title: 'Upload failed',
-        description: 'We could not store this document.',
+        description: error instanceof Error ? error.message : 'We could not store this document.',
         variant: 'destructive',
       });
     }
@@ -284,7 +284,7 @@ export default function NewAgreementPage() {
         jurisdictionState: form.jurisdictionState || selectedListing?.state || undefined,
         templateVars: {
           source: form.source,
-          templateId: form.source === 'template' ? form.templateId : '',
+          templateId: form.source === 'template' && form.templateId!=='builtin' ? form.templateId : '',
           templateVersion:
             form.source === 'template' && selectedTemplate ? String(selectedTemplate.version) : '',
           uploadedFile: form.source === 'upload' ? uploaded?.name : '',
@@ -881,7 +881,7 @@ export default function NewAgreementPage() {
             if (!open) setSuccessDialog(null);
           }}
           onAction={() => {
-            if (successDialog) router.push(`/dashboard/landlord/agreements/${successDialog.id}`);
+            if (successDialog) router.push(`/dashboard/landlord/agreements/${successDialog.id}/sign`);
           }}
           title="Agreement draft created"
           description="The draft is ready for review before invitations are sent."

@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { convertUpload } from '@/lib/agreements/signing-pdf';
+import { SigningError } from '@/lib/agreements/signing';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -14,13 +17,13 @@ const ACCEPTED_MIME_TYPES = [
 ];
 
 function hasAcceptedExtension(name: string, supporting: boolean) {
-  return [...ACCEPTED_EXTENSIONS, ...(supporting ? SUPPORTING_EXTENSIONS : [])].some(
-    (extension) => name.toLowerCase().endsWith(extension)
+  return [...ACCEPTED_EXTENSIONS, ...(supporting ? SUPPORTING_EXTENSIONS : [])].some((extension) =>
+    name.toLowerCase().endsWith(extension)
   );
 }
 
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request, ['agent', 'estate_manager', 'admin']);
+  const authResult = await withAuth(request, ['landlord', 'agent', 'estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
@@ -30,7 +33,10 @@ export async function POST(request: NextRequest) {
     const kind = formData.get('kind') === 'supporting' ? 'supporting' : 'agreement';
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: 'Choose an agreement document to upload.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Choose an agreement document to upload.' },
+        { status: 400 }
+      );
     }
     if (file.size === 0) {
       return NextResponse.json({ error: 'The selected file is empty.' }, { status: 400 });
@@ -53,17 +59,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const id = randomUUID();
+    const original = supporting ? null : Buffer.from(await file.arrayBuffer());
+    const converted = original ? await convertUpload(file, original) : null;
     const [uploaded, extraction] = await Promise.all([
-      uploadToCloudinary(
-        file,
-        `propati/agreements/${user.id}/${kind}`,
-        file.type === 'application/pdf' || !file.type.startsWith('image/') ? 'raw' : 'image'
-      ),
+      original
+        ? { url: '/api/agreements/upload?documentId=' + id, publicId: id }
+        : uploadToCloudinary(
+            file,
+            `propati/agreements/${user.id}/${kind}`,
+            file.type === 'application/pdf' || !file.type.startsWith('image/') ? 'raw' : 'image'
+          ),
       extractAgreementDocument(file),
     ]);
 
     const document = await prisma.document.create({
       data: {
+        id,
+        ...(original ? { agreementUpload: { create: { original, converted } } } : {}),
         uploadedById: user.id,
         type: kind === 'supporting' ? 'other' : 'agreement',
         version: 1,
@@ -99,6 +112,8 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof SigningError)
+      return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('Agreement upload error:', error);
     return NextResponse.json(
       {
@@ -110,4 +125,23 @@ export async function POST(request: NextRequest) {
       { status: 502 }
     );
   }
+}
+
+export async function GET(request: NextRequest) {
+  const auth = await withAuth(request, ['landlord', 'agent', 'estate_manager', 'admin']);
+  if (auth instanceof NextResponse) return auth;
+  const upload = await prisma.agreementUpload.findFirst({
+    where: {
+      documentId: request.nextUrl.searchParams.get('documentId') || '',
+      document: { uploadedById: auth.user.id },
+    },
+  });
+  if (!upload) return new NextResponse(null, { status: 404 });
+  return new NextResponse(new Uint8Array(upload.converted ?? upload.original), {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
 }

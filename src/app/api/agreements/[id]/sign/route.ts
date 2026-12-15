@@ -1,213 +1,282 @@
-import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
-import { withAuth } from '@/lib/api-auth';
-import { signAgreementSchema } from '@/lib/validators';
-import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
-import { notificationService } from '@/lib/notification-service';
-import crypto from 'crypto';
+import { z } from 'zod';
+import { withAuth } from '@/lib/api-auth';
+import { prisma } from '@/lib/prisma';
+import { signAgreementSchema } from '@/lib/validators';
 import {
-  createTimelineEvent,
-  getAgreementWorkflow,
-  getTemplateVars,
-} from '@/lib/agreements/workflow';
+  computeAgreementIntegrityChain,
+  computeSignatureBindingHash,
+  sha256Hex,
+} from '@/lib/legal-hash';
+import { createTimelineEvent } from '@/lib/agreements/workflow';
+import {
+  buildSigningFile,
+  resolveSigners,
+  signingContext,
+  signingFile,
+  signingFailure,
+} from '@/lib/agreements/signing-service';
+import { stampPdf } from '@/lib/agreements/signing-pdf';
+import {
+  consentText,
+  normalizeName,
+  SigningError,
+  type SigningState,
+} from '@/lib/agreements/signing';
+import { createRentScheduleEntries } from '@/lib/rent-schedule';
+import { findAgreementType, stringFrom } from '@/lib/agreements/catalog';
+import { getRoleRedirectPath } from '@/lib/auth';
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const authResult = await withAuth(request);
-  if (authResult instanceof NextResponse) return authResult;
-  const { user } = authResult;
+type Params = { params: Promise<{ id: string }> };
 
-  const { id } = await params;
-
+export async function GET(request: NextRequest, { params }: Params) {
+  const auth = await withAuth(request);
+  if (auth instanceof NextResponse) return auth;
   try {
-    const body = await request.json();
-    const validated = signAgreementSchema.parse(body);
+    const ctx = await signingContext((await params).id, auth.user);
+    const { a, workflow, signers, actions, canSign, complete, canConfigure } = ctx;
+    const file = await signingFile(ctx);
+    const result: SigningState = {
+      title: a.listing.title,
+      source: ctx.vars.sourceDocument ? 'Uploaded agreement' : 'Generated agreement',
+      hash: file.currentHash,
+      status: workflow.status,
+      sequential: workflow.signatureMode === 'sequential',
+      signers: signers.map((s, i) => ({
+        name: s.name,
+        role: s.role,
+        signedAt: s.signedAt,
+        mine: i === ctx.index,
+        invited: ['invited', 'viewed'].includes(s.status),
+        ...(canConfigure && i > 1 ? { email: s.email } : {}),
+      })),
+      fields: file.fields,
+      actions,
+      canSign,
+      complete,
+      canConfigure,
+    };
+    return NextResponse.json(result, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch (e) {
+    return signingFailure(e);
+  }
+}
 
-    const agreement = await prisma.agreement.findUnique({
-      where: { id },
-      include: {
-        landlord: { select: { id: true, fullName: true, email: true } },
-        tenant: { select: { id: true, fullName: true, email: true } },
-        agent: { select: { id: true, fullName: true, email: true } },
-        listing: { select: { id: true, title: true } },
-      },
-    });
+const placement = z
+  .object({
+    page: z.number().int().positive(),
+    x: z.number().min(0),
+    y: z.number().min(0),
+    width: z.number().min(0.05).max(0.45),
+    height: z.number().min(0.02).max(0.2),
+  })
+  .refine((p) => p.x + p.width <= 1 && p.y + p.height <= 1);
+const configuration = z.object({
+  additional: z
+    .array(z.object({ role: z.string().trim().min(2).max(80), email: z.string().trim().email() }))
+    .max(6),
+  sequential: z.boolean(),
+  positions: z.array(placement.nullable()).max(8),
+  hash: z.string(),
+});
 
-    if (!agreement) {
-      return NextResponse.json({ error: 'Agreement not found' }, { status: 404 });
-    }
-
-    const workflow = getAgreementWorkflow(agreement.templateVars);
-    const authorisedAgentSignatory = workflow.signatories.some(
-      (signatory) =>
-        signatory.id === user.id &&
-        /agent|representative/i.test(signatory.role)
+export async function PATCH(request: NextRequest, { params }: Params) {
+  const auth = await withAuth(request, ['admin', 'landlord', 'agent', 'estate_manager']);
+  if (auth instanceof NextResponse) return auth;
+  try {
+    const ctx = await signingContext((await params).id, auth.user);
+    if (!ctx.canConfigure) throw new SigningError('Only draft agreements can be configured.', 403);
+    const parsed = configuration.safeParse(await request.json());
+    if (!parsed.success)
+      throw new SigningError('Check signer emails, roles and signature positions.');
+    const { additional, sequential, positions, hash } = parsed.data;
+    const { a, workflow, vars } = ctx;
+    const file = await signingFile(ctx);
+    if (hash !== file.currentHash)
+      throw new SigningError('Refresh the agreement before making changes.', 409);
+    workflow.signatories = await resolveSigners([
+      ...ctx.signers.slice(0, 2),
+      ...additional.map((p, i) => ({
+        ...p,
+        name: '',
+        order: i + 3,
+        status: 'not_invited' as const,
+      })),
+    ]);
+    workflow.signatureMode = sequential ? 'sequential' : 'parallel';
+    workflow.timeline.push(
+      createTimelineEvent({
+        action: 'configured',
+        label: 'Signature fields updated',
+        actorId: auth.user.id,
+        actorName: auth.user.fullName,
+      })
     );
+    const nextVars = { ...vars, workflow, signaturePositions: positions };
+    const data = await buildSigningFile({ ...ctx, vars: nextVars, signers: workflow.signatories });
+    await prisma.$transaction([
+      prisma.agreement.update({
+        where: { id: a.id, updatedAt: a.updatedAt, status: 'draft' },
+        data: { templateVars: nextVars as unknown as Prisma.InputJsonValue },
+      }),
+      prisma.agreementSigningFile.update({ where: { agreementId: a.id, currentHash: hash }, data }),
+    ]);
+    return NextResponse.json({ success: true });
+  } catch (e) {
+    return signingFailure(e);
+  }
+}
 
-    // Determine signer role. An assignment alone does not make the agent a signatory.
-    let signerRole: 'landlord' | 'tenant' | 'agent' | null = null;
-    if (agreement.landlordId === user.id) signerRole = 'landlord';
-    else if (agreement.tenantId === user.id) signerRole = 'tenant';
-    else if (agreement.agentId === user.id && authorisedAgentSignatory) signerRole = 'agent';
-
-    if (!signerRole) {
-      return NextResponse.json({ error: 'FORBIDDEN: Not a party to this agreement' }, { status: 403 });
+export async function POST(request: NextRequest, { params }: Params) {
+  const auth = await withAuth(request);
+  if (auth instanceof NextResponse) return auth;
+  const { user } = auth;
+  try {
+    const { id } = await params;
+    const parsed = signAgreementSchema.safeParse(await request.json());
+    if (!parsed.success)
+      throw new SigningError('Review the agreement, add your signature and confirm consent.');
+    const { hash, signature, method } = parsed.data;
+    const ctx = await signingContext(id, user);
+    const { a, workflow, index, signers, vars } = ctx;
+    if (index < 0) throw new SigningError('You are not a named signer.', 403);
+    if (!ctx.canSign) throw new SigningError('This agreement is not awaiting your signature.', 409);
+    const signer = signers[index];
+    if (
+      method === 'type' &&
+      (signature.length > 160 ||
+        /[\r\n\t]/.test(signature) ||
+        normalizeName(signature) !== normalizeName(signer.name))
+    )
+      throw new SigningError('Type your full name as shown on the agreement.');
+    const file = await signingFile(ctx);
+    if (hash !== file.currentHash || file.fields.length !== signers.length)
+      throw new SigningError('This version changed. Refresh and review the updated PDF.', 409);
+    const signedAt = new Date(),
+      at = signedAt.toISOString();
+    const bytes = await stampPdf(file.current, file.fields[index], method, signature, signedAt);
+    const nextHash = sha256Hex(bytes);
+    const ip = request.headers.get('x-real-ip')?.slice(0, 80) ?? null;
+    const bindingHash = computeSignatureBindingHash(hash, user.id, signedAt, ip);
+    signer.status = 'signed';
+    signer.signedAt = at;
+    const next = signers.find((s) => s.status !== 'signed');
+    if (next && workflow.signatureMode === 'sequential') {
+      next.status = 'invited';
+      next.invitedAt = at;
     }
-
-    // The tenant portal has no configured electronic-signature provider. Do not
-    // create a tenant signature record from consent metadata alone.
-    if (signerRole === 'tenant') {
-      return NextResponse.json(
-        { error: 'Electronic signature submission is not available for tenant agreements yet.' },
-        { status: 503 }
-      );
-    }
-
-    // Check if already signed by this party
-    const existingSignature = await prisma.agreementSignature.findFirst({
-      where: { agreementId: id, signerId: user.id, role: signerRole },
-    });
-
-    if (existingSignature) {
-      return NextResponse.json({ error: 'Already signed by this party' }, { status: 400 });
-    }
-
-    // Check agreement status allows signing
-    const signableStatuses = ['draft', 'pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed'];
-    if (!signableStatuses.includes(agreement.status)) {
-      return NextResponse.json({ error: `Cannot sign agreement in ${agreement.status} status` }, { status: 400 });
-    }
-
-    // Create signature record
-    const checksum = crypto
-      .createHash('sha256')
-      .update(`${agreement.id}${user.id}${new Date().toISOString()}`)
-      .digest('hex');
-
-    const signature = await prisma.agreementSignature.create({
-      data: {
-        agreementId: id,
-        signerId: user.id,
-        role: signerRole,
-        ipAddress: validated.ipAddress ?? null,
-        userAgent: validated.userAgent ?? null,
-        consentText: validated.consentText,
-        checksum,
-      },
-    });
-
-    // Update agreement status based on who signed
-    let newStatus = agreement.status;
-    if (signerRole === 'landlord') {
-      if (agreement.status === 'draft' || agreement.status === 'pending_landlord') {
-        newStatus = agreement.tenantSignedAt ? 'fully_signed' : 'landlord_signed';
-      }
-      await prisma.agreement.update({
-        where: { id },
-        data: { landlordSignedAt: new Date(), status: newStatus },
-      });
-    }
-
-    // Notify other parties
-    const notifyUsers = [agreement.landlord, agreement.tenant, agreement.agent]
-      .filter((p): p is { id: string; fullName: string; email: string } => p !== null && p.id !== user.id);
-
-    for (const notifyUser of notifyUsers) {
-      await prisma.notification.create({
-        data: {
-          userId: notifyUser.id,
-          type: 'agreement',
-          title: 'Agreement Signed',
-          body: `${user.fullName} has signed the agreement for ${agreement.listing.title}.`,
-          data: { alert: alertData('signed', { name: user.fullName, property: agreement.listing.title }), agreementId: id, signerRole },
-        },
-      });
-    }
-
-    // If fully signed, notify all parties and generate PDF + rent schedule
-    if (newStatus === 'fully_signed') {
-      for (const notifyUser of [
-        agreement.landlord,
-        agreement.tenant,
-        agreement.agent,
-      ].filter((party) => party !== null)) {
-        await notificationService.notifyUsersForEvent({
-          userIds: [notifyUser.id],
-          type: 'agreement',
-          event: { name: 'signed', property: agreement.listing.title },
-          actionUrl: `/dashboard/agreements/${id}`,
-          metadata: { agreementId: id, status: 'fully_signed' },
-          channels: ['inapp'],
-        });
-      }
-
-      // Generate PDF and rent schedule in the background
-      // Using setTimeout to not block the response
-      setTimeout(async () => {
-        try {
-          // Generate PDF
-          const { generateAndSaveAgreementPDF } = await import('@/lib/pdf-generator');
-          await generateAndSaveAgreementPDF(id);
-
-          // Generate rent schedule
-          const { createRentScheduleEntries } = await import('@/lib/rent-schedule');
-          await createRentScheduleEntries(id);
-
-          console.log(`Generated PDF and rent schedule for agreement ${id}`);
-        } catch (error) {
-          console.error(`Failed to generate PDF/schedule for agreement ${id}:`, error);
-        }
-      }, 100);
-    }
-
-    const signedWorkflowStatus =
-      newStatus === 'fully_signed'
-        ? 'executed'
-        : newStatus === 'landlord_signed' || newStatus === 'tenant_signed'
-          ? 'partially_signed'
-          : workflow.status;
-    const signedAt = new Date().toISOString();
-    const vars = getTemplateVars(agreement.templateVars);
-    await prisma.agreement.update({
-      where: { id },
-      data: {
-        templateVars: {
-          ...vars,
-          workflow: {
-            ...workflow,
-            status: signedWorkflowStatus,
-            signatories: workflow.signatories.map((signatory) => {
-              const roleMatches =
-                signerRole === 'landlord'
-                  ? /landlord|owner|seller|provider/i.test(signatory.role)
-                  : /agent|representative/i.test(signatory.role);
-              return roleMatches
-                ? { ...signatory, status: 'signed' as const, signedAt }
-                : signatory;
-            }),
-            timeline: [
-              ...workflow.timeline,
-              createTimelineEvent({
-                action: 'signed',
-                label: `Signed by ${signerRole}`,
-                actorId: user.id,
-                actorName: user.fullName,
-              }),
-            ],
+    const complete = !next;
+    workflow.status = complete ? 'executed' : 'partially_signed';
+    workflow.timeline.push(
+      createTimelineEvent({
+        action: 'signed',
+        label: signer.role + ' signed',
+        actorId: user.id,
+        actorName: signer.name,
+      })
+    );
+    const status = complete
+      ? 'fully_signed'
+      : signers[0].status === 'signed'
+        ? 'landlord_signed'
+        : signers[1].status === 'signed'
+          ? 'tenant_signed'
+          : a.status;
+    const role =
+      index === 0
+        ? 'landlord'
+        : index === 1
+          ? 'tenant'
+          : user.id === a.agentId
+            ? 'agent'
+            : 'additional';
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.agreement.update({
+          where: { id, updatedAt: a.updatedAt, status: a.status, lockStatus: 'mutable' },
+          data: {
+            status,
+            templateVars: { ...vars, workflow } as unknown as Prisma.InputJsonValue,
+            ...(index === 0
+              ? { landlordSignedAt: signedAt }
+              : index === 1
+                ? { tenantSignedAt: signedAt }
+                : {}),
+            ...(complete
+              ? {
+                  finalizedAt: signedAt,
+                  lockStatus: 'immutable',
+                  pdfUrl: '/api/agreements/' + id + '/pdf',
+                  pdfContentHash: nextHash,
+                  integrityChainHash: computeAgreementIntegrityChain(
+                    [...a.signatures.map((s) => s.bindingHash || ''), bindingHash],
+                    nextHash,
+                    signedAt
+                  ),
+                }
+              : {}),
           },
-        } as unknown as Prisma.InputJsonValue,
+        });
+        await tx.agreementSigningFile.update({
+          where: { agreementId: id, currentHash: hash },
+          data: { current: bytes, currentHash: nextHash },
+        });
+        await tx.agreementSignature.create({
+          data: {
+            agreementId: id,
+            signerId: user.id,
+            role,
+            signedAt,
+            ipAddress: ip,
+            userAgent: request.headers.get('user-agent')?.slice(0, 500),
+            consentText: consentText + ' (' + method + ')',
+            documentHash: hash,
+            bindingHash,
+            checksum: nextHash,
+          },
+        });
+        const recipients = await tx.user.findMany({
+          where: {
+            id: {
+              in: [
+                ...signers.filter((s) => s.status !== 'not_invited').map((s) => s.id),
+                a.agentId,
+              ].filter((v): v is string => !!v && v !== user.id),
+            },
+          },
+          select: { id: true, role: true },
+        });
+        await tx.notification.createMany({
+          data: recipients.map((r) => ({
+            userId: r.id,
+            type: 'agreement',
+            title: complete
+              ? 'Signed agreement ready'
+              : next?.id === r.id
+                ? 'Your signature is needed'
+                : 'Agreement signed',
+            body: signer.name + ' signed the agreement for ' + a.listing.title + '.',
+            data: {
+              agreementId: id,
+              actionUrl: getRoleRedirectPath(r.role) + '/agreements/' + id + '/sign',
+            },
+          })),
+        });
       },
-    });
-
-    return NextResponse.json({ success: true, data: signature, status: newStatus });
-  } catch (error) {
-    console.error('Agreement sign error:', error);
-    if (error instanceof Error && error.name === 'ZodError') {
-      return NextResponse.json({ error: 'Invalid request body', details: error }, { status: 400 });
-    }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+      { timeout: 20000 }
+    );
+    const type = findAgreementType(stringFrom(vars.agreementTypeId));
+    if (
+      complete &&
+      a.type === 'rental' &&
+      (!type || ['tenancy_agreement', 'residential_lease', 'tenancy_renewal'].includes(type.id))
+    )
+      await createRentScheduleEntries(id).catch(() =>
+        console.error('Rent schedule failed for agreement', id)
+      );
+    return NextResponse.json({ success: true, status });
+  } catch (e) {
+    return signingFailure(e);
   }
 }

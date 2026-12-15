@@ -1,3 +1,5 @@
+import { ownedUpload, resolveSigners } from '@/lib/agreements/signing-service';
+import { SigningError } from '@/lib/agreements/signing';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { paginationSchema, createAgreementSchema } from '@/lib/validators';
@@ -26,11 +28,13 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const params = Object.fromEntries(searchParams.entries());
-    const { page, limit, sort, ...filters } = paginationSchema.extend({
-      status: z.enum(Object.values(AgreementStatus) as [string, ...string[]]).optional(),
-      type: z.enum(['rental', 'sale', 'short_let', 'share']).optional(),
-      listingId: z.string().min(1).optional(),
-    }).parse(params);
+    const { page, limit, sort, ...filters } = paginationSchema
+      .extend({
+        status: z.enum(Object.values(AgreementStatus) as [string, ...string[]]).optional(),
+        type: z.enum(['rental', 'sale', 'short_let', 'share']).optional(),
+        listingId: z.string().min(1).optional(),
+      })
+      .parse(params);
 
     const skip = (page - 1) * limit;
     const take = limit;
@@ -137,9 +141,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Landlord must own the listing, agent must be assigned, admin can do anything
-    if (
-      user.role === 'landlord' && listing.ownerId !== user.id
-    ) {
+    if (user.role === 'landlord' && listing.ownerId !== user.id) {
       return NextResponse.json({ error: 'FORBIDDEN: Not the listing owner' }, { status: 403 });
     }
 
@@ -154,10 +156,7 @@ export async function POST(request: NextRequest) {
         'generate_agreements',
         'upload_agreements'
       );
-      if (
-        !isDirectAgent &&
-        !hasDelegatedAccess
-      ) {
+      if (!isDirectAgent && !hasDelegatedAccess) {
         return NextResponse.json(
           {
             error:
@@ -172,19 +171,41 @@ export async function POST(request: NextRequest) {
 
     if (user.role === 'estate_manager') {
       if (!(await userManagesListing(user.id, listing.id))) {
-        return NextResponse.json({ error: 'FORBIDDEN: This property is outside your managed portfolio' }, { status: 403 });
+        return NextResponse.json(
+          { error: 'FORBIDDEN: This property is outside your managed portfolio' },
+          { status: 403 }
+        );
       }
 
-      if (listing.unit?.building?.isArchived || listing.unit?.building?.operationalStatus !== 'operational') {
-        return NextResponse.json({ error: 'This building is not operational and cannot receive a new agreement.' }, { status: 409 });
+      if (
+        listing.unit?.building?.isArchived ||
+        listing.unit?.building?.operationalStatus !== 'operational'
+      ) {
+        return NextResponse.json(
+          { error: 'This building is not operational and cannot receive a new agreement.' },
+          { status: 409 }
+        );
       }
 
-      if (listing.unit?.status === 'MAINTENANCE' || ['under_maintenance', 'out_of_service'].includes(listing.unit?.occupancyState ?? '') || listing.unit?.maintenanceTickets.length) {
-        return NextResponse.json({ error: 'This unit has a maintenance restriction. Resolve it before creating an agreement.' }, { status: 409 });
+      if (
+        listing.unit?.status === 'MAINTENANCE' ||
+        ['under_maintenance', 'out_of_service'].includes(listing.unit?.occupancyState ?? '') ||
+        listing.unit?.maintenanceTickets.length
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              'This unit has a maintenance restriction. Resolve it before creating an agreement.',
+          },
+          { status: 409 }
+        );
       }
 
       if (validated.type === 'short_let' && listing.listingType !== 'short_let') {
-        return NextResponse.json({ error: 'Shortlet agreements must use a shortlet listing.' }, { status: 400 });
+        return NextResponse.json(
+          { error: 'Shortlet agreements must use a shortlet listing.' },
+          { status: 400 }
+        );
       }
 
       const startDate = new Date(validated.startDate);
@@ -192,7 +213,16 @@ export async function POST(request: NextRequest) {
       const conflictingAgreement = await prisma.agreement.findFirst({
         where: {
           listingId: listing.id,
-          status: { in: ['draft', 'pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed', 'fully_signed'] },
+          status: {
+            in: [
+              'draft',
+              'pending_landlord',
+              'pending_tenant',
+              'tenant_signed',
+              'landlord_signed',
+              'fully_signed',
+            ],
+          },
           AND: [
             { OR: [{ startDate: null }, { startDate: { lt: endDate } }] },
             { OR: [{ endDate: null }, { endDate: { gt: startDate } }] },
@@ -201,15 +231,26 @@ export async function POST(request: NextRequest) {
         select: { id: true },
       });
       if (conflictingAgreement) {
-        return NextResponse.json({ error: 'An active or pending agreement overlaps the selected dates. Review the existing agreement before creating another one.' }, { status: 409 });
+        return NextResponse.json(
+          {
+            error:
+              'An active or pending agreement overlaps the selected dates. Review the existing agreement before creating another one.',
+          },
+          { status: 409 }
+        );
       }
 
       const details = validated.templateVars?.details;
-      const bookingId = details && typeof details === 'object' && !Array.isArray(details)
-        ? (details as { bookingId?: unknown }).bookingId
-        : undefined;
+      const bookingId =
+        validated.templateVars?.bookingId ||
+        (details && typeof details === 'object' && !Array.isArray(details)
+          ? (details as { bookingId?: unknown }).bookingId
+          : undefined);
       if (validated.type === 'short_let' && typeof bookingId !== 'string') {
-        return NextResponse.json({ error: 'Select a shortlet booking before creating this agreement.' }, { status: 400 });
+        return NextResponse.json(
+          { error: 'Select a shortlet booking before creating this agreement.' },
+          { status: 400 }
+        );
       }
       if (typeof bookingId === 'string') {
         const booking = await prisma.booking.findFirst({
@@ -217,19 +258,29 @@ export async function POST(request: NextRequest) {
           select: { id: true, guestId: true, checkIn: true, checkOut: true },
         });
         if (!booking || booking.guestId !== validated.tenantId) {
-          return NextResponse.json({ error: 'The selected booking is not linked to this property and guest.' }, { status: 400 });
+          return NextResponse.json(
+            { error: 'The selected booking is not linked to this property and guest.' },
+            { status: 400 }
+          );
         }
-        if (booking.checkIn >= validated.endDate.slice(0, 10) || booking.checkOut <= validated.startDate.slice(0, 10)) {
-          return NextResponse.json({ error: 'The agreement dates do not cover the selected booking.' }, { status: 409 });
+        if (
+          booking.checkIn >= validated.endDate.slice(0, 10) ||
+          booking.checkOut <= validated.startDate.slice(0, 10)
+        ) {
+          return NextResponse.json(
+            { error: 'The agreement dates do not cover the selected booking.' },
+            { status: 409 }
+          );
         }
       }
     }
 
     // Resolve an exact account email only after verifying ownership of the listing.
     const tenant = await prisma.user.findUnique({
-      where: user.role === 'landlord' && validated.tenantId.includes('@')
-        ? { email: validated.tenantId.trim().toLowerCase() }
-        : { id: validated.tenantId },
+      where:
+        user.role === 'landlord' && validated.tenantId.includes('@')
+          ? { email: validated.tenantId.trim().toLowerCase() }
+          : { id: validated.tenantId },
       select: { id: true, role: true, fullName: true, email: true },
     });
 
@@ -267,7 +318,13 @@ export async function POST(request: NextRequest) {
         fullName: tenant.fullName,
         email: tenant.email,
       },
-      roles: agreementType?.signatureRoles ?? ['Landlord / property owner', 'Tenant / renter'],
+      roles:
+        agreementType?.signatureRoles.slice(0, 2) ??
+        (validated.type === 'sale'
+          ? ['Seller', 'Buyer']
+          : validated.type === 'short_let'
+            ? ['Host', 'Guest']
+            : ['Landlord', 'Tenant']),
     });
     const additionalSignatories = (validated.additionalSignatories ?? []).map(
       (signatory, index) => ({
@@ -279,11 +336,19 @@ export async function POST(request: NextRequest) {
         status: 'not_invited' as const,
       })
     );
+    const sourceDocument =
+      validated.creationMethod === 'upload'
+        ? await ownedUpload(validated.sourceDocumentId, user.id)
+        : null;
+    const signatories = await resolveSigners(
+      [...primarySignatories, ...additionalSignatories],
+      validated.submitForReview ? agreementType?.signatureRoles : []
+    );
     const workflow = {
       status: workflowStatus,
       approvalRoute,
       signatureMode: validated.signatureMode ?? 'parallel',
-      signatories: [...primarySignatories, ...additionalSignatories],
+      signatories,
       timeline: [
         createTimelineEvent({
           action: validated.creationMethod === 'upload' ? 'uploaded' : 'created',
@@ -319,19 +384,15 @@ export async function POST(request: NextRequest) {
       agreementTitle: validated.agreementTitle ?? null,
       agreementTypeId: validated.agreementTypeId ?? validated.type,
       category: validated.category ?? agreementType?.category ?? null,
-      classification:
-        validated.classification ?? agreementType?.classification ?? 'contractual',
+      classification: validated.classification ?? agreementType?.classification ?? 'contractual',
       creationMethod: validated.creationMethod ?? 'template',
       transactionType:
         validated.transactionType ?? agreementType?.transactionType ?? validated.type,
       dealId: validated.dealId ?? null,
-      sourceDocument: validated.sourceDocumentUrl
-        ? {
-            id: validated.sourceDocumentId ?? null,
-            url: validated.sourceDocumentUrl,
-            name: validated.sourceDocumentName ?? 'Uploaded agreement',
-          }
-        : null,
+      sourceDocument,
+      sourceUploaderId: sourceDocument ? user.id : null,
+      signaturePositions: [],
+      pdfUrl: null,
       workflow,
     };
 
@@ -352,7 +413,7 @@ export async function POST(request: NextRequest) {
         jurisdictionState: validated.jurisdictionState,
         governingStatute: validated.governingStatute,
         headTenantVerified: validated.headTenantVerified,
-        finalizedAt: validated.finalizedAt,
+
         templateVars: templateVars as unknown as Prisma.InputJsonValue,
         status: 'draft',
         landlordId: user.role === 'landlord' ? user.id : listing.ownerId,
@@ -366,15 +427,17 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Create notification for tenant
-    notificationService.notifyUsersForEvent({
-      userIds: [tenant.id],
-      type: 'agreement',
-      event: { name: 'draft', property: agreement.listing.title, kind: validated.type },
-      actionUrl: `/dashboard/agreements/${agreement.id}`,
-      metadata: { agreementId: agreement.id },
-      channels: ['inapp'],
-    }).catch(() => undefined);
+    const actionUrl = '/dashboard/tenant/agreements/' + agreement.id;
+    notificationService
+      .notifyUsersForEvent({
+        userIds: [tenant.id],
+        type: 'agreement',
+        event: { name: 'draft', property: agreement.listing.title, kind: validated.type },
+        actionUrl,
+        metadata: { agreementId: agreement.id, actionUrl },
+        channels: ['inapp'],
+      })
+      .catch(() => undefined);
 
     if (validated.submitForReview) {
       const reviewers = await prisma.user.findMany({
@@ -382,18 +445,25 @@ export async function POST(request: NextRequest) {
         select: { id: true },
         take: 10,
       });
-      notificationService.notifyUsersForEvent({
-        userIds: reviewers.map((reviewer) => reviewer.id),
-        type: 'agreement',
-        event: { name: 'review', property: agreement.listing.title, stage: workflowStatus },
-        actionUrl: `/dashboard/admin/agreements`,
-        metadata: { agreementId: agreement.id },
-        channels: ['inapp'],
-      }).catch(() => undefined);
+      notificationService
+        .notifyUsersForEvent({
+          userIds: reviewers.map((reviewer) => reviewer.id),
+          type: 'agreement',
+          event: { name: 'review', property: agreement.listing.title, stage: workflowStatus },
+          actionUrl: `/dashboard/admin/agreements/${agreement.id}/sign`,
+          metadata: {
+            agreementId: agreement.id,
+            actionUrl: '/dashboard/admin/agreements/' + agreement.id + '/sign',
+          },
+          channels: ['inapp'],
+        })
+        .catch(() => undefined);
     }
 
     return NextResponse.json({ success: true, data: agreement }, { status: 201 });
   } catch (error) {
+    if (error instanceof SigningError)
+      return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('Agreements POST error:', error);
     if (error instanceof Error && error.name === 'ZodError') {
       return NextResponse.json({ error: 'Invalid request body', details: error }, { status: 400 });

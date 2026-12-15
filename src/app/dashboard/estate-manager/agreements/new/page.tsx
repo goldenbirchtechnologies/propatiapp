@@ -246,7 +246,7 @@ export default async function NewEstateAgreementPage({
       })),
     })),
     tenants,
-    templates: templates.map((template) => ({
+    templates: [{id:'builtin',name:'PropatiBox standard agreement',version:1,propertyType:null,tenancyType:null,language:'en',effectiveDate:null,expiryDate:null,countryId:'NG',jurisdiction:null,mandatoryClauseCount:0},...templates.map((template) => ({
       ...template,
       effectiveDate: template.effectiveDate?.toISOString() ?? null,
       expiryDate: template.expiryDate?.toISOString() ?? null,
@@ -255,7 +255,7 @@ export default async function NewEstateAgreementPage({
         : template.mandatoryClauses && typeof template.mandatoryClauses === 'object'
           ? Object.keys(template.mandatoryClauses as object).length
           : 0,
-    })),
+    }))],
     initialListingId: filters.listingId ?? null,
     initialAgreementTypeId: filters.agreementTypeId ?? null,
   };

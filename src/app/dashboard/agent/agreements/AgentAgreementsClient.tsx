@@ -1,5 +1,6 @@
 'use client';
 
+import { SigningInvitations } from '@/components/agreements/SigningInvitations';
 import { useTranslations } from 'next-intl';
 import biz from '@/components/agent/workspace/business.module.css';
 import Link from 'next/link';
@@ -408,17 +409,14 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
   };
 
   const downloadAgreement = (agreement: DisplayAgreement) => {
-    if (agreement.sourceUrl) {
-      window.open(agreement.sourceUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    window.open(`/api/agreements/${agreement.id}/preview?format=html&download=1`, '_blank');
+    window.open('/api/agreements/'+agreement.id+'/pdf'+(agreement.status==='fully_signed'?'':'?preview=1'),'_blank','noopener,noreferrer');
   };
 
   const clearFilters = () => setFilters(EMPTY_FILTERS);
 
   return (
     <div className="space-y-5">
+      <SigningInvitations/>
       <AgentPageHeader
         title={copyText('navigation.agreements')}
         description="Track drafts, approvals and signatures across your properties."

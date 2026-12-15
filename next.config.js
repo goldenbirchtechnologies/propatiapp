@@ -7,7 +7,10 @@ const nextConfig = {
   // Allow isolated local QA/build output while another preview is running.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   // PDFKit reads built-in font metrics relative to its installed module.
-  serverExternalPackages: ['pdfkit'],
+  serverExternalPackages: ['pdfkit', 'sharp', '@pdf-lib/fontkit'],
+  outputFileTracingIncludes: {
+    '/api/agreements/**': ['./node_modules/@fontsource/noto-sans/files/noto-sans-latin*-400-normal.woff', './node_modules/@fontsource/dancing-script/files/dancing-script-latin-400-normal.woff'],
+  },
   eslint: { ignoreDuringBuilds: true },
   images: {
     unoptimized: true,

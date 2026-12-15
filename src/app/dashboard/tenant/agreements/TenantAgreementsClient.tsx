@@ -1,5 +1,6 @@
 'use client';
 
+import { SigningInvitations } from '@/components/agreements/SigningInvitations';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -281,6 +282,7 @@ export default function TenantAgreementsClient({
 
   return (
     <main className="mx-auto w-full max-w-[1400px] space-y-6 pb-8">
+      <SigningInvitations/>
 
 
       <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
@@ -413,7 +415,7 @@ export default function TenantAgreementsClient({
                         {visible.map((item) => {
                           const image = item.listing?.images[0]?.url;
                           const tenancy = tenancyStatus(item);
-                          const canSign = (item.status === 'draft' || item.status === 'pending_tenant' || item.status === 'landlord_signed') &&
+                          const canSign = (item.status === 'pending_tenant' || item.status === 'landlord_signed') &&
                             !item.signatures.some((signature) => signature.role === 'tenant');
                           return (
                             <tr key={item.id} className="transition-colors hover:bg-zinc-50/80 dark:hover:bg-white/[0.025]">
@@ -455,7 +457,7 @@ export default function TenantAgreementsClient({
                                   <Button asChild variant="outline" size="sm">
                                     <Link href={'/dashboard/tenant/agreements/' + item.id}>{copyText('common.view')}</Link>
                                   </Button>
-                                  {canSign && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>{copyText('sections.signingDetails')}</Link></Button>}
+                                  {canSign && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>Review and sign</Link></Button>}
                                   {item.pdfUrl && <Button asChild variant="ghost" size="sm"><a href={item.pdfUrl} target="_blank" rel="noopener noreferrer">PDF</a></Button>}
                                 </div>
                               </td>
@@ -471,7 +473,7 @@ export default function TenantAgreementsClient({
                   {visible.map((item) => {
                     const image = item.listing?.images[0]?.url;
                     const tenancy = tenancyStatus(item);
-                    const canSign = (item.status === 'draft' || item.status === 'pending_tenant' || item.status === 'landlord_signed') &&
+                    const canSign = (item.status === 'pending_tenant' || item.status === 'landlord_signed') &&
                       !item.signatures.some((signature) => signature.role === 'tenant');
                     return (
                       <article key={item.id} className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
@@ -500,7 +502,7 @@ export default function TenantAgreementsClient({
                           <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
                             <Link href={'/dashboard/tenant/agreements/' + item.id}>{copyText('dashboard.viewAgreement')} <ArrowRight className="ml-2 h-4 w-4" /></Link>
                           </Button>
-                          {canSign && <Button asChild variant="outline" size="sm"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>{copyText('sections.signingDetails')}</Link></Button>}
+                          {canSign && <Button asChild variant="outline" size="sm"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>Review and sign</Link></Button>}
                           {item.pdfUrl && <Button asChild variant="outline" size="sm"><a href={item.pdfUrl} target="_blank" rel="noopener noreferrer">Open PDF</a></Button>}
                         </div>
                       </article>

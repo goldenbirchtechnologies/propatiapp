@@ -197,7 +197,7 @@ export default function EstateManagerLeaseReviewPage() {
     );
   }
 
-  const isSigned = agreement.status === 'fully_signed' || agreement.status === 'tenant_signed' || agreement.status === 'landlord_signed';
+  const isSigned = agreement.status === 'fully_signed';
   const signatureStatus = isSigned ? 'Fully Signed' : 
     agreement.status === 'pending_tenant' ? 'Awaiting Tenant Signature' :
     agreement.status === 'pending_landlord' ? 'Awaiting Landlord Signature' :
@@ -270,6 +270,7 @@ export default function EstateManagerLeaseReviewPage() {
             </div>
             
             <div className="flex gap-3">
+              <button className="text-primary font-semibold" onClick={()=>router.push('/dashboard/estate-manager/agreements/'+agreement.id+'/sign')}>Document and signatures</button>
               {agreement.documentUrl && (
                 <a 
                   href={agreement.documentUrl} 

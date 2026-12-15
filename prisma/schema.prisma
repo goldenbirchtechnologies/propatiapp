@@ -1612,6 +1612,7 @@ model Agreement {
   tenant          User                 @relation("AgreementTenant", fields: [tenantId], references: [id])
   agent           User?                @relation("AgreementAgent", fields: [agentId], references: [id])
   signatures      AgreementSignature[]
+  signingFile     AgreementSigningFile?
   transactions    Transaction[]        @relation("TransactionAgreements")
   rentSchedule    RentSchedule[]
   stampDuty       StampDuty?
@@ -1624,6 +1625,28 @@ model Agreement {
   supportTickets  SupportTicket[]
 
   @@map("agreements")
+}
+
+// Separate relations keep binary data out of ordinary agreement and document queries.
+model AgreementSigningFile {
+  agreementId String @id @map("agreement_id")
+  agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  original Bytes
+  current Bytes
+  originalHash String @map("original_hash")
+  currentHash String @map("current_hash")
+  fields Json
+
+  @@map("agreement_signing_files")
+}
+
+model AgreementUpload {
+  documentId String @id @map("document_id")
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  original Bytes
+  converted Bytes?
+
+  @@map("agreement_uploads")
 }
 
 model AgreementSignature {
@@ -3233,6 +3256,7 @@ model Document {
   uploadedBy User                @relation(fields: [uploadedById], references: [id])
   versions   DocumentVersion[]
   accessLogs DocumentAccessLog[]
+  agreementUpload AgreementUpload?
 
   // Integrity / legal-hold fields
   currentVersion Int?      @default(1) @map("current_version")

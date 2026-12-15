@@ -30,7 +30,7 @@ export function useAgreements(params?: { page?: number; limit?: number }) {
 export function useAgreement(id: string, enabled = true) {
   return useQuery({
     queryKey: agreementsKeys.detail(id),
-    queryFn: () => apiEndpoints.agreements.getById(id),
+    queryFn: async () => (await apiEndpoints.agreements.getById(id)).data,
     enabled: enabled && !!id,
     staleTime: 60 * 1000,
   });
@@ -59,7 +59,7 @@ export function useCreateAgreement() {
     onSuccess: (newAgreement) => {
       queryClient.invalidateQueries({ queryKey: agreementsKeys.lists() });
       queryClient.invalidateQueries({ queryKey: agreementsKeys.byListing(newAgreement.listingId) });
-      queryClient.setQueryData(agreementsKeys.detail(newAgreement.id), newAgreement);
+      queryClient.invalidateQueries({queryKey:agreementsKeys.detail(newAgreement.data?.id??newAgreement.id)});
     },
   });
 }
@@ -154,7 +154,7 @@ export function useAgreementPreview(id: string, enabled = true) {
     queryFn: async () => {
       const res = await fetch(`/api/agreements/${id}/preview`);
       if (!res.ok) throw new Error('Failed to load agreement preview');
-      return res.text();
+      return (await res.json()).data.html;
     },
     enabled: enabled && !!id,
     staleTime: 5 * 60 * 1000, // 5 minutes

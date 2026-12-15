@@ -1,5 +1,5 @@
 import { prisma } from './prisma';
-import { addMonths, differenceInMonths, format, parseISO } from 'date-fns';
+import { addDays, addMonths, format } from 'date-fns';
 
 export interface RentScheduleEntry {
   agreementId: string;
@@ -10,7 +10,7 @@ export interface RentScheduleEntry {
 
 /**
  * Generate rent schedule for an agreement
- * Creates monthly entries from start date to end date
+ * Each entry represents one payment period in the signed agreement.
  */
 export async function generateRentSchedule(agreementId: string): Promise<RentScheduleEntry[]> {
   const agreement = await prisma.agreement.findUnique({
@@ -39,20 +39,20 @@ export async function generateRentSchedule(agreementId: string): Promise<RentSch
   const endDate = new Date(agreement.endDate);
   const rentAmount = Number(agreement.rentAmount);
   const serviceCharge = agreement.serviceCharge ? Number(agreement.serviceCharge) : 0;
-  const totalMonthlyPayment = rentAmount + serviceCharge;
+  const period = agreement.rentPeriod ?? 'monthly';
+  const months = ['annually', 'yearly'].includes(period) ? 12 : period === 'quarterly' ? 3 : 1;
+  const days = period === 'weekly' ? 7 : period === 'nightly' ? 1 : 0;
 
-  // Calculate number of months
-  const months = differenceInMonths(endDate, startDate) + 1;
-
-  // Generate monthly rent entries
-  for (let i = 0; i < months; i++) {
-    const dueDate = addMonths(startDate, i);
+  // Calculate from the original date so month-end payments do not drift.
+  for (let i = 0; ; i++) {
+    const dueDate = days ? addDays(startDate, i * days) : addMonths(startDate, i * months);
+    if (!Number.isFinite(dueDate.getTime()) || dueDate >= endDate) break;
     const dueDateString = format(dueDate, 'yyyy-MM-dd');
 
     entries.push({
       agreementId: agreement.id,
       dueDate: dueDateString,
-      amount: totalMonthlyPayment,
+      amount: rentAmount + serviceCharge,
       status: 'upcoming',
     });
   }

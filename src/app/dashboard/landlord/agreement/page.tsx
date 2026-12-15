@@ -74,7 +74,7 @@ export default async function LandlordAgreementPage() {
                   <tbody>
                     {agreements.map((agr) => (
                       <tr key={agr.id} className="border-b last:border-0">
-                        <td className="py-3 font-medium">{agr.listing.title}</td>
+                        <td className="py-3 font-medium"><Link className="text-primary underline" href={'/dashboard/landlord/agreements/'+agr.id+'/sign'}>{agr.listing.title}</Link></td>
                         <td className="py-3">{agr.tenant.fullName}</td>
                         <td className="py-3 capitalize">{agr.listing.listingType.replace('_', ' ')}</td>
                         <td className="py-3 font-mono">

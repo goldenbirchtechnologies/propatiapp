@@ -53,7 +53,7 @@ export default async function TenantAgreementsPage() {
       createdAt: a.createdAt.toISOString(),
       landlordSignedAt: a.landlordSignedAt?.toISOString() ?? null,
       tenantSignedAt: a.tenantSignedAt?.toISOString() ?? null,
-      pdfUrl: a.pdfUrl,
+      pdfUrl: a.status==='fully_signed'?'/api/agreements/'+a.id+'/pdf':null,
       listing: a.listing
         ? {
             id: a.listing.id,

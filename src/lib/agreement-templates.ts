@@ -98,13 +98,13 @@ function partiesBlock(data: AgreementTemplateData): string {
 <div class="section">
   <h2>PARTIES TO THIS AGREEMENT</h2>
   <div class="party">
-    <strong>LANDLORD</strong><br/>
+    <strong>${data.agreementType === 'sale' ? 'SELLER' : data.agreementType === 'short_let' ? 'HOST' : 'LANDLORD'}</strong><br/>
     Name: ${data.landlordName}<br/>
     Email: ${data.landlordEmail}<br/>
     Phone: ${data.landlordPhone}
   </div>
   <div class="party">
-    <strong>TENANT / FIRST PARTY</strong><br/>
+    <strong>${data.agreementType === 'sale' ? 'BUYER' : data.agreementType === 'short_let' ? 'GUEST' : 'TENANT / FIRST PARTY'}</strong><br/>
     Name: ${data.tenantName}<br/>
     Email: ${data.tenantEmail}<br/>
     Phone: ${data.tenantPhone}
@@ -138,6 +138,16 @@ function propertyBlock(data: AgreementTemplateData): string {
 }
 
 function termsBlock(data: AgreementTemplateData): string {
+  if (data.agreementType === 'sale') {
+    return `<div class="section">
+      <h2>SALE TERMS</h2>
+      <p>Start date: ${data.startDate}</p>
+      <p>Completion date: ${data.endDate}</p>
+      <p>Purchase price: ₦${data.rentAmount}</p>
+      <p>Deposit: ₦${data.cautionDeposit}</p>
+      <p>Service charge: ₦${data.serviceCharge}</p>
+    </div>`;
+  }
   return `
 <div class="section">
   <h2>AGREEMENT TERMS</h2>
@@ -151,7 +161,7 @@ function termsBlock(data: AgreementTemplateData): string {
   </div>
   <div class="term-row">
     <span class="term-label">Rent Amount:</span>
-    <span class="term-value">₦${data.rentAmount} per ${data.rentPeriod}</span>
+    <span class="term-value">₦${data.rentAmount} · ${data.rentPeriod}</span>
   </div>
   <div class="term-row">
     <span class="term-label">Caution Deposit:</span>
@@ -311,7 +321,7 @@ ${propertyBlock(data)}
   </div>
   <div class="term-row">
     <span class="term-label">Booking Rate:</span>
-    <span class="term-value">₦${data.rentAmount} per ${data.rentPeriod}</span>
+    <span class="term-value">₦${data.rentAmount} · ${data.rentPeriod}</span>
   </div>
   <div class="term-row">
     <span class="term-label">Security Deposit:</span>

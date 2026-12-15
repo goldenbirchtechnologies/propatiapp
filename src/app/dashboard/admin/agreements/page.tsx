@@ -1,3 +1,4 @@
+import { SigningInvitations } from '@/components/agreements/SigningInvitations';
 import { getTranslations } from 'next-intl/server';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
@@ -37,6 +38,7 @@ export default async function AdminAgreementsPage() {
       <ErrorBoundary>
 
       <div className="space-y-6">
+      <SigningInvitations/>
         <div>
           <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.agreements')}</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1">Manage platform agreements, terms, and contracts.</p>
@@ -79,7 +81,7 @@ export default async function AdminAgreementsPage() {
                 <tbody>
                   {recentAgreements.map((agr) => (
                     <tr key={agr.id} className="border-b border-zinc-200 dark:border-white/[0.08] last:border-0 hover:bg-zinc-100 dark:hover:bg-white dark:bg-zinc-900/50">
-                      <td className="p-3 text-zinc-900 dark:text-white">{agr.listing?.title ?? '—'}</td>
+                      <td className="p-3 text-zinc-900 dark:text-white"><Link className="font-medium text-primary underline" href={'/dashboard/admin/agreements/'+agr.id+'/sign'}>{agr.listing?.title ?? 'Review agreement'}</Link></td>
                       <td className="p-3 text-zinc-900 dark:text-white">{agr.landlord?.fullName ?? '—'}</td>
                       <td className="p-3 text-zinc-900 dark:text-white">{agr.tenant?.fullName ?? '—'}</td>
                       <td className="p-3">

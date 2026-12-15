@@ -1,3 +1,4 @@
+import { computeSignatureBindingHash } from './legal-hash';
 import { prisma } from './prisma';
 import crypto from 'crypto';
 
@@ -78,11 +79,27 @@ export async function verifySignature(signatureId: string): Promise<boolean> {
       signerId: true,
       signedAt: true,
       checksum: true,
+      documentHash: true,
+      bindingHash: true,
+      ipAddress: true,
     },
   });
 
   if (!signature) {
     return false;
+  }
+
+  if (signature.documentHash || signature.bindingHash) {
+    return Boolean(
+      signature.documentHash &&
+      signature.bindingHash ===
+        computeSignatureBindingHash(
+          signature.documentHash,
+          signature.signerId,
+          signature.signedAt,
+          signature.ipAddress
+        )
+    );
   }
 
   // Regenerate checksum and compare
@@ -151,6 +168,9 @@ export async function getSignatureAuditTrail(agreementId: string) {
     select: {
       id: true,
       role: true,
+      signerId: true,
+      documentHash: true,
+      bindingHash: true,
       ipAddress: true,
       userAgent: true,
       signedAt: true,
@@ -165,7 +185,7 @@ export async function getSignatureAuditTrail(agreementId: string) {
     },
   });
 
-  return signatures.map(sig => ({
+  return signatures.map((sig) => ({
     id: sig.id,
     signerName: sig.signer.fullName,
     signerEmail: sig.signer.email,
@@ -174,6 +194,10 @@ export async function getSignatureAuditTrail(agreementId: string) {
     ipAddress: sig.ipAddress,
     userAgent: sig.userAgent,
     checksum: sig.checksum,
-    verified: true, // Could call verifySignature for each if needed
+    verified: sig.documentHash
+      ? sig.bindingHash ===
+        computeSignatureBindingHash(sig.documentHash, sig.signerId, sig.signedAt, sig.ipAddress)
+      : sig.checksum ===
+        generateAgreementChecksum(agreementId, sig.signerId, sig.signedAt.toISOString()),
   }));
 }

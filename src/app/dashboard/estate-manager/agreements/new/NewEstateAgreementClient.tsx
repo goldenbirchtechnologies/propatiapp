@@ -600,7 +600,7 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
       ? [{ name: form.guarantorName, email: form.guarantorEmail, role: form.guarantorRole }]
       : [],
     templateVars: {
-      templateId: form.creationMethod === 'template' ? form.templateId : null,
+      templateId: form.creationMethod === 'template' && form.templateId!=='builtin' ? form.templateId : null,
       templateVersion: selectedTemplate?.version ?? null,
       organizationId: selectedListing?.organization.id ?? null,
       bookingId: form.bookingId || null,
@@ -621,7 +621,7 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
 
   const saveDraft = async (submitForReview: boolean) => {
     if (createdAgreementId) {
-      router.push(`/dashboard/estate-manager/lease-review?id=${createdAgreementId}`);
+      router.push(`/dashboard/estate-manager/agreements/${createdAgreementId}/sign`);
       return;
     }
     if (validation.errors.length) {
@@ -644,7 +644,7 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
         title: submitForReview ? 'Draft sent for internal review' : 'Agreement draft saved',
         description: 'The property and parties are linked to this agreement record.',
       });
-      router.push(`/dashboard/estate-manager/lease-review?id=${result.data.id}`);
+      router.push(`/dashboard/estate-manager/agreements/${result.data.id}/sign`);
     } catch (error) {
       toast({ title: 'Could not save agreement', description: error instanceof Error ? error.message : 'Try again.', variant: 'destructive' });
     } finally {

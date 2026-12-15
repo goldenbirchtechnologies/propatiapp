@@ -1,5 +1,6 @@
 'use client';
 
+import { SigningInvitations } from '@/components/agreements/SigningInvitations';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -61,7 +62,7 @@ const pages = {
 
 const ref = (a: AgreementRow) => 'AGR-' + a.id.slice(-8).toUpperCase();
 const path = (a: AgreementRow) => root + '/agreements/' + a.id;
-const needsReview = (a: AgreementRow) => ['pending_landlord', 'tenant_signed'].includes(a.status);
+const needsReview = (a: AgreementRow) => ['pending_landlord', 'pending_tenant', 'tenant_signed'].includes(a.status) && !a.landlordSignedAt;
 const ended = (a: AgreementRow) => ['terminated', 'expired'].includes(a.status);
 const pending = (a: AgreementRow) =>
   !ended(a) && a.status !== 'fully_signed' && a.status !== 'draft';
@@ -119,6 +120,7 @@ function Terms({ row: a }: { row: AgreementRow }) {
             Review and sign
           </Link>
         )}
+        {a.status==='draft' && <Link className={s.primary} href={path(a)+'/sign'}>Prepare for signing</Link>}
         <Link className={s.btn} href={path(a)}>
           Open agreement
           <ArrowRight size={15} />
@@ -227,6 +229,7 @@ export default function LandlordAgreementsClient({
     ]);
   return (
     <div className={s.workspace + ' ' + o.page}>
+      <SigningInvitations/>
       <PageHead
         title={title}
         description={description}

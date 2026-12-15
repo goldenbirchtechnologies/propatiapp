@@ -41,7 +41,8 @@ type Agreement = {
   landlord: { id: string; fullName: string | null; email: string | null; phone: string | null; avatarUrl: string | null } | null;
   tenant: { id: string; fullName: string | null; email: string | null; phone: string | null; avatarUrl: string | null } | null;
   agent: { id: string; fullName: string | null; email: string | null; phone: string | null; avatarUrl: string | null } | null;
-  signatures: { id: string; role: string; signedAt: string; consentText: string | null; checksum: string | null }[];
+  parties: {name:string;role:string;id?:string}[];
+  signatures: { id: string; signerId:string; role: string; signedAt: string; consentText: string | null; checksum: string | null }[];
   transactions: { id: string; type: string; amount: number; status: string; createdAt: string }[];
   rentSchedule: { id: string; dueDate: string; amount: number; status: string }[];
   stampDuty: { amount: number; status: string; certificateNumber: string | null; remitaRrr: string | null } | null;
@@ -57,14 +58,17 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
 
   const cover = agreement.listing?.images.find(i=>i.isCover) ?? agreement.listing?.images[0];
   const hasTenantSigned = agreement.signatures.some(s=>s.role==='tenant');
-  const hasLandlordSigned = agreement.signatures.some(s=>s.role==='landlord');
-  const isSignable = ['pending_tenant','tenant_signed','landlord_signed','draft'].includes(agreement.status) && !hasTenantSigned;
+  const isSignable = ['pending_tenant','landlord_signed','pending_landlord'].includes(agreement.status) && !hasTenantSigned;
   const label = STATUS_LABEL[agreement.status] ?? agreement.status;
 
-  const stepper = [
-    { title: 'Landlord signature', sub: agreement.landlord?.fullName ?? 'Landlord', meta: hasLandlordSigned ? 'Signature record present' : 'No signature record', done: hasLandlordSigned },
-    { title: 'Tenant signature', sub: agreement.tenant?.fullName ?? 'You', meta: hasTenantSigned ? 'Signature record present' : 'No signature record', done: hasTenantSigned },
+  const parties = agreement.parties.length ? agreement.parties : [
+    {role:'Landlord',name:agreement.landlord?.fullName||'Landlord',id:undefined},
+    {role:'Tenant',name:agreement.tenant?.fullName||'Tenant',id:undefined},
   ];
+  const stepper=parties.map((party,i)=>{
+    const sig=agreement.signatures.find(s=>party.id?s.signerId===party.id:s.role===(i===0?'landlord':'tenant'));
+    return {title:party.role,sub:party.name,done:!!sig,meta:sig?'Signature recorded':'Waiting',sig};
+  });
 
   return (
     <div className="space-y-6">
@@ -85,7 +89,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
               <Button asChild variant="outline" size="sm"><a href={agreement.pdfUrl} target="_blank" rel="noopener noreferrer"><Download className="mr-1 h-4 w-4" /> Open agreement PDF</a></Button>
             ) : <Button variant="outline" size="sm" disabled><Download className="mr-1 h-4 w-4" /> PDF not available</Button>}
             <Button variant="outline" size="sm" onClick={()=>window.print()}><Printer className="mr-1 h-4 w-4" /> Print details</Button>
-            {isSignable ? <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={`/dashboard/tenant/agreements/${agreement.id}/sign`}><Pen className="mr-1 h-4 w-4" /> {copyText('sections.signingDetails')}</Link></Button> : null}
+            {agreement.status!=='draft' ? <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={`/dashboard/tenant/agreements/${agreement.id}/sign`}><Pen className="mr-1 h-4 w-4" /> {isSignable?'Review and sign':'View PDF and signatures'}</Link></Button> : null}
           </div>
         </div>
 
@@ -93,7 +97,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
         <div className="mt-5 rounded-xl bg-zinc-50 dark:bg-white/[0.04] p-4">
           <div className="mb-3 flex items-center justify-between text-[11px] font-semibold text-zinc-500">
             <span>Signature status</span>
-            <span className="font-mono text-primary dark:text-[#4edea3]">{stepper.filter(s=>s.done).length}/2 signature records</span>
+            <span className="font-mono text-primary dark:text-[#4edea3]">{stepper.filter(s=>s.done).length}/{stepper.length} signature records</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {stepper.map((s,i)=> (
@@ -300,14 +304,12 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
               <p className="text-xs text-zinc-600 dark:text-zinc-400">Recorded signatures do not identify a third-party provider or determine legal effect.</p>
             </div>
             <div className="mt-6 grid gap-4 md:grid-cols-2">
-              {(['landlord','tenant','agent'] as const).map((role)=>{
-                const sig = agreement.signatures.find(s=>s.role===role);
-                const party = role==='landlord' ? agreement.landlord : role==='tenant' ? agreement.tenant : agreement.agent;
+              {stepper.map(({title:role,sub,sig},index)=>{
                 return (
-                  <div key={role} className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4">
-                    <div className="flex items-center justify-between text-xs text-zinc-500"><span className="">{role} ({role==='landlord'?'Lessor':role==='tenant'?'Lessee':'Solicitor'})</span>{sig ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Clock className="h-4 w-4" />}</div>
-                    <p className="mt-1 font-semibold text-zinc-900 dark:text-white">{party?.fullName ?? '—'}</p>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400">{party?.email ?? '—'}</p>
+                  <div key={index} className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4">
+                    <div className="flex items-center justify-between text-xs text-zinc-500"><span className="">{role}</span>{sig ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Clock className="h-4 w-4" />}</div>
+                    <p className="mt-1 font-semibold text-zinc-900 dark:text-white">{sub}</p>
+
                     <div className="mt-3 rounded bg-white dark:bg-zinc-900 p-3 text-center">
                       <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{sig ? 'Signature record present' : copyText('operations.awaitingSignature')}</p>
                     <p className="mt-1 truncate font-mono text-[11px] text-zinc-500">{sig ? `Stored checksum: ${sig.checksum?.slice(0,32) ?? '—'}` : 'No signature record'}</p>
@@ -319,7 +321,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
             </div>
             {isSignable && (
               <div className="mt-6 flex flex-wrap gap-3">
-                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">Electronic signing is unavailable because no signature provider is configured for this tenant workflow.</p>
+                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-100"><Link href={'/dashboard/tenant/agreements/'+agreement.id+'/sign'}>Review the PDF and sign with your name, a drawing or an image.</Link></p>
               </div>
             )}
           </div>

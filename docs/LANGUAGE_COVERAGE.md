@@ -6,10 +6,10 @@ All four dictionaries pass structural checks. Significant English UI remains, an
 
 | Language | Catalog entries | Missing reference keys | Review |
 | --- | ---: | ---: | --- |
-| English (en) | 2,879 | 0 | Reference text, extraction incomplete |
-| Yorùbá (yo) | 2,879 | 0 | Draft |
-| Hausa (ha) | 2,879 | 0 | Draft |
-| Igbo (ig) | 2,879 | 0 | Draft |
+| English (en) | 3,228 | 0 | Reference text, extraction incomplete |
+| Yorùbá (yo) | 3,228 | 0 | Draft |
+| Hausa (ha) | 3,228 | 0 | Draft |
+| Igbo (ig) | 3,228 | 0 | Draft |
 
 ## What changed
 
@@ -26,10 +26,13 @@ All four dictionaries pass structural checks. Significant English UI remains, an
 - Added overview messages for tenant, landlord, agent, estate management and admin screens. Estate reports continue to use their original revenue categories for lookups. Translated occupancy, period filters, chart labels, work orders and empty states leave access checks in place.
 - Extended the setup wizard, co-owner invitations, landlord submission, review, business checklist, verification reminders and configured role step labels. The documents themselves remain in their original language.
 - Added listing, booking, saved-property, comparison, agent enquiry and mortgage controls. Comparison field labels and section names are localized at display time. Section identifiers, property values, loan terms and action codes stay unchanged.
+- Added locale-aware short-let operations labels, status display, date and currency formatting for estate-manager operations. Filter and workflow values remain the original codes.
+- Extended tenant security and MFA with locale-aware dates, recovery-code download copy, authenticator setup, passkeys, SMS backup, trusted devices and security policy labels. Security, identity and account-recovery wording remains draft pending professional review.
+- Localized the public property-work modules and resource-directory cards. Internal route identifiers remain stable and only display labels are translated.
 
 ## Inventory and open work
 
-[The per-file inventory](language-inventory.csv) covers 1,614 source files including 361 App Router pages. The initial scan flagged 24,617 occurrences. The current scan flags 17,916 occurrences of 13,521 distinct strings, including 7,828 occurrences in JSX text or display attributes. It identifies 6,650 direct static translation calls in 520 files, including 124 page files. Other pages inherit translated components. Direct call counts measure code locations, not the percentage of a page translated.
+[The per-file inventory](language-inventory.csv) covers 1,614 source files including 361 App Router pages. The initial scan flagged 24,617 occurrences. The current scan flags 17,563 occurrences of 13,228 distinct strings, including 7,828 occurrences in JSX text or display attributes. It identifies 6,650 direct static translation calls in 520 files, including 124 page files. Other pages inherit translated components. Direct call counts measure code locations, not the percentage of a page translated.
 
 | File group | Files scanned | Direct calls | Candidates for review |
 | --- | ---: | ---: | ---: |
@@ -61,9 +64,9 @@ The inventory's `jsxOrAttribute` column isolates text in rendered elements and a
 | --- | ---: |
 | Agent onboarding experience | 206 |
 | Estate manager listing wizard | 156 |
-| Short-let operations | 118 |
+| Short-let operations | 1 |
 | Estate account settings | 108 |
-| Tenant security and MFA | 101 |
+| Tenant security and MFA | 23 |
 | Agent agreement creation | 75 |
 | Public terms of agreement | 73 |
 | Admin global settings | 66 |
@@ -77,15 +80,17 @@ The inventory's `jsxOrAttribute` column isolates text in rendered elements and a
 
 ## Review records
 
-`docs/language-review.json` is empty for all languages. Each language has 37 namespaces awaiting review. The release command checks both source candidates and reviews. It does not change the normal build or deploy the app.
+`docs/language-review.json` is empty for all languages. Each language has 41 namespaces awaiting review. The release command checks both source candidates and reviews. It does not change the normal build or deploy the app.
 
 For offline review, run `node scripts/i18n-check.cjs --review-pack tmp/language-review.csv`. This exports 11,516 catalog entries across all four languages with English text, translations, keys, status and namespace hashes. The file contains no production records. The export does not approve translations.
+
+With explicit authorization for broad drafts, `node scripts/i18n-draft-all.cjs tmp/i18n-latest2.json tmp/i18n-all-drafts.json` generated drafts for all 13,228 distinct static source candidates in Yorùbá, Hausa and Igbo. The JSON is a review artifact only; it is not loaded into production catalogs automatically because source literals include identifiers, API contracts and protected wording.
 
 After an actual review, record a namespace under its language code with the reviewer and the hash from `node scripts/i18n-check.cjs --hashes`. Use the object shape `{"reviewer": "<reviewer or approval reference>", "sha256": "<hash>"}`. The digest covers the locale, namespace, English source and corresponding translation. A change in either version invalidates the recorded review. The record tracks sign-off and cannot attest to a reviewer’s qualifications.
 
 ## Verification
 
-- `npm run i18n:check` passes for all 37 namespaces, checking keys, empty or English-identical entries, interpolation, rendering and configured navigation labels. `npm run i18n:release` fails on both the source audit and outstanding reviews. An in-memory negative test detected a missing key, an extra key, English-identical text and a placeholder mismatch.
+- `npm run i18n:check` passes for all 41 namespaces, checking keys, empty or English-identical entries, interpolation, rendering and configured navigation labels. `npm run i18n:release` fails on both the source audit and outstanding reviews. An in-memory negative test detected a missing key, an extra key, English-identical text and a placeholder mismatch.
 - `npm run i18n:audit` refreshes the CSV. For line-level findings, run `node scripts/i18n-audit.cjs --inventory tmp/i18n-after.json --strict`. Entries in `rows` contain file, line, kind and text. The `classified` array includes a reason for each separate finding. All four audit tests pass with `node --test scripts/i18n-audit.test.cjs`.
 - `npx vitest run tests/components/i18n.test.tsx` passed 56 tests covering the selector, catalog parity, role links, profile reads and writes, visitor fallback, sign-in and sign-out simulation, saved time zone, references, currency, escaping and per-recipient notifications, guide visibility and search, and rendering invitation variants. Profile, session and delivery calls were mocked.
 - The 12 tests in `tests/components/i18n-alerts.test.tsx` cover valid, legacy and malformed alerts in every locale. The 32 tests in `tests/components/i18n-workflows.test.tsx` cover role setup, comparison fields and listing actions. A further 20 tests in `tests/components/i18n-overviews.test.tsx` render the five dashboard overviews with simulated data for all four languages. They cover empty and unavailable states, agent approval, estate manager setup and admin statistics. All 120 focused tests passed.

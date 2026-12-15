@@ -3,11 +3,11 @@ src/app/(dashboard)/UserLoader.tsx,shared,0,0,0,0,pending
 src/app/(dashboard)/layout.tsx,shared,0,0,0,0,pending
 src/app/(public)/_components/about-section.tsx,public,13,1,1,0,pending
 src/app/(public)/_components/cta-section.tsx,public,3,2,2,0,pending
-src/app/(public)/_components/directories-section.tsx,public,0,23,3,0,pending
+src/app/(public)/_components/directories-section.tsx,public,0,1,1,0,pending
 src/app/(public)/_components/hero-section.tsx,public,27,7,0,0,pending
 src/app/(public)/_components/home-sections.tsx,public,44,0,0,0,pending
 src/app/(public)/_components/locations-section.tsx,public,2,8,8,0,pending
-src/app/(public)/_components/modules-section.tsx,public,0,24,4,0,pending
+src/app/(public)/_components/modules-section.tsx,public,3,1,1,0,pending
 src/app/(public)/_components/properties-section.tsx,public,22,8,2,0,pending
 src/app/(public)/_components/trust-section.tsx,public,1,10,2,0,pending
 src/app/(public)/_components/workflow-section.tsx,public,0,11,3,0,pending
@@ -1051,7 +1051,7 @@ src/app/dashboard/tenant/search/page.tsx,tenant,0,0,0,0,pending
 src/app/dashboard/tenant/security-check/TenantSecurityChallengeClient.tsx,tenant,1,27,10,0,pending
 src/app/dashboard/tenant/security-check/page.tsx,tenant,1,1,1,0,pending
 src/app/dashboard/tenant/settings/TenantSettingsClient.tsx,tenant,56,35,17,0,pending
-src/app/dashboard/tenant/settings/mfa/TenantSecurityClient.tsx,tenant,57,223,101,0,pending
+src/app/dashboard/tenant/settings/mfa/TenantSecurityClient.tsx,tenant,192,89,23,0,pending
 src/app/dashboard/tenant/settings/mfa/page.tsx,tenant,0,0,0,0,pending
 src/app/dashboard/tenant/settings/page.tsx,tenant,0,0,0,0,pending
 src/app/dashboard/tenant/support/TenantSupportClient.tsx,tenant,24,0,0,0,pending
@@ -1307,7 +1307,7 @@ src/components/sections/SpatialSection.tsx,shared,0,0,0,0,pending
 src/components/sections/SpatialStats.tsx,shared,0,0,0,0,pending
 src/components/sections/SpatialToast.tsx,shared,0,0,0,0,pending
 src/components/sections/index.ts,shared,0,0,0,0,pending
-src/components/shortlets/ShortletOperationalClients.tsx,shared,50,175,118,0,pending
+src/components/shortlets/ShortletOperationalClients.tsx,shared,217,1,1,0,pending
 src/components/shortlets/ShortletPageShell.tsx,shared,0,0,0,0,pending
 src/components/signup-form.tsx,shared,5,13,5,0,pending
 src/components/support/ArticleFeedback.tsx,support,4,0,0,0,pending

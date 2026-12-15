@@ -1,11 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function PaymentDeclinedPage() {
+  const copyText = useTranslations();
+
   const handleRetry = () => window.location.assign('/dashboard/payments/new');
 
   return (
@@ -34,7 +37,7 @@ export default function PaymentDeclinedPage() {
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
               <Button asChild variant="outline">
-                <Link href="/dashboard/payments">Back to payments</Link>
+                <Link href="/dashboard/payments">{copyText('workflow.backPayments')}</Link>
               </Button>
               <Button onClick={handleRetry}>Retry with new payment</Button>
             </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { ArrowLeft, ChevronRight, House } from 'lucide-react';
@@ -19,6 +21,9 @@ export function TenantBreadcrumb({
   detail?: string;
   pathname: string;
 }) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const back = pathname.endsWith('/sign')
     ? pathname.slice(0, -5)
     : detail
@@ -34,17 +39,17 @@ export function TenantBreadcrumb({
         ? parent?.label
         : 'Tenant';
   return (
-    <nav aria-label="Breadcrumb" className={styles.trail}>
+    <nav aria-label={copyText('workspace.breadcrumb')} className={styles.trail}>
       <Link
         data-back={back !== home}
         href={back || home}
-        aria-label={back === home ? 'Tenant dashboard' : label}
+        aria-label={back === home ? copyText('navigation.tenantDashboard') : localLabel(label)}
       >
         {back === home ? <House size={15} aria-hidden /> : <ArrowLeft size={16} aria-hidden />}
-        <span>{label}</span>
+        <span>{localLabel(label)}</span>
       </Link>
       <ChevronRight size={14} aria-hidden />
-      <strong aria-current="page">{detail || current?.label || 'Dashboard'}</strong>
+      <strong aria-current="page">{localLabel(detail || current?.label) || copyText('navigation.dashboard')}</strong>
     </nav>
   );
 }
@@ -81,6 +86,9 @@ export function TenantSections({
   parent?: NavItem;
   current?: NavItem;
 }) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const active = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     const link = active.current;
@@ -108,7 +116,7 @@ export function TenantSections({
     return item ? [item, ...(item.children ?? [])] : [];
   });
   return (
-    <nav className={styles.sections} aria-label="Related pages">
+    <nav className={styles.sections} aria-label={copyText('navigation.relatedPages')}>
       {links.map((item) => {
         const selected = current?.href === item.href;
         return (
@@ -119,7 +127,7 @@ export function TenantSections({
             aria-current={selected ? 'page' : undefined}
           >
             {item.icon}
-            {shortLabels[item.href!.split('/').pop()!] || item.label}
+            {localLabel(shortLabels[item.href!.split('/').pop()!] || item.label)}
           </Link>
         );
       })}

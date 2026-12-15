@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -75,6 +76,8 @@ export default function LandlordScreeningClient({
   applications: Candidate[];
   selectedId?: string;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -172,14 +175,14 @@ export default function LandlordScreeningClient({
   return (
     <div className={s.workspace}>
       <PageHead
-        title="Screening calls"
+        title={copyText('sections.screeningCalls')}
         description="Schedule interviews and record the outcome of each call."
         actions={
           <>
             <Export onClick={exportCalls} disabled={!filtered.length} />
             <button className={s.primary} onClick={() => setEditing('new')}>
               <CalendarPlus size={16} />
-              Schedule call
+              {copyText('operations.scheduleCall')}
             </button>
           </>
         }
@@ -198,7 +201,7 @@ export default function LandlordScreeningClient({
           { title: 'Missed calls', value: counts('no_show'), icon: PhoneMissed },
         ]}
       />
-      <section className={d.directory} aria-label="Screening calls">
+      <section className={d.directory} aria-label={copyText('sections.screeningCalls')}>
         <Filters
           value={filter}
           onChange={setFilter}
@@ -215,7 +218,7 @@ export default function LandlordScreeningClient({
         <div className={d.toolbar}>
           <SearchBox query={query} setQuery={setQuery} placeholder="Search calls or notes" />
           <Picker label="Call month" icon={CalendarDays} value={period} onChange={setPeriod}>
-            <option value="all">All months</option>
+            <option value="all">{copyText('operations.allMonths')}</option>
             {[...new Set(calls.map((c) => month(c.date)))].map((m) => (
               <option key={m}>{m}</option>
             ))}
@@ -246,11 +249,11 @@ export default function LandlordScreeningClient({
           <table className={d.records}>
             <thead>
               <tr>
-                <th>Applicant</th>
-                <th>Property</th>
+                <th>{copyText('common.applicant')}</th>
+                <th>{copyText('common.property')}</th>
                 <th>Time (WAT)</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>{copyText('common.status')}</th>
+                <th>{copyText('common.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -278,7 +281,7 @@ export default function LandlordScreeningClient({
                   </td>
                   <td>
                     <button className={s.btn} onClick={() => setEditing(c)}>
-                      View
+                      {copyText('common.view')}
                     </button>
                   </td>
                 </tr>
@@ -311,7 +314,7 @@ export default function LandlordScreeningClient({
             <form className={d.form} onSubmit={save}>
               {current ? (
                 <label>
-                  Status
+                  {copyText('common.status')}
                   <select name="status" defaultValue={current.status}>
                     {states.map((k) => (
                       <option key={k} value={k}>
@@ -371,10 +374,10 @@ export default function LandlordScreeningClient({
               )}
               <div className={d.end}>
                 <button type="button" className={s.btn} onClick={close} disabled={busy}>
-                  Cancel
+                  {copyText('common.cancel')}
                 </button>
                 <button className={s.primary} disabled={busy}>
-                  {busy ? 'Saving…' : current ? 'Save changes' : 'Schedule call'}
+                  {busy ? copyText('common.saving') : current ? copyText('common.saveChanges') : copyText('operations.scheduleCall')}
                 </button>
               </div>
             </form>

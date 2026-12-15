@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
 import { ChevronDown, Building2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,8 @@ import {
 import Link from 'next/link';
 
 export function OrganizationSwitcher() {
+  const copyText = useTranslations();
+
   const { organization, organizations, setOrganization } = useActiveOrganization();
 
   if (!organization) {
@@ -22,7 +25,7 @@ export function OrganizationSwitcher() {
       <Button variant="ghost" size="sm" asChild>
         <Link href="/dashboard/estate-manager/profile">
           <Building2 className="h-4 w-4 mr-2" />
-          Create Organization
+          {copyText('workspace.createOrganization')}
         </Link>
       </Button>
     );
@@ -44,7 +47,7 @@ export function OrganizationSwitcher() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-[220px]">
-        <DropdownMenuLabel>Organization</DropdownMenuLabel>
+        <DropdownMenuLabel>{copyText('navigation.organization')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {organizations.map((org) => (
           <DropdownMenuItem

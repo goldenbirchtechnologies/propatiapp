@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { z } from 'zod';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
@@ -130,6 +131,7 @@ async function handleSubscriptionCreate(data: Record<string, unknown>) {
       title: 'Subscription Activated',
       body: `Your subscription for ${subscription.org.name} is now active. Next billing date: ${next_payment_date || 'N/A'}`,
       data: {
+        alert: alertData('active', { organisation: subscription.org.name, billing: next_payment_date ?? '' }),
         orgId: subscription.orgId,
         subscriptionId: subscription.id,
         plan: subscription.plan,
@@ -177,6 +179,7 @@ async function handleSubscriptionDisable(data: Record<string, unknown>) {
       title: 'Subscription Cancelled',
       body: `Your subscription for ${subscription.org.name} has been cancelled. Access will be limited.`,
       data: {
+        alert: alertData('cancelled', { organisation: subscription.org.name }),
         orgId: subscription.orgId,
         subscriptionId: subscription.id,
         action: 'subscription_cancelled',
@@ -193,6 +196,7 @@ async function handleSubscriptionDisable(data: Record<string, unknown>) {
  */
 async function handleSubscriptionNotRenew(data: Record<string, unknown>) {
   const { subscription_code } = data;
+  if (typeof subscription_code !== 'string' || !subscription_code) return;
 
   console.log(`[Subscription Webhook] Subscription set to not renew: ${subscription_code}`);
 
@@ -223,6 +227,7 @@ async function handleSubscriptionNotRenew(data: Record<string, unknown>) {
       title: 'Subscription Will Not Renew',
       body: `Your subscription for ${subscription.org.name} is set to not renew. It will remain active until the current period ends.`,
       data: {
+        alert: alertData('nonrenewal', { organisation: subscription.org.name }),
         orgId: subscription.orgId,
         subscriptionId: subscription.id,
         nextBillingDate: subscription.nextBillingDate,
@@ -261,6 +266,7 @@ async function handleInvoicePaymentFailed(data: Record<string, unknown>) {
       title: 'Subscription Payment Failed',
       body: `Payment for your subscription (${subscription.org.name}) failed. Amount: ₦${(amount / 100).toLocaleString()}. Please update your payment method.`,
       data: {
+        alert: alertData('billingFailed', { organisation: subscription.org.name, amount: amount / 100 }),
         orgId: subscription.orgId,
         subscriptionId: subscription.id,
         invoiceCode: invoice_code,
@@ -284,6 +290,7 @@ async function handleInvoicePaymentFailed(data: Record<string, unknown>) {
         title: 'Subscription Payment Failed - Admin Alert',
         body: `Payment failed for organization: ${subscription.org.name}. Subscription: ${subscription_code}. Amount: ₦${(amount / 100).toLocaleString()}`,
         data: {
+          alert: alertData('billingAdmin', { organisation: subscription.org.name, code: subscription_code, amount: amount / 100 }),
           orgId: subscription.orgId,
           subscriptionId: subscription.id,
           subscriptionCode: subscription_code,

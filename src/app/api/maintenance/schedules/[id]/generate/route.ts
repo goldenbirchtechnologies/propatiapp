@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { randomBytes } from 'crypto';
 import { MaintenanceStatus, MaintenanceWorkOrderStatus, Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       await tx.maintenanceWorkOrderActivity.create({ data: { workOrderId: workOrder.id, actorId: auth.user.id, kind: 'preventive_schedule_generated', message: `Generated from recurring schedule for ${schedule.assetName}.` } });
       await tx.maintenanceActivity.create({ data: { ticketId: ticket.id, actorId: auth.user.id, kind: 'submitted', message: 'Preventive maintenance work was generated from a recurring schedule.' } });
       const recipients = await getMaintenanceStaffRecipientIds({ id: ticket.id, orgId: ticket.orgId, listingId: ticket.listingId, spaceId: ticket.spaceId, unitId: ticket.unitId, tenantId: ticket.tenantId, raisedBy: ticket.raisedBy, assignedTo: ticket.assignedTo });
-      if (recipients.length) await tx.notification.createMany({ data: recipients.map((userId) => ({ userId, type: 'maintenance', title: 'Preventive maintenance due', body: `${workOrderReference}: ${schedule.assetName} · ${schedule.location}`, data: { ticketId: ticket.id, workOrderId: workOrder.id, scheduleId: schedule.id } })) });
+      if (recipients.length) await tx.notification.createMany({ data: recipients.map((userId) => ({ userId, type: 'maintenance', title: 'Preventive maintenance due', body: `${workOrderReference}: ${schedule.assetName} · ${schedule.location}`, data: { alert: alertData('preventive', { reference: workOrderReference, asset: schedule.assetName, location: schedule.location ?? '' }), ticketId: ticket.id, workOrderId: workOrder.id, scheduleId: schedule.id } })) });
       return { ticket, workOrder, nextDueAt: nextDate(schedule.nextDueAt, months) };
     });
     return NextResponse.json({ success: true, data: result }, { status: 201 });

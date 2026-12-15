@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Receipt, Plus, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
@@ -31,6 +32,8 @@ interface ServiceChargeItem {
 type Listing = { id: string; title: string; address?: string };
 
 function ChargeForm({ onSave }: { onSave: () => void }) {
+  const copyText = useTranslations();
+
   const { organizations, organization } = useActiveOrganization();
   const [org, setOrg] = useState(organization?.id ?? organizations[0]?.id ?? '');
   const [listings, setListings] = useState<Listing[] | null>(null);
@@ -57,7 +60,7 @@ function ChargeForm({ onSave }: { onSave: () => void }) {
       if (!controller.signal.aborted) setListings(rows);
     }
     load().catch(() => {
-      if (!controller.signal.aborted) setError('Could not load listings.');
+      if (!controller.signal.aborted) setError(copyText('operations.couldNotLoadListings'));
     });
     return () => controller.abort();
   }, [org, retry]);
@@ -99,7 +102,7 @@ function ChargeForm({ onSave }: { onSave: () => void }) {
   return (
     <form onSubmit={handleCreate}>
       <label className="ef-wide">
-        Estate
+        {copyText('common.estate')}
         <select
           required
           name="organizationId"
@@ -117,7 +120,7 @@ function ChargeForm({ onSave }: { onSave: () => void }) {
         </select>
       </label>
       <label className="ef-wide">
-        Listing
+        {copyText('common.listing')}
         <select key={org} required name="listingId" defaultValue="" disabled={!listings?.length}>
           <option value="" disabled>
             {!org
@@ -136,11 +139,11 @@ function ChargeForm({ onSave }: { onSave: () => void }) {
         </select>
       </label>
       <label>
-        Billing period
+        {copyText('workspace.billingPeriod')}
         <input name="period" required minLength={4} maxLength={20} placeholder="e.g. 2026-Q4" />
       </label>
       <label>
-        Amount (₦)
+        {copyText('workspace.amountNaira')}
         <input
           type="number"
           inputMode="decimal"
@@ -152,7 +155,7 @@ function ChargeForm({ onSave }: { onSave: () => void }) {
         />
       </label>
       <label className="ef-wide">
-        Due date
+        {copyText('common.dueDate')}
         <input name="dueDate" type="date" required />
       </label>
       <label className="ef-wide">
@@ -169,7 +172,7 @@ function ChargeForm({ onSave }: { onSave: () => void }) {
           {error}{' '}
           {!listings && (
             <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>
-              Retry
+              {copyText('common.retry')}
             </button>
           )}
         </div>
@@ -185,17 +188,20 @@ function ChargeForm({ onSave }: { onSave: () => void }) {
       <div className="ef-actions ef-wide">
         <DialogClose asChild>
           <button className="ef-btn" type="button">
-            Cancel
+            {copyText('common.cancel')}
           </button>
         </DialogClose>
         <button className="ef-btn ef-primary" disabled={saving || !listings?.length}>
-          {saving ? 'Saving…' : 'Create charge'}
+          {saving ? copyText('common.saving') : 'Create charge'}
         </button>
       </div>
     </form>
   );
 }
 export default function ServiceChargesPage() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [charges, setCharges] = useState<ServiceChargeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -232,7 +238,7 @@ export default function ServiceChargesPage() {
   return (
     <div className="ef">
       <Heading
-        title="Service charges"
+        title={copyText('common.serviceCharges')}
         description="Set charges for managed properties and track their due dates."
       >
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
@@ -267,9 +273,9 @@ export default function ServiceChargesPage() {
         <>
           <section className="ef-metrics" aria-label="Service charge counts">
             <Metric icon={Receipt} label="All charges" value={charges.length} />
-            <Metric icon={CheckCircle2} label="Paid" value={count('paid')} />
-            <Metric icon={Clock} label="Sent" value={count('sent')} tone="warning" />
-            <Metric icon={AlertTriangle} label="Overdue" value={count('overdue')} tone="bad" />
+            <Metric icon={CheckCircle2} label={copyText('common.paid')} value={count('paid')} />
+            <Metric icon={Clock} label={copyText('common.sent')} value={count('sent')} tone="warning" />
+            <Metric icon={AlertTriangle} label={copyText('common.overdue')} value={count('overdue')} tone="bad" />
           </section>
           <section className="ef-panel">
             <div className="ef-tools">
@@ -283,7 +289,7 @@ export default function ServiceChargesPage() {
                 aria-label="Charge status"
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
-                <option value="all">All statuses</option>
+                <option value="all">{copyText('common.allStatuses')}</option>
                 {['draft', 'sent', 'paid', 'overdue', 'cancelled'].map((status) => (
                   <option key={status} value={status}>
                     {status[0].toUpperCase() + status.slice(1)} ({count(status)})
@@ -317,11 +323,11 @@ export default function ServiceChargesPage() {
                 <table data-records="" className="min-w-[720px]">
                   <thead>
                     <tr>
-                      <th>Listing</th>
-                      <th>Period</th>
-                      <th>Amount</th>
-                      <th>Due date</th>
-                      <th>Status</th>
+                      <th>{copyText('common.listing')}</th>
+                      <th>{copyText('common.period')}</th>
+                      <th>{copyText('common.amount')}</th>
+                      <th>{copyText('common.dueDate')}</th>
+                      <th>{copyText('common.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -334,7 +340,7 @@ export default function ServiceChargesPage() {
                         <td data-label="Period">{c.period}</td>
                         <td data-label="Amount">{money(Number(c.amount), c.currency)}</td>
                         <td data-label="Due date">
-                          {new Date(c.dueDate).toLocaleDateString('en-NG', { dateStyle: 'medium' })}
+                          {new Date(c.dueDate).toLocaleDateString(regionTag, { dateStyle: 'medium' })}
                         </td>
                         <td data-label="Status">
                           <span className="ef-status" data-status={c.status}>

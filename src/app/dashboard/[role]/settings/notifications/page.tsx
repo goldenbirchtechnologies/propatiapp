@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect } from 'react';
 import { Loader2, Save, Bell, Mail, MessageSquare, Phone } from 'lucide-react';
 import {
@@ -30,6 +31,8 @@ interface NotificationPreferences {
 }
 
 export default function NotificationSettingsPage() {
+  const copyText = useTranslations();
+
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -121,7 +124,7 @@ export default function NotificationSettingsPage() {
     <div className="max-w-4xl mx-auto p-6">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Notification Settings</h1>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('account.notificationSettings')}</h1>
         <p className="text-zinc-600 dark:text-zinc-400">Manage how you receive notifications</p>
       </div>
 
@@ -129,7 +132,7 @@ export default function NotificationSettingsPage() {
         {/* Notification Channels */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-zinc-900 dark:text-white">Notification Channels</CardTitle>
+            <CardTitle className="text-zinc-900 dark:text-white">{copyText('account.notificationChannels')}</CardTitle>
             <CardDescription>Choose how you want to receive notifications</CardDescription>
           </CardHeader>
           <CardContent>
@@ -141,7 +144,7 @@ export default function NotificationSettingsPage() {
                     <Bell className="w-5 h-5 text-zinc-900 dark:text-white" />
                   </div>
                   <div>
-                    <p className="font-medium text-zinc-900 dark:text-white">In-App Notifications</p>
+                    <p className="font-medium text-zinc-900 dark:text-white">{copyText('account.inAppNotifications')}</p>
                     <p className="text-sm text-muted-foreground">Receive notifications in the app</p>
                   </div>
                 </div>
@@ -163,7 +166,7 @@ export default function NotificationSettingsPage() {
                     <Mail className="w-5 h-5 text-zinc-900 dark:text-white" />
                   </div>
                   <div>
-                    <p className="font-medium text-zinc-900 dark:text-white">Email Notifications</p>
+                    <p className="font-medium text-zinc-900 dark:text-white">{copyText('account.emailNotifications')}</p>
                     <p className="text-sm text-muted-foreground">Receive notifications via email</p>
                   </div>
                 </div>
@@ -185,7 +188,7 @@ export default function NotificationSettingsPage() {
                     <MessageSquare className="w-5 h-5 text-zinc-900 dark:text-white" />
                   </div>
                   <div>
-                    <p className="font-medium text-zinc-900 dark:text-white">SMS Notifications</p>
+                    <p className="font-medium text-zinc-900 dark:text-white">{copyText('account.smsNotifications')}</p>
                     <p className="text-sm text-muted-foreground">Receive notifications via text message</p>
                   </div>
                 </div>
@@ -207,7 +210,7 @@ export default function NotificationSettingsPage() {
                     <Phone className="w-5 h-5 text-zinc-900 dark:text-white" />
                   </div>
                   <div>
-                    <p className="font-medium text-zinc-900 dark:text-white">WhatsApp Notifications</p>
+                    <p className="font-medium text-zinc-900 dark:text-white">{copyText('account.whatsappNotifications')}</p>
                     <p className="text-sm text-muted-foreground">Receive notifications via WhatsApp</p>
                   </div>
                 </div>
@@ -267,12 +270,12 @@ export default function NotificationSettingsPage() {
               {saving ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  Saving...
+                  {copyText('common.saving')}
                 </>
               ) : (
                 <>
                   <Save className="w-5 h-5" />
-                  Save Changes
+                  {copyText('common.saveChanges')}
                 </>
               )}
             </Button>

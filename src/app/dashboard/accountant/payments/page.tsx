@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
@@ -14,6 +15,8 @@ const tabs: TabItem[] = [
 ];
 
 export default async function AccountantPaymentsPage() {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'admin') redirect('/dashboard');
 
@@ -30,7 +33,7 @@ export default async function AccountantPaymentsPage() {
           <TabsContent value="overview">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
               <div>
-                <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Rent & Payments</h1>
+                <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.rentAndPayments')}</h1>
                 <p className="text-zinc-600 dark:text-zinc-400 mt-3 text-base">Monitor payments, disbursements, and platform financial activity.</p>
               </div>
 
@@ -44,14 +47,14 @@ export default async function AccountantPaymentsPage() {
                   <p className="text-3xl font-bold text-zinc-900 dark:text-white">{pendingCount}</p>
                 </div>
                 <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] p-6">
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">Recent Transactions</p>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">{copyText('workspace.recentTransactions')}</p>
                   <p className="text-3xl font-bold text-zinc-900 dark:text-white">{recent.length}</p>
                 </div>
               </div>
 
               <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08]">
                 <div className="p-5 border-b border-zinc-200 dark:border-white/[0.08]">
-                  <h2 className="text-xl font-semibold text-zinc-900 dark:text-white">Recent Transactions</h2>
+                  <h2 className="text-xl font-semibold text-zinc-900 dark:text-white">{copyText('workspace.recentTransactions')}</h2>
                 </div>
                 <div className="divide-y divide-border">
                   {recent.length === 0 && <p className="p-6 text-sm text-zinc-600 dark:text-zinc-400">No transactions yet.</p>}
@@ -74,7 +77,7 @@ export default async function AccountantPaymentsPage() {
             <PlaceholderTab title="All Payments" description="A filterable list of all payments will appear here." />
           </TabsContent>
           <TabsContent value="invoices">
-            <PlaceholderTab title="Invoices" description="Invoice statements will appear here." />
+            <PlaceholderTab title={copyText('navigation.invoices')} description="Invoice statements will appear here." />
           </TabsContent>
         </RentAndPaymentsHub>
       </ErrorBoundary>

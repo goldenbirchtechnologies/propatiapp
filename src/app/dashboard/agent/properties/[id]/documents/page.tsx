@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { FileText } from 'lucide-react';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
@@ -10,6 +11,8 @@ import { DeleteEstateDocumentButton } from './DeleteEstateDocumentButton';
 export const dynamic = 'force-dynamic';
 
 export default async function EstateDocumentsPage({ params }: { params: Promise<{ id: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -76,11 +79,11 @@ export default async function EstateDocumentsPage({ params }: { params: Promise<
             <table className="w-full min-w-[620px] text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-[11px] text-zinc-500 dark:border-[#27272a]">
-                  <th className="px-2 py-2 font-medium">Document</th>
-                  <th className="px-2 py-2 font-medium">Type</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.document')}</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.type')}</th>
                   <th className="px-2 py-2 font-medium">Uploaded by</th>
-                  <th className="px-2 py-2 font-medium">Date</th>
-                  <th className="px-2 py-2 text-right font-medium">File</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.date')}</th>
+                  <th className="px-2 py-2 text-right font-medium">{copyText('common.file')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -91,11 +94,11 @@ export default async function EstateDocumentsPage({ params }: { params: Promise<
                       <p className="text-xs text-zinc-500">v{document.version} · {document.accessControl}</p>
                     </td>
                     <td className="px-2 py-3 capitalize text-zinc-600 dark:text-zinc-300">{document.type}</td>
-                    <td className="px-2 py-3 text-zinc-600 dark:text-zinc-300">{document.uploadedBy?.fullName ?? 'Unknown'}</td>
+                    <td className="px-2 py-3 text-zinc-600 dark:text-zinc-300">{document.uploadedBy?.fullName ?? copyText('common.unknown')}</td>
                     <td className="px-2 py-3 text-zinc-600 dark:text-zinc-300">{formatDate(document.createdAt.toISOString())}</td>
                     <td className="px-2 py-3 text-right">
                       <div className="flex items-center justify-end gap-3">
-                        <a href={document.url} target="_blank" rel="noreferrer" className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">Open</a>
+                        <a href={document.url} target="_blank" rel="noreferrer" className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">{copyText('common.open')}</a>
                         {canUpload && !document.legalHold && (
                           <DeleteEstateDocumentButton
                             propertyId={estate.id}

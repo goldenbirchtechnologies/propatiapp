@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { AgentPageHeader, AgentSummary, AgentStatCard, Blank, ClearResults } from '../_lib/operations';
 import { account as ui, Records } from '../_lib/account';
 import { useMemo, useState } from 'react';
@@ -63,6 +64,8 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export default function AgentInvoicesClient({ summary, invoices: records }: Props) {
+  const copyText = useTranslations();
+
   // Use the same overdue label in counts, filters, exports and table rows.
   const invoices = useMemo(() => {
     const now = Date.now();
@@ -170,7 +173,7 @@ export default function AgentInvoicesClient({ summary, invoices: records }: Prop
   return (
     <div className={ui.page}>
       <AgentPageHeader
-        title="Invoices"
+        title={copyText('navigation.invoices')}
         description="Track amounts billed, payments received and overdue invoices."
         actions={
           <>
@@ -178,7 +181,7 @@ export default function AgentInvoicesClient({ summary, invoices: records }: Prop
               View statements
             </Link>
             <FinanceButton variant="primary" onClick={exportCsv} disabled={!filtered.length}>
-              <Download size={16} /> Export CSV
+              <Download size={16} /> {copyText('common.exportCsv')}
             </FinanceButton>
           </>
         }
@@ -192,13 +195,13 @@ export default function AgentInvoicesClient({ summary, invoices: records }: Prop
             icon={<Receipt />}
           />
           <AgentStatCard
-            label="Paid"
+            label={copyText('common.paid')}
             value={naira(summary.invoicePaid)}
             sublabel={`${counts.paid} settled · ${summary.invoiceTotal > 0 ? ((summary.invoicePaid / summary.invoiceTotal) * 100).toFixed(1) : '0'}% of total`}
             icon={<CheckCircle2 />}
           />
           <AgentStatCard
-            label="Outstanding"
+            label={copyText('workspace.outstanding')}
             value={naira(summary.invoiceOutstanding)}
             sublabel={`${counts.overdue} overdue · ${counts.sent} awaiting payment`}
             icon={<Clock />}
@@ -210,7 +213,7 @@ export default function AgentInvoicesClient({ summary, invoices: records }: Prop
         title="Invoice history"
         action={
           <Link href="/dashboard/agent/collections" className={ui.link}>
-            Rent collection <ChevronRight />
+            {copyText('navigation.rentCollection')} <ChevronRight />
           </Link>
         }
       >
@@ -266,7 +269,7 @@ export default function AgentInvoicesClient({ summary, invoices: records }: Prop
                 ]}
                 className="min-w-[160px]"
               />
-              <FinanceButton variant="ghost" onClick={resetFilters} title="Reset filters">
+              <FinanceButton variant="ghost" onClick={resetFilters} title={copyText('common.resetFilters')}>
                 <RefreshCw className="h-3.5 w-3.5" />
               </FinanceButton>
             </div>
@@ -275,10 +278,10 @@ export default function AgentInvoicesClient({ summary, invoices: records }: Prop
         {!invoices.length ? (
           <Blank
             icon={FileText}
-            title="No invoices yet"
+            title={copyText('workflow.emptyInvoices')}
             action={
               <Link className={ui.primary} href="/dashboard/agent/pipeline">
-                View deal pipeline <ChevronRight />
+                {copyText('operations.viewDealPipeline')} <ChevronRight />
               </Link>
             }
           >
@@ -294,11 +297,11 @@ export default function AgentInvoicesClient({ summary, invoices: records }: Prop
                   <FinanceTh>Invoice Ref</FinanceTh>
                   <FinanceTh>Issued / Due</FinanceTh>
                   <FinanceTh>Billed to</FinanceTh>
-                  <FinanceTh>Property</FinanceTh>
-                  <FinanceTh>Category</FinanceTh>
-                  <FinanceTh align="right">Amount (NGN)</FinanceTh>
-                  <FinanceTh>Status</FinanceTh>
-                  <FinanceTh align="center">Invoice PDF</FinanceTh>
+                  <FinanceTh>{copyText('common.property')}</FinanceTh>
+                  <FinanceTh>{copyText('common.category')}</FinanceTh>
+                  <FinanceTh align="right">{copyText('common.amountNgn')}</FinanceTh>
+                  <FinanceTh>{copyText('common.status')}</FinanceTh>
+                  <FinanceTh align="center">{copyText('operations.invoicePDF')}</FinanceTh>
                 </FinanceTableHead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                   {visible.map((i) => {
@@ -324,7 +327,7 @@ export default function AgentInvoicesClient({ summary, invoices: records }: Prop
                                 : 'whitespace-nowrap text-[11px] text-zinc-500 dark:text-zinc-400'
                             }
                           >
-                            Due {formatDate(i.dueDate)}
+                            {copyText('common.due')} {formatDate(i.dueDate)}
                           </div>
                         </FinanceTd>
                         <FinanceTd label="Billed to">
@@ -332,25 +335,25 @@ export default function AgentInvoicesClient({ summary, invoices: records }: Prop
                             {i.tenantName ?? i.landlordName ?? '—'}
                           </div>
                           <div className="max-w-[180px] truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-                            {i.landlordName && i.tenantName ? `Landlord: ${i.landlordName}` : 'Tenant'}
+                            {i.landlordName && i.tenantName ? `Landlord: ${i.landlordName}` : copyText('navigation.tenant')}
                           </div>
                         </FinanceTd>
-                        <FinanceTd label="Property">
+                        <FinanceTd label={copyText('common.property')}>
                           <div className="max-w-[180px] truncate text-zinc-700 dark:text-zinc-300">
                             {i.listingTitle ?? '—'}
                           </div>
                         </FinanceTd>
-                        <FinanceTd label="Category">
+                        <FinanceTd label={copyText('common.category')}>
                           <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-white/[0.06] dark:text-zinc-300">
                             {TYPE_LABEL[i.type] ?? i.type}
                           </span>
                         </FinanceTd>
-                        <FinanceTd label="Amount (NGN)" align="right">
+                        <FinanceTd label={copyText('common.amountNgn')} align="right">
                           <span className="font-mono text-sm font-bold text-zinc-900 dark:text-white">
                             {naira(i.amount)}
                           </span>
                         </FinanceTd>
-                        <FinanceTd label="Status">
+                        <FinanceTd label={copyText('common.status')}>
                           <FinanceStatus tone={overdue ? 'error' : (STATUS_TONE[i.status] ?? 'neutral')}>
                             {i.status === 'paid' ? <CheckCircle2 className="h-3 w-3" /> : null}
                             {i.status === 'sent' ? <Clock className="h-3 w-3" /> : null}
@@ -358,7 +361,7 @@ export default function AgentInvoicesClient({ summary, invoices: records }: Prop
                             {STATUS_LABEL[i.status] ?? i.status}
                           </FinanceStatus>
                         </FinanceTd>
-                        <FinanceTd label="Invoice PDF" align="center">
+                        <FinanceTd label={copyText('operations.invoicePDF')} align="center">
                           <div className="inline-flex items-center gap-1">
                             {i.pdfUrl ? (
                               <a

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, Plus, X } from 'lucide-react';
@@ -47,12 +48,14 @@ function Field({
   type?: 'text' | 'email' | 'tel' | 'number';
   required?: boolean;
 }) {
+  const copyText = useTranslations();
+
   return (
     <label className="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
       <span>
         {label}
         {required ? <span className="ml-1 text-rose-600 dark:text-rose-400">*</span> : null}
-        {optional ? <span className="ml-2 text-xs font-normal text-zinc-500">Optional</span> : null}
+        {optional ? <span className="ml-2 text-xs font-normal text-zinc-500">{copyText('common.optional')}</span> : null}
       </span>
       <input
         type={type}
@@ -151,6 +154,8 @@ function ChipEditor({
   onChange: (values: string[]) => void;
   placeholder: string;
 }) {
+  const copyText = useTranslations();
+
   const [draft, setDraft] = useState('');
 
   function add() {
@@ -176,7 +181,7 @@ function ChipEditor({
               {value}
               <button
                 type="button"
-                aria-label={`Remove ${value}`}
+                aria-label={copyText('workflow.remove', { value: value })}
                 onClick={() => onChange(values.filter((item) => item !== value))}
                 className="grid size-6 place-items-center rounded text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sovereign)] dark:hover:bg-zinc-700 dark:hover:text-white"
               >
@@ -203,7 +208,7 @@ function ChipEditor({
         />
         <Button type="button" variant="outline" size="sm" onClick={add} disabled={!draft.trim()}>
           <Plus className="size-3.5" />
-          Add
+          {copyText('workspace.add')}
         </Button>
       </div>
     </fieldset>
@@ -233,6 +238,8 @@ function ProfessionalDialog({
   user: AgentProfileData;
   onSaved: SaveHandler;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const details = user.onboardingDetails;
   const currentAreas = useMemo(
@@ -357,14 +364,14 @@ function ProfessionalDialog({
               hint="Shown on your profile."
             />
             <Field
-              label="Professional title"
+              label={copyText('operations.professionalTitle')}
               value={title}
               onChange={setTitle}
               placeholder="e.g. Senior property adviser"
               required
             />
             <Field
-              label="Years of experience"
+              label={copyText('operations.yearsOfExperience')}
               type="number"
               value={experience}
               onChange={setExperience}
@@ -395,11 +402,11 @@ function ProfessionalDialog({
           <DialogMessage message={error} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {copyText('common.cancel')}
             </Button>
             <Button type="submit" disabled={saving}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-              {saving ? 'Saving...' : 'Save changes'}
+              {saving ? copyText('common.saving') : copyText('common.saveChanges')}
             </Button>
           </DialogFooter>
         </form>
@@ -419,6 +426,8 @@ function BusinessDialog({
   user: AgentProfileData;
   onSaved: SaveHandler;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const initial = user.onboardingDetails.business;
   const [form, setForm] = useState(initial);
@@ -541,7 +550,7 @@ function BusinessDialog({
                 optional
               />
               <Field
-                label="Office address"
+                label={copyText('workflow.address')}
                 value={form.officeAddress}
                 onChange={(value) => update('officeAddress', value)}
                 optional
@@ -552,7 +561,7 @@ function BusinessDialog({
           {form.agentType === 'broker' ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
-                label="Registered business name"
+                label={copyText('operations.registeredBusinessName')}
                 value={form.registeredName}
                 onChange={(value) => update('registeredName', value)}
               />
@@ -569,7 +578,7 @@ function BusinessDialog({
                 optional
               />
               <SelectField
-                label="Business structure"
+                label={copyText('operations.businessStructure')}
                 value={form.businessStructure ?? ''}
                 onChange={(value) =>
                   update(
@@ -580,18 +589,18 @@ function BusinessDialog({
               >
                 <option value="">Select a structure</option>
                 <option value="sole_proprietor">Sole proprietor</option>
-                <option value="partnership">Partnership</option>
-                <option value="limited_company">Limited company</option>
-                <option value="other">Other</option>
+                <option value="partnership">{copyText('operations.partnership')}</option>
+                <option value="limited_company">{copyText('operations.limitedCompany')}</option>
+                <option value="other">{copyText('common.other')}</option>
               </SelectField>
               <Field
-                label="Authorized representative"
+                label={copyText('workflow.representative')}
                 value={form.authorizedRepresentative}
                 onChange={(value) => update('authorizedRepresentative', value)}
                 optional
               />
               <Field
-                label="Office address"
+                label={copyText('workflow.address')}
                 value={form.officeAddress}
                 onChange={(value) => update('officeAddress', value)}
                 optional
@@ -618,9 +627,9 @@ function BusinessDialog({
                 }
               >
                 <option value="">Select a status</option>
-                <option value="registered">Registered</option>
-                <option value="in_progress">Registration in progress</option>
-                <option value="not_registered">Not registered</option>
+                <option value="registered">{copyText('workflow.registered')}</option>
+                <option value="in_progress">{copyText('operations.registrationInProgress')}</option>
+                <option value="not_registered">{copyText('operations.notRegistered')}</option>
               </SelectField>
               <Field
                 label="Business address"
@@ -629,7 +638,7 @@ function BusinessDialog({
                 optional
               />
               <Field
-                label="Authorized representative"
+                label={copyText('workflow.representative')}
                 value={form.authorizedRepresentative}
                 onChange={(value) => update('authorizedRepresentative', value)}
                 optional
@@ -640,14 +649,14 @@ function BusinessDialog({
           {form.agentType ? (
             <div className="grid gap-4 border-t border-zinc-200 pt-5 sm:grid-cols-2 dark:border-zinc-800">
               <Field
-                label="Business phone"
+                label={copyText('workspace.businessPhone')}
                 type="tel"
                 value={form.businessPhone}
                 onChange={(value) => update('businessPhone', value)}
                 optional
               />
               <Field
-                label="Business email"
+                label={copyText('workflow.businessEmail')}
                 type="email"
                 value={form.businessEmail}
                 onChange={(value) => update('businessEmail', value)}
@@ -659,11 +668,11 @@ function BusinessDialog({
           <DialogMessage message={error} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {copyText('common.cancel')}
             </Button>
             <Button type="submit" disabled={saving}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-              {saving ? 'Saving...' : 'Save business details'}
+              {saving ? copyText('common.saving') : 'Save business details'}
             </Button>
           </DialogFooter>
         </form>
@@ -683,6 +692,8 @@ function CoverageDialog({
   user: AgentProfileData;
   onSaved: SaveHandler;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const details = user.onboardingDetails;
   const [stateName, setStateName] = useState(details.operating.stateName);
@@ -789,15 +800,15 @@ function CoverageDialog({
                 id="coverage-location-heading"
                 className="text-sm font-semibold text-zinc-950 dark:text-white"
               >
-                Primary operating location
+                {copyText('operations.primaryOperatingLocation')}
               </h3>
               <p className="mt-1 text-xs leading-5 text-zinc-500">
                 This is your main market, not the full list of areas you serve.
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="State" value={stateName} onChange={setStateName} />
-              <Field label="City" value={city} onChange={setCity} />
+              <Field label={copyText('common.state')} value={stateName} onChange={setStateName} />
+              <Field label={copyText('common.city')} value={city} onChange={setCity} />
               <Field label="LGA" value={lga} onChange={setLga} optional />
             </div>
           </section>
@@ -815,13 +826,13 @@ function CoverageDialog({
               placeholder="e.g. Ogun"
             />
             <ChipEditor
-              label="Services offered"
+              label={copyText('discovery.servicesOffered')}
               values={services}
               onChange={setServices}
               placeholder="e.g. Property sales"
             />
             <ChipEditor
-              label="Property specializations"
+              label={copyText('operations.propertySpecializations')}
               values={specializations}
               onChange={setSpecializations}
               placeholder="e.g. Residential"
@@ -850,11 +861,11 @@ function CoverageDialog({
                 optional
               />
               <SelectField
-                label="Experience range"
+                label={copyText('operations.experienceRange')}
                 value={experienceRange}
                 onChange={setExperienceRange}
               >
-                <option value="">Not specified</option>
+                <option value="">{copyText('common.notSpecified')}</option>
                 <option value="0-2">0–2 years</option>
                 <option value="3-5">3–5 years</option>
                 <option value="6-10">6–10 years</option>
@@ -866,7 +877,7 @@ function CoverageDialog({
                 value={clientCategory}
                 onChange={setClientCategory}
               >
-                <option value="">Not specified</option>
+                <option value="">{copyText('common.notSpecified')}</option>
                 <option value="individuals">Individuals</option>
                 <option value="families">Families</option>
                 <option value="investors">Investors</option>
@@ -878,7 +889,7 @@ function CoverageDialog({
                 value={marketSegment}
                 onChange={setMarketSegment}
               >
-                <option value="">Not specified</option>
+                <option value="">{copyText('common.notSpecified')}</option>
                 <option value="affordable">Affordable</option>
                 <option value="mid_market">Mid-market</option>
                 <option value="premium">Premium</option>
@@ -890,11 +901,11 @@ function CoverageDialog({
           <DialogMessage message={error} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {copyText('common.cancel')}
             </Button>
             <Button type="submit" disabled={saving}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-              {saving ? 'Saving...' : 'Save coverage'}
+              {saving ? copyText('common.saving') : 'Save coverage'}
             </Button>
           </DialogFooter>
         </form>
@@ -912,6 +923,8 @@ function SettlementDialog({
   onOpenChange: (open: boolean) => void;
   onSaved: SaveHandler;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [banks, setBanks] = useState<{ code: string; name: string }[]>([]);
   const [loadingBanks, setLoadingBanks] = useState(false);
@@ -994,7 +1007,7 @@ function SettlementDialog({
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <SelectField
-            label="Bank"
+            label={copyText('common.bank')}
             value={bankCode}
             onChange={(value) => {
               setBankCode(value);
@@ -1002,7 +1015,7 @@ function SettlementDialog({
             }}
             required
           >
-            <option value="">{loadingBanks ? 'Loading banks...' : 'Select your bank'}</option>
+            <option value="">{loadingBanks ? copyText('workspace.loadingBanks') : copyText('workflow.bank')}</option>
             {banks.map((bank) => (
               <option key={bank.code} value={bank.code}>
                 {bank.name}
@@ -1010,14 +1023,14 @@ function SettlementDialog({
             ))}
           </SelectField>
           <Field
-            label="Account number"
+            label={copyText('common.accountNumber')}
             value={accountNumber}
             onChange={(value) => setAccountNumber(value.replace(/\D/g, '').slice(0, 12))}
             hint="The account must resolve to the identity verified for your account."
             required
           />
           <Field
-            label="Account name"
+            label={copyText('common.accountName')}
             value={accountName}
             onChange={setAccountName}
             required
@@ -1029,11 +1042,11 @@ function SettlementDialog({
           <DialogMessage message={error} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {copyText('common.cancel')}
             </Button>
             <Button type="submit" disabled={saving || loadingBanks}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-              {saving ? 'Submitting...' : 'Save settlement account'}
+              {saving ? copyText('common.submitting') : 'Save settlement account'}
             </Button>
           </DialogFooter>
         </form>

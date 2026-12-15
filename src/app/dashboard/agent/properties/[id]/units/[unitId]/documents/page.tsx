@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { getCachedAgentEstate, loadEstateDocuments, unitById, formatDate } from '@/lib/agent-workspace';
@@ -7,6 +8,8 @@ import { UploadEstateDocument } from '../../../documents/UploadEstateDocument';
 export const dynamic = 'force-dynamic';
 
 export default async function UnitDocumentsPage({ params }: { params: Promise<{ id: string; unitId: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -40,7 +43,7 @@ export default async function UnitDocumentsPage({ params }: { params: Promise<{ 
                 <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{document.name}</p>
                 <p className="text-xs capitalize text-zinc-500">{document.type} · {formatDate(document.createdAt.toISOString())}</p>
               </div>
-              <a href={document.url} target="_blank" rel="noreferrer" className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">Open</a>
+              <a href={document.url} target="_blank" rel="noreferrer" className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">{copyText('common.open')}</a>
             </li>
           ))}
         </ul>

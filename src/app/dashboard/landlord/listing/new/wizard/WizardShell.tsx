@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -76,6 +77,8 @@ type Props = {
 };
 
 export default function WizardShell({ onComplete }: Props) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const listingId = searchParams.get('listingId');
@@ -283,7 +286,7 @@ export default function WizardShell({ onComplete }: Props) {
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={handleSaveExit} className="gap-1">
-              {saved ? <><CheckCircle2 className="size-4 text-primary" /> Saved</> : <><Save className="size-4" /> Save & exit</>}
+              {saved ? <><CheckCircle2 className="size-4 text-primary" /> {copyText('common.saved')}</> : <><Save className="size-4" /> {copyText('onboarding.saveAndExit')}</>}
             </Button>
             <Button variant="ghost" size="icon" onClick={handleSaveExit}>
               <X className="size-4" />
@@ -297,7 +300,7 @@ export default function WizardShell({ onComplete }: Props) {
           <div className="glass-card p-6 sm:p-8 max-w-3xl mx-auto">
             <div className="mb-6">
               <div className="flex items-center gap-2 text-sm text-on-surface-variant dark:text-surface-variant mb-2">
-                Step {currentStep + 1} of {STEPS.length}
+                {copyText('common.step')} {currentStep + 1} of {STEPS.length}
                 <Separator orientation="vertical" className="h-3" />
                 {STEPS[currentStep].title}
               </div>
@@ -330,17 +333,17 @@ export default function WizardShell({ onComplete }: Props) {
             disabled={currentStep === 0 || isSubmitting}
             className="gap-1"
           >
-            <ArrowLeft className="size-4" /> Back
+            <ArrowLeft className="size-4" /> {copyText('common.back')}
           </Button>
 
           <div className="flex items-center gap-2">
             {currentStep < STEPS.length - 1 ? (
               <Button onClick={goNext} disabled={isSubmitting} className="gap-1">
-                Next <ArrowRight className="size-4" />
+                {copyText('common.next')} <ArrowRight className="size-4" />
               </Button>
             ) : (
               <Button onClick={handleCreateListing} disabled={isSubmitting} className="gap-1">
-                {isSubmitting ? 'Creating...' : <><PlusCircle className="size-4" /> Create listing</>}
+                {isSubmitting ? copyText('common.creating') : <><PlusCircle className="size-4" /> {copyText('common.createListing')}</>}
               </Button>
             )}
           </div>

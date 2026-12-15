@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { X, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,8 @@ export function AgreementPreviewModal({
   onProceedToSign,
   showSignButton = false,
 }: AgreementPreviewModalProps) {
+  const copyText = useTranslations();
+
   const { data: previewHtml, isLoading, error } = useQuery({
     queryKey: ['agreement-preview', agreementId],
     queryFn: async () => {
@@ -44,7 +47,7 @@ export function AgreementPreviewModal({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <FileText className="h-5 w-5 text-primary" />
-              <DialogTitle>Agreement Preview</DialogTitle>
+              <DialogTitle>{copyText('workflow.preview')}</DialogTitle>
             </div>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="h-4 w-4" />
@@ -71,7 +74,7 @@ export function AgreementPreviewModal({
             <iframe
               srcDoc={previewHtml}
               className="w-full min-h-[600px] border-0"
-              title="Agreement Preview"
+              title={copyText('workflow.preview')}
               sandbox="allow-same-origin"
             />
           )}
@@ -81,7 +84,7 @@ export function AgreementPreviewModal({
           <DialogFooter className="px-6 py-4 border-t">
             <div className="flex gap-2 w-full sm:w-auto">
               <Button variant="outline" onClick={onClose} className="flex-1 sm:flex-none">
-                Cancel
+                {copyText('common.cancel')}
               </Button>
               <Button onClick={onProceedToSign} className="flex-1 sm:flex-none">
                 Proceed to Sign

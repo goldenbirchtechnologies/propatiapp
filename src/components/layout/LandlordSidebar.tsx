@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -37,6 +39,8 @@ interface NavItemRendererProps {
 }
 
 function NavItemRenderer({ item, pathname, collapsed, onMobileClose }: NavItemRendererProps) {
+  const localLabel = useStaticLabel();
+
   const searchParams = useSearchParams();
   const active = isItemActive(pathname, item);
   return (
@@ -57,7 +61,7 @@ function NavItemRenderer({ item, pathname, collapsed, onMobileClose }: NavItemRe
         <span className={cn('shrink-0', collapsed && 'mx-auto')}>
           {item.icon ?? <Home className="h-4 w-4" />}
         </span>
-        {!collapsed && <span className="truncate">{item.label}</span>}
+        {!collapsed && <span className="truncate">{localLabel(item.label)}</span>}
         {!collapsed && item.badge != null && item.badge !== '' ? (
           <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
             {item.badge}
@@ -71,7 +75,7 @@ function NavItemRenderer({ item, pathname, collapsed, onMobileClose }: NavItemRe
           const selected = tab
             ? (pathname?.includes('/portfolio/buildings/') ? tab === 'buildings' : pathname === item.href && searchParams.get('tab') === tab)
             : isActivePath(pathname, target);
-          return <Link key={target} href={target} onClick={onMobileClose} aria-current={selected ? 'page' : undefined} className={cn('block rounded-md px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', selected ? 'bg-primary/10 font-semibold text-primary' : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50')}>{child.label}</Link>;
+          return <Link key={target} href={target} onClick={onMobileClose} aria-current={selected ? 'page' : undefined} className={cn('block rounded-md px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', selected ? 'bg-primary/10 font-semibold text-primary' : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50')}>{localLabel(child.label)}</Link>;
         })}
       </div>}
     </Tooltip>
@@ -88,13 +92,15 @@ interface SectionRendererProps {
 }
 
 function SectionRenderer({ section, pathname, collapsed, onMobileClose }: SectionRendererProps) {
+  const localLabel = useStaticLabel();
+
   const sectionHasActive = section.items.some((item) => isItemActive(pathname, item));
 
   return (
     <div
       className={cn('py-2', collapsed && 'border-t border-sidebar-border first:border-t-0')}
       role="group"
-      aria-label={section.title}
+      aria-label={localLabel(section.title)}
     >
       {!collapsed ? (
         <p
@@ -103,7 +109,7 @@ function SectionRenderer({ section, pathname, collapsed, onMobileClose }: Sectio
             sectionHasActive ? 'text-foreground' : 'text-sidebar-foreground/50'
           )}
         >
-          {section.title}
+          {localLabel(section.title)}
         </p>
       ) : null}
       <div className="space-y-1">
@@ -247,6 +253,9 @@ export function LandlordSidebar({
   onMobileClose,
   roleLabel = 'Landlord',
 }: LandlordSidebarProps) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const isMobile = useIsMobile(1024);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -271,9 +280,9 @@ export function LandlordSidebar({
         <div className={styles.brand}>
           <Link href="/dashboard/landlord" onClick={onMobileClose} aria-label="PropatiBox landlord dashboard">
             <PropatiBoxLogo size="md" variant="iconOnly" href={null} />
-            {!compact && <span>PropatiBox<small>Landlord workspace</small></span>}
+            {!compact && <span>PropatiBox<small>{copyText('sections.landlordWorkspace')}</small></span>}
           </Link>
-          {isMobile && <Dialog.Close aria-label="Close menu"><X size={20} /></Dialog.Close>}
+          {isMobile && <Dialog.Close aria-label={copyText('navigation.closeMenu')}><X size={20} /></Dialog.Close>}
         </div>
         <Tip.Provider delayDuration={200}>
           <nav aria-label="Landlord navigation" className={styles.links}>
@@ -287,10 +296,10 @@ export function LandlordSidebar({
                     const current = isItemActive(pathname, item);
                     const link = (
                       <Link key={item.label} href={item.href || '/dashboard/landlord'}
-                        aria-label={item.label} aria-current={current ? 'page' : undefined}
+                        aria-label={localLabel(item.label)} aria-current={current ? 'page' : undefined}
                         onClick={onMobileClose}>
                         {item.icon}
-                        {!compact && <span>{item.label}</span>}
+                        {!compact && <span>{localLabel(item.label)}</span>}
                         {!compact && item.badge != null && <b>{item.badge}</b>}
                       </Link>
                     );
@@ -298,7 +307,7 @@ export function LandlordSidebar({
                       <Tip.Root key={item.label}>
                         <Tip.Trigger asChild>{link}</Tip.Trigger>
                         <Tip.Portal>
-                          <Tip.Content className={styles.tip} side="right" sideOffset={12}>{item.label}</Tip.Content>
+                          <Tip.Content className={styles.tip} side="right" sideOffset={12}>{localLabel(item.label)}</Tip.Content>
                         </Tip.Portal>
                       </Tip.Root>
                     );
@@ -328,9 +337,9 @@ export function LandlordSidebar({
         {body}
         <footer>
           <button onClick={toggleCollapse} aria-expanded={!collapsed}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-            {collapsed ? <PanelLeftOpen /> : <><PanelLeftClose /> Collapse sidebar</>}
+            title={collapsed ? copyText('navigation.expandSidebar') : copyText('navigation.collapseSidebar')}
+            aria-label={collapsed ? copyText('navigation.expandSidebar') : copyText('navigation.collapseSidebar')}>
+            {collapsed ? <PanelLeftOpen /> : <><PanelLeftClose /> {copyText('navigation.collapseSidebar')}</>}
           </button>
         </footer>
       </aside>
@@ -361,7 +370,7 @@ export function LandlordSidebar({
             type="button"
             onClick={onMobileClose}
             className="flex h-11 w-11 items-center justify-center rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            aria-label="Close menu"
+            aria-label={copyText('navigation.closeMenu')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -403,8 +412,8 @@ export function LandlordSidebar({
         <button
           type="button"
           onClick={toggleCollapse}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? copyText('navigation.expandSidebar') : copyText('navigation.collapseSidebar')}
+          title={collapsed ? copyText('navigation.expandSidebar') : copyText('navigation.collapseSidebar')}
           className={cn(
             'flex min-h-11 w-full items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
             collapsed && 'justify-center'

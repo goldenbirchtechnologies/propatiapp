@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ChevronRight, Home, Menu, X } from 'lucide-react';
@@ -32,6 +34,8 @@ function NavLink({
   collapsed: boolean;
   onNavigate?: () => void;
 }) {
+  const localLabel = useStaticLabel();
+
   return (
     <div className="group relative">
       <Link
@@ -58,14 +62,14 @@ function NavLink({
         >
           {item.icon || <Home className="h-4 w-4" />}
         </span>
-        {!collapsed && <span className="truncate">{item.label}</span>}
+        {!collapsed && <span className="truncate">{localLabel(item.label)}</span>}
       </Link>
       {collapsed && (
         <span
           role="tooltip"
           className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-md border border-sidebar-border bg-sidebar px-2.5 py-1.5 text-xs font-medium text-sidebar-foreground opacity-0 shadow-md transition-[opacity,transform] duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100"
         >
-          {item.label}
+          {localLabel(item.label)}
         </span>
       )}
     </div>
@@ -87,11 +91,14 @@ function SidebarBody({
   onSectionToggle: (title: string) => void;
   onMobileClose: () => void;
 }) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const itemIsActive = (item: NavItem) =>
     item.href === activeHref || !!item.children?.some((child) => child.href === activeHref);
 
   return (
-    <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Workspace navigation">
+    <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label={copyText('navigation.workspaceNavigation')}>
       <div className="space-y-0.5">
         {navigation.map((entry) => {
           if (!('items' in entry)) {
@@ -131,7 +138,7 @@ function SidebarBody({
                   ) : (
                     <ChevronRight className="h-3.5 w-3.5 shrink-0" />
                   )}
-                  <span>{section.title}</span>
+                  <span>{localLabel(section.title)}</span>
                 </button>
               )}
               {(open || collapsed) && (
@@ -165,6 +172,8 @@ export function TenantSidebar({
   onMobileClose,
   roleLabel = 'Tenant',
 }: TenantSidebarProps) {
+  const copyText = useTranslations();
+
   const isMobile = useIsMobile(1024);
   const [collapsed, setCollapsed] = useState(false);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
@@ -224,7 +233,7 @@ export function TenantSidebar({
           mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         )}
         role="navigation"
-        aria-label={`${roleLabel} navigation`}
+        aria-label={copyText('workflow.navigation', { value: roleLabel })}
         aria-hidden={!mobileOpen}
       >
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
@@ -236,7 +245,7 @@ export function TenantSidebar({
             type="button"
             onClick={onMobileClose}
             className="rounded-lg p-1.5 text-sidebar-foreground/60 hover:bg-sidebar-accent"
-            aria-label="Close menu"
+            aria-label={copyText('navigation.closeMenu')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -253,7 +262,7 @@ export function TenantSidebar({
         collapsed && 'w-[68px]'
       )}
       role="navigation"
-        aria-label={`${roleLabel} navigation`}
+        aria-label={copyText('workflow.navigation', { value: roleLabel })}
     >
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
         <div className={cn('flex items-center gap-2', collapsed && 'mx-auto')}>
@@ -275,9 +284,9 @@ export function TenantSidebar({
         <button
           type="button"
           onClick={() => setCollapsed((prev) => !prev)}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? copyText('navigation.expandSidebar') : copyText('navigation.collapseSidebar')}
           aria-expanded={!collapsed}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? copyText('navigation.expandSidebar') : copyText('navigation.collapseSidebar')}
           className={cn(
             'flex w-full items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',

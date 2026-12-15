@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     if (listing.status !== 'active' || !['rent', 'sale'].includes(listing.listingType)) return NextResponse.json({ error: 'Inspections are not available for this listing' }, { status: 400 });
     const ownerId = listing.agentId || listing.ownerId;
     const booking = await prisma.inspectionBooking.create({ data: { listingId: listing.id, visitorId: user.id, ownerId, date: input.date, timeSlot: input.timeSlot, inspectionType: input.inspectionType, notes: input.notes || null } });
-    await prisma.notification.create({ data: { userId: ownerId, type: 'system', title: 'New inspection request', body: `${user.fullName} requested an inspection for ${listing.title}`, data: { listingId: listing.id, inspectionBookingId: booking.id } } }).catch(error => console.error('Inspection notification error', error));
+    await prisma.notification.create({ data: { userId: ownerId, type: 'system', title: 'New inspection request', body: `${user.fullName} requested an inspection for ${listing.title}`, data: { listingId: listing.id, inspectionBookingId: booking.id, messageKey: 'newInspection', name: user.fullName, property: listing.title } } }).catch(error => console.error('Inspection notification error', error));
     return NextResponse.json({ success: true, booking }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ error: 'Invalid inspection details' }, { status: 400 });

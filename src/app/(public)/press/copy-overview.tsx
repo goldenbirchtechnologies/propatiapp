@@ -1,9 +1,12 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
 export function CopyOverview({ text }: { text: string }) {
+  const copyText = useTranslations();
+
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   useEffect(() => {
@@ -12,7 +15,7 @@ export function CopyOverview({ text }: { text: string }) {
     return () => window.clearTimeout(timer);
   }, [status]);
 
-  async function copyText() {
+  async function copyOverview() {
     try {
       await navigator.clipboard.writeText(text);
       setStatus('copied');
@@ -27,14 +30,14 @@ export function CopyOverview({ text }: { text: string }) {
     <>
       <button
         type="button"
-        onClick={copyText}
+        onClick={copyOverview}
         className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-semibold text-primary hover:underline hover:underline-offset-4"
       >
         <Icon className="size-4" aria-hidden="true" />
-        <span aria-live="polite">{status === 'copied' ? 'Copied' : 'Copy text'}</span>
+        <span aria-live="polite">{status === 'copied' ? copyText('workspace.copied') : copyText('sections.copy')}</span>
       </button>
       <span role="status" className={status === 'failed' ? 'mt-2 w-full text-sm text-foreground' : 'sr-only'}>
-        {status === 'failed' && 'Clipboard unavailable. Select the text below to copy it manually.'}
+        {status === 'failed' && copyText('sections.noClipboard')}
       </span>
     </>
   );

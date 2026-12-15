@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -64,6 +65,8 @@ async function occupiedUnits(orgId: string, signal: AbortSignal) {
 }
 
 export default function EstateManagerMoveInPage() {
+  const copyText = useTranslations();
+
   const { organization, loading } = useActiveOrganization();
   const requestedUnit = useSearchParams().get('unitId');
   const [selectedId, setSelectedId] = useState('');
@@ -78,7 +81,7 @@ export default function EstateManagerMoveInPage() {
       <NoOrgState
         title="No organisation"
         description="Create an organisation to coordinate move-ins."
-        actionLabel="Create organisation"
+        actionLabel={copyText('operations.createOrganisation')}
         actionHref={base + '/organizations/new'}
       />
     );
@@ -124,7 +127,7 @@ export default function EstateManagerMoveInPage() {
 
   return (
     <Workspace
-      title="Move-in"
+      title={copyText('sections.moveIn')}
       description={`Prepare units and hand over keys at ${organization.name}.`}
       actions={
         <>
@@ -144,7 +147,7 @@ export default function EstateManagerMoveInPage() {
               ) : (
                 <>
                   <FileText />
-                  View agreements
+                  {copyText('common.viewAgreements')}
                 </>
               )}
             </Link>
@@ -166,7 +169,7 @@ export default function EstateManagerMoveInPage() {
                 )}
                 {units.map((u) => (
                   <option key={u.id} value={u.id}>
-                    Unit {u.unitNumber} ·{' '}
+                    {copyText('common.unit')} {u.unitNumber} ·{' '}
                     {u.currentTenant?.fullName || u.building?.name || u.buildingName}
                   </option>
                 ))}
@@ -187,7 +190,7 @@ export default function EstateManagerMoveInPage() {
               <Button asChild>
                 <Link href={assignmentUrl}>
                   <Building2 />
-                  {requestedUnit ? 'Review applications' : 'View units'}
+                  {requestedUnit ? 'Review applications' : copyText('workspace.viewUnits')}
                 </Link>
               </Button>
             </Empty>
@@ -195,11 +198,11 @@ export default function EstateManagerMoveInPage() {
             <div className="p-6">
               <p className="em-kicker">
                 <Building2 size={16} />
-                Unit {selected.unitNumber} ·{' '}
+                {copyText('common.unit')} {selected.unitNumber} ·{' '}
                 {selected.building?.name || selected.buildingName || organization.name}
               </p>
               <h3 className="text-2xl font-bold tracking-tight">
-                {selected.currentTenant?.fullName || 'Tenant'}
+                {selected.currentTenant?.fullName || copyText('navigation.tenant')}
               </h3>
               <dl className="my-6 grid grid-cols-2 gap-5 border-y py-5">
                 {[
@@ -222,13 +225,13 @@ export default function EstateManagerMoveInPage() {
                   </Link>
                 </Button>
                 <Button asChild variant="outline">
-                  <Link href={base + '/agreements'}>View agreements</Link>
+                  <Link href={base + '/agreements'}>{copyText('common.viewAgreements')}</Link>
                 </Button>
               </div>
             </div>
           )}
         </Panel>
-        <Panel title={selected ? 'Handover checklist' : 'Before move-in'}>
+        <Panel title={selected ? copyText('operations.handoverChecklist') : 'Before move-in'}>
           <ol className="tn-steps">
             {selected ? (
               <>
@@ -237,7 +240,7 @@ export default function EstateManagerMoveInPage() {
                   <div>
                     <strong>Tenant assigned</strong>
                     <small>
-                      {selected.currentTenant?.fullName || 'Tenant'} · Unit {selected.unitNumber}
+                      {selected.currentTenant?.fullName || copyText('navigation.tenant')} · Unit {selected.unitNumber}
                     </small>
                   </div>
                 </li>

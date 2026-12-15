@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 import Link from 'next/link';
 import { formatDateLong } from '@/lib/utils';
@@ -36,6 +37,8 @@ export default function AdminProfileSecurityClient({
   mfaEnabled,
   auditEvents,
 }: Props) {
+  const copyText = useTranslations();
+
   return (
     <div className="p-margin-desktop space-y-gutter max-w-7xl mx-auto">
       {/* Section 1: Profile Overview (Bento Style) */}
@@ -57,7 +60,7 @@ export default function AdminProfileSecurityClient({
               <h3 className="font-headline-lg text-headline-lg text-zinc-900 dark:text-white">{displayName}</h3>
               <span className="px-3 py-1 rounded-full bg-primary text-on-success font-label-sm text-[10px] flex items-center gap-1">
                 <span className="lucide text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
-                Verified
+                {copyText('common.verified')}
               </span>
               <span className="px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label-sm text-[10px]">Super Admin</span>
             </div>
@@ -66,7 +69,7 @@ export default function AdminProfileSecurityClient({
             </p>
             <div className="flex flex-wrap justify-center md:justify-start gap-4">
               <button className="px-6 py-2.5 bg-primary text-zinc-900 dark:text-white rounded-xl font-medium text-body-sm hover:translate-y-[-2px] transition-all shadow-none">
-                Edit Profile
+                {copyText('navigation.editProfile')}
               </button>
               <button className="px-6 py-2.5 border border-zinc-200 dark:border-white/[0.08] text-zinc-900 dark:text-white rounded-xl font-medium text-body-sm hover:bg-primary-container hover:text-on-primary-container transition-all">
                 Download Bio
@@ -79,12 +82,12 @@ export default function AdminProfileSecurityClient({
         <div className="lg:col-span-4 bg-primary-container text-on-primary-container rounded-xl p-lg shadow-none flex flex-col justify-between overflow-hidden relative">
           <div className="z-10">
             <div className="flex items-center justify-between mb-6">
-              <h4 className="font-headline-sm text-zinc-900 dark:text-white text-secondary-fixed">Account Security</h4>
+              <h4 className="font-headline-sm text-zinc-900 dark:text-white text-secondary-fixed">{copyText('navigation.accountSecurity')}</h4>
               <AppIcon name="shield_with_heart" className="lucide" />
             </div>
             <div className="space-y-4">
               <div className="flex justify-between items-center pb-2 border-b border-on-primary-container/30">
-                <span className="text-on-primary-container font-label-sm text-label-md">Status</span>
+                <span className="text-on-primary-container font-label-sm text-label-md">{copyText('common.status')}</span>
                 <span className="text-[#4edea3] font-bold">Optimal</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-on-primary-container/30">
@@ -123,7 +126,7 @@ export default function AdminProfileSecurityClient({
           <form className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 md:col-span-1">
-                <label className="block text-label-md font-mono text-zinc-600 dark:text-zinc-400 mb-2">FULL NAME</label>
+                <label className="block text-label-md font-mono text-zinc-600 dark:text-zinc-400 mb-2">{copyText('common.fullName')}</label>
                 <input
                   className="w-full h-11 px-4 rounded-lg border border-zinc-200 dark:border-white/[0.08] focus:ring-2 focus:ring-primary focus:border-zinc-200 dark:border-white/[0.08] transition-all text-body-md outline-none"
                   type="text"
@@ -131,7 +134,7 @@ export default function AdminProfileSecurityClient({
                 />
               </div>
               <div className="col-span-2 md:col-span-1">
-                <label className="block text-label-md font-mono text-zinc-600 dark:text-zinc-400 mb-2">EMAIL ADDRESS</label>
+                <label className="block text-label-md font-mono text-zinc-600 dark:text-zinc-400 mb-2">{copyText('authentication.emailAddress')}</label>
                 <input
                   className="w-full h-11 px-4 rounded-lg border border-zinc-200 dark:border-white/[0.08] focus:ring-2 focus:ring-primary focus:border-zinc-200 dark:border-white/[0.08] transition-all text-body-md outline-none"
                   type="email"
@@ -142,7 +145,7 @@ export default function AdminProfileSecurityClient({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 md:col-span-1">
-                <label className="block text-label-md font-mono text-zinc-600 dark:text-zinc-400 mb-2">PHONE NUMBER</label>
+                <label className="block text-label-md font-mono text-zinc-600 dark:text-zinc-400 mb-2">{copyText('common.phoneNumber')}</label>
                 <input
                   className="w-full h-11 px-4 rounded-lg border border-zinc-200 dark:border-white/[0.08] focus:ring-2 focus:ring-primary focus:border-zinc-200 dark:border-white/[0.08] transition-all text-body-md outline-none"
                   type="tel"
@@ -161,7 +164,7 @@ export default function AdminProfileSecurityClient({
             </div>
             <div className="pt-4 flex justify-end">
               <button className="bg-primary text-zinc-900 dark:text-white px-8 py-3 rounded-xl font-bold hover:bg-primary-container transition-all shadow-none active:scale-95" type="submit">
-                Save Changes
+                {copyText('common.saveChanges')}
               </button>
             </div>
           </form>
@@ -203,7 +206,7 @@ export default function AdminProfileSecurityClient({
               </div>
               {mfaEnabled ? (
                 <span className="px-3 py-1 rounded-full bg-secondary-container/20 text-secondary-container font-label-sm text-xs font-bold border border-secondary-container/30">
-                  ENABLED
+                  {copyText('workspace.enabled')}
                 </span>
               ) : (
                 <Link
@@ -221,7 +224,7 @@ export default function AdminProfileSecurityClient({
               <div className="flex items-center gap-4">
                 <AppIcon name="devices" className="lucide" />
                 <div>
-                  <p className="font-bold text-zinc-900 dark:text-white text-body-md">Active Sessions</p>
+                  <p className="font-bold text-zinc-900 dark:text-white text-body-md">{copyText('account.activeSessions')}</p>
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">Managed by Clerk — revoke from your account portal</p>
                 </div>
               </div>
@@ -231,7 +234,7 @@ export default function AdminProfileSecurityClient({
                 rel="noopener noreferrer"
                 className="text-error font-bold text-label-sm px-4 py-2 hover:bg-error/5 rounded-lg transition-colors"
               >
-                Manage
+                {copyText('common.manage')}
               </a>
             </div>
           </div>

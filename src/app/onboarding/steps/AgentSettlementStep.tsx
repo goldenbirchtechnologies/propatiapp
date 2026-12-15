@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Smartphone, Wallet } from 'lucide-react';
 import { onboardingAgentSettlementSchema } from '@/lib/validators';
@@ -28,6 +29,8 @@ const DEVICES = [
 ] as const;
 
 export default function AgentSettlementStep({ onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [bankCode, setBankCode] = useState('');
   const [accountName, setAccountName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
@@ -82,7 +85,7 @@ export default function AgentSettlementStep({ onSaved }: StepProps) {
 
       <DGrid cols={2}>
         <DField
-          label="Bank"
+          label={copyText('common.bank')}
           required
           note={banksLoading ? 'Loading…' : undefined}
           error={fieldErrors.bankName ?? fieldErrors.bankCode}
@@ -91,7 +94,7 @@ export default function AgentSettlementStep({ onSaved }: StepProps) {
           <DSelect
             value={bankCode}
             onChange={(e) => setBankCode(e.target.value)}
-            placeholder={banksLoading ? 'Loading banks…' : 'Select your bank'}
+            placeholder={banksLoading ? copyText('workspace.loadingBanks') : copyText('workflow.bank')}
             disabled={banksLoading || banks.length === 0}
           >
             {banks.map((b) => (
@@ -102,7 +105,7 @@ export default function AgentSettlementStep({ onSaved }: StepProps) {
           </DSelect>
         </DField>
 
-        <DField label="Account name" required error={fieldErrors.accountName}>
+        <DField label={copyText('common.accountName')} required error={fieldErrors.accountName}>
           <DInput
             value={accountName}
             onChange={(e) => setAccountName(e.target.value)}
@@ -111,7 +114,7 @@ export default function AgentSettlementStep({ onSaved }: StepProps) {
         </DField>
 
         <DField
-          label="Account number"
+          label={copyText('common.accountNumber')}
           required
           note="NUBAN · 10–12 digits"
           error={fieldErrors.accountNumber}

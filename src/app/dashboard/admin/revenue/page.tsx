@@ -1,3 +1,4 @@
+import { getTranslations, getLocale } from 'next-intl/server';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -7,6 +8,9 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 
 export default async function AdminRevenuePage() {
+  const copyText = await getTranslations();
+  const regionTag = await getLocale() + '-NG';
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
@@ -45,7 +49,7 @@ export default async function AdminRevenuePage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Revenue</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.revenue')}</h1>
             <p className="text-zinc-600 dark:text-zinc-400 mt-1">Track and analyze platform revenue and fees.</p>
           </div>
           <button className="px-4 py-2 bg-green-600 text-on-success rounded-lg hover:bg-green-700">
@@ -104,9 +108,9 @@ export default async function AdminRevenuePage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-zinc-200 dark:border-white/[0.08] text-left text-zinc-600 dark:text-zinc-400">
-                      <th className="p-3 font-medium">Type</th>
-                      <th className="p-3 font-medium">Amount</th>
-                      <th className="p-3 font-medium">Date</th>
+                      <th className="p-3 font-medium">{copyText('common.type')}</th>
+                      <th className="p-3 font-medium">{copyText('common.amount')}</th>
+                      <th className="p-3 font-medium">{copyText('common.date')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -114,7 +118,7 @@ export default async function AdminRevenuePage() {
                       <tr key={tx.id} className="border-b border-zinc-200 dark:border-white/[0.08] last:border-0 hover:bg-zinc-100 dark:hover:bg-white dark:bg-zinc-900/50">
                         <td className="p-3 text-zinc-900 dark:text-white capitalize">{tx.type.replace(/_/g, ' ')}</td>
                         <td className="p-3 text-zinc-900 dark:text-white">{formatCurrency(toKoboNumber(tx.payeeAmount ?? tx.amount))}</td>
-                        <td className="p-3 text-zinc-900 dark:text-white">{tx.paidAt ? new Date(tx.paidAt).toLocaleDateString('en-NG') : '—'}</td>
+                        <td className="p-3 text-zinc-900 dark:text-white">{tx.paidAt ? new Date(tx.paidAt).toLocaleDateString(regionTag) : '—'}</td>
                       </tr>
                     ))}
                   </tbody>

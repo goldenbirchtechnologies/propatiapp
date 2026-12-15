@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Command, Search, X } from 'lucide-react';
@@ -47,6 +49,9 @@ function uniqueCommands(commands: CommandItem[]) {
 }
 
 export default function CommandPalette({ userRole }: { userRole?: string }) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const router = useRouter();
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -74,9 +79,10 @@ export default function CommandPalette({ userRole }: { userRole?: string }) {
     return commands.filter(
       (item) =>
         !normalized ||
+        [localLabel(item.label), localLabel(item.group)].join(" ").toLowerCase().includes(normalized) ||
         `${item.label} ${item.group} ${item.keywords || ''}`.toLowerCase().includes(normalized)
     );
-  }, [commands, query]);
+  }, [commands, query, localLabel]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -128,10 +134,10 @@ export default function CommandPalette({ userRole }: { userRole?: string }) {
         type="button"
         onClick={() => setOpen(true)}
         className="flex h-9 items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:hidden"
-        aria-label="Open quick navigation"
+        data-quick-navigation aria-label={copyText('navigation.openQuickNavigation')}
       >
         <Command className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="sr-only">Quick navigate</span>
+        <span className="sr-only">{copyText('navigation.quickNavigate')}</span>
       </button>
 
       {open ? (
@@ -143,7 +149,7 @@ export default function CommandPalette({ userRole }: { userRole?: string }) {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Quick navigation"
+            aria-label={copyText('navigation.quickNavigation')}
             className="w-full max-w-xl overflow-hidden rounded-xl border border-border bg-background shadow-md"
             onMouseDown={(event) => event.stopPropagation()}
           >
@@ -170,21 +176,21 @@ export default function CommandPalette({ userRole }: { userRole?: string }) {
                     go(results[selected].href);
                   }
                 }}
-                placeholder="Search your accessible pages and sections…"
-                aria-label="Search accessible pages"
+                placeholder={copyText('navigation.searchYourAccessiblePagesAndSections')}
+                aria-label={copyText('navigation.searchAccessiblePages')}
                 className="h-14 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
               />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Close quick navigation"
+                aria-label={copyText('navigation.closeQuickNavigation')}
                 className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div id={listId} className="max-h-[52vh] overflow-y-auto p-2" role="listbox" aria-label="Matching pages">
+            <div id={listId} className="max-h-[52vh] overflow-y-auto p-2" role="listbox" aria-label={copyText('navigation.matchingPages')}>
               {results.length ? (
                 results.map((item, index) => (
                   <button
@@ -202,13 +208,13 @@ export default function CommandPalette({ userRole }: { userRole?: string }) {
                         : 'text-foreground hover:bg-muted'
                     )}
                   >
-                    <span className="truncate">{item.label}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{item.group}</span>
+                    <span className="truncate">{localLabel(item.label)}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{localLabel(item.group)}</span>
                   </button>
                 ))
               ) : (
                 <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-                  No accessible pages match that search.
+                  {copyText('navigation.noAccessiblePagesMatchThatSearch')}
                 </p>
               )}
             </div>

@@ -1,3 +1,4 @@
+import { signupLanguage } from '@/i18n/config';
 import { WebhookEvent } from '@clerk/nextjs/server';
 import type { UserJSON, DeletedObjectJSON } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
@@ -60,6 +61,7 @@ export async function POST(request: NextRequest) {
       },
       create: {
         clerkId,
+        preferredLanguage: signupLanguage(clerkUser.unsafe_metadata),
         email: primaryEmail || `${clerkId}@clerk.local`,
         // '' is a valid non-null value on a @unique column, so two phone-less
         // signups collide on the unique index. Store null instead.

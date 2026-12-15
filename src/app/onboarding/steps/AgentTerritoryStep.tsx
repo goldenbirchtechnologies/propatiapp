@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { onboardingAgentTerritorySchema } from '@/lib/validators';
@@ -37,6 +38,8 @@ const FOCUS_PRESETS = [
  * required.
  */
 export default function AgentTerritoryStep({ facts, onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [territories, setTerritories] = useState<string[]>(
     facts.jurisdictionName ? [facts.jurisdictionName] : []
   );
@@ -117,7 +120,7 @@ export default function AgentTerritoryStep({ facts, onSaved }: StepProps) {
       </DField>
 
       <div className="mt-4 max-w-[220px]">
-        <DField label="Active listings" note="Optional" error={fieldErrors.activeListingsCount}>
+        <DField label={copyText('common.activeListings')} note="Optional" error={fieldErrors.activeListingsCount}>
           <DInput
             value={activeListingsCount}
             onChange={(e) => setActiveListingsCount(e.target.value.replace(/\D/g, '').slice(0, 5))}

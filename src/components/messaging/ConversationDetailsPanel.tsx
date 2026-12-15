@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, CalendarDays, ChevronDown, FileText, House, Mail, MapPin, Paperclip, Phone, X } from 'lucide-react';
@@ -7,12 +8,14 @@ import { cn } from '@/lib/utils';
 import styles from './inbox.module.css';
 
 function Contact({ person }: { person: Participant }) {
+  const copyText = useTranslations();
+
   return (
     <div className={styles.contact}>
       <div className="flex items-center gap-3">
         <Avatar name={person.fullName} src={person.avatarUrl} />
         <div className="min-w-0">
-          <strong>{person.fullName || 'Contact'}</strong>
+          <strong>{person.fullName || copyText('common.contact')}</strong>
           <p>{roleName(person.role)}</p>
         </div>
       </div>
@@ -48,6 +51,8 @@ interface DetailsProps {
 }
 
 export default function ConversationDetailsPanel({ conversation, messages, userId, userRole, onClose }: DetailsProps) {
+  const copyText = useTranslations();
+
   const { data: details, isLoading, isError, isFetching, refetch } = useConversationDetails(conversation.id);
   const [imageFailed, setImageFailed] = useState(false);
   const contacts = (details?.contacts.length ? details.contacts : conversation.participants ?? (conversation.participant ? [conversation.participant] : []))
@@ -93,10 +98,10 @@ export default function ConversationDetailsPanel({ conversation, messages, userI
   ].filter((item) => !!item.value);
 
   return (
-    <aside className={styles.details} aria-label="Conversation details">
+    <aside className={styles.details} aria-label={copyText('workflow.conversation')}>
       <header className={styles.panelHeader}>
-        <h2>Conversation details</h2>
-        <button type="button" className={styles.icon} onClick={onClose} aria-label="Close details"><X size={18} /></button>
+        <h2>{copyText('workflow.conversation')}</h2>
+        <button type="button" className={styles.icon} onClick={onClose} aria-label={copyText('workflow.closeDetails')}><X size={18} /></button>
       </header>
       <div className={cn(styles.scroll, styles.panelBody)}>
         {title && (
@@ -111,7 +116,7 @@ export default function ConversationDetailsPanel({ conversation, messages, userI
             {price && <div className={styles.price}>{price}{period && <span> / {humanize(period)}</span>}</div>}
             {conversation.listingId && (
               <Link href={`/listings/${conversation.listingId}`} className={styles.listingLink}>
-                View listing <ArrowUpRight size={15} />
+                {copyText('common.viewListing')} <ArrowUpRight size={15} />
               </Link>
             )}
           </section>
@@ -126,7 +131,7 @@ export default function ConversationDetailsPanel({ conversation, messages, userI
         {(isError || !!details?.unavailable?.length) && (
           <div role="alert" className={styles.warning}>
             <p>{isError ? 'Couldn’t refresh conversation details.' : `Couldn’t load ${details?.unavailable?.join(', ')}.`}</p>
-            <button type="button" onClick={() => void refetch()} disabled={isFetching}>{isFetching ? 'Retrying…' : 'Retry'}</button>
+            <button type="button" onClick={() => void refetch()} disabled={isFetching}>{isFetching ? 'Retrying…' : copyText('common.retry')}</button>
           </div>
         )}
         {unit && <section>
@@ -169,7 +174,7 @@ export default function ConversationDetailsPanel({ conversation, messages, userI
               {file.attachmentUrl ? <a href={file.attachmentUrl} target="_blank" rel="noreferrer">{file.label}<ArrowUpRight size={14} /></a> : file.label}
               <p>{[attachmentLabel(file.attachmentType), file.senderName, formatDetailDate(file.createdAt)].filter(Boolean).join(' · ')}</p>
             </div>
-          )) : <p>{isLoading ? 'Loading…' : isError || details?.unavailable?.includes('shared files') ? 'Files unavailable.' : 'No files shared yet.'}</p>}
+          )) : <p>{isLoading ? copyText('common.loading') : isError || details?.unavailable?.includes('shared files') ? 'Files unavailable.' : 'No files shared yet.'}</p>}
         </DetailGroup>
         <DetailGroup title="Important dates" icon={<CalendarDays size={16} />}>
           <Rows items={importantDates.map((item) => [item.label, formatDetailDate(item.value)])} />

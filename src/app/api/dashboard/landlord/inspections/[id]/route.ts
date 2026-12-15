@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -60,7 +61,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         type: 'system',
         title: notice.title,
         body: notice.body,
-        data: { inspectionBookingId: booking.id, listingId: booking.listing.id, status: saved.status },
+        data: { alert: alertData(decision, { property: booking.listing.title, date: String(booking.date), slot: booking.timeSlot }), inspectionBookingId: booking.id, listingId: booking.listing.id, status: saved.status },
       },
     }).catch((error) => console.error('Landlord inspection notification error', error));
 

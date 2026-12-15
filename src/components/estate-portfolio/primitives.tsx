@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Inbox, RefreshCw } from 'lucide-react';
@@ -148,6 +149,8 @@ export function LoadingPanel({ rows = 5 }: { rows?: number }) {
 }
 
 export function ErrorPanel({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/[0.045] p-6 text-center">
       <p className="text-sm font-semibold text-foreground">This section could not be loaded</p>
@@ -158,7 +161,7 @@ export function ErrorPanel({ message, onRetry }: { message: string; onRetry?: ()
           onClick={onRetry}
           className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
         >
-          <RefreshCw className="h-4 w-4" /> Retry
+          <RefreshCw className="h-4 w-4" /> {copyText('common.retry')}
         </button>
       )}
     </div>
@@ -192,6 +195,8 @@ export function WorkspaceTabs({
   counts?: Partial<Record<PortfolioTab, number>>;
   onChange: (tab: PortfolioTab) => void;
 }) {
+  const copyText = useTranslations();
+
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const selected = strip.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
@@ -253,8 +258,8 @@ export function WorkspaceTabs({
           );
         })}
         </div>
-        <Link href="/dashboard/estate-manager/bulk-import" className="inline-flex min-h-12 shrink-0 items-center px-4 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-6">Bulk import</Link>
-        <Link href="/dashboard/estate-manager/electricity" className="inline-flex shrink-0 items-center text-sm text-muted-foreground">Electricity</Link>
+        <Link href="/dashboard/estate-manager/bulk-import" className="inline-flex min-h-12 shrink-0 items-center px-4 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-6">{copyText('navigation.bulkImport')}</Link>
+        <Link href="/dashboard/estate-manager/electricity" className="inline-flex shrink-0 items-center text-sm text-muted-foreground">{copyText('navigation.electricity')}</Link>
       </div>
     </nav>
   );

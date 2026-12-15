@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
@@ -16,6 +17,8 @@ import { useKycStatus } from '@/lib/dojah-client';
 type Bank = { name: string; code: string; slug: string };
 
 export default function AddPaymentMethodClient({ methodType }: { methodType: string }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { data: kyc } = useKycStatus();
 
@@ -114,7 +117,7 @@ export default function AddPaymentMethodClient({ methodType }: { methodType: str
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white"><CreditCard className="h-5 w-5" /></span>
                 <div>
-                  <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Add Payment Method</h1>
+                  <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.addPaymentMethod')}</h1>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">Securely link your card or bank details for rent &amp; escrow payments.</p>
                 </div>
               </div>
@@ -160,7 +163,7 @@ export default function AddPaymentMethodClient({ methodType }: { methodType: str
                   <div className="space-y-1.5">
                     <Label>Select Bank</Label>
                     <Select value={selectedBank} onValueChange={(v) => { setSelectedBank(v); setResolved(false); setAccountName(''); }}>
-                      <SelectTrigger><SelectValue placeholder={banksLoading ? 'Loading banks…' : 'Choose your bank'} /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder={banksLoading ? copyText('workspace.loadingBanks') : 'Choose your bank'} /></SelectTrigger>
                       <SelectContent>
                         {banks.map((b) => (
                           <SelectItem key={b.code} value={b.code}>{b.name}</SelectItem>
@@ -171,7 +174,7 @@ export default function AddPaymentMethodClient({ methodType }: { methodType: str
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label>Account Number</Label>
+                    <Label>{copyText('common.accountNumber')}</Label>
                     <div className="relative">
                       <Input type="text" value={accountNumber} onChange={(e) => { setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 10)); setResolved(false); setAccountName(''); }} placeholder="0123456789" className="pr-10" />
                       {resolving && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-zinc-500" />}
@@ -180,7 +183,7 @@ export default function AddPaymentMethodClient({ methodType }: { methodType: str
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label>Account Name</Label>
+                    <Label>{copyText('common.accountName')}</Label>
                     <div className={`flex h-11 items-center gap-2 rounded-lg border px-4 text-sm ${resolved ? 'border-primary/40 bg-primary/5' : 'border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-zinc-950'}`}>
                       <span className={resolved ? 'font-semibold text-[var(--sovereign-hover)] dark:text-[#6ffbbe]' : 'text-zinc-500'}>{accountName || 'Verify account to fetch name'}</span>
                       {resolved && <CheckCircle2 className="h-4 w-4 text-primary" />}
@@ -193,14 +196,14 @@ export default function AddPaymentMethodClient({ methodType }: { methodType: str
                   </div>
 
                   <div className="flex gap-3 pt-2">
-                    <Button variant="outline" onClick={() => router.push('/dashboard/tenant/payments')}>Cancel</Button>
+                    <Button variant="outline" onClick={() => router.push('/dashboard/tenant/payments')}>{copyText('common.cancel')}</Button>
                     <Button onClick={resolveAccount} variant="outline" disabled={resolving || accountNumber.length !== 10 || !selectedBank}>
                       {resolving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Shield className="mr-2 h-4 w-4" />}
-                      {resolving ? 'Verifying…' : 'Verify Account'}
+                      {resolving ? copyText('workspace.verifying') : 'Verify Account'}
                     </Button>
                     <Button onClick={submitBank} disabled={submitting || !resolved} className="bg-primary hover:bg-primary text-white">
                       {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lock className="mr-2 h-4 w-4" />}
-                      {submitting ? 'Saving…' : 'Securely Add'}
+                      {submitting ? copyText('common.saving') : 'Securely Add'}
                     </Button>
                   </div>
                 </TabsContent>

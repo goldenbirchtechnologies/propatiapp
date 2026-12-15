@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 import { Bell } from 'lucide-react';
@@ -22,6 +23,8 @@ export function NotificationsBell({
   viewAllHref,
   enableSound = false,
 }: NotificationsBellProps) {
+  const copyText = useTranslations();
+
   const { isOpen, setOpen } = useHeaderOverlay('notifications');
   const setIsOpen = setOpen;
   const [unreadCount, setUnreadCount] = useState(0);
@@ -113,7 +116,7 @@ export function NotificationsBell({
         <button
           type="button"
           className={styles.bell}
-          aria-label={`Notifications${unreadCount ? ' (' + unreadCount + ' unread)' : ''}`}
+          data-notifications aria-label={copyText('navigation.notifications') + (unreadCount ? ' (' + unreadCount + ')' : '')}
         >
           <Bell size={19} className={isAnimating ? 'motion-safe:animate-bounce' : undefined} />
           {unreadCount > 0 && <span>{unreadCount > 99 ? '99+' : unreadCount}</span>}
@@ -125,7 +128,7 @@ export function NotificationsBell({
           sideOffset={12}
           collisionPadding={12}
           className={styles.popover}
-          aria-label="Notifications"
+          aria-label={copyText('navigation.notifications')}
         >
           <NotificationsDropdown
             isOpen={isOpen}

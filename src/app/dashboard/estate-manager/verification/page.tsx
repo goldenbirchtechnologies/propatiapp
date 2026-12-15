@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Building2, Fingerprint, Files, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -56,6 +57,8 @@ function documents(value: unknown): { name: string; url: string }[] {
 }
 
 export default function VerificationPage() {
+  const copyText = useTranslations();
+
   const org = useSettingsOrganization();
   const kyc = useKycStatus();
   const query = useQuery({
@@ -74,7 +77,7 @@ export default function VerificationPage() {
     Number(businessStatus === 'verified' || businessStatus === 'approved');
   return (
     <SettingsPage
-      title="Verification"
+      title={copyText('navigation.verification')}
       description="Track your business and identity checks separately."
     >
       <div className="em-check-progress">
@@ -99,7 +102,7 @@ export default function VerificationPage() {
       <div className="em-checks">
         <Section
           icon={<Building2 />}
-          title="Business verification"
+          title={copyText('onboarding.businessVerification')}
           description="Registration and document review for your selected organization."
         >
           <LoadState
@@ -117,12 +120,12 @@ export default function VerificationPage() {
                 {query.data && <Status value={businessStatus} />}
               </div>
               <dl className="grid gap-5 sm:grid-cols-2">
-                <Fact label="CAC registration number" value={org.data.cacNumber} />
+                <Fact label={copyText('workspace.cacRegistrationNumber')} value={org.data.cacNumber} />
                 <Fact label="Verified on" value={dateLabel(org.data.verifiedAt)} />
                 {latest && (
                   <>
-                    <Fact label="Submitted" value={dateLabel(latest.submittedAt)} />
-                    <Fact label="Reviewed" value={dateLabel(latest.reviewedAt)} />
+                    <Fact label={copyText('common.submitted')} value={dateLabel(latest.submittedAt)} />
+                    <Fact label={copyText('discovery.reviewed')} value={dateLabel(latest.reviewedAt)} />
                   </>
                 )}
               </dl>
@@ -131,7 +134,7 @@ export default function VerificationPage() {
                   role="alert"
                   className="mt-5 rounded-lg border border-destructive/20 p-3 text-sm"
                 >
-                  <p className="font-semibold text-destructive">Action required</p>
+                  <p className="font-semibold text-destructive">{copyText('common.actionRequired')}</p>
                   <p className="mt-1">{latest.rejectionReason}</p>
                 </div>
               )}
@@ -178,7 +181,7 @@ export default function VerificationPage() {
                 Link an organization before starting its business verification.
               </p>
               <Button asChild className="mt-4">
-                <Link href={`${ROOT}/organizations/new`}>Create organization</Link>
+                <Link href={`${ROOT}/organizations/new`}>{copyText('workspace.createOrganization')}</Link>
               </Button>
             </>
           )}
@@ -304,7 +307,7 @@ export default function VerificationPage() {
                         `${record.type.charAt(0).toUpperCase()}${record.type.slice(1)} verification`}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Updated {dateLabel(record.updatedAt)}
+                      {copyText('common.updated')} {dateLabel(record.updatedAt)}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -312,7 +315,7 @@ export default function VerificationPage() {
                   </div>
                   <details className="text-sm sm:max-w-xs">
                     <summary className="cursor-pointer font-medium text-primary">
-                      View details
+                      {copyText('dashboard.viewDetails')}
                     </summary>
                     <dl className="mt-4 space-y-3">
                       {[
@@ -330,7 +333,7 @@ export default function VerificationPage() {
                         </div>
                       ))}
                       <Fact label="Documents submitted" value={dateLabel(record.l1SubmittedAt)} />
-                      <Fact label="Reviewed" value={dateLabel(record.reviewedAt)} />
+                      <Fact label={copyText('discovery.reviewed')} value={dateLabel(record.reviewedAt)} />
                     </dl>
                     {record.frozenReason && (
                       <p className="mt-4 text-xs text-destructive">{record.frozenReason}</p>

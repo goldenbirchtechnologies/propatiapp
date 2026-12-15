@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -135,7 +136,7 @@ export async function PATCH(
       if (ticket.tenantId && (validated.status || validated.assignedTo)) await tx.notification.create({ data: {
         userId: ticket.tenantId, type: 'maintenance', title: 'Maintenance request updated',
         body: validated.status ? `Your maintenance request is now ${validated.status.replaceAll('_', ' ')}.` : 'A responsible person was assigned to your maintenance request.',
-        data: { ticketId, status: validated.status ?? ticket.status },
+        data: { alert: alertData(validated.status ? 'ticket' : 'delegated', { status: validated.status ?? ticket.status }), ticketId, status: validated.status ?? ticket.status },
       } });
       return tx.maintenanceTicket.findUniqueOrThrow({
         where: { id: ticketId },
@@ -163,35 +164,10 @@ export async function PATCH(
         .filter((value): value is string => !!value))];
 
       if (notifyUserIds.length > 0) {
-        let notificationTitle = 'Maintenance Ticket Updated';
-        let notificationMessage = `Ticket for ${(updated.listing as { title?: string } | null)?.title || 'a property'} was updated.`;
-
-        if (statusChanged) {
-          if (updated.status === 'resolved') {
-            notificationTitle = 'Maintenance Ticket Resolved';
-            notificationMessage = `Your maintenance ticket for ${(updated.listing as { title?: string } | null)?.title || 'a property'} has been resolved.`;
-          } else if (updated.status === 'closed') {
-            notificationTitle = 'Maintenance Ticket Closed';
-            notificationMessage = `Your maintenance ticket for ${(updated.listing as { title?: string } | null)?.title || 'a property'} has been closed.`;
-          } else if (updated.status === 'in_progress') {
-            notificationTitle = 'Maintenance Ticket In Progress';
-            notificationMessage = `Your maintenance ticket for ${(updated.listing as { title?: string } | null)?.title || 'a property'} is now in progress.`;
-          } else if (updated.status === 'assigned') {
-            notificationTitle = 'Maintenance Ticket Assigned';
-            notificationMessage = `A maintenance ticket for ${(updated.listing as { title?: string } | null)?.title || 'a property'} has been assigned.`;
-          }
-        }
-
-        if (assignmentChanged && !statusChanged) {
-          notificationTitle = 'Maintenance Ticket Assigned';
-          notificationMessage = `A maintenance ticket for ${(updated.listing as { title?: string } | null)?.title || 'a property'} has been assigned.`;
-        }
-
         notificationService.notifyUsersForEvent({
           userIds: notifyUserIds,
           type: 'maintenance',
-          title: notificationTitle,
-          message: notificationMessage,
+          event: { name: 'repairStatus', property: (updated.listing as { title?: string } | null)?.title || '', status: statusChanged ? updated.status : 'assigned' },
           actionUrl: `/dashboard/estate-manager/maintenance/${ticketId}`,
           metadata: { ticketId: updated.id, listingId: updated.listingId, oldStatus: ticket.status, newStatus: updated.status },
           channels: ['inapp'],

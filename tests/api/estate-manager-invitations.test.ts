@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/api-auth', () => ({ withAuth: mocks.auth }));
 vi.mock('@/lib/prisma', () => ({ prisma: mocks }));
 vi.mock('@/lib/email', () => ({ sendEmail: mocks.send }));
+vi.mock('@/i18n/communication', () => ({ organisationInvitation: async () => ({}) }));
 
 const email = 'manager@example.com';
 const url = 'http://localhost/api/dashboard/estate-manager/property-manager-invites';

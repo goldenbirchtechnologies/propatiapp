@@ -1,7 +1,8 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
-import { formatNotificationTime } from '@/lib/notification-utils';
+import { useNotificationText } from '@/i18n/notifications';
 import { getNotificationIcon, getNotificationColor } from '@/lib/notification-icons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui';
@@ -34,6 +35,9 @@ export function NotificationCard({
   onConfirm,
   onDispute,
 }: NotificationCardProps) {
+  const copyText = useTranslations();
+
+  const display = useNotificationText()(notification);
   const Icon = getNotificationIcon(notification.type);
   const iconColor = getNotificationColor(notification.type);
 
@@ -77,7 +81,7 @@ export function NotificationCard({
     <div
       role="button"
       tabIndex={0}
-      aria-label={`${notification.read ? '' : 'Unread '}notification: ${notification.title}`}
+      aria-label={`${notification.read ? '' : 'Unread '}notification: ${display.title}`}
       className={cn(
         'group relative flex w-full cursor-pointer gap-3 border-b border-border/70 px-4 text-left transition-colors last:border-b-0',
         compact ? 'py-3' : 'py-3.5',
@@ -107,10 +111,10 @@ export function NotificationCard({
               notification.read ? 'font-medium text-foreground' : 'font-semibold text-foreground'
             )}
           >
-            {notification.title}
+            {display.title}
           </h4>
           {!notification.read && (
-            <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />
+            <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label={copyText('dashboard.unread')} />
           )}
         </div>
 
@@ -120,12 +124,12 @@ export function NotificationCard({
             notification.read ? 'text-muted-foreground' : 'text-foreground/80'
           )}
         >
-          {notification.body}
+          {display.body}
         </p>
 
         <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="text-xs font-medium text-muted-foreground">
-            {formatNotificationTime(notification.createdAt)}
+            {display.when}
           </span>
 
           {(canConfirm || canDispute) && (
@@ -160,7 +164,7 @@ export function NotificationCard({
               onClick={handleMarkReadToggle}
               className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
             >
-              {notification.read ? 'Mark unread' : 'Mark read'}
+              {notification.read ? 'Mark unread' : copyText('account.markRead')}
             </Button>
           )}
 

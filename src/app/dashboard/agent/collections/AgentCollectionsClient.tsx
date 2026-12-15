@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -101,6 +102,8 @@ const walletCategory: Record<string, string> = {
 };
 
 export default function AgentCollectionsClient({ summary, platformTxns, walletTxns }: Props) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -218,7 +221,7 @@ export default function AgentCollectionsClient({ summary, platformTxns, walletTx
   return (
     <div className={ops.page}>
       <AgentPageHeader
-        title="Rent collection"
+        title={copyText('navigation.rentCollection')}
         description="Review property payments, wallet activity and payouts."
         actions={
           <>
@@ -229,19 +232,19 @@ export default function AgentCollectionsClient({ summary, platformTxns, walletTx
                 onClick={() => exportCsv(filtered)}
               >
                 <Download />
-                Export CSV
+                {copyText('common.exportCsv')}
               </button>
             )}
             <Link href="/dashboard/agent/withdrawals" className={ops.primary}>
               <ArrowUpRight />
-              {summary.walletLocked ? 'View withdrawals' : 'Withdraw funds'}
+              {summary.walletLocked ? 'View withdrawals' : copyText('workspace.withdrawFunds')}
             </Link>
           </>
         }
       />
       <AgentSummary label="Wallet and payment summary">
         <AgentStatCard
-          label="Wallet balance"
+          label={copyText('workflow.wallet')}
           value={amount(summary.walletBalance)}
           icon={<Wallet />}
           sublabel={summary.walletLocked ? 'Wallet locked' : undefined}
@@ -266,14 +269,14 @@ export default function AgentCollectionsClient({ summary, platformTxns, walletTx
           sublabel="Withdrawals and transfers"
         />
       </AgentSummary>
-      <section className={ops.panel} aria-label="Transactions">
+      <section className={ops.panel} aria-label={copyText('workspace.transactions')}>
         {!rows.length ? (
           <Blank
             icon={ArrowLeftRight}
-            title="No transactions yet"
+            title={copyText('workflow.emptyTransactions')}
             action={
               <Link href="/dashboard/agent/invoices" className={ops.link}>
-                View invoices <ArrowUpRight />
+                {copyText('workspace.viewInvoices')} <ArrowUpRight />
               </Link>
             }
           >
@@ -283,7 +286,7 @@ export default function AgentCollectionsClient({ summary, platformTxns, walletTx
           <>
             <div className={ops.top}>
               <h2>
-                Recent transactions{' '}
+                {copyText('workspace.recentTransactions')}{' '}
                 <span>
                   {filtered.length} of {rows.length}
                 </span>
@@ -296,7 +299,7 @@ export default function AgentCollectionsClient({ summary, platformTxns, walletTx
               <ToolbarSearch
                 value={query}
                 onChange={update(setQuery)}
-                placeholder="Search transactions"
+                placeholder={copyText('operations.searchTransactions')}
               />
               <ToolbarSelect
                 ariaLabel="Transaction type"
@@ -321,7 +324,7 @@ export default function AgentCollectionsClient({ summary, platformTxns, walletTx
                 statusFilter !== 'all' ||
                 channelFilter !== 'all') && (
                 <button className={ops.link} onClick={reset}>
-                  Reset
+                  {copyText('common.reset')}
                 </button>
               )}
             </div>
@@ -357,7 +360,7 @@ export default function AgentCollectionsClient({ summary, platformTxns, walletTx
                       aria-label={'View receipt for ' + row.reference}
                     >
                       <Receipt />
-                      Receipt
+                      {copyText('workspace.receipt')}
                     </Link>
                     <button
                       className={ops.link}
@@ -382,29 +385,29 @@ export default function AgentCollectionsClient({ summary, platformTxns, walletTx
       <nav className="flex flex-wrap gap-x-6 gap-y-1" aria-label="Finance shortcuts">
         <Link className={ops.link} href="/dashboard/agent/payments">
           <Wallet />
-          Payment records
+          {copyText('navigation.paymentRecords')}
         </Link>
         <Link className={ops.link} href="/dashboard/agent/commissions">
           <Percent />
-          Commissions
+          {copyText('operations.commissions')}
         </Link>
         {!!rows.length && (
           <Link className={ops.link} href="/dashboard/agent/invoices">
             <FileText />
-            Invoices
+            {copyText('navigation.invoices')}
           </Link>
         )}
         <Link className={ops.link} href="/dashboard/agent/statements">
           <FileText />
-          Statements
+          {copyText('navigation.statements')}
         </Link>
         <Link className={ops.link} href="/dashboard/agent/receipts">
           <Receipt />
-          Receipts
+          {copyText('navigation.receipts')}
         </Link>
         <Link className={ops.link} href="/dashboard/agent/messages">
           <MessagesSquare />
-          Contact support
+          {copyText('common.contactSupport')}
         </Link>
       </nav>
     </div>

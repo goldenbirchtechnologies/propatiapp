@@ -1,3 +1,4 @@
+import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronRight, CreditCard,
   Download, FileText, Heart, House, KeyRound, MapPin, Plus, ReceiptText,
@@ -15,26 +16,28 @@ const shortStatus: Record<string, string> = {
 };
 
 function Welcome({ displayName, now, lease }: TenantOverview) {
+  const copyText = useTranslations();
+
   const firstName = displayName.trim().split(/\s+/)[0];
-  const date = now.toLocaleDateString('en-GB', {
+  const date = now.toLocaleDateString(useLocale() + '-NG', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos',
   });
   return (
     <header className={styles.welcome}>
       <div>
         <time dateTime={localDay(now.toISOString())}><CalendarDays size={15} />{date}</time>
-        <h1>Welcome back, <span>{firstName}</span></h1>
+        <h1>{copyText('dashboard.welcomeBack')} <span>{firstName}</span></h1>
         <p>
-          {lease === undefined ? 'We couldn’t load your lease details.'
-            : lease ? 'Here’s what’s happening with your tenancy.'
-            : 'No active lease yet. Find a home or check your agreements.'}
+          {lease === undefined ? copyText('dashboard.weCouldnTLoadYourLeaseDetails')
+            : lease ? copyText('dashboard.hereSWhatSHappeningWithYourTenancy')
+            : copyText('dashboard.noActiveLeaseYetFindAHomeOrCheckYourAgreements')}
         </p>
         <div className={styles.actions}>
           <Link className={styles.primary} href={lease ? paymentsPath : '/dashboard/tenant/search'}>
-            {lease ? <><CreditCard size={16} /> Manage payments</> : <><Search size={16} /> Browse listings</>}
+            {lease ? <><CreditCard size={16} /> {copyText('dashboard.managePayments')}</> : <><Search size={16} /> {copyText('dashboard.browseListings')}</>}
           </Link>
           <Link className={styles.link} href={lease ? maintenancePath + '/new' : '/dashboard/tenant/agreements'}>
-            {lease ? 'Request a repair' : 'My agreements'} <ArrowRight size={15} />
+            {lease ? copyText('dashboard.requestARepair') : copyText('navigation.myAgreements')} <ArrowRight size={15} />
           </Link>
         </div>
       </div>
@@ -43,20 +46,23 @@ function Welcome({ displayName, now, lease }: TenantOverview) {
 }
 
 function Summary({ saved, applications, reservations, requests }: TenantOverview) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const stats: { label: string; value?: number; href: string; icon: LucideIcon }[] = [
-    { label: 'Saved properties', value: saved, href: '/dashboard/tenant/saved', icon: Heart },
-    { label: 'Applications', value: applications, href: '/dashboard/tenant/applications', icon: FileText },
-    { label: 'Reservations', value: reservations, href: '/dashboard/tenant/reservations', icon: CalendarDays },
-    { label: 'Open requests', value: requests, href: maintenancePath, icon: Wrench },
+    { label: copyText('navigation.savedProperties'), value: saved, href: '/dashboard/tenant/saved', icon: Heart },
+    { label: copyText('navigation.applications'), value: applications, href: '/dashboard/tenant/applications', icon: FileText },
+    { label: copyText('navigation.reservations'), value: reservations, href: '/dashboard/tenant/reservations', icon: CalendarDays },
+    { label: copyText('dashboard.openRequests'), value: requests, href: maintenancePath, icon: Wrench },
   ];
   return (
-    <nav className={styles.summary} aria-label="Tenancy overview">
+    <nav className={styles.summary} aria-label={copyText('dashboard.tenancyOverview')}>
       {stats.map(({ href, icon: Icon, label, value }) => (
         <Link href={href} key={href} className={styles.stat}>
           <span className={styles.icon}><Icon size={21} /></span>
           <span className={styles.statCopy}>
             {label}
-            {value === undefined ? <small>Unavailable</small> : <strong>{value.toLocaleString('en-NG')}</strong>}
+            {value === undefined ? <small>{copyText('common.unavailable')}</small> : <strong>{value.toLocaleString(regionTag)}</strong>}
           </span>
           <ArrowUpRight aria-hidden size={16} />
         </Link>
@@ -66,34 +72,39 @@ function Summary({ saved, applications, reservations, requests }: TenantOverview
 }
 
 function CurrentLease({ lease, now }: { lease: NonNullable<TenantOverview['lease']>; now: Date }) {
+  const copyText = useTranslations();
+  const region = useLocale() + '-NG';
+
+  const annual = copyText('overview.annualRent');
+  const monthly = copyText('overview.monthlyRent');
   const periods: Record<string, string> = {
-    year: 'Annual', yearly: 'Annual', annually: 'Annual', month: 'Monthly', monthly: 'Monthly',
-    quarterly: 'Quarterly', weekly: 'Weekly',
+    year: annual, yearly: annual, annually: annual, month: monthly, monthly,
+    quarterly: copyText('overview.quarterlyRent'), weekly: copyText('overview.weeklyRent'),
   };
   const period = periods[lease.period || ''];
   const days = Math.ceil((Date.parse(lease.end) - now.getTime()) / 86400000);
   return (
-    <section aria-label="Current lease" className={styles.lease}>
+    <section aria-label={copyText('overview.currentLease')} className={styles.lease}>
       {lease.image && <img src={lease.image} alt="" />}
       <div className={styles.property}>
         <span className={styles.active}>
-          <KeyRound size={14} /> Active lease · {days === 1 ? '1 day left' : `${days} days left`}
+          <KeyRound size={14} /> {copyText('overview.activeLease', { count: days })}
         </span>
         <h2>{lease.title}</h2>
         <p><MapPin size={14} />{lease.address}</p>
       </div>
       <div className={styles.term}>
         <div>
-          <span>{period ? `${period} rent` : 'Rent'}</span>
-          <strong>{lease.rent === null ? 'See agreement' : money(lease.rent, lease.currency)}</strong>
+          <span>{period || copyText('navigation.rent')}</span>
+          <strong>{lease.rent === null ? copyText('dashboard.seeAgreement') : money(lease.rent, lease.currency, region)}</strong>
         </div>
-        <progress aria-label="Lease elapsed" value={lease.elapsed} max={100} />
-        <div><span>From {localDate(lease.start)}</span><span>To {localDate(lease.end)}</span></div>
+        <progress aria-label={copyText('overview.leaseElapsed')} value={lease.elapsed} max={100} />
+        <div><span>{copyText('common.from')} {localDate(lease.start, region)}</span><span>{copyText('common.to')} {localDate(lease.end, region)}</span></div>
       </div>
       <div className={styles.leaseLinks}>
-        <Link href={`/dashboard/tenant/agreements/${lease.id}`} className={styles.link}>View agreement <ChevronRight size={15} /></Link>
+        <Link href={`/dashboard/tenant/agreements/${lease.id}`} className={styles.link}>{copyText('dashboard.viewAgreement')} <ChevronRight size={15} /></Link>
         {lease.pdfUrl && <a href={lease.pdfUrl} target="_blank" rel="noopener noreferrer" className={styles.link}>
-          <Download size={14} /> Open PDF
+          <Download size={14} /> {copyText('overview.openPDF')}
         </a>}
       </div>
     </section>
@@ -101,22 +112,25 @@ function CurrentLease({ lease, now }: { lease: NonNullable<TenantOverview['lease
 }
 
 function RecentPayments({ finance }: Pick<TenantOverview, 'finance'>) {
+  const copyText = useTranslations();
+  const region = useLocale() + '-NG';
+
   return (
     <section aria-labelledby="recent-payments" className={styles.payments}>
       <div className={styles.sectionHeading}>
-        <h2 id="recent-payments">Recent payments</h2>
-        <Link href={paymentsPath} className={styles.link}>View all <ArrowRight size={15} /></Link>
+        <h2 id="recent-payments">{copyText('dashboard.recentPayments')}</h2>
+        <Link href={paymentsPath} className={styles.link}>{copyText('common.viewAll')} <ArrowRight size={15} /></Link>
       </div>
       {!finance || !finance.recent.length ? (
         <div className={styles.empty}>
           <span className={styles.icon}><ReceiptText size={23} /></span>
-          <h3>{finance ? 'No payments yet' : 'Payment history unavailable'}</h3>
-          <p>{finance ? 'Your recent transactions will appear here.' : 'Open payments to try again.'}</p>
+          <h3>{finance ? copyText('dashboard.noPaymentsYet') : copyText('dashboard.paymentHistoryUnavailable')}</h3>
+          <p>{finance ? copyText('dashboard.yourRecentTransactionsWillAppearHere') : copyText('dashboard.openPaymentsToTryAgain')}</p>
         </div>
       ) : (
         <div className={styles.ledger}>
           <div className={styles.columns} aria-hidden="true">
-            <span>Transaction</span><span>Date</span><span>Amount</span><span>Status</span>
+            <span>{copyText('common.transaction')}</span><span>{copyText('common.date')}</span><span>{copyText('common.amount')}</span><span>{copyText('common.status')}</span>
           </div>
           <ul>
             {finance.recent.map((payment) => {
@@ -131,8 +145,8 @@ function RecentPayments({ finance }: Pick<TenantOverview, 'finance'>) {
                         <small title={payment.property}>{payment.property}</small>
                       </span>
                     </span>
-                    <time dateTime={payment.createdAt}>{localDate(payment.createdAt)}</time>
-                    <strong>{money(payment.amountKobo, payment.currency)}</strong>
+                    <time dateTime={payment.createdAt}>{localDate(payment.createdAt, region)}</time>
+                    <strong>{money(payment.amountKobo, payment.currency, region)}</strong>
                     <span className={styles.status} data-status={payment.status}>
                       {shortStatus[payment.status] || humanizePaymentType(payment.status)}
                     </span>
@@ -148,32 +162,35 @@ function RecentPayments({ finance }: Pick<TenantOverview, 'finance'>) {
 }
 
 function NextPayment({ finance, now, lease }: TenantOverview) {
+  const copyText = useTranslations();
+  const region = useLocale() + '-NG';
+
   const invoice = finance?.next;
   const next = invoice ? {
-    amount: money(invoice.amountKobo, invoice.currency),
+    amount: money(invoice.amountKobo, invoice.currency, region),
     label: humanizePaymentType(invoice.type),
     date: invoice.dueDate,
     href: '/dashboard/tenant/invoices',
-    action: 'Review invoice',
+    action: copyText('overview.invoice'),
   } : lease?.instalment ? {
-    amount: money(lease.instalment.amount, lease.currency),
-    label: 'Scheduled rent',
+    amount: money(lease.instalment.amount, lease.currency, region),
+    label: copyText('overview.scheduledRent'),
     date: lease.instalment.date,
     href: `/dashboard/tenant/agreements/${lease.id}`,
-    action: 'View schedule',
+    action: copyText('overview.schedule'),
   } : null;
   const overdue = next && localDay(next.date) < localDay(now.toISOString());
   return (
     <section aria-labelledby="next-payment" className={styles.next} data-due={!!finance && !!next}>
       <div className={styles.sectionHeading}>
-        <h2 id="next-payment"><CreditCard size={19} /> Next payment</h2>
-        <Link href={paymentsPath} aria-label="All payments" className={styles.link}><ArrowUpRight size={18} /></Link>
+        <h2 id="next-payment"><CreditCard size={19} /> {copyText('dashboard.nextPayment')}</h2>
+        <Link href={paymentsPath} aria-label={copyText('overview.allPayments')} className={styles.link}><ArrowUpRight size={18} /></Link>
       </div>
-      {!finance ? <p>We couldn’t load your invoices.</p> : next ? (
+      {!finance ? <p>{copyText('dashboard.weCouldnTLoadYourInvoices')}</p> : next ? (
         <>
           <h3>{next.amount}</h3>
           <p data-overdue={!!overdue}>
-            {next.label} · {overdue ? 'Overdue since' : 'Due'} {localDate(next.date)}
+            {next.label} · {overdue ? copyText('dashboard.overdueSince') : copyText('common.due')} {localDate(next.date, region)}
           </p>
           <Link className={styles.primary} href={next.href}>
             {next.action} <ArrowRight size={15} />
@@ -183,9 +200,9 @@ function NextPayment({ finance, now, lease }: TenantOverview) {
         <>
           <div className={styles.clear}>
             <span><Check size={18} /></span>
-            <div><h3>No outstanding invoices</h3><p>Your next invoice will appear here.</p></div>
+            <div><h3>{copyText('dashboard.noOutstandingInvoices')}</h3><p>{copyText('dashboard.yourNextInvoiceWillAppearHere')}</p></div>
           </div>
-          <Link href={paymentsPath} className={styles.link}>Manage payments <ArrowRight size={15} /></Link>
+          <Link href={paymentsPath} className={styles.link}>{copyText('dashboard.managePayments')} <ArrowRight size={15} /></Link>
         </>
       )}
     </section>
@@ -193,13 +210,15 @@ function NextPayment({ finance, now, lease }: TenantOverview) {
 }
 
 function Maintenance({ tickets }: Pick<TenantOverview, 'tickets'>) {
+  const copyText = useTranslations();
+
   return (
     <section className={styles.maintenance} aria-labelledby="maintenance">
       <div className={styles.sectionHeading}>
-        <h2 id="maintenance"><Wrench size={18} /> Maintenance</h2>
-        <Link href={maintenancePath} className={styles.link} aria-label="View maintenance requests"><ArrowUpRight size={18} /></Link>
+        <h2 id="maintenance"><Wrench size={18} /> {copyText('navigation.maintenance')}</h2>
+        <Link href={maintenancePath} className={styles.link} aria-label={copyText('overview.viewMaintenanceRequests')}><ArrowUpRight size={18} /></Link>
       </div>
-      {!tickets ? <p>We couldn’t load your requests.</p> : tickets.length ? (
+      {!tickets ? <p>{copyText('dashboard.weCouldnTLoadYourRequests')}</p> : tickets.length ? (
         <ul>
           {tickets.map((ticket) => (
             <li key={ticket.id}>
@@ -215,16 +234,18 @@ function Maintenance({ tickets }: Pick<TenantOverview, 'tickets'>) {
         </ul>
       ) : (
         <div>
-          <h3>No open requests</h3>
-          <p>Report a repair and track its progress here.</p>
+          <h3>{copyText('dashboard.noOpenRequests')}</h3>
+          <p>{copyText('dashboard.reportARepairAndTrackItsProgressHere')}</p>
         </div>
       )}
-      <Link className={styles.outline} href={`${maintenancePath}/new`}><Plus size={16} /> New request</Link>
+      <Link className={styles.outline} href={`${maintenancePath}/new`}><Plus size={16} /> {copyText('navigation.newRequest')}</Link>
     </section>
   );
 }
 
 export default function TenantDashboard({ data }: { data: TenantOverview }) {
+  const copyText = useTranslations();
+
   return (
     <div className={styles.dashboard}>
       <Welcome {...data} />
@@ -234,13 +255,13 @@ export default function TenantDashboard({ data }: { data: TenantOverview }) {
         <div className={styles.activity}>
           <RecentPayments finance={data.finance} />
           {data.finance?.recent.length === 0 && (
-            <nav className={styles.shortcuts} aria-label="Quick actions">
-              <h2>Quick actions</h2>
+            <nav className={styles.shortcuts} aria-label={copyText('dashboard.quickActions')}>
+              <h2>{copyText('dashboard.quickActions')}</h2>
               <div>
-                <Link href="/dashboard/tenant/wallet"><CreditCard /> Wallet</Link>
-                <Link href="/dashboard/tenant/documents"><FileText /> Documents</Link>
-                <Link href="/dashboard/tenant/receipts"><ReceiptText /> Receipts</Link>
-                <Link href="/dashboard/tenant/screening"><CalendarDays /> Screening</Link>
+                <Link href="/dashboard/tenant/wallet"><CreditCard /> {copyText('navigation.wallet')}</Link>
+                <Link href="/dashboard/tenant/documents"><FileText /> {copyText('navigation.documents')}</Link>
+                <Link href="/dashboard/tenant/receipts"><ReceiptText /> {copyText('navigation.receipts')}</Link>
+                <Link href="/dashboard/tenant/screening"><CalendarDays /> {copyText('navigation.screening')}</Link>
               </div>
             </nav>
           )}

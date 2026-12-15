@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
@@ -150,6 +151,8 @@ function titleize(value: string) {
 }
 
 function TicketCard({ ticket }: { ticket: Ticket }) {
+  const copyText = useTranslations();
+
   const isOverdue =
     ticket.slaState === 'overdue' ||
     (!!ticket.resolutionDueAt &&
@@ -217,7 +220,7 @@ function TicketCard({ ticket }: { ticket: Ticket }) {
       )}
       {ticket.assignedToUser?.fullName && (
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Assigned to <span className="font-medium text-foreground">{ticket.assignedToUser.fullName}</span>
+          {copyText('common.assignedTo')} <span className="font-medium text-foreground">{ticket.assignedToUser.fullName}</span>
         </p>
       )}
     </Link>
@@ -229,6 +232,9 @@ function getLocalKey(date: Date) {
 }
 
 export default function EstateManagerMaintenanceWorkspace() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [view, setView] = useState<WorkspaceView>('board');
@@ -425,14 +431,14 @@ export default function EstateManagerMaintenanceWorkspace() {
 
   return (
     <MaintenanceSectionFrame
-      title="Maintenance"
+      title={copyText('navigation.maintenance')}
       description="Track requests, response targets and repairs across your properties."
       actions={
         <>
           <Button asChild variant="outline">
             <a href={exportHref} download>
               <Download aria-hidden />
-              Export CSV
+              {copyText('common.exportCsv')}
             </a>
           </Button>
           <Button
@@ -442,7 +448,7 @@ export default function EstateManagerMaintenanceWorkspace() {
             }}
           >
             <Plus aria-hidden />
-            Create request
+            {copyText('workspace.createRequest')}
           </Button>
         </>
       }
@@ -450,7 +456,7 @@ export default function EstateManagerMaintenanceWorkspace() {
       {metrics && result ? (
         <section aria-label="Maintenance overview" className="mm-stats">
           <Metric
-            label="Open requests"
+            label={copyText('dashboard.openRequests')}
             value={metrics.totalOpen}
             icon={Wrench}
             selected={status === 'active'}
@@ -461,7 +467,7 @@ export default function EstateManagerMaintenanceWorkspace() {
             </button>
           </Metric>
           <Metric
-            label="In progress"
+            label={copyText('common.inProgress')}
             tone="blue"
             value={metrics.inProgress}
             icon={RefreshCw}
@@ -473,7 +479,7 @@ export default function EstateManagerMaintenanceWorkspace() {
             </button>
           </Metric>
           <Metric
-            label="Overdue"
+            label={copyText('common.overdue')}
             tone="red"
             value={metrics.overdue}
             icon={Clock3}
@@ -487,7 +493,7 @@ export default function EstateManagerMaintenanceWorkspace() {
           <Metric
             label="Repair costs"
             icon={Coins}
-            value={'₦' + metrics.expenditure.toLocaleString('en-NG')}
+            value={'₦' + metrics.expenditure.toLocaleString(regionTag)}
             href={'/dashboard/estate-manager/maintenance/expenses?period=' + metrics.reportingDays}
           >
             <Period
@@ -504,7 +510,7 @@ export default function EstateManagerMaintenanceWorkspace() {
       <section className="mm-panel" aria-label="Request queue">
         <header className="mm-head">
           <div className="mm-row">
-            <h2>Requests {result && <span className="mm-count">{result.pagination.total}</span>}</h2>
+            <h2>{copyText('navigation.requests')} {result && <span className="mm-count">{result.pagination.total}</span>}</h2>
             {metrics && (
               <Link
                 className="mm-link"
@@ -555,7 +561,7 @@ export default function EstateManagerMaintenanceWorkspace() {
             aria-controls="mm-filters"
             onClick={() => setFiltersOpen(!filtersOpen)}
           >
-            <SlidersHorizontal aria-hidden /> Filters{' '}
+            <SlidersHorizontal aria-hidden /> {copyText('common.filters')}{' '}
             {activeFilters > 0 && <span className="mm-count">{activeFilters}</span>}
           </Button>
           <label className="sr-only" htmlFor="maintenance-sort">
@@ -570,23 +576,23 @@ export default function EstateManagerMaintenanceWorkspace() {
               setPage(1);
             }}
           >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="priority">Priority</option>
+            <option value="newest">{copyText('common.newestFirst')}</option>
+            <option value="oldest">{copyText('workspace.oldestFirst')}</option>
+            <option value="priority">{copyText('common.priority')}</option>
             <option value="due">Response target</option>
-            <option value="status">Status</option>
+            <option value="status">{copyText('common.status')}</option>
             <option value="title">Issue</option>
           </select>
 
           {hasFilters && (
             <Button variant="ghost" size="sm" onClick={resetFilters}>
-              Clear
+              {copyText('common.clear')}
             </Button>
           )}
         </div>
         <div id="mm-filters" className="mm-filters" hidden={!filtersOpen}>
           <label>
-            Status
+            {copyText('common.status')}
             <select
               id="maintenance-status"
               className={controlClass}
@@ -596,17 +602,17 @@ export default function EstateManagerMaintenanceWorkspace() {
                 setPage(1);
               }}
             >
-              <option value="">All statuses</option>
-              <option value="active">Open requests</option>
-              <option value="open">New</option>
-              <option value="assigned">Assigned</option>
-              <option value="in_progress">In progress</option>
+              <option value="">{copyText('common.allStatuses')}</option>
+              <option value="active">{copyText('dashboard.openRequests')}</option>
+              <option value="open">{copyText('account.new')}</option>
+              <option value="assigned">{copyText('common.assigned')}</option>
+              <option value="in_progress">{copyText('common.inProgress')}</option>
               <option value="resolved">Awaiting verification</option>
-              <option value="closed">Closed</option>
+              <option value="closed">{copyText('common.closed')}</option>
             </select>
           </label>
           <label>
-            Priority
+            {copyText('common.priority')}
             <select
               id="maintenance-priority"
               className={controlClass}
@@ -624,7 +630,7 @@ export default function EstateManagerMaintenanceWorkspace() {
             </select>
           </label>
           <label>
-            Category
+            {copyText('common.category')}
             <select
               id="maintenance-category"
               className={controlClass}
@@ -634,13 +640,13 @@ export default function EstateManagerMaintenanceWorkspace() {
                 setPage(1);
               }}
             >
-              <option value="">All categories</option>
+              <option value="">{copyText('common.allCategories')}</option>
               <option value="plumbing">Plumbing</option>
               <option value="electrical">Electrical</option>
               <option value="structural">Structural</option>
-              <option value="security">Security</option>
+              <option value="security">{copyText('common.security')}</option>
               <option value="cleaning">Cleaning</option>
-              <option value="other">Other</option>
+              <option value="other">{copyText('common.other')}</option>
             </select>
           </label>
           <label>
@@ -655,7 +661,7 @@ export default function EstateManagerMaintenanceWorkspace() {
               }}
             >
               <option value="">All response targets</option>
-              <option value="overdue">Overdue</option>
+              <option value="overdue">{copyText('common.overdue')}</option>
               <option value="on_track">On track</option>
               <option value="not_recorded">No target recorded</option>
             </select>
@@ -663,7 +669,7 @@ export default function EstateManagerMaintenanceWorkspace() {
         </div>
         {result && result.pagination.total > result.data.length && (
           <p className="px-4 pb-3 text-xs text-muted-foreground">
-            Showing {(page - 1) * result.pagination.limit + 1}–
+            {copyText('common.showing')} {(page - 1) * result.pagination.limit + 1}–
             {(page - 1) * result.pagination.limit + result.data.length}
           </p>
         )}
@@ -672,7 +678,7 @@ export default function EstateManagerMaintenanceWorkspace() {
             {maintenanceQuery.error.message}
             <Button variant="outline" onClick={() => maintenanceQuery.refetch()}>
               <RefreshCw aria-hidden />
-              Try again
+              {copyText('common.tryAgain')}
             </Button>
           </div>
         ) : maintenanceQuery.isLoading || maintenanceQuery.isPlaceholderData ? (
@@ -696,7 +702,7 @@ export default function EstateManagerMaintenanceWorkspace() {
               }}
             >
               <Plus aria-hidden />
-              Create request
+              {copyText('workspace.createRequest')}
             </Button>
           </Empty>
         ) : view === 'board' ? (
@@ -743,9 +749,9 @@ export default function EstateManagerMaintenanceWorkspace() {
               <thead className="bg-zinc-50 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground dark:bg-zinc-950/50">
                 <tr>
                   <th className="px-4 py-3">Request</th>
-                  <th className="px-4 py-3">Property / unit</th>
-                  <th className="px-4 py-3">Priority</th>
-                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">{copyText('workspace.propertyUnit')}</th>
+                  <th className="px-4 py-3">{copyText('common.priority')}</th>
+                  <th className="px-4 py-3">{copyText('common.status')}</th>
                   <th className="px-4 py-3">Reported by</th>
                   <th className="px-4 py-3">Response target</th>
                 </tr>
@@ -785,7 +791,7 @@ export default function EstateManagerMaintenanceWorkspace() {
                         titleize(ticket.status)}
                     </td>
                     <td data-label="Reported by" className="px-4 py-3 text-xs text-muted-foreground">
-                      {ticket.raisedByUser?.fullName ?? 'Not recorded'}
+                      {ticket.raisedByUser?.fullName ?? copyText('common.notRecorded')}
                     </td>
                     <td data-label="Response target" className="px-4 py-3 text-xs text-muted-foreground">
                       {dateLabel(ticket.resolutionDueAt)}
@@ -808,18 +814,18 @@ export default function EstateManagerMaintenanceWorkspace() {
                 <Button
                   variant="outline"
                   size="icon-sm"
-                  aria-label="Previous month"
+                  aria-label={copyText('workspace.previousMonth')}
                   onClick={() => changeMonth(-1)}
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <span className="min-w-28 text-center text-sm font-medium">
-                  {calendarMonth.toLocaleDateString('en-NG', { month: 'long', year: 'numeric' })}
+                  {calendarMonth.toLocaleDateString(regionTag, { month: 'long', year: 'numeric' })}
                 </span>
                 <Button
                   variant="outline"
                   size="icon-sm"
-                  aria-label="Next month"
+                  aria-label={copyText('workspace.nextMonth')}
                   onClick={() => changeMonth(1)}
                 >
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -830,7 +836,7 @@ export default function EstateManagerMaintenanceWorkspace() {
               <p role="alert" className="mm-failure">
                 {workOrderCalendarQuery.error.message}
                 <Button variant="outline" onClick={() => workOrderCalendarQuery.refetch()}>
-                  Retry
+                  {copyText('common.retry')}
                 </Button>
               </p>
             )}
@@ -878,7 +884,7 @@ export default function EstateManagerMaintenanceWorkspace() {
               </div>
               <aside className="border-t border-zinc-200 pt-3 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0 dark:border-zinc-800">
                 <h3 className="text-sm font-semibold text-foreground">
-                  {new Date(`${selectedDate}T12:00:00`).toLocaleDateString('en-NG', {
+                  {new Date(`${selectedDate}T12:00:00`).toLocaleDateString(regionTag, {
                     weekday: 'long',
                     day: 'numeric',
                     month: 'long',
@@ -914,7 +920,7 @@ export default function EstateManagerMaintenanceWorkspace() {
         {!maintenanceQuery.isLoading && result && result.pagination.totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-3 text-xs text-muted-foreground dark:border-zinc-800">
             <span>
-              Page {result.pagination.page} of {result.pagination.totalPages}
+              {copyText('common.page')} {result.pagination.page} of {result.pagination.totalPages}
             </span>
             <div className="flex gap-2">
               <Button
@@ -924,7 +930,7 @@ export default function EstateManagerMaintenanceWorkspace() {
                 onClick={() => setPage((value) => Math.max(1, value - 1))}
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                Previous
+                {copyText('common.previous')}
               </Button>
               <Button
                 variant="outline"
@@ -932,7 +938,7 @@ export default function EstateManagerMaintenanceWorkspace() {
                 disabled={page >= result.pagination.totalPages}
                 onClick={() => setPage((value) => value + 1)}
               >
-                Next
+                {copyText('common.next')}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </div>
@@ -949,7 +955,7 @@ export default function EstateManagerMaintenanceWorkspace() {
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
             <label htmlFor="request-property" className="mb-1.5 block text-sm font-medium text-foreground">
-              Property
+              {copyText('common.property')}
             </label>
             <select
               id="request-property"
@@ -958,7 +964,7 @@ export default function EstateManagerMaintenanceWorkspace() {
               value={listingId}
               onChange={(event) => setListingId(event.target.value)}
             >
-              <option value="">Select a property</option>
+              <option value="">{copyText('workspace.selectAProperty')}</option>
               {(locationQuery.data?.properties ?? []).map((property) => (
                 <option key={property.id} value={property.id}>
                   {property.title}
@@ -984,7 +990,7 @@ export default function EstateManagerMaintenanceWorkspace() {
           </div>
           <div>
             <label htmlFor="request-title" className="mb-1.5 block text-sm font-medium text-foreground">
-              Issue title
+              {copyText('workspace.issueTitle')}
             </label>
             <Input
               id="request-title"
@@ -998,7 +1004,7 @@ export default function EstateManagerMaintenanceWorkspace() {
           </div>
           <div>
             <label htmlFor="request-description" className="mb-1.5 block text-sm font-medium text-foreground">
-              Description
+              {copyText('common.description')}
             </label>
             <textarea
               id="request-description"
@@ -1015,7 +1021,7 @@ export default function EstateManagerMaintenanceWorkspace() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="request-category" className="mb-1.5 block text-sm font-medium text-foreground">
-                Category
+                {copyText('common.category')}
               </label>
               <select
                 id="request-category"
@@ -1026,14 +1032,14 @@ export default function EstateManagerMaintenanceWorkspace() {
                 <option value="plumbing">Plumbing</option>
                 <option value="electrical">Electrical</option>
                 <option value="structural">Structural</option>
-                <option value="security">Security</option>
+                <option value="security">{copyText('common.security')}</option>
                 <option value="cleaning">Cleaning</option>
-                <option value="other">Other</option>
+                <option value="other">{copyText('common.other')}</option>
               </select>
             </div>
             <div>
               <label htmlFor="request-priority" className="mb-1.5 block text-sm font-medium text-foreground">
-                Priority
+                {copyText('common.priority')}
               </label>
               <select
                 id="request-priority"
@@ -1058,13 +1064,13 @@ export default function EstateManagerMaintenanceWorkspace() {
           )}
           <div className="flex justify-end gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
             <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {copyText('common.cancel')}
             </Button>
             <Button
               type="submit"
               disabled={creating || !listingId || locationQuery.isError || locationQuery.isLoading}
             >
-              {creating ? 'Creating…' : 'Create request'}
+              {creating ? copyText('common.creating') : copyText('workspace.createRequest')}
             </Button>
           </div>
         </form>

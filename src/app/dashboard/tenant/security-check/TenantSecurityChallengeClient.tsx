@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, Check, Loader2, LockKeyhole, MessageSquareText, ShieldCheck } from 'lucide-react';
@@ -13,6 +14,8 @@ async function readJson(response: Response) {
 }
 
 export default function TenantSecurityChallengeClient({ nextPath }: { nextPath: string }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [method, setMethod] = useState<Method>('totp');
   const [status, setStatus] = useState<SecurityStatus | null>(null);
@@ -130,7 +133,7 @@ export default function TenantSecurityChallengeClient({ nextPath }: { nextPath: 
         {notice && <p role="status" className="flex items-start gap-2 text-sm text-emerald-700 dark:text-emerald-300"><Check className="mt-0.5 h-4 w-4 shrink-0" />{notice}</p>}
         {error && <p role="alert" className="flex items-start gap-2 text-sm text-red-700 dark:text-red-300"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
 
-        <Button type="submit" disabled={busy || !code || (method === 'sms' && !smsSent)} className="w-full gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" />Verifying…</> : <><ShieldCheck className="h-4 w-4" />Continue securely</>}</Button>
+        <Button type="submit" disabled={busy || !code || (method === 'sms' && !smsSent)} className="w-full gap-2">{busy ? <><Loader2 className="h-4 w-4 animate-spin" />{copyText('workspace.verifying')}</> : <><ShieldCheck className="h-4 w-4" />Continue securely</>}</Button>
       </form>
       <div className="border-t border-zinc-200 px-6 py-4 dark:border-white/[0.08]"><p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">If you have lost access to all of your methods, use the account recovery process or <a href="mailto:support@propati.ng?subject=Account%20recovery" className="font-medium text-emerald-700 underline underline-offset-2 dark:text-emerald-300">contact Propatibox support</a>.</p></div>
     </section>

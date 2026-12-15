@@ -1,3 +1,4 @@
+import { signupLanguage } from '@/i18n/config';
 
 import { currentUser } from '@clerk/nextjs/server';
 import { prisma } from './prisma';
@@ -51,6 +52,7 @@ async function ensurePrismaUserFromClerk() {
   return prisma.user.create({
     data: {
       clerkId: clerkUser.id,
+      preferredLanguage: signupLanguage(clerkUser.unsafeMetadata),
       ...commonData,
       role,
       isActive: true,
@@ -166,6 +168,7 @@ export async function syncClerkUser(clerkUser: Awaited<ReturnType<typeof current
   return prisma.user.create({
     data: {
       clerkId: clerkUser.id,
+      preferredLanguage: signupLanguage(clerkUser.unsafeMetadata),
       email,
       fullName,
       avatarUrl: clerkUser.imageUrl,

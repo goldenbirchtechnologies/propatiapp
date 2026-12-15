@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -7,6 +8,8 @@ import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import Link from 'next/link';
 
 export default async function AdminAgreementsPage() {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
@@ -35,7 +38,7 @@ export default async function AdminAgreementsPage() {
 
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Agreements</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.agreements')}</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1">Manage platform agreements, terms, and contracts.</p>
         </div>
 
@@ -49,7 +52,7 @@ export default async function AdminAgreementsPage() {
             <p className="text-2xl font-bold text-primary mt-2">{signedCount.toLocaleString()}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">Draft</p>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">{copyText('common.draft')}</p>
             <p className="text-2xl font-bold text-amber-600 mt-2">{draftCount.toLocaleString()}</p>
           </div>
         </div>
@@ -67,10 +70,10 @@ export default async function AdminAgreementsPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 dark:border-white/[0.08] text-left text-zinc-600 dark:text-zinc-400">
-                    <th className="p-3 font-medium">Listing</th>
-                    <th className="p-3 font-medium">Landlord</th>
-                    <th className="p-3 font-medium">Tenant</th>
-                    <th className="p-3 font-medium">Status</th>
+                    <th className="p-3 font-medium">{copyText('common.listing')}</th>
+                    <th className="p-3 font-medium">{copyText('navigation.landlord')}</th>
+                    <th className="p-3 font-medium">{copyText('navigation.tenant')}</th>
+                    <th className="p-3 font-medium">{copyText('common.status')}</th>
                   </tr>
                 </thead>
                 <tbody>

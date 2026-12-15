@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, successResponse } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -78,6 +79,7 @@ export async function POST(
         title: 'Verification Rejected',
         body: `Your property "${verification.listing.title}" verification was rejected at Layer ${layerToReject}. Reason: ${validated.reason}`,
         data: {
+          alert: alertData('rejected', { property: verification.listing.title, layer: layerToReject, reason: validated.reason }),
           verificationId: verification.id,
           listingId: verification.listingId,
           layer: layerToReject,

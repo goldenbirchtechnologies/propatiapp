@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { prisma } from '@/lib/prisma';
 import DashboardShell from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
@@ -5,6 +6,8 @@ import { ADMIN_NAVIGATION } from '@/lib/navigation';
 import Link from 'next/link';
 
 export default async function AdminDisputeDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const copyText = await getTranslations();
+
   const { id } = await params;
 
   const tx = await prisma.transaction.findUnique({
@@ -32,9 +35,9 @@ export default async function AdminDisputeDetailPage({ params }: { params: Promi
           <div className="flex items-center gap-4">
             <div>
               <h1 className="text-2xl font-semibold tracking-tight">Dispute Review</h1>
-              <p className="text-zinc-600 dark:text-zinc-400">{tx.listing?.title || 'Transaction'}</p>
+              <p className="text-zinc-600 dark:text-zinc-400">{tx.listing?.title || copyText('common.transaction')}</p>
             </div>
-            <Link href="/dashboard/admin/disputes" className="ml-auto text-sm underline">Back</Link>
+            <Link href="/dashboard/admin/disputes" className="ml-auto text-sm underline">{copyText('common.back')}</Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -49,7 +52,7 @@ export default async function AdminDisputeDetailPage({ params }: { params: Promi
               <p className="text-xs text-zinc-600 dark:text-zinc-400">{tx.payee?.email ?? ''}</p>
             </div>
             <div className="glass-card p-4">
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">Agent</p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('navigation.agent')}</p>
               <p className="text-sm font-medium mt-1">{tx.agent?.fullName ?? '—'}</p>
               <p className="text-xs text-zinc-600 dark:text-zinc-400">{tx.agent?.email ?? ''}</p>
             </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -187,6 +188,8 @@ export default function AddListingClient({
   successHref,
   publishBlocked = false,
 }: Props) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const [selectedUnitId, setSelectedUnitId] = useState(initialUnitId);
@@ -648,7 +651,7 @@ export default function AddListingClient({
   if (!vacantUnits.length && !registeredSpaces.length)
     return (
       <div className={s.workspace}>
-        <h1>Create listing</h1>
+        <h1>{copyText('common.createListing')}</h1>
         <section className={e.noSpaces}>
           <div>
             <Architecture panorama />
@@ -657,11 +660,11 @@ export default function AddListingClient({
           <p>Register a property or add an available space before creating a listing.</p>
           <div className={s.actions}>
             <Link className={s.btn} href={propertiesHref ?? basePath + '/properties'}>
-              View properties
+              {copyText('workspace.viewProperties')}
             </Link>
             <Link className={s.primary} href={newPropertyHref ?? basePath + '/properties/new'}>
               <Plus size={16} />
-              Add property
+              {copyText('common.addProperty')}
             </Link>
           </div>
         </section>
@@ -670,7 +673,7 @@ export default function AddListingClient({
   return (
     <>
       <Editor
-        title="Create listing"
+        title={copyText('common.createListing')}
         back={propertiesHref ?? basePath + '/properties'}
         step={currentStep}
         steps={['Property details', 'Pricing & terms', 'Photos & features', 'Review & publish']}
@@ -700,7 +703,7 @@ export default function AddListingClient({
             </small>
             <button className={s.btn} disabled={submitting} onClick={() => saveLocal()}>
               <Save size={16} />
-              Save draft
+              {copyText('common.saveDraft')}
             </button>
           </>
         }
@@ -734,11 +737,11 @@ export default function AddListingClient({
               onClick={currentStep === 0 ? () => router.back() : goToPrevious}
             >
               <ArrowLeft size={16} />
-              Back
+              {copyText('common.back')}
             </button>
             {currentStep < 3 ? (
               <button className={s.primary} onClick={goToNext}>
-                Continue <ArrowRight size={16} />
+                {copyText('common.continue')} <ArrowRight size={16} />
               </button>
             ) : (
               <button
@@ -747,7 +750,7 @@ export default function AddListingClient({
                 onClick={() => submit(publishBlocked ? 'draft' : 'active')}
               >
                 {submitting && <Loader2 size={16} className="animate-spin" />}
-                {publishBlocked ? 'Save draft' : 'Publish listing'}
+                {publishBlocked ? copyText('common.saveDraft') : copyText('operations.publishListing')}
                 <ChevronRight size={16} />
               </button>
             )}
@@ -759,7 +762,7 @@ export default function AddListingClient({
             <section>
               <h2>
                 <Store size={18} />
-                Listing type
+                {copyText('workflow.listingType')}
               </h2>
               <p>Choose how you want to offer this space.</p>
               <div className={e.options}>
@@ -806,7 +809,7 @@ export default function AddListingClient({
               </div>
               {group ? (
                 <div className={e.inventory}>
-                  <div role="group" aria-label="Properties">
+                  <div role="group" aria-label={copyText('navigation.properties')}>
                     {inventoryGroups.map((item) => (
                       <button
                         key={item.id}
@@ -826,7 +829,7 @@ export default function AddListingClient({
                     ))}
                   </div>
                   <label className={e.propertyPicker}>
-                    Property
+                    {copyText('common.property')}
                     <select value={group.id} onChange={(event) => setGroupId(event.target.value)}>
                       {inventoryGroups.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -921,7 +924,7 @@ export default function AddListingClient({
             <Section
               id="media"
               icon={ImageIcon}
-              title="Photos"
+              title={copyText('workflow.photos')}
               hint={`Add ${type === 'short_let' ? '5' : '1'} to 10 photos. Drag to reorder or choose a cover. Local drafts don’t include photos.`}
             >
               <div
@@ -1027,7 +1030,7 @@ export default function AddListingClient({
             <Section
               id="details"
               icon={FileText}
-              title="Property details"
+              title={copyText('common.propertyDetails')}
               hint="Check the details people will see on the marketplace."
             >
               <div className={e.fields}>
@@ -1042,20 +1045,20 @@ export default function AddListingClient({
                   )}
                 </label>
                 <label>
-                  <span className="field-label">Property type</span>
+                  <span className="field-label">{copyText('common.propertyType')}</span>
                   <select {...form.register('propertyType')} className="field-select">
-                    <option value="apartment">Apartment</option>
-                    <option value="house">House</option>
-                    <option value="duplex">Duplex</option>
-                    <option value="land">Land</option>
-                    <option value="office">Office</option>
-                    <option value="shop">Shop</option>
-                    <option value="warehouse">Warehouse</option>
+                    <option value="apartment">{copyText('common.apartment')}</option>
+                    <option value="house">{copyText('common.house')}</option>
+                    <option value="duplex">{copyText('public.duplex')}</option>
+                    <option value="land">{copyText('navigation.land')}</option>
+                    <option value="office">{copyText('public.office')}</option>
+                    <option value="shop">{copyText('public.shop')}</option>
+                    <option value="warehouse">{copyText('public.warehouse')}</option>
                   </select>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <label>
-                    <span className="field-label">Beds</span>
+                    <span className="field-label">{copyText('common.beds')}</span>
                     <input
                       type="number"
                       min="0"
@@ -1063,7 +1066,7 @@ export default function AddListingClient({
                     />
                   </label>
                   <label>
-                    <span className="field-label">Baths</span>
+                    <span className="field-label">{copyText('discovery.baths')}</span>
                     <input
                       type="number"
                       min="0"
@@ -1071,7 +1074,7 @@ export default function AddListingClient({
                     />
                   </label>
                   <label>
-                    <span className="field-label">Toilets</span>
+                    <span className="field-label">{copyText('discovery.toilets')}</span>
                     <input
                       type="number"
                       min="0"
@@ -1088,15 +1091,15 @@ export default function AddListingClient({
                   />
                 </label>
                 <label>
-                  <span className="field-label">Furnishing</span>
+                  <span className="field-label">{copyText('common.furnishing')}</span>
                   <select
                     {...form.register('furnished', {
                       setValueAs: (value) => value === 'true',
                     })}
                     className="field-select"
                   >
-                    <option value="false">Unfurnished</option>
-                    <option value="true">Furnished</option>
+                    <option value="false">{copyText('discovery.unfurnished')}</option>
+                    <option value="true">{copyText('common.furnished')}</option>
                   </select>
                 </label>
               </div>
@@ -1121,10 +1124,10 @@ export default function AddListingClient({
                 <label>
                   <span className="field-label">
                     {type === 'sale'
-                      ? 'Asking price'
+                      ? copyText('workflow.asking')
                       : type === 'short_let'
                         ? 'Nightly rate'
-                        : 'Price'}{' '}
+                        : copyText('common.price')}{' '}
                     *
                   </span>
                   <div className="relative">
@@ -1142,7 +1145,7 @@ export default function AddListingClient({
                   )}
                 </label>
                 <label>
-                  <span className="field-label">Payment frequency</span>
+                  <span className="field-label">{copyText('operations.paymentFrequency')}</span>
                   <select {...form.register('pricePeriod')} className="field-select">
                     {type === 'short_let' ? (
                       <option value="night">Per night</option>
@@ -1150,7 +1153,7 @@ export default function AddListingClient({
                       <option value="total">One-time purchase</option>
                     ) : (
                       <>
-                        <option value="month">Per month</option>
+                        <option value="month">{copyText('discovery.perMonth')}</option>
                         <option value="year">Per year</option>
                       </>
                     )}
@@ -1169,7 +1172,7 @@ export default function AddListingClient({
                       />
                     </label>
                     <label>
-                      <span className="field-label">Service charge</span>
+                      <span className="field-label">{copyText('common.serviceCharge')}</span>
                       <input
                         type="number"
                         min="0"
@@ -1199,7 +1202,7 @@ export default function AddListingClient({
             <Section
               id="location"
               icon={MapPin}
-              title="Location"
+              title={copyText('common.location')}
               hint="Check the address for this listing."
             >
               <div className={e.fields}>
@@ -1224,7 +1227,7 @@ export default function AddListingClient({
                   )}
                 </label>
                 <label>
-                  <span className="field-label">State</span>
+                  <span className="field-label">{copyText('common.state')}</span>
                   <input {...form.register('state')} />
                 </label>
               </div>
@@ -1263,7 +1266,7 @@ export default function AddListingClient({
             <Section
               id="marketing"
               icon={Megaphone}
-              title="Description"
+              title={copyText('common.description')}
               hint="Be specific about the home, the neighbourhood and what makes it a good fit."
             >
               <label>
@@ -1295,7 +1298,7 @@ export default function AddListingClient({
               </div>
               <button className={s.btn} type="button" onClick={() => setCurrentStep(0)}>
                 <Pencil size={15} />
-                Edit details
+                {copyText('workflow.edit')}
               </button>
             </div>
             {showReviewErrors && reviewIssues.length > 0 && (
@@ -1323,7 +1326,7 @@ export default function AddListingClient({
             <Gallery images={images} />
             <div className={e.previewHead}>
               <div>
-                <h3>{previewTitle || 'Untitled listing'}</h3>
+                <h3>{previewTitle || copyText('workspace.untitledListing')}</h3>
                 <p>
                   <MapPin size={15} />
                   {[values.area, values.state].filter(Boolean).join(', ') || 'Area not added'}
@@ -1349,10 +1352,10 @@ export default function AddListingClient({
               {type === 'short_let' && !!shortletDetails.beds_count && (
                 <span>{count(shortletDetails.beds_count, 'bed')}</span>
               )}
-              {values.furnished && <span>Furnished</span>}
+              {values.furnished && <span>{copyText('common.furnished')}</span>}
             </div>
             <div>
-              <h3>About this property</h3>
+              <h3>{copyText('discovery.aboutThisProperty')}</h3>
               <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
                 {(type === 'short_let' && shortletDetails.stay_description) ||
                   values.description ||
@@ -1361,7 +1364,7 @@ export default function AddListingClient({
             </div>
             {type === 'short_let' && !!shortletDetails.house_rules?.length && (
               <div>
-                <h3>House rules</h3>
+                <h3>{copyText('discovery.houseRules')}</h3>
                 <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
                   {shortletDetails.house_rules.map((rule) => (
                     <li key={rule}>{rule}</li>
@@ -1371,7 +1374,7 @@ export default function AddListingClient({
             )}
             {values.amenities?.length ? (
               <div>
-                <h3>Amenities</h3>
+                <h3>{copyText('common.amenities')}</h3>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {values.amenities.map((amenity) => (
                     <span
@@ -1410,7 +1413,7 @@ export default function AddListingClient({
               ? 'Your listing is saved as a draft while onboarding is completed.'
               : 'Your listing is live on the marketplace.'
         }
-        actionLabel="View listing"
+        actionLabel={copyText('common.viewListing')}
       />
     </>
   );

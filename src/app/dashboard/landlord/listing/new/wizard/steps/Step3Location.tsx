@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { Input } from '@/components/ui/input';
@@ -41,6 +42,8 @@ export interface Step3Props {
 }
 
 export default function Step3Location({ value, onChange }: Step3Props) {
+  const copyText = useTranslations();
+
   const [address, setAddress] = useState(value?.formatted_address ?? '');
   const [lat, setLat] = useState(value?.coordinates?.lat?.toString() ?? '');
   const [lng, setLng] = useState(value?.coordinates?.lng?.toString() ?? '');
@@ -101,7 +104,7 @@ export default function Step3Location({ value, onChange }: Step3Props) {
                 <Input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSearch()} placeholder="Search address in Lagos..." className="pl-9" />
               </div>
               <Button onClick={handleSearch} disabled={searching} className="bg-primary hover:bg-[var(--sovereign-hover)] text-white">
-                {searching ? 'Searching...' : 'Search'}
+                {searching ? 'Searching...' : copyText('navigation.search')}
               </Button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -111,11 +114,11 @@ export default function Step3Location({ value, onChange }: Step3Props) {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label htmlFor="lat" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Latitude</Label>
+                  <Label htmlFor="lat" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{copyText('operations.latitude')}</Label>
                   <Input id="lat" value={lat} onChange={(e) => { setLat(e.target.value); const n = parseFloat(e.target.value); if (Number.isFinite(n)) sync({ coordinates: { lat: n, lng: lngNum } as Location['coordinates'] }); }} />
                 </div>
                 <div>
-                  <Label htmlFor="lng" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Longitude</Label>
+                  <Label htmlFor="lng" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{copyText('operations.longitude')}</Label>
                   <Input id="lng" value={lng} onChange={(e) => { setLng(e.target.value); const n = parseFloat(e.target.value); if (Number.isFinite(n)) sync({ coordinates: { lat: latNum, lng: n } as Location['coordinates'] }); }} />
                 </div>
               </div>

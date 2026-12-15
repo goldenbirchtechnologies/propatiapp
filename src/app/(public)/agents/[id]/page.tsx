@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { cache } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -42,7 +44,8 @@ export async function generateMetadata({ params }: { params: RouteParams }): Pro
   const { id } = await params;
   const agent = await loadProfile(id).catch(() => null);
   if (!agent) {
-    return { title: "Agent profile not found" };
+    const copyText = await getTranslations();
+    return { title: copyText('discovery.agentProfileNotFound') };
   }
   return {
     title: `${agent.name} | Agent profile`,
@@ -81,6 +84,8 @@ function listingPricePeriod(listing: PublicAgentListing): string {
 }
 
 function ListingCard({ listing }: { listing: PublicAgentListing }) {
+  const copyText = useTranslations();
+
   return (
     <article className="overflow-hidden rounded-[var(--radius-card)] border border-border bg-card">
       <div className="relative aspect-[16/9] bg-muted">
@@ -120,7 +125,7 @@ function ListingCard({ listing }: { listing: PublicAgentListing }) {
             href={`/listings/${listing.id}`}
             className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
           >
-            View listing
+            {copyText('common.viewListing')}
             <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </div>
@@ -130,6 +135,8 @@ function ListingCard({ listing }: { listing: PublicAgentListing }) {
 }
 
 export default async function PublicAgentProfilePage({ params }: { params: RouteParams }) {
+  const copyText = await getTranslations();
+
   const { id } = await params;
   const agent = await loadProfile(id);
   if (!agent) notFound();
@@ -150,7 +157,7 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
       <section className={e.hero}>
         <div className={e.wrap}>
           <Link className={s.back} href="/find-agent">
-            <ArrowLeft size={16} /> Agent directory
+            <ArrowLeft size={16} /> {copyText('workspace.agentDirectory')}
           </Link>
           <div className={s.identity}>
             <AgentAvatar agent={agent} large />
@@ -178,11 +185,11 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
             </div>
             <div className={s.actions}>
               <a className={e.button} href="#enquire">
-                <MessageSquare size={16} /> Send an enquiry
+                <MessageSquare size={16} /> {copyText('discovery.sendAnEnquiry')}
               </a>
               {agent.listings.length > 0 && (
                 <a className={e.link} href="#active-listings">
-                  View listings <ArrowRight size={16} />
+                  {copyText('discovery.viewListings')} <ArrowRight size={16} />
                 </a>
               )}
             </div>
@@ -203,25 +210,25 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
               </div>
             ))}
           </dl>
-          <nav aria-label="Profile sections" className={s.nav}>
-            <a href="#profile-overview">Overview</a>
-            <a href="#professional-credentials">Credentials</a>
-            <a href="#services-expertise">Services</a>
-            <a href="#active-listings">Listings</a>
-            <a href="#verified-reviews">Reviews</a>
+          <nav aria-label={copyText('discovery.profileSections')} className={s.nav}>
+            <a href="#profile-overview">{copyText('navigation.overview')}</a>
+            <a href="#professional-credentials">{copyText('discovery.credentials')}</a>
+            <a href="#services-expertise">{copyText('discovery.services')}</a>
+            <a href="#active-listings">{copyText('navigation.listings')}</a>
+            <a href="#verified-reviews">{copyText('discovery.reviews')}</a>
           </nav>
           <section id="profile-overview">
-            <h2>About {agent.name.split(" ")[0]}</h2>
+            <h2>{copyText('navigation.about')} {agent.name.split(" ")[0]}</h2>
             <p className="mt-4 leading-7 text-muted-foreground">
-              {agent.bio || "This agent hasn’t added a professional summary yet."}
+              {agent.bio || copyText('discovery.thisAgentHasntAddedAProfessionalSummaryYet')}
             </p>
           </section>
           <section id="professional-credentials">
             <div className={s.heading}>
-              <h2>Professional credentials</h2>
+              <h2>{copyText('discovery.professionalCredentials')}</h2>
               <Link href="/contact-us">
                 <Flag size={14} />
-                Report information
+                {copyText('discovery.reportInformation')}
               </Link>
             </div>
             {agent.credentials.length > 0 ? (
@@ -236,7 +243,7 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge className="rounded-full bg-primary/10 text-primary">
                             <BadgeCheck className="size-3.5" aria-hidden />
-                            Approved
+                            {copyText('common.approved')}
                           </Badge>
                           <p className="font-semibold text-foreground">
                             {credentialLabel(credential.board)}
@@ -248,7 +255,7 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
                         </p>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Last reviewed: {formatDate(credential.lastVerifiedAt)}
+                        {copyText('discovery.lastReviewed')} {formatDate(credential.lastVerifiedAt)}
                       </p>
                     </div>
                     <dl className="mt-4 grid gap-4 border-t border-border pt-4 text-sm sm:grid-cols-3">
@@ -263,13 +270,13 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
                         <dd className="mt-1 font-medium text-foreground">
                           {credential.validUntil
                             ? `Valid until ${formatDate(credential.validUntil)}`
-                            : "No expiry date recorded"}
+                            : copyText('discovery.noExpiryDateRecorded')}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs text-muted-foreground">What was checked</dt>
+                        <dt className="text-xs text-muted-foreground">{copyText('discovery.whatWasChecked')}</dt>
                         <dd className="mt-1 font-medium text-foreground">
-                          Credential status and expiry
+                          {copyText('discovery.credentialStatusAndExpiry')}
                         </dd>
                       </div>
                     </dl>
@@ -283,8 +290,8 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
                   <div>
                     <h3 className="font-semibold text-foreground">
                       {agent.credentialStatus === "pending"
-                        ? "Professional credential in review"
-                        : "No approved professional credential recorded"}
+                        ? copyText('discovery.professionalCredentialInReview')
+                        : copyText('discovery.noApprovedProfessionalCredentialRecorded')}
                     </h3>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
                       Check the agent’s registration directly with the issuing body before you
@@ -301,14 +308,14 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
               verification.
             </p>
             <Link href="/verification" className={e.link}>
-              How verification works <ArrowRight size={15} />
+              {copyText('navigation.howVerificationWorks')} <ArrowRight size={15} />
             </Link>
           </section>
           <section id="services-expertise">
-            <h2>Services and expertise</h2>
+            <h2>{copyText('discovery.servicesAndExpertise')}</h2>
             <div className={s.expertise}>
               <div>
-                <h3>Services offered</h3>
+                <h3>{copyText('discovery.servicesOffered')}</h3>
                 {agent.services.length > 0 ? (
                   <ul className="mt-3 space-y-2.5">
                     {agent.services.map((service) => (
@@ -322,12 +329,12 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-3 text-sm text-muted-foreground">No services provided.</p>
+                  <p className="mt-3 text-sm text-muted-foreground">{copyText('discovery.noServicesProvided')}</p>
                 )}
               </div>
 
               <div>
-                <h3 className="text-sm font-semibold text-foreground">Property focus</h3>
+                <h3 className="text-sm font-semibold text-foreground">{copyText('discovery.propertyFocus')}</h3>
                 {agent.specializations.length > 0 || agent.focusAreas.length > 0 ? (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {[...new Set([...agent.specializations, ...agent.focusAreas])].map((item) => (
@@ -337,11 +344,11 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-3 text-sm text-muted-foreground">No property focus provided.</p>
+                  <p className="mt-3 text-sm text-muted-foreground">{copyText('discovery.noPropertyFocusProvided')}</p>
                 )}
                 {agent.primaryExpertise ? (
                   <p className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">
-                    <span className="font-medium text-foreground">Primary expertise:</span>{" "}
+                    <span className="font-medium text-foreground">{copyText('discovery.primaryExpertise')}</span>{" "}
                     {agent.primaryExpertise}
                   </p>
                 ) : null}
@@ -355,7 +362,7 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
             </div>
 
             <div id="areas" className={s.areas}>
-              <h3 className="text-sm font-semibold text-foreground">Areas served</h3>
+              <h3 className="text-sm font-semibold text-foreground">{copyText('discovery.areasServed')}</h3>
               {agent.locations.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {agent.locations.map((location) => (
@@ -370,14 +377,14 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
                   ))}
                 </div>
               ) : (
-                <p className="mt-3 text-sm text-muted-foreground">No service areas provided.</p>
+                <p className="mt-3 text-sm text-muted-foreground">{copyText('discovery.noServiceAreasProvided')}</p>
               )}
             </div>
           </section>
 
           <section id="active-listings">
             <div className={s.heading}>
-              <h2>Active listings</h2>
+              <h2>{copyText('common.activeListings')}</h2>
               <span>{agent.listingCount} active</span>
             </div>
             {agent.listings.length > 0 ? (
@@ -389,16 +396,16 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
             ) : (
               <div className={s.empty}>
                 <Building2 size={23} />
-                <p>This agent has no active listings.</p>
+                <p>{copyText('discovery.thisAgentHasNoActiveListings')}</p>
                 <Link href="/listings">
-                  Browse properties <ArrowRight size={15} />
+                  {copyText('discovery.browseProperties')} <ArrowRight size={15} />
                 </Link>
               </div>
             )}
           </section>
           <section id="verified-reviews">
             <div className={s.heading}>
-              <h2>Verified reviews</h2>
+              <h2>{copyText('discovery.verifiedReviews')}</h2>
               {agent.rating !== null && (
                 <span>
                   <Star size={15} />
@@ -425,7 +432,7 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
                           />
                         ))}
                         <span className="ml-1.5 text-sm font-medium text-foreground">
-                          Verified client
+                          {copyText('discovery.verifiedClient')}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -438,7 +445,7 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
                       </p>
                     ) : (
                       <p className="mt-3 text-sm text-muted-foreground">
-                        This client left a rating without a written comment.
+                        {copyText('discovery.thisClientLeftARatingWithoutAWrittenComment')}
                       </p>
                     )}
                   </article>
@@ -447,7 +454,7 @@ export default async function PublicAgentProfilePage({ params }: { params: Route
             ) : (
               <div className={s.empty}>
                 <Star size={22} />
-                No verified reviews yet.
+                {copyText('discovery.noVerifiedReviewsYet')}
               </div>
             )}
           </section>

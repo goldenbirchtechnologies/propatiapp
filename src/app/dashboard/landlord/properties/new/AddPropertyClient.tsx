@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check, Loader2, Plus, Trash2 } from 'lucide-react';
@@ -139,6 +140,8 @@ const makeSpace = (categoryName: string, spaceType: string): Space => ({
 });
 
 export default function AddPropertyClient({ blocked = false }: { blocked?: boolean }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
@@ -280,7 +283,7 @@ export default function AddPropertyClient({ blocked = false }: { blocked?: boole
   }
   return (
     <Editor
-      title="Add property"
+      title={copyText('common.addProperty')}
       step={step - 1}
       steps={['Property details', 'Location', 'Facilities', 'Spaces', 'Review']}
       goTo={(i) => go(i + 1)}
@@ -296,16 +299,16 @@ export default function AddPropertyClient({ blocked = false }: { blocked?: boole
             onClick={() => (step === 1 ? router.back() : go(step - 1))}
           >
             <ArrowLeft size={16} />
-            Back
+            {copyText('common.back')}
           </button>
           {step < 5 ? (
             <button className={s.primary} onClick={next}>
-              Continue <ArrowRight size={16} />
+              {copyText('common.continue')} <ArrowRight size={16} />
             </button>
           ) : (
             <div className={s.actions}>
               <button className={s.btn} disabled={saving} onClick={() => save('draft')}>
-                Save draft
+                {copyText('common.saveDraft')}
               </button>
               <button className={s.primary} disabled={saving} onClick={() => save('submitted')}>
                 {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
@@ -361,7 +364,7 @@ export default function AddPropertyClient({ blocked = false }: { blocked?: boole
             {field('intendedUse', 'Intended use', 'e.g. Long-term rentals')}
             {field('reference', 'Ownership reference', 'Title number or internal ID')}
             <label className={e.full}>
-              Description
+              {copyText('common.description')}
               <Textarea
                 rows={3}
                 value={form.description}
@@ -475,12 +478,12 @@ export default function AddPropertyClient({ blocked = false }: { blocked?: boole
                   onClick={() => setSpaces(spaces.filter((item) => item.id !== space.id))}
                 >
                   <Trash2 size={15} />
-                  Remove
+                  {copyText('common.remove')}
                 </button>
               </div>
               <div className={e.fields}>
                 <label>
-                  Type
+                  {copyText('common.type')}
                   <select
                     value={space.spaceType}
                     onChange={(event) => updateSpace(space.id, { spaceType: event.target.value })}
@@ -508,7 +511,7 @@ export default function AddPropertyClient({ blocked = false }: { blocked?: boole
                   />
                 </label>
                 <label>
-                  Capacity
+                  {copyText('operations.capacity')}
                   <Input
                     type="number"
                     min={0}
@@ -517,7 +520,7 @@ export default function AddPropertyClient({ blocked = false }: { blocked?: boole
                   />
                 </label>
                 <label className={e.full}>
-                  Features
+                  {copyText('discovery.features')}
                   <Input
                     placeholder="Separate features with commas"
                     value={space.amenities}

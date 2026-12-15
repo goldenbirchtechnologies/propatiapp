@@ -1,3 +1,4 @@
+import { phoneCode } from '@/i18n/communication';
 import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -94,7 +95,7 @@ export async function POST(request: NextRequest) {
     try {
       await sendSMS({
         to: toSmsFormat(phone),
-        message: `Your PropatiBox verification code is ${code}. It expires in ${OTP_TTL_MINUTES} minutes.`,
+        message: await phoneCode(user.id, code, OTP_TTL_MINUTES),
       });
     } catch (smsError) {
       console.error('Onboarding OTP SMS send failed:', smsError);

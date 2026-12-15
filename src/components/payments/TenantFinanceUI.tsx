@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -71,6 +72,8 @@ export function FinanceLayout({
   );
 }
 export function FinanceUnavailable({ view }: { view: FinanceView }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   return (
     <FinanceLayout
@@ -83,7 +86,7 @@ export function FinanceUnavailable({ view }: { view: FinanceView }) {
         <p>Your balance is unavailable. Please try again.</p>
         <button className="finance-button" onClick={() => router.refresh()}>
           <RefreshCw size={15} />
-          Try again
+          {copyText('common.tryAgain')}
         </button>
       </div>
     </FinanceLayout>
@@ -134,6 +137,8 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 export function CopyReference({ reference }: { reference: string }) {
+  const copyText = useTranslations();
+
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(false);
   return (
@@ -154,7 +159,7 @@ export function CopyReference({ reference }: { reference: string }) {
       >
         {copied ? <Check size={12} /> : <Copy size={12} />}
         {copied
-          ? 'Copied'
+          ? copyText('workspace.copied')
           : reference.length > 22
             ? `${reference.slice(0, 9)}…${reference.slice(-8)}`
             : reference}
@@ -176,6 +181,8 @@ export function CurrencySelect({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const copyText = useTranslations();
+
   const currencies = Array.from(
     new Set([
       'NGN',
@@ -187,7 +194,7 @@ export function CurrencySelect({
     return <span className="finance-secondary">All amounts in {currencies[0]}</span>;
   return (
     <label className="finance-field">
-      Currency
+      {copyText('operations.currency')}
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         {currencies.map((c) => (
           <option key={c}>{c}</option>
@@ -205,6 +212,8 @@ export function PropertySelect({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const copyText = useTranslations();
+
   const properties = new Map(
     [...data.invoices, ...data.payments]
       .filter((p) => p.propertyId)
@@ -212,9 +221,9 @@ export function PropertySelect({
   );
   return (
     <label className="finance-field">
-      Property
+      {copyText('common.property')}
       <select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">All properties</option>
+        <option value="">{copyText('navigation.allProperties')}</option>
         {Array.from(properties).map(([id, title]) => (
           <option value={id} key={id}>
             {title}
@@ -235,6 +244,8 @@ export function Pagination({
   pageSize?: number;
   onChange: (page: number) => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="finance-pagination">
       <span>
@@ -248,14 +259,14 @@ export function Pagination({
           disabled={page <= 1}
           onClick={() => onChange(page - 1)}
         >
-          Previous
+          {copyText('common.previous')}
         </button>
         <button
           className="finance-button small"
           disabled={page * pageSize >= total}
           onClick={() => onChange(page + 1)}
         >
-          Next
+          {copyText('common.next')}
         </button>
       </div>
     </div>
@@ -286,6 +297,8 @@ export function DownloadButton({
   label?: string;
   small?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
@@ -310,7 +323,7 @@ export function DownloadButton({
         ) : (
           <ArrowDownToLine size={14} />
         )}
-        {busy ? 'Preparing…' : label}
+        {busy ? copyText('common.preparing') : label}
       </button>
       {error && (
         <p className="finance-secondary" role="alert">
@@ -327,6 +340,8 @@ export function VerifyButton({
   paymentId: string;
   onVerified?: () => void;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -354,7 +369,7 @@ export function VerifyButton({
         }}
       >
         <RefreshCw size={13} className={busy ? 'animate-spin motion-reduce:animate-none' : ''} />
-        {busy ? 'Checking…' : 'Check status'}
+        {busy ? copyText('discovery.checking') : copyText('operations.checkStatus')}
       </button>
       {message && (
         <p className="finance-secondary" role="status">
@@ -371,6 +386,9 @@ export function PaymentDetails({
   payment: PaymentRecord | null;
   onClose: () => void;
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   return (
     <Dialog
       open={Boolean(payment)}
@@ -382,7 +400,7 @@ export function PaymentDetails({
         {payment && (
           <>
             <DialogTitle>
-              {isConfirmedPayment(payment.status) ? 'Payment receipt' : 'Payment details'}
+              {isConfirmedPayment(payment.status) ? copyText('sections.paymentReceipt') : 'Payment details'}
             </DialogTitle>
             <DialogDescription>{payment.property}</DialogDescription>
             <div className="my-5">
@@ -395,7 +413,7 @@ export function PaymentDetails({
             </div>
             <dl className="finance-document-meta">
               <div>
-                <dt>Reference</dt>
+                <dt>{copyText('common.reference')}</dt>
                 <dd className="break-all">
                   {payment.reference}
                   <br />
@@ -409,7 +427,7 @@ export function PaymentDetails({
                 </dd>
               </div>
               <div>
-                <dt>Purpose</dt>
+                <dt>{copyText('operations.purpose')}</dt>
                 <dd>
                   {humanizePaymentType(payment.type)}
                   {payment.description && (
@@ -438,7 +456,7 @@ export function PaymentDetails({
               <div>
                 <dt>Record updated</dt>
                 <dd>
-                  {new Date(payment.updatedAt).toLocaleString('en-NG', {
+                  {new Date(payment.updatedAt).toLocaleString(regionTag, {
                     timeZone: 'Africa/Lagos',
                   })}{' '}
                   WAT
@@ -475,6 +493,8 @@ export function PaymentDetails({
   );
 }
 export function PayInvoiceButton({ invoice }: { invoice: InvoiceRecord }) {
+  const copyText = useTranslations();
+
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -490,7 +510,7 @@ export function PayInvoiceButton({ invoice }: { invoice: InvoiceRecord }) {
           <DialogDescription>Invoice {invoice.reference}</DialogDescription>
           <dl className="finance-document-meta">
             <div>
-              <dt>Property</dt>
+              <dt>{copyText('common.property')}</dt>
               <dd>{invoice.property}</dd>
             </div>
             <div>
@@ -498,7 +518,7 @@ export function PayInvoiceButton({ invoice }: { invoice: InvoiceRecord }) {
               <dd>{invoice.recipient}</dd>
             </div>
             <div>
-              <dt>Due date</dt>
+              <dt>{copyText('common.dueDate')}</dt>
               <dd>{localDate(invoice.dueDate)}</dd>
             </div>
             <div>
@@ -562,16 +582,18 @@ export function InvoiceList({
   documentAction?: (invoice: InvoiceRecord) => ReactNode;
   onRequestPlan?: (invoice: InvoiceRecord) => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="finance-table-scroll">
       <table className="finance-table responsive">
         <thead>
           <tr>
             <th>Property / invoice</th>
-            <th>Due date</th>
-            <th className="numeric">{documentAction ? 'Amount' : 'Amount due'}</th>
-            <th>Status</th>
-            <th className="numeric">Actions</th>
+            <th>{copyText('common.dueDate')}</th>
+            <th className="numeric">{documentAction ? copyText('common.amount') : 'Amount due'}</th>
+            <th>{copyText('common.status')}</th>
+            <th className="numeric">{copyText('common.actions')}</th>
           </tr>
         </thead>
         <tbody>

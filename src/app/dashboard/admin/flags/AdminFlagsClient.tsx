@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 
 export default function AdminFlagsClient({
@@ -18,6 +19,9 @@ export default function AdminFlagsClient({
     createdAt: Date;
   }>;
 } = {}) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [internalError, setInternalError] = useState<string | null>(null);
   const error = controlledError ?? internalError;
   const setError = onRetry ? () => {} : setInternalError;
@@ -25,16 +29,16 @@ export default function AdminFlagsClient({
   if (error && onRetry) {
     return (
       <section className="space-y-6">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Flags</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">Review flagged listings and user reports.</p>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('operations.flags')}</h1>
+        <p className="text-zinc-600 dark:text-zinc-400">{copyText('operations.reviewFlaggedListingsAndUserReports')}</p>
         <div className="rounded-lg border border-red-200 bg-red-50 p-6">
-          <p className="text-red-800 font-medium">Unable to load page</p>
+          <p className="text-red-800 font-medium">{copyText('operations.unableToLoadPage')}</p>
           <p className="text-red-600 text-sm mt-1">{error}</p>
           <button
             onClick={() => setError(null)}
             className="mt-4 px-4 py-2 bg-red-600 text-on-destructive rounded-lg hover:bg-red-700"
           >
-            Retry
+            {copyText('common.retry')}
           </button>
         </div>
       </section>
@@ -44,16 +48,16 @@ export default function AdminFlagsClient({
   if (error) {
     return (
       <section className="space-y-6">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Flags</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">Review flagged listings and user reports.</p>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('operations.flags')}</h1>
+        <p className="text-zinc-600 dark:text-zinc-400">{copyText('operations.reviewFlaggedListingsAndUserReports')}</p>
         <div className="rounded-lg border border-red-200 bg-red-50 p-6">
-          <p className="text-red-800 font-medium">Unable to load page</p>
+          <p className="text-red-800 font-medium">{copyText('operations.unableToLoadPage')}</p>
           <p className="text-red-600 text-sm mt-1">{error}</p>
           <button
             onClick={() => setError(null)}
             className="mt-4 px-4 py-2 bg-red-600 text-on-destructive rounded-lg hover:bg-red-700"
           >
-            Retry
+            {copyText('common.retry')}
           </button>
         </div>
       </section>
@@ -64,8 +68,8 @@ export default function AdminFlagsClient({
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Flags</h1>
-          <p className="text-zinc-600 dark:text-zinc-400 mt-1">Review flagged listings and user reports.</p>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('operations.flags')}</h1>
+          <p className="text-zinc-600 dark:text-zinc-400 mt-1">{copyText('operations.reviewFlaggedListingsAndUserReports')}</p>
         </div>
         <button className="px-4 py-2 bg-green-600 text-on-success rounded-lg hover:bg-green-700">
           Review Flagged
@@ -88,11 +92,11 @@ export default function AdminFlagsClient({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 dark:border-white/[0.08] text-left text-zinc-600 dark:text-zinc-400">
-                  <th className="p-3 font-medium">Listing</th>
-                  <th className="p-3 font-medium">Type</th>
-                  <th className="p-3 font-medium">Reported By</th>
-                  <th className="p-3 font-medium">Status</th>
-                  <th className="p-3 font-medium">Created</th>
+                  <th className="p-3 font-medium">{copyText('common.listing')}</th>
+                  <th className="p-3 font-medium">{copyText('common.type')}</th>
+                  <th className="p-3 font-medium">{copyText('operations.reportedBy')}</th>
+                  <th className="p-3 font-medium">{copyText('common.status')}</th>
+                  <th className="p-3 font-medium">{copyText('common.created')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -106,7 +110,7 @@ export default function AdminFlagsClient({
                         {flag.status}
                       </span>
                     </td>
-                    <td className="p-3 text-zinc-900 dark:text-white">{new Date(flag.createdAt).toLocaleDateString('en-NG')}</td>
+                    <td className="p-3 text-zinc-900 dark:text-white">{new Date(flag.createdAt).toLocaleDateString(regionTag)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -1,3 +1,5 @@
+import { getTranslations } from 'next-intl/server';
+import { useTranslations } from 'next-intl';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -6,113 +8,22 @@ import { ArrowDown, ArrowRight, BriefcaseBusiness, House, KeyRound, Plus } from 
 import { MAX_COMPARE_LISTINGS } from '@/lib/compare-selection';
 import styles from './how-it-works.module.css';
 
-const description =
-  'See how tenants, landlords and agents use PropatiBox to find, list and rent homes in Nigeria.';
-
-export const metadata: Metadata = {
-  title: 'How it works',
-  description,
-  alternates: { canonical: '/how-it-works' },
-  openGraph: {
-    title: 'How PropatiBox works',
+export async function generateMetadata(): Promise<Metadata> {
+  const copyText = await getTranslations();
+  const description =
+    copyText('publicInfo.how');
+  return {
+    title: copyText('navigation.howItWorks'),
     description,
-    url: '/how-it-works',
-    images: [{ url: '/images/how-it-works/homecoming.webp', alt: 'A couple arriving at their new home in Lagos' }],
-  },
-};
-
-const guides = [
-  {
-    role: 'Tenant',
-    icon: KeyRound,
-    heading: 'Rent a home in three steps',
-    steps: [
-      {
-        title: 'Shortlist homes',
-        body: `Filter by neighbourhood and budget. Save your favourites and compare up to ${MAX_COMPARE_LISTINGS} homes side by side, including fees and verification status.`,
-        link: 'Compare homes',
-        href: '/compare',
-      },
-      {
-        title: 'Inspect and apply',
-        body: 'Message the landlord or agent to arrange a viewing. Check the property, confirm the total move-in cost and submit your application.',
-        link: 'How verification works',
-        href: '/verification',
-      },
-      {
-        title: 'Sign and move in',
-        body: 'Review and sign your tenancy agreement, pay rent and collect your keys. Find receipts and request repairs in your dashboard.',
-        link: 'Tenancy agreements',
-        href: '/agreements',
-      },
-    ],
-  },
-  {
-    role: 'Landlord',
-    icon: House,
-    heading: 'Let a home in three steps',
-    steps: [
-      {
-        title: 'List your property',
-        body: 'Register your property, add photos and describe the available unit. Set the rent, list extra charges and submit your documents for verification.',
-        link: 'List a property',
-        href: '/sign-up?role=landlord',
-      },
-      {
-        title: 'Choose a tenant',
-        body: 'Reply to enquiries and schedule inspections. Review applications and screening results before agreeing on rent and a move-in date.',
-        link: 'How verification works',
-        href: '/verification',
-      },
-      {
-        title: 'Hand over the keys',
-        body: 'Send the tenancy agreement for signature and confirm payment. Record the handover, track rent and manage repairs from your dashboard.',
-        link: 'Tenancy agreements',
-        href: '/agreements',
-      },
-    ],
-  },
-  {
-    role: 'Agent',
-    icon: BriefcaseBusiness,
-    heading: 'Manage a letting in three steps',
-    steps: [
-      {
-        title: 'Set up your listing',
-        body: 'Complete your agent profile and confirm permission from the owner. Choose an assigned property and add photos, pricing and availability.',
-        link: 'Get started as an agent',
-        href: '/sign-up?role=agent',
-      },
-      {
-        title: 'Arrange viewings',
-        body: 'Match enquiries to suitable homes, explain the verification status and schedule inspections. Share applications with the owner for review.',
-        link: 'How verification works',
-        href: '/verification',
-      },
-      {
-        title: 'Coordinate the handover',
-        body: 'Confirm the agreed terms with both parties, follow up on signatures and arrange key collection. Track the deal and your commission in your dashboard.',
-        link: 'Tenancy agreements',
-        href: '/agreements',
-      },
-    ],
-  },
-];
-
-const questions = [
-  {
-    question: 'What does a verification badge mean?',
-    answer: 'A verified badge can reflect document or identity checks. An inspected badge means an inspector has visited the property. Certification includes a final review by PropatiBox. Open the listing to see which checks are complete.',
-  },
-  {
-    question: 'What should I check during a viewing?',
-    answer: 'Test the taps, check the power supply and look for signs of damp. Ask how the building handles waste, security and repairs. Check that the unit you see matches the photos and details in the listing.',
-  },
-  {
-    question: 'What costs should I confirm before signing?',
-    answer: 'Ask for a written breakdown of the rent, deposit, service charge and any agency or agreement fees. Confirm which charges recur, which are refundable and when each payment is due.',
-  },
-];
+    alternates: { canonical: '/how-it-works' },
+    openGraph: {
+      title: copyText('discovery.howPropatiBoxWorks'),
+      description,
+      url: '/how-it-works',
+      images: [{ url: '/images/how-it-works/homecoming.webp', alt: copyText('publicInfo.arrival') }],
+    },
+  };
+}
 
 function StepConnector() {
   return (
@@ -124,34 +35,127 @@ function StepConnector() {
 }
 
 export default function HowItWorksPage() {
+  const copyText = useTranslations();
+  const guides = [
+    {
+      role: 'Tenant',
+      icon: KeyRound,
+      heading: copyText('discovery.rentAHomeInThreeSteps'),
+      steps: [
+        {
+          title: copyText('discovery.shortlistHomes'),
+          body: copyText('marketing.compare', { value: MAX_COMPARE_LISTINGS }),
+          link: 'Compare homes',
+          href: '/compare',
+        },
+        {
+          title: copyText('discovery.inspectAndApply'),
+          body: copyText('discovery.messageTheLandlordOrAgentToArrangeAViewing'),
+          link: 'How verification works',
+          href: '/verification',
+        },
+        {
+          title: copyText('discovery.signAndMoveIn'),
+          body: copyText('marketing.move'),
+          link: 'Tenancy agreements',
+          href: '/agreements',
+        },
+      ],
+    },
+    {
+      role: 'Landlord',
+      icon: House,
+      heading: copyText('discovery.letAHomeInThreeSteps'),
+      steps: [
+        {
+          title: copyText('marketing.list'),
+          body: copyText('marketing.register'),
+          link: 'List a property',
+          href: '/sign-up?role=landlord',
+        },
+        {
+          title: copyText('discovery.chooseATenant'),
+          body: copyText('marketing.choose'),
+          link: 'How verification works',
+          href: '/verification',
+        },
+        {
+          title: copyText('discovery.handOverTheKeys'),
+          body: copyText('marketing.handover'),
+          link: 'Tenancy agreements',
+          href: '/agreements',
+        },
+      ],
+    },
+    {
+      role: 'Agent',
+      icon: BriefcaseBusiness,
+      heading: copyText('discovery.manageALettingInThreeSteps'),
+      steps: [
+        {
+          title: copyText('marketing.setup'),
+          body: copyText('discovery.completeYourAgentProfileAndConfirmPermissionFromThe'),
+          link: 'Get started as an agent',
+          href: '/sign-up?role=agent',
+        },
+        {
+          title: copyText('discovery.arrangeViewings'),
+          body: copyText('discovery.matchEnquiriesToSuitableHomesExplainTheVerificationStatus'),
+          link: 'How verification works',
+          href: '/verification',
+        },
+        {
+          title: copyText('discovery.coordinateTheHandover'),
+          body: copyText('marketing.finish'),
+          link: 'Tenancy agreements',
+          href: '/agreements',
+        },
+      ],
+    },
+  ];
+  const questions = [
+    {
+      question: copyText('discovery.whatDoesAVerificationBadgeMean'),
+      answer: copyText('marketing.badge'),
+    },
+    {
+      question: copyText('discovery.whatShouldICheckDuringAViewing'),
+      answer: copyText('discovery.testTheTapsCheckThePowerSupplyAndLook'),
+    },
+    {
+      question: copyText('marketing.costs'),
+      answer: copyText('marketing.costsBody'),
+    },
+  ];
+
   return (
     <div className={styles.page}>
       <section className={styles.hero} aria-labelledby="how-heading">
         <div className={styles.container}>
           <div>
-            <p className={styles.eyebrow}>How it works</p>
+            <p className={styles.eyebrow}>{copyText('navigation.howItWorks')}</p>
             <h1 id="how-heading">
-              From search<br />
+              {copyText('discovery.fromSearch')}<br />
               <em>
-                to keys.
+                {copyText('discovery.toKeys')}
                 <svg viewBox="0 0 250 18" fill="none" aria-hidden="true">
                   <path d="M3 14C62 -1 176 -6 247 12C181 5 85 7 3 17Z" fill="currentColor" />
                 </svg>
               </em>
             </h1>
-            <p className={styles.description}>{description}</p>
+            <p className={styles.description}>{copyText('publicInfo.how')}</p>
             <div className={styles.actions}>
               <Link className={styles.primary} href="/properties/rent">
-                Browse rentals <ArrowRight size={18} aria-hidden="true" />
+                {copyText('discovery.browseRentals')} <ArrowRight size={18} aria-hidden="true" />
               </Link>
               <a className={styles.secondary} href="#steps">
-                See the steps <ArrowDown size={17} aria-hidden="true" />
+                {copyText('discovery.seeTheSteps')} <ArrowDown size={17} aria-hidden="true" />
               </a>
             </div>
           </div>
           <Image
             src="/images/how-it-works/homecoming.webp"
-            alt="A couple carrying a moving box to their new home by the Lagos lagoon"
+            alt={copyText('discovery.aCoupleCarryingAMovingBoxToTheirNew')}
             width={1672}
             height={941}
             priority
@@ -160,13 +164,13 @@ export default function HowItWorksPage() {
         </div>
       </section>
 
-      <section className={styles.container} id="steps" aria-label="Step-by-step guides">
+      <section className={styles.container} id="steps" aria-label={copyText('discovery.stepByStepGuides')}>
         <Tabs.Root defaultValue="Tenant" className={styles.guides}>
-          <Tabs.List className={styles.tabs} aria-label="Choose your role">
+          <Tabs.List className={styles.tabs} aria-label={copyText('discovery.chooseYourRole')}>
             {guides.map(({ role, icon: Icon }) => (
               <Tabs.Trigger key={role} value={role}>
                 <Icon size={17} aria-hidden="true" />
-                {role}
+                {role === 'Tenant' ? copyText('navigation.tenant') : role === 'Landlord' ? copyText('navigation.landlord') : copyText('navigation.agent')}
               </Tabs.Trigger>
             ))}
           </Tabs.List>
@@ -178,7 +182,7 @@ export default function HowItWorksPage() {
                   <li key={title}>
                     <div className={styles.spot} aria-hidden="true" />
                     {index < steps.length - 1 && <StepConnector />}
-                    <span className={styles.number}>Step 0{index + 1}</span>
+                    <span className={styles.number}>{copyText('common.step')} 0{index + 1}</span>
                     <h3>{title}</h3>
                     <p>{body}</p>
                     <Link className={styles.link} href={href}>
@@ -195,9 +199,9 @@ export default function HowItWorksPage() {
       <section className={styles.faq} aria-labelledby="questions-heading">
         <div className={styles.container}>
           <div>
-            <h2 id="questions-heading">Common questions</h2>
+            <h2 id="questions-heading">{copyText('support.commonQuestions')}</h2>
             <Link className={styles.link} href="/contact-us">
-              Contact our team <ArrowRight size={16} aria-hidden="true" />
+              {copyText('discovery.contactOurTeam')} <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
           <div className={styles.questions}>

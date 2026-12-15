@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Building2, Home, Clock3, MapPin, Sparkles, ShieldCheck } from 'lucide-react';
 
@@ -50,6 +51,8 @@ const jurisdictionHubs = [
 ];
 
 export default function ZillowStyleFooter() {
+  const copyText = useTranslations();
+
   return (
     <section className="border-t border-zinc-200 dark:border-zinc-800/80 bg-zinc-50/60 dark:bg-zinc-950/70 py-12 sm:py-16 md:py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -131,7 +134,7 @@ export default function ZillowStyleFooter() {
               </div>
               <div>
                 <h4 className="font-bold text-zinc-900 dark:text-white text-base">
-                  Shortlets
+                  {copyText('navigation.shortlets')}
                 </h4>
                 <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Serviced &amp; Holiday Stays</span>
               </div>
@@ -187,7 +190,7 @@ export default function ZillowStyleFooter() {
               </div>
               <div>
                 <h5 className="text-sm font-bold text-zinc-900 dark:text-white">
-                  Nigeria&apos;s Verified Property Marketplace
+                  {copyText('authentication.nigeriaSVerifiedPropertyMarketplace')}
                 </h5>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                   All listings verified via map surveys, deed validation, and secure payment trustee rails.
@@ -199,7 +202,7 @@ export default function ZillowStyleFooter() {
                 Business Registration RC: 1849204
               </span>
               <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-mono font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
-                Stamp Duty
+                {copyText('common.stampDuty')}
               </span>
               <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-mono font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
                 NDPA 2023 Compliant

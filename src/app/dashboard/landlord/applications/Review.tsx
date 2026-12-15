@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -99,6 +100,8 @@ export function Background({ app }: { app: Application }) {
 }
 
 export function Documents({ app }: { app: Application }) {
+  const copyText = useTranslations();
+
   const files = app.applicantDocuments.filter(
     (doc) => doc && /^https?:\/\//i.test(String(doc.url))
   );
@@ -122,7 +125,7 @@ export function Documents({ app }: { app: Application }) {
       />
       <div className={s.row}>
         <FileText size={16} />
-        <strong>Documents</strong>
+        <strong>{copyText('navigation.documents')}</strong>
       </div>
       {!files.length && <small>No documents attached.</small>}
       {files.map((doc, i) => (
@@ -156,6 +159,8 @@ export function Decision({
   app: Application;
   onDone?: (app: Application) => void;
 }) {
+  const copyText = useTranslations();
+
   const [notes, setNotes] = useState(app.landlordNotes ?? '');
   const [reason, setReason] = useState('');
   const [confirm, setConfirm] = useState<'approve' | 'reject' | null>(null);
@@ -227,7 +232,7 @@ export function Decision({
           {current.landlordNotes && <p className={d.note}>{current.landlordNotes}</p>}
           {current.status === 'accepted' && (
             <Link className={s.link} href={root + '/agreements'}>
-              View agreements <ArrowUpRight size={15} />
+              {copyText('common.viewAgreements')} <ArrowUpRight size={15} />
             </Link>
           )}
         </>
@@ -263,7 +268,7 @@ export function Decision({
                     setError('');
                   }}
                 >
-                  Back
+                  {copyText('common.back')}
                 </button>
                 <button
                   className={confirm === 'approve' ? s.primary : s.remove}
@@ -271,7 +276,7 @@ export function Decision({
                   onClick={() => submit(confirm)}
                 >
                   {busy
-                    ? 'Saving…'
+                    ? copyText('common.saving')
                     : confirm === 'approve'
                       ? 'Confirm approval'
                       : 'Confirm rejection'}
@@ -290,11 +295,11 @@ export function Decision({
               </div>
               <div className={d.end}>
                 <button className={s.danger} disabled={busy} onClick={() => setConfirm('reject')}>
-                  Reject
+                  {copyText('common.reject')}
                 </button>
                 <button className={s.primary} disabled={busy} onClick={() => setConfirm('approve')}>
                   <Check size={16} />
-                  Approve
+                  {copyText('common.approve')}
                 </button>
               </div>
             </>

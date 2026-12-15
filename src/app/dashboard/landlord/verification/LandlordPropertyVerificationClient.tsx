@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
@@ -127,6 +128,8 @@ function stageHref(listingId: string, stageHref: string) {
 }
 
 export default function LandlordPropertyVerificationClient({ listings }: { listings: Listing[] }) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('recent');
@@ -167,7 +170,7 @@ export default function LandlordPropertyVerificationClient({ listings }: { listi
   return (
     <main className={s.workspace}>
       <PageHead
-        title="Property verification"
+        title={copyText('navigation.propertyVerification')}
         description="Review progress and complete the remaining steps for each property."
         actions={
           <Link className={s.btn} href="/dashboard/verification/guide?type=property">
@@ -181,23 +184,23 @@ export default function LandlordPropertyVerificationClient({ listings }: { listi
           <SearchBox
             query={query}
             setQuery={setQuery}
-            placeholder="Search properties"
+            placeholder={copyText('navigation.searchProperties')}
           />
           <label className={s.select}>
             <select
-              aria-label="Sort properties"
+              aria-label={copyText('discovery.sortProperties')}
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
             >
               <option value="recent">Recently added</option>
-              <option value="oldest">Oldest first</option>
+              <option value="oldest">{copyText('workspace.oldestFirst')}</option>
               <option value="alphabetical">Alphabetical</option>
-              <option value="progress">Verification progress</option>
+              <option value="progress">{copyText('workflow.progress')}</option>
             </select>
             <ChevronDown size={16} />
           </label>
         </div>
-        <div role="group" aria-label="Verification status" className={ui.filters}>
+        <div role="group" aria-label={copyText('workflow.verification')} className={ui.filters}>
           {filters.map(([key, label]) => (
             <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
               {label} <b>{listings.filter((l) => matches(l, key)).length}</b>
@@ -211,7 +214,7 @@ export default function LandlordPropertyVerificationClient({ listings }: { listi
             detail="Add your first property to start verification."
             action={
               <Link href="/dashboard/landlord/properties/new" className={s.primary}>
-                Add property
+                {copyText('common.addProperty')}
               </Link>
             }
           />
@@ -226,7 +229,7 @@ export default function LandlordPropertyVerificationClient({ listings }: { listi
                   setFilter('all');
                 }}
               >
-                Clear filters
+                {copyText('common.clearFilters')}
               </button>
             }
           />

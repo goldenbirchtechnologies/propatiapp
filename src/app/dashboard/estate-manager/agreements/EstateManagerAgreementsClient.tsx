@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { EmptyRecords, Metric, RecordSearch, WorkspaceHeading } from '../EstateWorkspace';
 import Link from 'next/link';
@@ -132,6 +133,8 @@ export default function EstateManagerAgreementsClient({
 }: {
   initialAgreements: Agreement[];
 }) {
+  const copyText = useTranslations();
+
   const { organization } = useActiveOrganization();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<AgreementStatus | 'all'>('all');
@@ -210,7 +213,7 @@ export default function EstateManagerAgreementsClient({
   return (
     <div className="em-work">
       <WorkspaceHeading
-        title="Agreements"
+        title={copyText('navigation.agreements')}
         description="Track tenancy agreements from the first draft to the final signature."
       >
         {agreements.length > 0 && (
@@ -219,7 +222,7 @@ export default function EstateManagerAgreementsClient({
           </button>
         )}
         <Link className="ew-button ew-primary" href="/dashboard/estate-manager/agreements/new">
-          <Plus size={18} /> Create agreement
+          <Plus size={18} /> {copyText('workspace.createAgreement')}
         </Link>
       </WorkspaceHeading>
       <dl className="ew-metrics">
@@ -227,7 +230,7 @@ export default function EstateManagerAgreementsClient({
         <Metric icon={FileEdit} label="Drafts" value={drafts} />
         <Metric
           icon={Clock}
-          label="Awaiting signature"
+          label={copyText('operations.awaitingSignature')}
           value={awaiting}
           tone="warning"
         />
@@ -267,13 +270,13 @@ export default function EstateManagerAgreementsClient({
               <table className="ew-table w-full text-left">
                 <thead>
                   <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/40">
-                    <th className={TH}>Reference</th>
+                    <th className={TH}>{copyText('common.reference')}</th>
                     <th className={TH}>Agreement &amp; property</th>
                     <th className={TH}>Parties</th>
                     <th className={TH}>Lease term</th>
                     <th className={`${TH} text-right`}>Rent</th>
-                    <th className={`${TH} text-center`}>Status</th>
-                    <th className={`${TH} text-right`}>Actions</th>
+                    <th className={`${TH} text-center`}>{copyText('common.status')}</th>
+                    <th className={`${TH} text-right`}>{copyText('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
@@ -309,7 +312,7 @@ export default function EstateManagerAgreementsClient({
                           className="group transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
                         >
                           <td
-                            data-label="Reference"
+                            data-label={copyText('common.reference')}
                             className="whitespace-nowrap px-4 py-3.5"
                           >
                             <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-primary dark:text-[#4edea3]">
@@ -357,7 +360,7 @@ export default function EstateManagerAgreementsClient({
                             {a.rentPeriod && <span className={`block ${MUTED}`}>per {a.rentPeriod}</span>}
                           </td>
                           <td
-                            data-label="Status"
+                            data-label={copyText('common.status')}
                             className="whitespace-nowrap px-4 py-3.5 text-center"
                           >
                             <span
@@ -368,7 +371,7 @@ export default function EstateManagerAgreementsClient({
                             </span>
                           </td>
                           <td
-                            data-label="Actions"
+                            data-label={copyText('common.actions')}
                             className="whitespace-nowrap px-4 py-3.5 text-right"
                           >
                             <div className="flex items-center justify-end gap-1">
@@ -406,7 +409,7 @@ export default function EstateManagerAgreementsClient({
             </div>
             <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-xs dark:border-zinc-800 dark:bg-zinc-800/30">
               <span className={MUTED}>
-                Showing{' '}
+                {copyText('common.showing')}{' '}
                 <span className="font-semibold text-zinc-900 dark:text-white">{filtered.length}</span> of{' '}
                 <span className="font-semibold text-zinc-900 dark:text-white">{agreements.length}</span>{' '}
                 agreements

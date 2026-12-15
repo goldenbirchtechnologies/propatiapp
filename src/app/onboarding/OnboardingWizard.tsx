@@ -1,5 +1,7 @@
 'use client';
 
+import { useStaticLabel } from '@/i18n/labels';
+import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Loader2, Lock, ShieldAlert } from 'lucide-react';
@@ -136,6 +138,9 @@ export default function OnboardingWizard({
   onExit,
   onComplete,
 }: OnboardingWizardProps) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const router = useRouter();
   const [status, setStatus] = useState<OnboardingStatus>(initialStatus);
   const [stepIndex, setStepIndex] = useState(() => firstOpenIndex(initialStatus));
@@ -153,7 +158,7 @@ export default function OnboardingWizard({
 
   const refresh = useCallback(async (): Promise<OnboardingStatus> => {
     const res = await fetch('/api/onboarding/status', { cache: 'no-store' });
-    if (!res.ok) throw new Error('Could not load your onboarding status.');
+    if (!res.ok) throw new Error(copyText('setup.couldNotLoadYourOnboardingStatus'));
     const json = await res.json();
     const next = json.data as OnboardingStatus;
     // The blocked screen is a fresh-load state. Mid-flow it must not replace
@@ -192,14 +197,14 @@ export default function OnboardingWizard({
       if (!current.done && !current.skipped) {
         setNotice(
           current.skippable
-            ? 'Save this step, or defer it and finish later. Deferring keeps agreements and payments locked.'
-            : 'Save this step before moving on.'
+            ? copyText('setup.saveOrDefer')
+            : copyText('setup.mustSave')
         );
         return;
       }
       setStepIndex(Math.min(stepIndex + 1, fresh.steps.length - 1));
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'Could not reach the server.');
+      setNotice(e instanceof Error ? e.message : copyText('setup.offline'));
     } finally {
       setBusy(false);
     }
@@ -224,13 +229,13 @@ export default function OnboardingWizard({
       });
       if (!res.ok) {
         const json = await res.json().catch(() => null);
-        throw new Error(json?.message || json?.error || 'Could not defer this step.');
+        throw new Error(json?.message || json?.error || copyText('setup.couldNotDeferThisStep'));
       }
 
       const fresh = await refresh();
       setStepIndex(Math.min(stepIndex + 1, fresh.steps.length - 1));
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'Could not reach the server.');
+      setNotice(e instanceof Error ? e.message : copyText('setup.offline'));
     } finally {
       setBusy(false);
     }
@@ -246,13 +251,13 @@ export default function OnboardingWizard({
         if (open >= 0) setStepIndex(open);
         setNotice(
           fresh.blocked
-            ? 'A skipped step is blocking completion. Finish it to continue.'
-            : 'Finish every step before completing onboarding.'
+            ? copyText('setup.skipped')
+            : copyText('setup.finishSteps')
         );
         return;
       }
       const res = await fetch('/api/onboarding/complete', { method: 'POST' });
-      if (!res.ok) throw new Error('Could not complete onboarding.');
+      if (!res.ok) throw new Error(copyText('setup.couldNotCompleteOnboarding'));
       if (onComplete) {
         onComplete();
         return;
@@ -260,7 +265,7 @@ export default function OnboardingWizard({
       router.push(dashboardFor(fresh.role ?? status.role));
       router.refresh();
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : 'Could not reach the server.');
+      setNotice(e instanceof Error ? e.message : copyText('setup.offline'));
     } finally {
       setBusy(false);
     }
@@ -372,27 +377,27 @@ export default function OnboardingWizard({
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
             <p className="dossier-eyebrow text-[var(--on-surface-variant)]">
-              Section {String(activeIndex + 1).padStart(2, '0')} —{' '}
-              {meta?.stepLabels?.[activeStep.id] ?? activeStep.title}
+              {copyText('setup.section')} {String(activeIndex + 1).padStart(2, '0')} —{' '}
+              {localLabel(meta?.stepLabels?.[activeStep.id] ?? activeStep.title)}
             </p>
             <h2 className="mt-1 text-[20px] font-semibold leading-[1.3] tracking-[-0.005em] text-[var(--on-surface)]">
-              {activeStep.title}
+              {localLabel(activeStep.title)}
             </h2>
           </div>
           {activeStep.done ? (
             <DPill tone="mint">
-              <CheckCircle2 className="h-3 w-3" /> Saved
+              <CheckCircle2 className="h-3 w-3" /> {copyText('common.saved')}
             </DPill>
           ) : activeStep.skipped ? (
             <DPill tone="danger">
-              <ShieldAlert className="h-3 w-3" /> Deferred
+              <ShieldAlert className="h-3 w-3" /> {copyText('setup.deferred')}
             </DPill>
           ) : activeStep.skippable ? (
             <DPill tone="neutral">
-              <ShieldAlert className="h-3 w-3" /> Optional
+              <ShieldAlert className="h-3 w-3" /> {copyText('common.optional')}
             </DPill>
           ) : (
-            <DPill tone="danger">Required</DPill>
+            <DPill tone="danger">{copyText('workspace.required')}</DPill>
           )}
         </div>
 
@@ -410,8 +415,8 @@ export default function OnboardingWizard({
             onSaved={handleStepSaved}
           />
         ) : (
-          <DCallout title="Not available yet">
-            This section is still being built. You can come back to it later.
+          <DCallout title={copyText('setup.notAvailableYet')}>
+            {copyText('setup.thisSectionIsStillBeingBuiltYouCanCome')}
           </DCallout>
         )}
 
@@ -420,8 +425,8 @@ export default function OnboardingWizard({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="max-w-[52ch] text-[12px] leading-[1.55] text-[var(--on-surface-variant)]">
                 {activeStep.skipped
-                  ? 'This section is deferred. Keep working through the rest — agreements, payments and listings stay locked until it is saved.'
-                  : 'You can defer this section and finish it later. Your dashboard stays open, but agreements, payments and listings remain locked until it is saved.'}
+                  ? copyText('setup.thisSectionIsDeferredKeepWorkingThroughTheRest')
+                  : copyText('setup.youCanDeferThisSectionAndFinishItLater')}
               </p>
               {activeStep.skipped ? null : (
                 <button
@@ -430,7 +435,7 @@ export default function OnboardingWizard({
                   disabled={busy}
                   className="shrink-0 text-[12px] font-semibold text-[var(--accent)] underline-offset-2 hover:underline disabled:opacity-50"
                 >
-                  Defer this step
+                  {copyText('setup.deferThisStep')}
                 </button>
               )}
             </div>
@@ -440,7 +445,7 @@ export default function OnboardingWizard({
 
       {notice ? (
         <div className="mt-4">
-          <DCallout tone="danger" title="Almost there">
+          <DCallout tone="danger" title={copyText('setup.almostThere')}>
             {notice}
           </DCallout>
         </div>
@@ -476,6 +481,9 @@ function DossierBlocked({
   onContinueLater: () => void;
   variant?: 'page' | 'modal';
 }) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   return (
     <div
       className={
@@ -493,24 +501,22 @@ function DossierBlocked({
             <Lock className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <DPill tone="danger">Action needed</DPill>
+            <DPill tone="danger">{copyText('setup.actionNeeded')}</DPill>
             <h1 className="mt-2 text-[22px] font-semibold leading-[1.3] text-[var(--on-surface)]">
-              {blockedStepTitle} is still outstanding
+              {copyText('setup.stepIsStillOutstanding', { step: localLabel(blockedStepTitle)! })}
             </h1>
             <p className="mt-2 text-[13px] leading-[1.55] text-[var(--on-surface-variant)]">
-              You deferred a verification step. Your {ROLE_META[role]?.label ?? 'account'} dashboard
-              stays open in the meantime, but actions that require this information remain locked
-              until the step is complete.
+              {copyText('setup.youDeferredAVerificationStepYourRoleDashboardStays', { role: localLabel(ROLE_META[role]?.label ?? 'Account')! })}
             </p>
           </div>
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <DButton onClick={onResume}>
-            Finish this step <ArrowRight className="h-4 w-4" />
+            {copyText('setup.finishThisStep')} <ArrowRight className="h-4 w-4" />
           </DButton>
           <DButton variant="ghost" onClick={onContinueLater}>
-            Continue to dashboard
+            {copyText('setup.continueToDashboard')}
           </DButton>
         </div>
       </DCard>
@@ -531,6 +537,9 @@ function DossierComplete({
   onContinue: () => void;
   variant?: 'page' | 'modal';
 }) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   return (
     <div
       className={
@@ -547,17 +556,16 @@ function DossierComplete({
           <CheckCircle2 className="h-6 w-6" />
         </span>
         <DPill tone="mint" className="mt-4">
-          Setup complete
+          {copyText('setup.setupComplete')}
         </DPill>
         <h1 className="mt-2 text-[24px] font-semibold leading-[1.3] tracking-[-0.01em] text-[var(--on-surface)]">
-          You&apos;re all set, {fullName.split(' ')[0]}
+          {copyText('setup.youReAllSetName', { name: fullName.split(' ')[0] })}
         </h1>
         <p className="mt-2 text-[13px] leading-[1.55] text-[var(--on-surface-variant)]">
-          Your {ROLE_META[role]?.label ?? 'account'} profile is complete. Verification statuses and
-          any role-specific approvals will continue to be shown separately as they are processed.
+          {copyText('setup.yourRoleProfileIsCompleteVerificationStatusesAndAny', { role: localLabel(ROLE_META[role]?.label ?? 'Account')! })}
         </p>
         <DButton className="mt-5" onClick={onContinue}>
-          Go to dashboard <ArrowRight className="h-4 w-4" />
+          {copyText('setup.goToDashboard')} <ArrowRight className="h-4 w-4" />
         </DButton>
       </DCard>
     </div>

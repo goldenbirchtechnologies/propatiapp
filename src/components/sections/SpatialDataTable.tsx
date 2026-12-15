@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -58,6 +59,8 @@ export function SpatialDataTable<T>({
   emptyMessage = 'No data available',
   className,
 }: SpatialDataTableProps<T>) {
+  const copyText = useTranslations();
+
   const totalPages = total ? Math.ceil(total / pageSize) : Math.ceil(data.length / pageSize);
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total ?? data.length);
@@ -143,7 +146,7 @@ export function SpatialDataTable<T>({
       {totalPages > 1 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-default bg-muted/20">
           <div className="text-sm text-muted-foreground">
-            Showing <span className="font-medium text-foreground">{start}</span> to{' '}
+            {copyText('common.showing')} <span className="font-medium text-foreground">{start}</span> to{' '}
             <span className="font-medium text-foreground">{end}</span> of{' '}
             <span className="font-medium text-foreground">{total ?? data.length}</span> results
           </div>
@@ -165,19 +168,19 @@ export function SpatialDataTable<T>({
                 onClick={() => onPageChange?.(page - 1)}
                 disabled={page <= 1}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-default bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 disabled:pointer-events-none"
-                aria-label="Previous page"
+                aria-label={copyText('common.previousPage')}
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <span className="px-3 text-sm font-medium text-foreground">
-                Page {page} of {totalPages}
+                {copyText('common.page')} {page} of {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => onPageChange?.(page + 1)}
                 disabled={page >= totalPages}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-default bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50 disabled:pointer-events-none"
-                aria-label="Next page"
+                aria-label={copyText('common.nextPage')}
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

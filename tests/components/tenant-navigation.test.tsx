@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup } from './render-localized';
 import { describe, expect, it } from 'vitest';
 import { TenantBreadcrumb, TenantSections } from '@/components/layout/TenantSections';
 import { getDashboardPageTitle } from '@/lib/dashboard-titles';

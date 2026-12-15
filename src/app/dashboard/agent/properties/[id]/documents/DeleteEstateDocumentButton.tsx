@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, Trash2 } from 'lucide-react';
@@ -14,6 +15,8 @@ export function DeleteEstateDocumentButton({
   documentId: string;
   documentName: string;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
 
@@ -58,7 +61,7 @@ export function DeleteEstateDocumentButton({
       ) : (
         <Trash2 className="h-3.5 w-3.5" />
       )}
-      Remove
+      {copyText('common.remove')}
     </button>
   );
 }

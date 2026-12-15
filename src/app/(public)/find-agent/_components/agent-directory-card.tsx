@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from "next/link";
 import { ArrowUpRight, BriefcaseBusiness, Building2, MapPin, Star } from "lucide-react";
 import { classificationLabel, credentialLabel } from "@/lib/agents/directory-options";
@@ -17,6 +18,8 @@ function formatVerifiedDate(value: string | null): string | null {
 }
 
 export function AgentDirectoryCard({ agent }: { agent: PublicAgent }) {
+  const copyText = useTranslations();
+
   const primaryCredential = agent.credentials[0];
   const verifiedDate = formatVerifiedDate(agent.lastVerifiedAt);
 
@@ -53,11 +56,11 @@ export function AgentDirectoryCard({ agent }: { agent: PublicAgent }) {
         </p>
         <p>
           <MapPin />
-          {agent.locations.slice(0, 3).join(", ") || "Service area not provided"}
+          {agent.locations.slice(0, 3).join(", ") || copyText('discovery.serviceAreaNotProvided')}
         </p>
         <p>
           <BriefcaseBusiness />
-          {experience ? `${experience} experience` : "Experience not provided"}
+          {experience ? `${experience} experience` : copyText('discovery.experienceNotProvided')}
           {agent.primaryExpertise && ` · ${agent.primaryExpertise}`}
         </p>
       </div>
@@ -74,7 +77,7 @@ export function AgentDirectoryCard({ agent }: { agent: PublicAgent }) {
       )}
       <dl className={s.numbers}>
         <div>
-          <dt>{agent.reviewCount ? `${agent.reviewCount} verified` : "Reviews"}</dt>
+          <dt>{agent.reviewCount ? `${agent.reviewCount} verified` : copyText('discovery.reviews')}</dt>
           <dd>
             {agent.rating !== null ? (
               <>
@@ -82,22 +85,22 @@ export function AgentDirectoryCard({ agent }: { agent: PublicAgent }) {
                 {agent.rating.toFixed(1)}
               </>
             ) : (
-              "None yet"
+              copyText('discovery.noneYet')
             )}
           </dd>
         </div>
         <div>
-          <dt>Active listings</dt>
+          <dt>{copyText('common.activeListings')}</dt>
           <dd>{agent.listingCount}</dd>
         </div>
         <div>
-          <dt>Completed mandates</dt>
+          <dt>{copyText('discovery.completedMandates')}</dt>
           <dd>{agent.completedMandates}</dd>
         </div>
       </dl>
       <div className={s.actions}>
         <Link className={e.button} href={path}>
-          View profile <ArrowUpRight size={16} />
+          {copyText('navigation.viewProfile')} <ArrowUpRight size={16} />
         </Link>
         <AgentEnquiryDialog
           agent={{

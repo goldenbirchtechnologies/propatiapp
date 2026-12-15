@@ -1,6 +1,7 @@
+import { verificationEmail } from '@/i18n/communication';
 import { prisma } from './prisma';
 import { VerificationLayerStatus, VerificationOverallStatus, VerificationTier, IdType } from '@prisma/client';
-import { sendEmail, emailTemplates } from './email';
+import { sendEmail } from './email';
 import { getVerificationTierFromProgress } from './verification-helpers';
 import { notificationService } from './notification-service';
 import { validateAddress } from './nipost';
@@ -109,7 +110,7 @@ export class VerificationService {
     });
 
     // Notify admin for review
-    await this.notifyAdmins('verification_submitted', {
+    await this.notifyAdmins({
       listingId,
       listingTitle: verification.listing.title,
       layer: 1,
@@ -151,14 +152,7 @@ export class VerificationService {
       // Notify owner
       await sendEmail({
         to: verification.owner.email,
-        subject: `Verification Update: ${verification.listing.title} - Layer 1 Approved`,
-        html: emailTemplates.verificationUpdate(
-          verification.owner.fullName,
-          verification.listing.title,
-          1,
-          'approved',
-          'Your documents have been approved. Please proceed to Layer 2: Identity Verification.'
-        ).html,
+        ...await verificationEmail(verification.owner, verification.listing.title, 'docsApproved'),
       });
 
       return updated;
@@ -176,14 +170,7 @@ export class VerificationService {
 
       await sendEmail({
         to: verification.owner.email,
-        subject: `Verification Update: ${verification.listing.title} - Layer 1 Rejected`,
-        html: emailTemplates.verificationUpdate(
-          verification.owner.fullName,
-          verification.listing.title,
-          1,
-          'rejected',
-          `Reason: ${notes || 'Not specified'}. Please resubmit with corrected documents.`
-        ).html,
+        ...await verificationEmail(verification.owner, verification.listing.title, 'docsRejected', notes),
       });
 
       return updated;
@@ -250,14 +237,7 @@ export class VerificationService {
 
       await sendEmail({
         to: verification.owner.email,
-        subject: `Verification Update: ${verification.listing.title} - Layer 2 Rejected`,
-        html: emailTemplates.verificationUpdate(
-          verification.owner.fullName,
-          verification.listing.title,
-          2,
-          'rejected',
-          'Identity verification failed. Please ensure your NIN/BVN details match your account.'
-        ).html,
+        ...await verificationEmail(verification.owner, verification.listing.title, 'identityFailed'),
       });
 
       return updated;
@@ -422,14 +402,7 @@ export class VerificationService {
 
       await sendEmail({
         to: verification.owner.email,
-        subject: `🎉 Verification Certified: ${verification.listing.title}`,
-        html: emailTemplates.verificationUpdate(
-          verification.owner.fullName,
-          verification.listing.title,
-          5,
-          'certified',
-          'Your property is now fully certified! It will display the Certified badge and receive priority placement.'
-        ).html,
+        ...await verificationEmail(verification.owner, verification.listing.title, 'certified'),
       });
 
       return updated;
@@ -469,14 +442,7 @@ export class VerificationService {
 
     await sendEmail({
       to: verification.owner.email,
-      subject: `Verification Frozen: ${verification.listing.title}`,
-      html: emailTemplates.verificationUpdate(
-        verification.owner.fullName,
-        verification.listing.title,
-        0,
-        'frozen',
-        `Your verification has been temporarily frozen. Reason: ${reason}. Please contact support for further assistance.`
-      ).html,
+      ...await verificationEmail(verification.owner, verification.listing.title, 'frozen', reason),
     });
 
     return updated;
@@ -596,13 +562,12 @@ export class VerificationService {
     });
   }
 
-  private static async notifyAdmins(event: string, data: Record<string, unknown>) {
+  private static async notifyAdmins(data: Record<string, unknown>) {
     const admins = await prisma.user.findMany({ where: { role: 'admin', isActive: true } });
     await notificationService.notifyUsersForEvent({
       userIds: admins.map((admin) => admin.id),
       type: 'verification',
-      title: event.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-      message: `Verification event: ${event}`,
+      event: { name: 'verificationSubmitted' },
       metadata: data,
       channels: ['inapp'],
     });

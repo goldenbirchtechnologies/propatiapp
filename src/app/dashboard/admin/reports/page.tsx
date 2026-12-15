@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
@@ -71,6 +72,9 @@ function MiniBarChart({ data }: { data: { label: string; amount: number }[] }) {
 }
 
 export default function AdminReportsPage() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [reportType, setReportType] = useState<ReportType>('pl');
   const [format, setFormat] = useState<ReportFormat>('json');
   const [days, setDays] = useState(30);
@@ -181,14 +185,14 @@ export default function AdminReportsPage() {
               disabled={loading}
               className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-zinc-900 dark:text-white hover:brightness-110 disabled:opacity-50"
             >
-              {loading ? 'Loading...' : 'Refresh'}
+              {loading ? copyText('common.loading') : copyText('common.refresh')}
             </button>
             <button
               onClick={download}
               disabled={loading}
               className="rounded-lg border border-zinc-200 dark:border-white/[0.08] px-4 py-2 text-sm font-medium hover:bg-white dark:bg-zinc-900 disabled:opacity-50"
             >
-              Download
+              {copyText('common.download')}
             </button>
           </div>
         </div>
@@ -223,7 +227,7 @@ export default function AdminReportsPage() {
             />
             {(customFrom || customTo) && (
               <button onClick={() => { setCustomFrom(''); setCustomTo(''); }} className="text-xs text-red-500 hover:text-red-600">
-                Clear
+                {copyText('common.clear')}
               </button>
             )}
           </div>
@@ -256,7 +260,7 @@ export default function AdminReportsPage() {
                   <p>Type: <span className="font-medium capitalize">{report.type.replace('-', ' ')}</span></p>
                   <p>From: <span className="font-medium">{toISODate(new Date(report.periodFrom))}</span></p>
                   <p>To: <span className="font-medium">{toISODate(new Date(report.periodTo))}</span></p>
-                  <p>Generated: <span className="font-medium">{new Date(report.generatedAt).toLocaleString('en-NG')}</span></p>
+                  <p>Generated: <span className="font-medium">{new Date(report.generatedAt).toLocaleString(regionTag)}</span></p>
                 </div>
               </div>
             </div>
@@ -266,12 +270,12 @@ export default function AdminReportsPage() {
                 <table className="w-full min-w-[720px] table-auto text-left text-sm">
                   <thead className="sticky top-0 bg-inherit">
                     <tr>
-                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">Property</th>
-                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">Category</th>
-                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400 text-right">Amount</th>
-                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">Date</th>
-                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">Reference</th>
-                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">Status</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.property')}</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.category')}</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400 text-right">{copyText('common.amount')}</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.date')}</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.reference')}</th>
+                      <th className="px-4 py-2 text-xs text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.status')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">

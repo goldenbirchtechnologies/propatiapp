@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations, useLocale } from 'next-intl';
 import type { ListingImage } from '@/lib/api';
 import AppIcon from '@/components/icons/app-icon';
 import React from 'react';
@@ -84,6 +85,8 @@ export const verificationTierColors: Record<string, 'default' | 'secondary' | 'o
 };
 
 export function ImageGallery({ images, title }: { images: ListingImage[]; title: string }) {
+  const copyText = useTranslations();
+
   const [currentIndex, setCurrentIndex] = useState(0);
 
   if (!images || images.length === 0) {
@@ -109,7 +112,7 @@ export function ImageGallery({ images, title }: { images: ListingImage[]; title:
       <div className="relative w-full aspect-video bg-muted rounded-lg overflow-hidden group">
         <Image
           src={currentImage.url}
-          alt={`${title} - Image ${currentIndex + 1}`}
+          alt={copyText('propertyTools.propertyImageNumber', { property: title, number: currentIndex + 1 })}
           width={1280}
           height={720}
           className="object-cover"
@@ -124,7 +127,7 @@ export function ImageGallery({ images, title }: { images: ListingImage[]; title:
               size="icon"
               onClick={goToPrevious}
               className="absolute left-4 top-1/2 -translate-y-1/2 bg-surface-elevated/90 hover:bg-surface opacity-0 group-hover:opacity-100 transition-opacity"
-              aria-label="Previous image"
+              aria-label={copyText('discovery.previousImage')}
             >
               <ChevronLeft className="h-6 w-6 text-foreground" />
             </Button>
@@ -133,7 +136,7 @@ export function ImageGallery({ images, title }: { images: ListingImage[]; title:
               size="icon"
               onClick={goToNext}
               className="absolute right-4 top-1/2 -translate-y-1/2 bg-surface-elevated/90 hover:bg-surface opacity-0 group-hover:opacity-100 transition-opacity"
-              aria-label="Next image"
+              aria-label={copyText('discovery.nextImage')}
             >
               <ChevronRight className="h-6 w-6 text-foreground" />
             </Button>
@@ -160,7 +163,7 @@ export function ImageGallery({ images, title }: { images: ListingImage[]; title:
             >
               <Image
                 src={image.url}
-                alt={`Thumbnail ${index + 1}`}
+                alt={copyText('propertyTools.thumbnailValue', { value: index + 1 })}
                 fill
                 className="object-cover"
                 sizes="(max-width: 768px) 25vw, 12vw"
@@ -186,12 +189,14 @@ export function PropertySpecs({
   sizeSqm?: number | null;
   parkingSpaces?: number | null;
 }) {
+  const copyText = useTranslations();
+
   const specList = [
-    { icon: Bed, label: 'Bedrooms', value: bedrooms },
-    { icon: Bath, label: 'Bathrooms', value: bathrooms },
-    { icon: Bath, label: 'Toilets', value: toilets },
-    { icon: Square, label: 'Area', value: sizeSqm ? `${sizeSqm.toLocaleString()} sqm` : null },
-    { icon: Car, label: 'Parking', value: parkingSpaces },
+    { icon: Bed, label: copyText('common.bedrooms'), value: bedrooms },
+    { icon: Bath, label: copyText('common.bathrooms'), value: bathrooms },
+    { icon: Bath, label: copyText('discovery.toilets'), value: toilets },
+    { icon: Square, label: copyText('common.area'), value: sizeSqm ? `${sizeSqm.toLocaleString()} sqm` : null },
+    { icon: Car, label: copyText('common.parking'), value: parkingSpaces },
   ].filter((spec) => spec.value !== null && spec.value !== undefined);
 
   if (specList.length === 0) return null;
@@ -233,6 +238,8 @@ export function OwnerCard({
   currentUserRole?: string;
   isAuthenticated?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const displayPerson = agent || owner;
   if (!displayPerson) return null;
 
@@ -247,7 +254,7 @@ export function OwnerCard({
     <Card>
       <CardHeader>
         <CardTitle className="text-base">
-          {isAgent ? 'Listed by Agent' : 'Property Owner'}
+          {isAgent ? copyText('discovery.listedByAgent') : copyText('common.propertyOwner')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -278,7 +285,7 @@ export function OwnerCard({
               <Button variant="default" className="w-full" asChild>
                 <a href={`tel:${phone}`}>
                   <Phone className="h-4 w-4 mr-2" />
-                  Call Owner
+                  {copyText('discovery.callOwner')}
                 </a>
               </Button>
             )}
@@ -300,21 +307,21 @@ export function OwnerCard({
               <Button variant="outline" className="w-full" asChild>
                 <Link href="/login">
                   <Mail className="h-4 w-4 mr-2" />
-                  Sign in to Message
+                  {copyText('discovery.signInToMessage')}
                 </Link>
               </Button>
             )}
 
             <Button variant="outline" className="w-full">
               <Calendar className="h-4 w-4 mr-2" />
-              Schedule Viewing
+              {copyText('discovery.scheduleViewing')}
             </Button>
           </div>
         )}
 
         {isOwnerView && (
           <div className="text-sm text-zinc-500">
-            This is your listing
+            {copyText('propertyTools.thisIsYourListing')}
           </div>
         )}
       </CardContent>
@@ -323,6 +330,9 @@ export function OwnerCard({
 }
 
 export function ListingDetailContent({ id }: { id: string }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const router = useRouter();
   const { user, isLoaded: isUserLoaded } = useUser();
   const { data: response, isLoading, error } = useListing(id);
@@ -355,12 +365,12 @@ export function ListingDetailContent({ id }: { id: string }) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Card className="p-8 text-center">
-          <h2 className="text-2xl font-bold mb-4">Listing Not Found</h2>
+          <h2 className="text-2xl font-bold mb-4">{copyText('discovery.listingNotFound')}</h2>
           <p className="text-zinc-500 mb-6">
-            The listing you're looking for doesn't exist or has been removed.
+            {copyText('discovery.theListingYoureLookingForDoesntExistOrHas')}
           </p>
           <Button onClick={() => router.push('/listings')}>
-            Back to Listings
+            {copyText('discovery.backToListings')}
           </Button>
         </Card>
       </div>
@@ -377,7 +387,7 @@ export function ListingDetailContent({ id }: { id: string }) {
           className="mb-4"
         >
           <ChevronLeft className="h-4 w-4 mr-2" />
-          Back to Listings
+          {copyText('discovery.backToListings')}
         </Button>
       </div>
 
@@ -408,7 +418,7 @@ export function ListingDetailContent({ id }: { id: string }) {
                     {listing.priceFormatted || `₦${Number(listing.price).toLocaleString()}`}
                   </div>
                   {listing.listingType === 'rent' && (
-                    <div className="text-sm text-zinc-500">per month</div>
+                    <div className="text-sm text-zinc-500">{copyText('discovery.perMonth')}</div>
                   )}
                 </div>
               </div>
@@ -428,12 +438,12 @@ export function ListingDetailContent({ id }: { id: string }) {
                   </Badge>
                 )}
                 {listing.furnished && (
-                  <Badge variant="secondary">Furnished</Badge>
+                  <Badge variant="secondary">{copyText('common.furnished')}</Badge>
                 )}
                 {listing.verification?.overallStatus === 'certified' && (
                   <Badge variant="success">
                     <CheckCircle className="h-3 w-3 mr-1" />
-                    Verified Property
+                    {copyText('discovery.verifiedProperty')}
                   </Badge>
                 )}
               </div>
@@ -442,7 +452,7 @@ export function ListingDetailContent({ id }: { id: string }) {
             {/* Property Specs */}
             <Card>
               <CardHeader>
-                <CardTitle>Property Details</CardTitle>
+                <CardTitle>{copyText('common.propertyDetails')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <PropertySpecs
@@ -459,7 +469,7 @@ export function ListingDetailContent({ id }: { id: string }) {
             {listing.description && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Description</CardTitle>
+                  <CardTitle>{copyText('common.description')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm leading-relaxed whitespace-pre-line" style={{ color: 'var(--text)' }}>
@@ -473,7 +483,7 @@ export function ListingDetailContent({ id }: { id: string }) {
             {listing.amenities && listing.amenities.length > 0 && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Amenities</CardTitle>
+                  <CardTitle>{copyText('common.amenities')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -496,20 +506,20 @@ export function ListingDetailContent({ id }: { id: string }) {
             {listing.availableFrom && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Availability</CardTitle>
+                  <CardTitle>{copyText('navigation.availability')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-zinc-500" />
                     <span style={{ color: 'var(--text)' }}>
-                      Available from: {new Date(listing.availableFrom).toLocaleDateString('en-NG')}
+                      {copyText('discovery.availableFrom')} {new Date(listing.availableFrom).toLocaleDateString(regionTag)}
                     </span>
                   </div>
                   {listing.minimumStay && (
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-zinc-500" />
                       <span style={{ color: 'var(--text)' }}>
-                        Minimum stay: {listing.minimumStay} months
+                        {copyText('discovery.minimumStay')} {copyText('common.monthsCount', { count: listing.minimumStay })}
                       </span>
                     </div>
                   )}
@@ -529,17 +539,17 @@ export function ListingDetailContent({ id }: { id: string }) {
                 className="flex-1"
               >
                 <Heart className={cn('h-4 w-4 mr-2', isSaved && 'fill-current')} />
-                {isSaved ? 'Saved' : 'Save'}
+                {isSaved ? copyText('common.saved') : copyText('common.save')}
               </Button>
               <Button variant="outline">
                 <Share2 className="h-4 w-4 mr-2" />
-                Share
+                {copyText('common.share')}
               </Button>
               {isOwnerView && (
                 <Button variant="outline" asChild className="flex-1">
                   <Link href={`/dashboard/listings/${listing.id}/edit`}>
                     <Edit className="h-4 w-4 mr-2" />
-                    Edit
+                    {copyText('common.edit')}
                   </Link>
                 </Button>
               )}
@@ -566,37 +576,37 @@ export function ListingDetailContent({ id }: { id: string }) {
                 className="w-full"
               >
                 <Heart className={cn('h-4 w-4 mr-2', isSaved && 'fill-current')} />
-                {isSaved ? 'Save Listing' : 'Save Listing'}
+                {isSaved ? copyText('discovery.saveListing') : copyText('discovery.saveListing')}
               </Button>
               <Button variant="outline" className="w-full">
                 <Share2 className="h-4 w-4 mr-2" />
-                Share Listing
+                {copyText('discovery.shareListing')}
               </Button>
               {isOwnerView && (
                 <Button variant="outline" className="w-full" asChild>
                   <Link href={`/dashboard/listings/${listing.id}/edit`}>
                     <Edit className="h-4 w-4 mr-2" />
-                    Edit Listing
+                    {copyText('propertyTools.editListing')}
                   </Link>
                 </Button>
               )}
               <Separator />
               <Button variant="ghost" className="w-full text-red-500 hover:text-red-600">
                 <Flag className="h-4 w-4 mr-2" />
-                Report Listing
+                {copyText('propertyTools.reportListing')}
               </Button>
             </div>
 
             {/* Listing Stats */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Listing Stats</CardTitle>
+                <CardTitle className="text-base">{copyText('propertyTools.listingStats')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-zinc-500 flex items-center gap-2">
                     <Eye className="h-4 w-4" />
-                    Views
+                    {copyText('discovery.views')}
                   </span>
                   <span className="font-medium" style={{ color: 'var(--text)' }}>
                     {listing.viewsCount || 0}
@@ -604,18 +614,18 @@ export function ListingDetailContent({ id }: { id: string }) {
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Listed</span>
+                  <span className="text-zinc-500">{copyText('common.listed')}</span>
                   <span className="font-medium" style={{ color: 'var(--text)' }}>
-                    {new Date(listing.createdAt).toLocaleDateString('en-NG')}
+                    {new Date(listing.createdAt).toLocaleDateString(regionTag)}
                   </span>
                 </div>
                 {listing.updatedAt !== listing.createdAt && (
                   <>
                     <Separator />
                     <div className="flex items-center justify-between">
-                      <span className="text-zinc-500">Updated</span>
+                      <span className="text-zinc-500">{copyText('common.updated')}</span>
                       <span className="font-medium" style={{ color: 'var(--text)' }}>
-                        {new Date(listing.updatedAt).toLocaleDateString('en-NG')}
+                        {new Date(listing.updatedAt).toLocaleDateString(regionTag)}
                       </span>
                     </div>
                   </>

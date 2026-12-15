@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
@@ -30,6 +31,8 @@ interface TransactionsListClientProps {
 }
 
 export default function TransactionsListClient({ user }: TransactionsListClientProps) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<string>('all');
 
@@ -59,23 +62,23 @@ export default function TransactionsListClient({ user }: TransactionsListClientP
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{copyText('workspace.transactions')}</h1>
           <p className="text-zinc-600 dark:text-zinc-400">View and manage your payment history</p>
         </div>
         <Button onClick={() => router.push('/dashboard/payments/new')}>
           <Plus className="mr-2 h-4 w-4" />
-          New Payment
+          {copyText('sections.newPayment')}
         </Button>
       </div>
 
       {/* Tabs Filter */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="pending">Pending</TabsTrigger>
-          <TabsTrigger value="in_escrow">Secure Payment</TabsTrigger>
-          <TabsTrigger value="completed">Completed</TabsTrigger>
-          <TabsTrigger value="failed">Failed</TabsTrigger>
+          <TabsTrigger value="all">{copyText('common.all')}</TabsTrigger>
+          <TabsTrigger value="pending">{copyText('common.pending')}</TabsTrigger>
+          <TabsTrigger value="in_escrow">{copyText('operations.securePayment')}</TabsTrigger>
+          <TabsTrigger value="completed">{copyText('common.completed')}</TabsTrigger>
+          <TabsTrigger value="failed">{copyText('common.failed')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value={activeTab} className="mt-6">
@@ -110,12 +113,12 @@ export default function TransactionsListClient({ user }: TransactionsListClientP
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Type</TableHead>
+                        <TableHead>{copyText('common.date')}</TableHead>
+                        <TableHead>{copyText('common.type')}</TableHead>
                         <TableHead>Property / Agreement</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                        <TableHead className="text-right">{copyText('common.amount')}</TableHead>
+                        <TableHead>{copyText('common.status')}</TableHead>
+                        <TableHead className="text-right">{copyText('common.actions')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -136,7 +139,7 @@ export default function TransactionsListClient({ user }: TransactionsListClientP
                               </p>
                               {tx.agreements?.[0] && (
                                 <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                                  Agreement: {tx.agreements[0].id.slice(-8).toUpperCase()}
+                                  {copyText('operations.agreement')} {tx.agreements[0].id.slice(-8).toUpperCase()}
                                 </p>
                               )}
                             </div>
@@ -153,7 +156,7 @@ export default function TransactionsListClient({ user }: TransactionsListClientP
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => handleViewDetails(tx.id)}
-                                title="View Details"
+                                title={copyText('dashboard.viewDetails')}
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
@@ -162,7 +165,7 @@ export default function TransactionsListClient({ user }: TransactionsListClientP
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => handleDownloadReceipt(tx.id)}
-                                  title="Download Receipt"
+                                  title={copyText('workspace.downloadReceipt')}
                                 >
                                   <Receipt className="h-4 w-4" />
                                 </Button>
@@ -185,10 +188,10 @@ export default function TransactionsListClient({ user }: TransactionsListClientP
                         {isFetchingNextPage ? (
                           <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Loading...
+                            {copyText('common.loading')}
                           </>
                         ) : (
-                          'Load More'
+                          copyText('account.loadMore')
                         )}
                       </Button>
                     </div>

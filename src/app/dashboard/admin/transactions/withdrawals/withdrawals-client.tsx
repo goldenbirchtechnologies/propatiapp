@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 function WithdrawalsClient({
   stats,
   transactions,
@@ -25,6 +26,9 @@ function WithdrawalsClient({
     payee: { fullName: string; email: string } | null;
   }[];
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const formatKobo = (val: number) =>
     new Intl.NumberFormat('en-NG', {
       style: 'currency',
@@ -104,9 +108,9 @@ function WithdrawalsClient({
       {/* Transaction Feed */}
       <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-surface shadow-none overflow-hidden">
         <div className="p-md border-b border-zinc-200 dark:border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-md bg-white dark:bg-white dark:bg-zinc-950">
-          <h3 className="text-zinc-900 dark:text-white text-zinc-900 dark:text-white">Recent Transactions</h3>
+          <h3 className="text-zinc-900 dark:text-white text-zinc-900 dark:text-white">{copyText('workspace.recentTransactions')}</h3>
           <span className="text-xs text-zinc-600 dark:text-zinc-400">
-            Showing {transactions.length} most recent
+            {copyText('common.showing')} {transactions.length} most recent
           </span>
         </div>
         {transactions.length === 0 ? (
@@ -163,7 +167,7 @@ function WithdrawalsClient({
                       </span>
                     </td>
                     <td className="px-md py-4 text-body-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
-                      {tx.createdAt.toLocaleDateString('en-NG', {
+                      {tx.createdAt.toLocaleDateString(regionTag, {
                         month: 'short',
                         day: 'numeric',
                         year: 'numeric',

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, LockKeyhole, Plus } from 'lucide-react';
@@ -39,6 +40,9 @@ type Props = { summary: WalletSummary; onComplete: (result: WalletResult) => voi
 function MoneyForm({ action, summary, onComplete, onBusy }: Props & {
   action: Action; onBusy: (value: boolean) => void;
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const deposit = action === 'deposit';
   const minimum = deposit ? MIN_DEPOSIT : MIN_WITHDRAWAL;
   const [amount, setAmount] = useState('');
@@ -108,7 +112,7 @@ function MoneyForm({ action, summary, onComplete, onBusy }: Props & {
   return (
     <form onSubmit={submit} className={styles.form}>
       <DialogHeader>
-        <DialogTitle>{deposit ? 'Deposit to wallet' : review ? 'Review withdrawal' : 'Withdraw to bank'}</DialogTitle>
+        <DialogTitle>{deposit ? 'Deposit to wallet' : review ? copyText('operations.reviewWithdrawal') : 'Withdraw to bank'}</DialogTitle>
         <DialogDescription>
           {deposit ? 'Choose an amount, then complete your payment on Paystack.'
             : review ? 'Check the amount and destination before confirming.'
@@ -117,9 +121,9 @@ function MoneyForm({ action, summary, onComplete, onBusy }: Props & {
       </DialogHeader>
       {review ? (
         <dl className={styles.details}>
-          <div><dt>Account name</dt><dd>{review.accountName}</dd></div>
-          <div><dt>Bank</dt><dd>{review.bankName}</dd></div>
-          <div><dt>Account number</dt><dd>{accountNumber}</dd></div>
+          <div><dt>{copyText('common.accountName')}</dt><dd>{review.accountName}</dd></div>
+          <div><dt>{copyText('common.bank')}</dt><dd>{review.bankName}</dd></div>
+          <div><dt>{copyText('common.accountNumber')}</dt><dd>{accountNumber}</dd></div>
           <div><dt>Withdrawal</dt><dd>{formatMoney(kobo / 100)}</dd></div>
           <div><dt>Wallet fee</dt><dd>{formatMoney(0)}</dd></div>
           <div><dt>Available after withdrawal</dt><dd>{formatMoney((available - kobo) / 100)}</dd></div>
@@ -127,7 +131,7 @@ function MoneyForm({ action, summary, onComplete, onBusy }: Props & {
       ) : (
         <fieldset disabled={busy}>
           <label>
-            Amount (NGN)
+            {copyText('common.amountNgn')}
             <span className={styles.moneyInput}>
               <span aria-hidden>₦</span>
               <input value={amount} onChange={event => setAmount(event.target.value)}
@@ -144,19 +148,19 @@ function MoneyForm({ action, summary, onComplete, onBusy }: Props & {
             <div className={styles.presets}>
               {[1000, 5000, 10000, 50000].map(value => (
                 <button key={value} type="button" aria-pressed={kobo === value * 100}
-                  onClick={() => setAmount(String(value))}>₦{value.toLocaleString('en-NG')}</button>
+                  onClick={() => setAmount(String(value))}>₦{value.toLocaleString(regionTag)}</button>
               ))}
             </div>
           ) : (
             <>
-              <label>Bank
+              <label>{copyText('common.bank')}
                 <select value={bankCode} onChange={event => setBankCode(event.target.value)} required disabled={!banks.length}>
-                  <option value="">{banks.length ? 'Choose your bank' : bankError ? 'Banks unavailable' : 'Loading banks…'}</option>
+                  <option value="">{banks.length ? 'Choose your bank' : bankError ? 'Banks unavailable' : copyText('workspace.loadingBanks')}</option>
                   {banks.map(bank => <option key={bank.code} value={bank.code}>{bank.name}</option>)}
                 </select>
               </label>
               {bankError && <button type="button" className={styles.textButton} onClick={() => setRetry(retry + 1)}>Retry loading banks</button>}
-              <label>Account number
+              <label>{copyText('common.accountNumber')}
                 <input value={accountNumber} onChange={event => setAccountNumber(event.target.value.replace(/\D/g, ''))}
                   inputMode="numeric" pattern="[0-9]{10}" autoComplete="off" maxLength={10} placeholder="10-digit account number" required />
               </label>
@@ -167,14 +171,14 @@ function MoneyForm({ action, summary, onComplete, onBusy }: Props & {
       {error && (
         <p role="alert" className={styles.error}>
           {error.message}{' '}
-          {error.code === 'VERIFY_IDENTITY' && <Link href="/dashboard/tenant/verification">Verify identity</Link>}
+          {error.code === 'VERIFY_IDENTITY' && <Link href="/dashboard/tenant/verification">{copyText('operations.verifyIdentity')}</Link>}
         </p>
       )}
       <div className={styles.formActions}>
         {review && <button type="button" disabled={busy} className={styles.secondary}
-          onClick={() => { setError(null); setReview(null); }}>Edit</button>}
+          onClick={() => { setError(null); setReview(null); }}>{copyText('common.edit')}</button>}
         <button type="submit" className={styles.primary} disabled={busy || redirecting || (!deposit && !banks.length)}>
-          {redirecting ? 'Opening Paystack…' : busy ? 'Please wait…' : deposit ? 'Continue to Paystack' : review ? 'Confirm withdrawal' : 'Review withdrawal'}
+          {redirecting ? 'Opening Paystack…' : busy ? 'Please wait…' : deposit ? 'Continue to Paystack' : review ? copyText('workspace.confirmWithdrawal') : copyText('operations.reviewWithdrawal')}
           {!busy && !redirecting && <ArrowRight size={16} />}
         </button>
       </div>
@@ -188,13 +192,15 @@ function MoneyForm({ action, summary, onComplete, onBusy }: Props & {
 }
 
 export default function WalletActions({ summary, onComplete }: Props) {
+  const copyText = useTranslations();
+
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
   const disabled = summary.locked || summary.currency !== 'NGN';
   return (
     <div className={styles.actions}>
       <button type="button" disabled={disabled} onClick={() => setAction('deposit')}><Plus size={18} />Deposit</button>
-      <button type="button" disabled={disabled} onClick={() => setAction('withdraw')}><ArrowUpRight size={18} />Withdraw</button>
+      <button type="button" disabled={disabled} onClick={() => setAction('withdraw')}><ArrowUpRight size={18} />{copyText('workspace.withdraw')}</button>
       <Dialog open={!!action} onOpenChange={open => { if (!open && !busy) setAction(null); }}>
         <DialogContent className={styles.modal} showCloseButton={!busy}>
           {action === 'withdraw' && summary.available < MIN_WITHDRAWAL ? (

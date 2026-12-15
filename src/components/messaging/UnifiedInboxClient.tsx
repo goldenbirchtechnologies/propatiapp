@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -76,6 +77,8 @@ const views = [
 ] as const;
 
 export default function UnifiedInboxClient({ userId, userName, userRole }: { userId: string; userName: string; userRole: string }) {
+  const copyText = useTranslations();
+
   const config = ROLE_CONFIG[userRole] ?? ROLE_CONFIG.tenant;
   const { toast } = useToast();
   const router = useRouter();
@@ -219,8 +222,8 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
       {(!single || !selectedId) && (
         <section aria-label="Conversation list" className={styles.list}>
           <header className={styles.listHeader}>
-            <h1>Messages</h1>
-            <button type="button" className={styles.compose} aria-label="New message" title="New message" onClick={() => setNewOpen(true)}>
+            <h1>{copyText('navigation.messages')}</h1>
+            <button type="button" className={styles.compose} aria-label={copyText('dashboard.newMessage')} title={copyText('dashboard.newMessage')} onClick={() => setNewOpen(true)}>
               <SquarePen size={18} />
             </button>
           </header>
@@ -228,7 +231,7 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
             <label className={styles.searchBox}>
               <Search size={16} />
               <input aria-label="Search conversations" placeholder="Search messages" value={query} onChange={(event) => setQuery(event.target.value)} />
-              {query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><X size={16} /></button>}
+              {query && <button type="button" aria-label={copyText('workspace.clearSearch')} onClick={() => setQuery('')}><X size={16} /></button>}
             </label>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -269,7 +272,7 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
             ) : results.isError ? (
               <div role="alert" className={styles.state}>
                 <Inbox /><h2>Inbox unavailable</h2>
-                <Button variant="outline" size="sm" onClick={() => void results.refetch()}>Retry</Button>
+                <Button variant="outline" size="sm" onClick={() => void results.refetch()}>{copyText('common.retry')}</Button>
               </div>
             ) : visible.length ? visible.map((item) => {
               const name = contactName(item);
@@ -289,8 +292,8 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
                       <House size={12} /><span>{propertyTitle(item) || roleName(item.participant?.role)}</span>
                     </span>
                     <span className={styles.preview}>
-                      <span>{hasDraft ? <><em>Draft</em> {preview.text || preview.file?.name}</> : <>
-                        {item.lastMessageSenderId === userId && 'You · '}{item.lastMessage || 'No messages yet'}
+                      <span>{hasDraft ? <><em>{copyText('common.draft')}</em> {preview.text || preview.file?.name}</> : <>
+                        {item.lastMessageSenderId === userId && 'You · '}{item.lastMessage || copyText('common.noMessagesYet')}
                       </>}</span>
                       {item.unreadCount > 0 && <b aria-label={`${item.unreadCount} unread`}>{item.unreadCount}</b>}
                     </span>
@@ -300,14 +303,14 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
             }) : (
               <div className={styles.state}>
                 <Inbox />
-                <h2>{hasFilter ? 'No matches' : view === 'unread' ? 'All caught up' : view === 'archived' ? 'No archived chats' : 'No messages yet'}</h2>
-                {hasFilter ? <button type="button" onClick={() => { setCategory('all'); setQuery(''); }}>Clear filters</button>
+                <h2>{hasFilter ? copyText('operations.noMatches') : view === 'unread' ? copyText('operations.allCaughtUp') : view === 'archived' ? 'No archived chats' : copyText('common.noMessagesYet')}</h2>
+                {hasFilter ? <button type="button" onClick={() => { setCategory('all'); setQuery(''); }}>{copyText('common.clearFilters')}</button>
                   : view === 'all' && <button type="button" onClick={() => setNewOpen(true)}>Start a conversation</button>}
               </div>
             )}
           </div>
           <Link href={config.supportHref} className={styles.support}>
-            <LifeBuoy size={17} /> Contact support <ArrowUpRight size={15} className="ml-auto" />
+            <LifeBuoy size={17} /> {copyText('common.contactSupport')} <ArrowUpRight size={15} className="ml-auto" />
           </Link>
         </section>
       )}
@@ -343,7 +346,7 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
       {!wide && selected && (
         <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
           <DialogContent showCloseButton={false} className={styles.drawer} aria-describedby={undefined}>
-            <DialogTitle className="sr-only">Conversation details</DialogTitle>
+            <DialogTitle className="sr-only">{copyText('workflow.conversation')}</DialogTitle>
             {details}
           </DialogContent>
         </Dialog>
@@ -352,7 +355,7 @@ export default function UnifiedInboxClient({ userId, userName, userRole }: { use
       <Dialog open={newOpen} onOpenChange={setNewOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>New message</DialogTitle>
+            <DialogTitle>{copyText('dashboard.newMessage')}</DialogTitle>
             <DialogDescription>Choose a property or record to find the right contact.</DialogDescription>
           </DialogHeader>
           <div className="divide-y divide-border">

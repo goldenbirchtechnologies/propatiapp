@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Archive, ArchiveRestore, ArrowLeft, Building2, Check, CheckCheck, Copy, Ellipsis, FileText, LoaderCircle, PanelRight, Paperclip, Send, X } from 'lucide-react';
@@ -31,6 +32,8 @@ export default function MessageThread({
   conversation, messages, loading, error, retry, sender, draft, onDraftChange, onBack,
   onArchive, archiving, detailsOpen, toggleDetails,
 }: ThreadProps) {
+  const copyText = useTranslations();
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const send = useSendMessage(conversation.id, sender);
@@ -121,7 +124,7 @@ export default function MessageThread({
           <p title={title || undefined}>{roleName(conversation.participant?.role)}{title && <> · {title}</>}</p>
         </div>
         <div className="flex items-center gap-1">
-          <button type="button" className={styles.icon} aria-expanded={detailsOpen} title="Conversation details"
+          <button type="button" className={styles.icon} aria-expanded={detailsOpen} title={copyText('workflow.conversation')}
             aria-label={detailsOpen ? 'Hide conversation details' : 'Show conversation details'} onClick={toggleDetails}>
             <PanelRight size={18} />
           </button>
@@ -133,7 +136,7 @@ export default function MessageThread({
               {conversation.listingId && <DropdownMenuItem asChild>
                 <Link href={`/listings/${conversation.listingId}`}><Building2 /> Open listing</Link>
               </DropdownMenuItem>}
-              <DropdownMenuItem onSelect={() => void copyLink()}><Copy /> Copy link</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void copyLink()}><Copy /> {copyText('workflow.copyLink')}</DropdownMenuItem>
               <DropdownMenuItem onSelect={onArchive} disabled={archiving || conversation.status === 'blocked'}>
                 <ArchiveIcon /> {archiveLabel}
               </DropdownMenuItem>
@@ -142,7 +145,7 @@ export default function MessageThread({
         </div>
       </header>
 
-      <div ref={history} className={cn(styles.scroll, styles.history)} role="log" aria-label="Messages" aria-live="polite"
+      <div ref={history} className={cn(styles.scroll, styles.history)} role="log" aria-label={copyText('navigation.messages')} aria-live="polite"
         onScroll={({ currentTarget: el }) => { followLatest.current = el.scrollHeight - el.clientHeight - el.scrollTop < 60; }}>
         {loading ? (
           <div className="space-y-5" role="status" aria-label="Loading messages">
@@ -150,7 +153,7 @@ export default function MessageThread({
             <div className="ml-auto h-12 w-1/2 animate-pulse rounded-xl bg-muted" />
           </div>
         ) : error && !messages.length ? (
-          <div role="alert" className={styles.state}><h2>Messages unavailable</h2><button type="button" onClick={retry}>Retry</button></div>
+          <div role="alert" className={styles.state}><h2>Messages unavailable</h2><button type="button" onClick={retry}>{copyText('common.retry')}</button></div>
         ) : !messages.length ? (
           <div className={styles.state}><h2>Start the conversation</h2><p>Write your first message to {name}.</p></div>
         ) : messages.map((message, index) => {
@@ -180,7 +183,7 @@ export default function MessageThread({
                   </div>
                   <div className={styles.receipt}>
                     <time dateTime={message.createdAt}>{formatMessageTime(message.createdAt)}</time>
-                    {own && (pending ? 'Sending…' : read ? <><CheckCheck size={15} />Read</> : <><Check size={14} />Sent</>)}
+                    {own && (pending ? copyText('common.sending') : read ? <><CheckCheck size={15} />{copyText('dashboard.read')}</> : <><Check size={14} />{copyText('common.sent')}</>)}
                   </div>
                 </div>
               </div>
@@ -210,7 +213,7 @@ export default function MessageThread({
                 if (file) onDraftChange({ ...draft, file });
                 event.target.value = '';
               }} />
-            <textarea ref={input} aria-label="Message" placeholder="Write a message…" value={draft.text} readOnly={posting} maxLength={5000} rows={1}
+            <textarea ref={input} aria-label={copyText('dashboard.message')} placeholder="Write a message…" value={draft.text} readOnly={posting} maxLength={5000} rows={1}
               onChange={(event) => onDraftChange({ ...draft, text: event.target.value })}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -219,7 +222,7 @@ export default function MessageThread({
                 }
               }} />
             <button type="submit" className={styles.send} disabled={(!draft.text.trim() && !draft.file) || posting}
-              aria-label={posting ? 'Sending' : 'Send'} title="Send (Enter)">
+              aria-label={posting ? 'Sending' : copyText('dashboard.send')} title="Send (Enter)">
               {posting ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}
             </button>
           </div>

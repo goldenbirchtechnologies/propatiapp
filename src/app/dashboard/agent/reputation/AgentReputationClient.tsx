@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Star, ArrowRight, MessageSquareText } from 'lucide-react';
@@ -33,6 +34,9 @@ function Stars({ value }: { value: number }) {
 }
 
 export default function AgentReputationClient({ initialReviews }: { initialReviews: Review[] }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [order, setOrder] = useState('newest');
   const count = initialReviews.length;
   const average = count
@@ -47,11 +51,11 @@ export default function AgentReputationClient({ initialReviews }: { initialRevie
   return (
     <div className={ui.page}>
       <AgentPageHeader
-        title="Reputation & reviews"
+        title={copyText('navigation.reputationAndReviews')}
         description="See how clients rate their experience working with you."
         actions={
           <Link className={ui.secondary} href="/dashboard/agent/profile">
-            View profile <ArrowRight />
+            {copyText('navigation.viewProfile')} <ArrowRight />
           </Link>
         }
       />
@@ -102,7 +106,7 @@ export default function AgentReputationClient({ initialReviews }: { initialRevie
                   value={order}
                   onChange={(e) => setOrder(e.target.value)}
                 >
-                  <option value="newest">Newest first</option>
+                  <option value="newest">{copyText('common.newestFirst')}</option>
                   <option value="highest">Highest rated</option>
                   <option value="lowest">Lowest rated</option>
                 </select>
@@ -134,7 +138,7 @@ export default function AgentReputationClient({ initialReviews }: { initialRevie
                     <div className="flex justify-between items-center gap-2 flex-wrap">
                       <h3 className="font-semibold">{review.author}</h3>
                       <time className={ui.muted} dateTime={review.date}>
-                        {new Date(review.date).toLocaleDateString('en-NG', {
+                        {new Date(review.date).toLocaleDateString(regionTag, {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',

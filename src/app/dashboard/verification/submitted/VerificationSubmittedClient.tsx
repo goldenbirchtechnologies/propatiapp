@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ type Props = {
 };
 
 function VerificationSubmittedClient(props: Props) {
+  const copyText = useTranslations();
+
   useEffect(() => {
     // Auto-redirect after 6 seconds to checklist
     const timer = setTimeout(() => {
@@ -28,7 +31,7 @@ function VerificationSubmittedClient(props: Props) {
         <CheckCircle2 className="h-8 w-8 text-[#006c49]" />
       </div>
       <div className="text-center space-y-2">
-        <h2 className="text-2xl font-bold">Layer {props.layer} Submitted</h2>
+        <h2 className="text-2xl font-bold">{copyText('common.layer')} {props.layer} {copyText('common.submitted')}</h2>
         <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 max-w-md">
           Your verification documents have been submitted for review. Our team will review and notify you within 24-48 business hours.
         </p>

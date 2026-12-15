@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -31,6 +32,9 @@ const control = 'h-9 rounded-md border border-input bg-white px-3 text-sm dark:b
 const categories = ['plumbing', 'electrical', 'structural', 'security', 'cleaning', 'other'];
 
 export default function ContractorsWorkspace() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const qc = useQueryClient();
   const { toast } = useToast();
   const [showForm, setShowForm] = useState(false);
@@ -153,7 +157,7 @@ export default function ContractorsWorkspace() {
             <p role="alert" className="mm-failure sm:col-span-2">
               {options.error.message}
               <Button type="button" variant="outline" onClick={() => options.refetch()}>
-                Retry
+                {copyText('common.retry')}
               </Button>
             </p>
           )}
@@ -195,11 +199,11 @@ export default function ContractorsWorkspace() {
             />
           </label>
           <label className="space-y-1 text-xs font-medium">
-            Email
+            {copyText('common.email')}
             <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
           </label>
           <label className="space-y-1 text-xs font-medium">
-            Phone
+            {copyText('common.phone')}
             <Input
               type="tel"
               maxLength={40}
@@ -259,10 +263,10 @@ export default function ContractorsWorkspace() {
           )}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
-              Cancel
+              {copyText('common.cancel')}
             </Button>
             <Button type="submit" disabled={saving || !orgId}>
-              {saving ? 'Saving…' : 'Add profile'}
+              {saving ? copyText('common.saving') : 'Add profile'}
             </Button>
           </div>
         </form>
@@ -281,7 +285,7 @@ export default function ContractorsWorkspace() {
             {query.error.message}
             <Button size="sm" variant="outline" className="ml-3" onClick={() => query.refetch()}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
+              {copyText('common.retry')}
             </Button>
           </div>
         ) : query.isLoading ? (
@@ -317,7 +321,7 @@ export default function ContractorsWorkspace() {
                     {item.verifiedAt ? (
                       <>
                         <BadgeCheck className="h-3 w-3" aria-hidden="true" />
-                        Verified
+                        {copyText('common.verified')}
                       </>
                     ) : (
                       'Pending verification'
@@ -342,17 +346,17 @@ export default function ContractorsWorkspace() {
                     </span>
                   ))}
                   {item.serviceCategories.length === 0 && (
-                    <span className="text-[10px] text-muted-foreground">All categories</span>
+                    <span className="text-[10px] text-muted-foreground">{copyText('common.allCategories')}</span>
                   )}
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Service areas: {item.serviceAreas.join(', ') || 'Not recorded'}
+                  Service areas: {item.serviceAreas.join(', ') || copyText('common.notRecorded')}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Certifications: {item.certifications.join(', ') || 'Not recorded'} · Insurance:{' '}
+                  Certifications: {item.certifications.join(', ') || copyText('common.notRecorded')} · Insurance:{' '}
                   {item.insuranceExpiresAt
-                    ? new Date(item.insuranceExpiresAt).toLocaleDateString('en-NG')
-                    : 'Not recorded'}
+                    ? new Date(item.insuranceExpiresAt).toLocaleDateString(regionTag)
+                    : copyText('common.notRecorded')}
                 </p>
                 <footer className="mt-4 flex flex-wrap justify-end gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                   {item.canVerify && (
@@ -363,7 +367,7 @@ export default function ContractorsWorkspace() {
                       onClick={() => void update(item, { verified: true })}
                     >
                       <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                      Verify
+                      {copyText('authentication.verify')}
                     </Button>
                   )}
                   <Button

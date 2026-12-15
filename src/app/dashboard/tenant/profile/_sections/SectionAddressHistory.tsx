@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import {
@@ -54,6 +55,8 @@ export function SectionAddressHistory({
   error?: string;
   onSave: (values: AddressEntry[]) => void;
 }) {
+  const copyText = useTranslations();
+
   const [rows, setRows] = useState<AddressEntry[]>(initial.length ? initial : []);
 
   const patch = (index: number, key: keyof AddressEntry, value: string | null) =>
@@ -95,7 +98,7 @@ export function SectionAddressHistory({
               <div className="grid gap-3 sm:grid-cols-2">
                 <TextField
                   id={`addr1-${index}`}
-                  label="Street address"
+                  label={copyText('operations.streetAddress')}
                   value={row.addressLine1}
                   placeholder="12 Bode Thomas Street"
                   onChange={(v) => patch(index, 'addressLine1', v)}
@@ -110,7 +113,7 @@ export function SectionAddressHistory({
                 />
                 <TextField
                   id={`city-${index}`}
-                  label="City"
+                  label={copyText('common.city')}
                   value={row.city}
                   placeholder="Surulere"
                   onChange={(v) => patch(index, 'city', v)}
@@ -118,7 +121,7 @@ export function SectionAddressHistory({
                 />
                 <TextField
                   id={`state-${index}`}
-                  label="State"
+                  label={copyText('common.state')}
                   value={row.state}
                   placeholder="Lagos"
                   onChange={(v) => patch(index, 'state', v)}

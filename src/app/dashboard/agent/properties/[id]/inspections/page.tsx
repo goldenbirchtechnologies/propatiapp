@@ -1,3 +1,4 @@
+import { getTranslations, getLocale } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { getCachedAgentEstate, loadEstateInspections, formatDate } from '@/lib/agent-workspace';
@@ -7,6 +8,9 @@ import { ScheduleInspection } from '@/components/agent/workspace/schedule-inspec
 export const dynamic = 'force-dynamic';
 
 export default async function EstateInspectionsPage({ params }: { params: Promise<{ id: string }> }) {
+  const copyText = await getTranslations();
+  const regionTag = await getLocale() + '-NG';
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -57,18 +61,18 @@ export default async function EstateInspectionsPage({ params }: { params: Promis
             <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-[11px] text-zinc-500 dark:border-[#27272a]">
-                  <th className="px-2 py-2 font-medium">Viewing</th>
+                  <th className="px-2 py-2 font-medium">{copyText('workflow.viewing')}</th>
                   <th className="px-2 py-2 font-medium">When</th>
-                  <th className="px-2 py-2 font-medium">Unit</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.unit')}</th>
                   <th className="px-2 py-2 font-medium">Lead</th>
-                  <th className="px-2 py-2 font-medium">Status</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.status')}</th>
                 </tr>
               </thead>
               <tbody>
                 {[...upcoming, ...past].map((viewing) => (
                   <tr key={viewing.id} className="border-b border-zinc-100 last:border-0 dark:border-zinc-800/60">
-                    <td className="px-2 py-3 font-medium text-zinc-900 dark:text-zinc-100">{viewing.title ?? 'Viewing'}</td>
-                    <td className="px-2 py-3 text-zinc-600 dark:text-zinc-300">{new Date(viewing.startAt).toLocaleString('en-NG')}</td>
+                    <td className="px-2 py-3 font-medium text-zinc-900 dark:text-zinc-100">{viewing.title ?? copyText('workflow.viewing')}</td>
+                    <td className="px-2 py-3 text-zinc-600 dark:text-zinc-300">{new Date(viewing.startAt).toLocaleString(regionTag)}</td>
                     <td className="px-2 py-3 text-zinc-600 dark:text-zinc-300">{viewing.unit?.unitNumber ?? 'Whole property'}</td>
                     <td className="px-2 py-3 text-zinc-600 dark:text-zinc-300">{viewing.lead?.name ?? '—'}</td>
                     <td className="px-2 py-3"><StatusPill tone={statusTone(viewing.status)}>{viewing.status.replaceAll('_', ' ')}</StatusPill></td>
@@ -90,9 +94,9 @@ export default async function EstateInspectionsPage({ params }: { params: Promis
                 <tr className="border-b border-zinc-200 text-left text-[11px] text-zinc-500 dark:border-[#27272a]">
                   <th className="px-2 py-2 font-medium">Visitor</th>
                   <th className="px-2 py-2 font-medium">Requested slot</th>
-                  <th className="px-2 py-2 font-medium">Type</th>
-                  <th className="px-2 py-2 font-medium">Submitted</th>
-                  <th className="px-2 py-2 font-medium">Status</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.type')}</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.submitted')}</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.status')}</th>
                 </tr>
               </thead>
               <tbody>

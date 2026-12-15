@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -38,6 +39,8 @@ type OverviewProps = {
 };
 
 export function PortfolioOverview({ orgId, estates, onOpenTab, onAddUnit }: OverviewProps) {
+  const copyText = useTranslations();
+
   const [data, setData] = useState<BuildingListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -120,7 +123,7 @@ export function PortfolioOverview({ orgId, estates, onOpenTab, onAddUnit }: Over
             action={
               <>
                 <Link href="/dashboard/estate-manager/portfolio/buildings/new" className={primaryButtonClass}>
-                  <Plus className="h-4 w-4" /> Add Building
+                  <Plus className="h-4 w-4" /> {copyText('operations.addBuilding')}
                 </Link>
                 <Link href="/dashboard/estate-manager/bulk-import" className={secondaryButtonClass}>
                   <FileUp className="h-4 w-4" /> Import Properties
@@ -157,7 +160,7 @@ export function PortfolioOverview({ orgId, estates, onOpenTab, onAddUnit }: Over
                   <p className="mt-0.5 text-xs text-muted-foreground">Newest physical assets in this organisation.</p>
                 </div>
                 <button type="button" onClick={() => onOpenTab('buildings')} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
-                  View all <ArrowRight className="h-3.5 w-3.5" />
+                  {copyText('common.viewAll')} <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
               <div className="divide-y divide-border">
@@ -269,10 +272,10 @@ export function PortfolioOverview({ orgId, estates, onOpenTab, onAddUnit }: Over
               <p className="mt-0.5 text-xs text-muted-foreground">Add records or update marketplace listings.</p>
               <div className="mt-4 space-y-2">
                 <Link href="/dashboard/estate-manager/portfolio/buildings/new" className={`${primaryButtonClass} w-full`}>
-                  <Plus className="h-4 w-4" /> Add Building
+                  <Plus className="h-4 w-4" /> {copyText('operations.addBuilding')}
                 </Link>
                 <button type="button" onClick={onAddUnit} className={`${secondaryButtonClass} w-full`}>
-                  <DoorOpen className="h-4 w-4" /> Add Unit
+                  <DoorOpen className="h-4 w-4" /> {copyText('common.addUnit')}
                 </button>
                 <Link href="/dashboard/estate-manager/bulk-import" className={`${secondaryButtonClass} w-full`}>
                   <FileUp className="h-4 w-4" /> Import Properties
@@ -283,7 +286,7 @@ export function PortfolioOverview({ orgId, estates, onOpenTab, onAddUnit }: Over
               </div>
               <div className="mt-5 border-t border-border pt-4">
                 <p className="text-[11px] font-semibold text-muted-foreground">Latest building added</p>
-                <p className="mt-1 text-sm text-foreground">{data.data[0]?.name || 'None yet'}</p>
+                <p className="mt-1 text-sm text-foreground">{data.data[0]?.name || copyText('discovery.noneYet')}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">{data.data[0] ? formatDate(data.data[0].createdAt) : 'Create your first building to begin.'}</p>
               </div>
             </section>

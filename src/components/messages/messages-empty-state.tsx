@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React from 'react';
 import { MessageSquare, Inbox } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ interface MessagesEmptyStateProps {
 }
 
 export function MessagesEmptyState({ variant = 'inbox', userRole = 'tenant' }: MessagesEmptyStateProps) {
+  const copyText = useTranslations();
+
   const router = useRouter();
 
   if (variant === 'conversation') {
@@ -19,7 +22,7 @@ export function MessagesEmptyState({ variant = 'inbox', userRole = 'tenant' }: M
         <div className="bg-muted rounded-full p-6 mb-4">
           <MessageSquare className="h-12 w-12 text-muted-foreground" />
         </div>
-        <h3 className="text-lg font-semibold text-foreground mb-2">No messages yet</h3>
+        <h3 className="text-lg font-semibold text-foreground mb-2">{copyText('common.noMessagesYet')}</h3>
         <p className="text-sm text-muted-foreground max-w-sm mb-6">
           Send your first message to start the conversation
         </p>
@@ -32,7 +35,7 @@ export function MessagesEmptyState({ variant = 'inbox', userRole = 'tenant' }: M
       <div className="bg-muted rounded-full p-6 mb-4">
         <Inbox className="h-12 w-12 text-muted-foreground" />
       </div>
-      <h3 className="text-lg font-semibold text-foreground mb-2">No messages yet</h3>
+      <h3 className="text-lg font-semibold text-foreground mb-2">{copyText('common.noMessagesYet')}</h3>
       <p className="text-sm text-muted-foreground max-w-sm mb-6">
         {userRole === 'landlord'
           ? 'When tenants contact you about your properties, their messages will appear here.'
@@ -43,7 +46,7 @@ export function MessagesEmptyState({ variant = 'inbox', userRole = 'tenant' }: M
           onClick={() => router.push('/listings')}
           variant="default"
         >
-          Browse Listings
+          {copyText('dashboard.browseListings')}
         </Button>
       )}
     </div>

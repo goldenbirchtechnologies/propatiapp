@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { money } from '../_finance/model';
 
 import { useState } from 'react';
@@ -47,6 +48,8 @@ const statusGroup = (row: Payment) =>
       ? 'pending'
       : 'unsuccessful';
 function ReceiptDownload({ row }: { row: Payment }) {
+  const copyText = useTranslations();
+
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   async function download() {
@@ -72,7 +75,7 @@ function ReceiptDownload({ row }: { row: Payment }) {
   return (
     <>
       <button className={s.link} disabled={busy} onClick={download}>
-        {busy ? 'Preparing…' : 'PDF'}
+        {busy ? copyText('common.preparing') : 'PDF'}
       </button>
       {error && (
         <span className={f.error} role="alert">
@@ -84,6 +87,8 @@ function ReceiptDownload({ row }: { row: Payment }) {
 }
 
 export default function LandlordReceiptsClient() {
+  const copyText = useTranslations();
+
   const state = useRecords<Payment[]>(
     '/api/payments/transactions?limit=100',
     [],
@@ -116,7 +121,7 @@ export default function LandlordReceiptsClient() {
   );
   return (
     <Finance
-      title="Receipts"
+      title={copyText('navigation.receipts')}
       description="Find payment records and download receipts for confirmed payments."
       actions={
         <>
@@ -177,7 +182,7 @@ export default function LandlordReceiptsClient() {
         <section className={r.directory}>
           <div className={r.heading}>
             <h2>
-              Payment records <span>{filtered.length}</span>
+              {copyText('navigation.paymentRecords')} <span>{filtered.length}</span>
             </h2>
             <small>Latest 100 payments</small>
           </div>
@@ -187,8 +192,8 @@ export default function LandlordReceiptsClient() {
               setQuery={setQuery}
               placeholder="Reference, payer or property"
             />
-            <Filter label="Category" value={type} onChange={setType}>
-              <option value="">All categories</option>
+            <Filter label={copyText('common.category')} value={type} onChange={setType}>
+              <option value="">{copyText('common.allCategories')}</option>
               {['rent', 'service_charge', 'caution', 'sale', 'short_let', 'subscription'].map(
                 (v) => (
                   <option key={v} value={v}>
@@ -197,10 +202,10 @@ export default function LandlordReceiptsClient() {
                 ),
               )}
             </Filter>
-            <Filter label="Status" value={status} onChange={setStatus}>
-              <option value="">All statuses</option>
+            <Filter label={copyText('common.status')} value={status} onChange={setStatus}>
+              <option value="">{copyText('common.allStatuses')}</option>
               <option value="confirmed">Confirmed</option>
-              <option value="pending">Pending</option>
+              <option value="pending">{copyText('common.pending')}</option>
               <option value="unsuccessful">Failed or refunded</option>
             </Filter>
           </div>
@@ -223,7 +228,7 @@ export default function LandlordReceiptsClient() {
                 <strong>{money(t.amount / 100)}</strong>,
                 <div>
                   <button className={s.link} onClick={() => setModal(t)}>
-                    View
+                    {copyText('common.view')}
                   </button>
                   {isConfirmedPayment(t.status) && <ReceiptDownload row={t} />}
                 </div>,
@@ -258,7 +263,7 @@ export default function LandlordReceiptsClient() {
         <DialogContent className={s.popup + ' ' + f.dialog}>
           <DialogHeader>
             <DialogTitle>
-              {modal && isConfirmedPayment(modal.status) ? 'Payment receipt' : 'Payment details'}
+              {modal && isConfirmedPayment(modal.status) ? copyText('sections.paymentReceipt') : 'Payment details'}
             </DialogTitle>
             <DialogDescription>{modal?.reference || modal?.id}</DialogDescription>
           </DialogHeader>
@@ -277,7 +282,7 @@ export default function LandlordReceiptsClient() {
               <div className={s.actions}>
                 <button className={s.btn} onClick={() => window.print()}>
                   <Printer size={16} />
-                  Print
+                  {copyText('workflow.print')}
                 </button>
                 {isConfirmedPayment(modal.status) && <ReceiptDownload row={modal} />}
               </div>

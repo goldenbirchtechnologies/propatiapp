@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { MessageSquare, Search, Clock } from 'lucide-react';
@@ -30,6 +31,9 @@ export default function AgentMessagesClient({
   initialConversations: ConversationItem[];
   userId: string;
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [filter, setFilter] = useState('');
 
   const filtered = initialConversations.filter((c) => {
@@ -48,7 +52,7 @@ export default function AgentMessagesClient({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Messages</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{copyText('navigation.messages')}</h1>
           <p className="text-base text-zinc-600 dark:text-zinc-400 mt-1">
             {unreadTotal > 0
               ? `You have ${unreadTotal} unread message${unreadTotal > 1 ? 's' : ''}`
@@ -100,7 +104,7 @@ export default function AgentMessagesClient({
                           {c.subject || `Conversation ${c.id}`}
                         </p>
                         <p className="text-xs text-zinc-600 dark:text-zinc-400 truncate mt-0.5">
-                          {c.lastMessage || 'No messages yet'}
+                          {c.lastMessage || copyText('common.noMessagesYet')}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
@@ -110,7 +114,7 @@ export default function AgentMessagesClient({
                         <span className="flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400">
                           <Clock className="h-3 w-3" />
                           {c.lastMessageAt
-                            ? new Date(c.lastMessageAt).toLocaleDateString('en-NG', { day: '2-digit', month: 'short' })
+                            ? new Date(c.lastMessageAt).toLocaleDateString(regionTag, { day: '2-digit', month: 'short' })
                             : ''}
                         </span>
                       </div>

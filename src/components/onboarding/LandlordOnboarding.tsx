@@ -1,5 +1,8 @@
 'use client';
 
+import { useStaticLabel } from '@/i18n/labels';
+import { useTranslations } from 'next-intl';
+import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
@@ -42,7 +45,7 @@ const sections: Partial<
   landlordSettlement: 'financial',
 };
 
-async function request<T>(url: string, method = 'GET', payload?: unknown): Promise<T> {
+async function request<T>(fallback: string, url: string, method = 'GET', payload?: unknown): Promise<T> {
   const response = await fetch(url, {
     method,
     cache: 'no-store',
@@ -56,7 +59,7 @@ async function request<T>(url: string, method = 'GET', payload?: unknown): Promi
       json?.message ||
         json?.details?.[0]?.message ||
         json?.error ||
-        'Could not update your profile. Please try again.'
+        fallback
     );
   }
   return json.data;
@@ -72,6 +75,9 @@ const primary =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-emerald-50 transition-colors hover:bg-emerald-900 focus-visible:outline-emerald-600 disabled:opacity-60 dark:bg-emerald-300 dark:text-emerald-950 dark:hover:bg-emerald-200';
 
 export default function LandlordOnboarding({ onExit }: Props) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const [workspace, setWorkspace] = useState<LandlordWorkspace>();
   const [draft, setDraft] = useState<LandlordProfileValues>();
   const [index, setIndex] = useState(0);
@@ -103,7 +109,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    request<LandlordWorkspace>(profileUrl)
+    request<LandlordWorkspace>(copyText('setup.couldNotUpdateYourProfilePleaseTryAgain'), profileUrl)
       .then((data) => {
         if (cancelled) return;
         setWorkspace(data);
@@ -112,7 +118,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
         setIndex(first < 0 ? data.onboarding.steps.length - 1 : first);
       })
       .catch(() => {
-        if (!cancelled) setError('We couldn’t load your landlord profile. Please try again.');
+        if (!cancelled) setError(copyText('setup.weCouldnTLoadYourLandlordProfilePleaseTry'));
       });
     return () => {
       cancelled = true;
@@ -152,7 +158,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
   }
 
   async function refresh() {
-    const next = await request<LandlordWorkspace>(profileUrl);
+    const next = await request<LandlordWorkspace>(copyText('setup.couldNotUpdateYourProfilePleaseTryAgain'), profileUrl);
     setWorkspace(next);
     setError('');
     return next;
@@ -172,7 +178,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
       if (!result.success) throw new Error(result.error);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not upload your photo.');
+      setError(err instanceof Error ? err.message : copyText('setup.couldNotUploadYourPhoto'));
     } finally {
       setBusy(false);
     }
@@ -191,8 +197,8 @@ export default function LandlordOnboarding({ onExit }: Props) {
           return;
         }
         if (!Object.values(consent).every(Boolean))
-          throw new Error('Confirm all three statements to submit your profile.');
-        await request('/api/onboarding/complete', 'POST', {
+          throw new Error(copyText('setup.confirmAllThreeStatementsToSubmitYourProfile'));
+        await request(copyText('setup.couldNotUpdateYourProfilePleaseTryAgain'), '/api/onboarding/complete', 'POST', {
           ...consent,
           revision: workspace.onboarding.revision,
         });
@@ -205,7 +211,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
         const validation = validateSection(section, draft, workspace.documents);
         if (validation) throw new Error(validation);
         if (dirty || !active.done) {
-          next = await request<LandlordWorkspace>(
+          next = await request<LandlordWorkspace>(copyText('setup.couldNotUpdateYourProfilePleaseTryAgain'),
             profileUrl,
             'PATCH',
             buildPayload(section, draft)
@@ -216,7 +222,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
       }
       if (form && payload && (dirty || !active.done || replaceBank)) {
         const endpoint = needsBank ? 'settlement' : 'portfolio';
-        await request('/api/onboarding/landlord/' + endpoint, 'POST', payload);
+        await request(copyText('setup.couldNotUpdateYourProfilePleaseTryAgain'), '/api/onboarding/landlord/' + endpoint, 'POST', payload);
         next = await refresh();
         setDirty(false);
         setReplaceBank(false);
@@ -239,7 +245,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
         throw new Error(
           missing.length
             ? 'Still needed — ' + missing.join(', ')
-            : 'Check the required fields in this section.'
+            : copyText('setup.checkTheRequiredFieldsInThisSection')
         );
       }
       setDirty(false);
@@ -250,7 +256,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
       setIndex(following < 0 || updated[following].id === 'landlordReview' ? first : following);
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Could not save this section. Please try again.'
+        cause instanceof Error ? cause.message : copyText('setup.couldNotSaveThisSectionPleaseTryAgain')
       );
     } finally {
       setBusy(false);
@@ -260,7 +266,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
   async function deferIdentity() {
     setBusy(true);
     try {
-      if (!active.skipped) await request('/api/onboarding/skip', 'POST', { step: 'identity' });
+      if (!active.skipped) await request(copyText('setup.couldNotUpdateYourProfilePleaseTryAgain'), '/api/onboarding/skip', 'POST', { step: 'identity' });
       const next = await refresh();
       const remaining = next.onboarding.steps.findIndex(
         (step) => !step.done && step.id !== 'identity' && step.id !== 'landlordReview'
@@ -269,7 +275,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
       setIndex(remaining);
       setDraft(next.profile);
     } catch {
-      setError('Could not save your progress. Try again.');
+      setError(copyText('setup.couldNotSaveYourProgressTryAgain'));
     } finally {
       setBusy(false);
     }
@@ -292,12 +298,12 @@ export default function LandlordOnboarding({ onExit }: Props) {
           onInteractOutside={(event) => event.preventDefault()}
           className="fixed inset-0 z-50 m-auto flex h-[100dvh] w-full max-w-[65rem] flex-col overflow-hidden bg-white text-zinc-950 shadow-2xl sm:h-[min(46rem,calc(100dvh-3rem))] sm:w-[calc(100vw-3rem)] sm:rounded-2xl md:flex-row dark:bg-zinc-900 dark:text-white"
         >
-          <Dialog.Title className="sr-only">Set up your landlord profile</Dialog.Title>
+          <Dialog.Title className="sr-only">{copyText('setup.setUpYourLandlordProfile')}</Dialog.Title>
           <button
             className={cn(secondary, 'absolute right-3 top-3 z-10 px-2.5')}
             disabled={busy}
             onClick={() => navigate('exit')}
-            aria-label="Close landlord setup"
+            aria-label={copyText('setup.closeLandlordSetup')}
           >
             <X size={19} />
           </button>
@@ -308,11 +314,12 @@ export default function LandlordOnboarding({ onExit }: Props) {
                   <span className="grid size-9 place-items-center rounded-xl bg-emerald-900 text-emerald-50">
                     <House size={19} />
                   </span>
-                  <span className="text-base font-semibold tracking-tight">Landlord setup</span>
+                  <span className="text-base font-semibold tracking-tight">{copyText('onboarding.landlordSetup')}</span>
                 </div>
+                <LocaleSwitcher />
                 <div className="mt-4 flex items-center justify-between gap-3 text-xs tabular-nums text-zinc-600 md:mt-9 dark:text-zinc-300">
                   <span>
-                    {done} of {steps.length} complete
+                    {copyText('setup.completedSteps', { done, total: steps.length })}
                   </span>
                   <span className="font-semibold text-emerald-800 dark:text-emerald-300">
                     {Math.round((done * 100) / steps.length)}%
@@ -331,7 +338,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
                     />
                   ))}
                 </div>
-                <nav className="mt-7 hidden space-y-1.5 md:block" aria-label="Setup sections">
+                <nav className="mt-7 hidden space-y-1.5 md:block" aria-label={copyText('setup.setupSections')}>
                   {steps.map((step, position) => (
                     <button
                       key={step.id}
@@ -356,22 +363,22 @@ export default function LandlordOnboarding({ onExit }: Props) {
                         {step.done ? (
                           <>
                             <Check size={15} />
-                            <span className="sr-only">Complete</span>
+                            <span className="sr-only">{copyText('common.complete')}</span>
                           </>
                         ) : (
                           position + 1
                         )}
                       </span>
                       <span>
-                        {step.title}
-                        {step.skipped && <small className="block font-normal">Deferred</small>}
+                        {localLabel(step.title)}
+                        {step.skipped && <small className="block font-normal">{copyText('setup.deferred')}</small>}
                       </span>
                     </button>
                   ))}
                 </nav>
                 <div className="relative mt-3 md:hidden">
                   <select
-                    aria-label="Setup section"
+                    aria-label={copyText('setup.setupSection')}
                     disabled={busy}
                     value={index}
                     onChange={(event) => navigate(Number(event.target.value))}
@@ -379,7 +386,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
                   >
                     {steps.map((step, i) => (
                       <option key={step.id} value={i}>
-                        {i + 1}. {step.title}
+                        {i + 1}. {localLabel(step.title)}
                         {step.done ? ' ✓' : ''}
                       </option>
                     ))}
@@ -397,16 +404,16 @@ export default function LandlordOnboarding({ onExit }: Props) {
                 <div
                   ref={body}
                   tabIndex={-1}
-                  aria-label={active.title}
+                  aria-label={localLabel(active.title)}
                   role="region"
                   className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 focus-visible:!outline-none sm:p-8 lg:p-10"
                 >
                   <header className="mb-6">
                     <p className="hidden text-xs font-semibold tracking-wide text-emerald-800 md:block dark:text-emerald-300">
-                      Step {index + 1} of {steps.length}
+                      {copyText('setup.currentStep', { step: index + 1, total: steps.length })}
                     </p>
                     <h2 className="text-2xl font-semibold tracking-tight md:mt-2 md:text-[1.75rem]">
-                      {active.title}
+                      {localLabel(active.title)}
                     </h2>
                     <p className="mt-2 max-w-prose text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                       {active.description}
@@ -456,7 +463,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
                         </div>
                         <div>
                           <label className="cursor-pointer text-sm font-semibold text-emerald-800 focus-within:underline dark:text-emerald-300">
-                            {workspace.account.avatarUrl ? 'Change' : 'Upload'} photo or logo
+                            {workspace.account.avatarUrl ? copyText('setup.changePhotoOrLogo') : copyText('setup.uploadPhotoOrLogo')}
                             <input
                               className="sr-only"
                               type="file"
@@ -469,7 +476,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
                             />
                           </label>
                           <p className="text-xs text-muted-foreground">
-                            Optional · JPG, PNG or WebP up to 8 MB
+                            {copyText('setup.optionalJPGPNGOrWebPUpTo8MB')}
                           </p>
                         </div>
                       </div>
@@ -495,11 +502,11 @@ export default function LandlordOnboarding({ onExit }: Props) {
                         identityCheck={
                           workspace.onboarding.identityPending ? (
                             <p className="text-sm font-medium">
-                              Identity check pending. You can continue with your submission.
+                              {copyText('setup.identityCheckPendingYouCanContinueWithYourSubmission')}
                             </p>
                           ) : workspace.onboarding.identityVerified ? (
                             <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                              <CheckCircle2 size={18} /> Identity verified
+                              <CheckCircle2 size={18} /> {copyText('common.identityVerified')}
                             </p>
                           ) : (
                             <IdentityStep
@@ -531,8 +538,8 @@ export default function LandlordOnboarding({ onExit }: Props) {
                             onClick={() => setReplaceBank(!replaceBank)}
                           >
                             {replaceBank
-                              ? 'Keep saved bank account'
-                              : 'Update bank account & rent preferences'}
+                              ? copyText('setup.keepSavedBankAccount')
+                              : copyText('setup.updateBankAccountRentPreferences')}
                           </button>
                         )}
                         <SectionFinancialMandate
@@ -564,15 +571,15 @@ export default function LandlordOnboarding({ onExit }: Props) {
                   )}
                   {pending !== null ? (
                     <div role="alert" className="flex flex-wrap items-center gap-2">
-                      <span className="mr-auto text-sm font-medium">Discard unsaved changes?</span>
+                      <span className="mr-auto text-sm font-medium">{copyText('setup.discardUnsavedChanges')}</span>
                       <button className={secondary} onClick={() => setPending(null)}>
-                        Keep editing
+                        {copyText('operations.keepEditing')}
                       </button>
                       <button
                         className={cn(secondary, 'text-red-700 dark:text-red-300')}
                         onClick={() => navigate(pending, true)}
                       >
-                        Discard changes
+                        {copyText('setup.discardChanges')}
                       </button>
                     </div>
                   ) : (
@@ -583,12 +590,12 @@ export default function LandlordOnboarding({ onExit }: Props) {
                         onClick={() => navigate(index === 0 ? 'exit' : index - 1)}
                       >
                         <ArrowLeft size={16} />
-                        {index === 0 ? 'Exit' : 'Back'}
+                        {index === 0 ? copyText('setup.exit') : copyText('common.back')}
                       </button>
                       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                         {section === 'documents' && !active.done && (
                           <button className={secondary} disabled={busy} onClick={deferIdentity}>
-                            Finish later
+                            {copyText('setup.finishLater')}
                           </button>
                         )}
                         <button
@@ -600,19 +607,19 @@ export default function LandlordOnboarding({ onExit }: Props) {
                         >
                           {busy ? (
                             <>
-                              <Loader2 className="size-4 animate-spin" /> Saving…
+                              <Loader2 className="size-4 animate-spin" /> {copyText('common.saving')}
                             </>
                           ) : (
                             <>
                               {review
                                 ? active.done
-                                  ? 'Go to dashboard'
+                                  ? copyText('setup.goToDashboard')
                                   : incomplete >= 0
-                                    ? 'Finish missing steps'
-                                    : 'Submit profile'
+                                    ? copyText('setup.finishMissingSteps')
+                                    : copyText('setup.submitProfile')
                                 : section === 'documents' || (active.done && !dirty)
-                                  ? 'Continue'
-                                  : 'Save & continue'}
+                                  ? copyText('common.continue')
+                                  : copyText('setup.saveContinue')}
                               <ArrowRight size={16} />
                             </>
                           )}
@@ -637,12 +644,12 @@ export default function LandlordOnboarding({ onExit }: Props) {
                       setRetry(retry + 1);
                     }}
                   >
-                    Retry
+                    {copyText('common.retry')}
                   </button>
                 </>
               ) : (
                 <p role="status" className="flex items-center gap-2 text-sm">
-                  <Loader2 className="size-4 animate-spin" /> Loading your profile…
+                  <Loader2 className="size-4 animate-spin" /> {copyText('setup.loadingYourProfile')}
                 </p>
               )}
             </div>

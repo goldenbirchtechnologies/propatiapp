@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { base, Empty, Loading, Metric, Failure } from '../_finance/ui';
 import Link from 'next/link';
@@ -279,6 +280,8 @@ const statusMeta: Record<string, { label: string; tone: string; Icon: LucideIcon
 };
 
 export default function EstateManagerFinancialsPage() {
+  const copyText = useTranslations();
+
   const {
     organization,
     organizations,
@@ -384,9 +387,9 @@ export default function EstateManagerFinancialsPage() {
   if (!organization || !orgId || !data)
     return (
       <NoOrgState
-        title="No organization selected"
+        title={copyText('workflow.organisation')}
         description="Select or create an organization to view financial records."
-        actionLabel="Create organization"
+        actionLabel={copyText('workspace.createOrganization')}
         actionHref={base + '/organizations/new'}
       />
     );
@@ -426,20 +429,20 @@ export default function EstateManagerFinancialsPage() {
           <Building2 size={16} />
           {organization.name}
         </div>
-        <h1>Financial overview</h1>
+        <h1>{copyText('operations.financialOverview')}</h1>
         <p>Billing, collections and operating expenses across your estate.</p>
         <div className="ef-actions">
           <Link className="ef-btn ef-primary" href={base + '/service-charges'}>
             <FileText />
-            Service charges
+            {copyText('common.serviceCharges')}
           </Link>
           <Link className="ef-btn" href={base + '/financials/scenario-builder'}>
             <TrendingUp />
-            Scenario builder
+            {copyText('sections.scenarioBuilder')}
           </Link>
           <button className="ef-btn" onClick={exportReport}>
             <Download />
-            Export report
+            {copyText('workflow.exportReport')}
           </button>
         </div>
       </header>
@@ -447,7 +450,7 @@ export default function EstateManagerFinancialsPage() {
         <div className="flex flex-wrap items-center gap-2">
           {organizations.length > 1 && (
             <label className="flex items-center gap-2">
-              <span className={LABEL}>Estate</span>
+              <span className={LABEL}>{copyText('common.estate')}</span>
               <select
                 value={organization.id}
                 onChange={(event) => {
@@ -457,7 +460,7 @@ export default function EstateManagerFinancialsPage() {
                   );
                 }}
                 className={INPUT}
-                aria-label="Estate"
+                aria-label={copyText('common.estate')}
               >
                 <option value={organization.id}>{organization.name}</option>
                 {organizations
@@ -471,14 +474,14 @@ export default function EstateManagerFinancialsPage() {
             </label>
           )}
           <label className="flex items-center gap-2">
-            <span className={LABEL}>Property</span>
+            <span className={LABEL}>{copyText('common.property')}</span>
             <select
               value={propertyId}
               onChange={(event) => setPropertyId(event.target.value)}
               className={INPUT}
               aria-label="Property scope"
             >
-              <option value="all">All properties</option>
+              <option value="all">{copyText('navigation.allProperties')}</option>
               {financials.propertyOptions.map((property) => (
                 <option key={property.id} value={property.id}>
                   {property.name}
@@ -487,14 +490,14 @@ export default function EstateManagerFinancialsPage() {
             </select>
           </label>
           <label className="flex items-center gap-2">
-            <span className={LABEL}>Period</span>
+            <span className={LABEL}>{copyText('common.period')}</span>
             <select
               value={rangePreset}
               onChange={(event) => setRangePreset(event.target.value as RangePreset)}
               className={INPUT}
-              aria-label="Reporting period"
+              aria-label={copyText('workflow.period')}
             >
-              <option value="30d">Last 30 days</option>
+              <option value="30d">{copyText('common.last30Days')}</option>
               <option value="3m">Last 3 months</option>
               <option value="6m">Last 6 months</option>
               <option value="12m">Last 12 months</option>
@@ -504,7 +507,7 @@ export default function EstateManagerFinancialsPage() {
           {rangePreset === 'custom' && (
             <>
               <label className="sr-only" htmlFor="finance-from">
-                From
+                {copyText('common.from')}
               </label>
               <input
                 max={customTo || undefined}
@@ -516,7 +519,7 @@ export default function EstateManagerFinancialsPage() {
               />
               <span className="text-xs text-zinc-400">to</span>
               <label className="sr-only" htmlFor="finance-to">
-                To
+                {copyText('common.to')}
               </label>
               <input
                 min={customFrom || undefined}
@@ -546,7 +549,7 @@ export default function EstateManagerFinancialsPage() {
             title="Refresh financial data"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />{' '}
-            {syncing ? 'Refreshing' : 'Refresh'}
+            {syncing ? copyText('operations.refreshing') : copyText('common.refresh')}
           </button>
         </div>
       </div>
@@ -583,7 +586,7 @@ export default function EstateManagerFinancialsPage() {
           hint={<Delta value={financials.kpis.change.receivables} inverse />}
         />
         <Metric
-          label="Expenses"
+          label={copyText('common.expenses')}
           value={displayedValue(financials.kpis.expensesIncurred)}
           icon={TrendingDown}
           href="/dashboard/estate-manager/ledger"
@@ -618,11 +621,11 @@ export default function EstateManagerFinancialsPage() {
               <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-500 dark:text-zinc-400">
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-                  Billed
+                  {copyText('workspace.billed')}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-[#447f99]" />
-                  Collected
+                  {copyText('common.collected')}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-[#cb8a45]" />
@@ -636,7 +639,7 @@ export default function EstateManagerFinancialsPage() {
               <Empty icon={BarChart3} title="No activity in this period">
                 <p>Choose a different period or property to check for invoices and payments.</p>
                 <Link className="ef-btn" href={base + '/billing'}>
-                  View invoices
+                  {copyText('workspace.viewInvoices')}
                 </Link>
               </Empty>
             ) : (
@@ -696,7 +699,7 @@ export default function EstateManagerFinancialsPage() {
         </section>
         <aside className={`${CARD} p-4 sm:p-5`}>
           <SectionHeading
-            title="Needs attention"
+            title={copyText('common.needsAttention')}
             description="Overdue bills and failed payments."
           />
           {financials.attention.length > 0 ? (
@@ -738,7 +741,7 @@ export default function EstateManagerFinancialsPage() {
                 <CheckCircle2 className="h-4 w-4" />
               </span>
               <p className="mt-3 text-sm font-medium text-zinc-900 dark:text-white">
-                All caught up
+                {copyText('operations.allCaughtUp')}
               </p>
               <p className={`mt-1 max-w-xs ${MUTED}`}>No outstanding issues for this period.</p>
             </div>
@@ -798,7 +801,7 @@ export default function EstateManagerFinancialsPage() {
               href="/dashboard/estate-manager/portfolio"
               className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
             >
-              Manage properties <ArrowRight className="h-3.5 w-3.5" />
+              {copyText('operations.manageProperties')} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           }
         />
@@ -807,10 +810,10 @@ export default function EstateManagerFinancialsPage() {
             <table data-records="" className="w-full min-w-[650px] text-left">
               <thead>
                 <tr className="border-b border-zinc-100 dark:border-zinc-800">
-                  <th className={`${LABEL} py-3 pr-4`}>Property</th>
-                  <th className={`${LABEL} px-4 py-3 text-right`}>Billed</th>
-                  <th className={`${LABEL} px-4 py-3 text-right`}>Collected</th>
-                  <th className={`${LABEL} px-4 py-3 text-right`}>Expenses</th>
+                  <th className={`${LABEL} py-3 pr-4`}>{copyText('common.property')}</th>
+                  <th className={`${LABEL} px-4 py-3 text-right`}>{copyText('workspace.billed')}</th>
+                  <th className={`${LABEL} px-4 py-3 text-right`}>{copyText('common.collected')}</th>
+                  <th className={`${LABEL} px-4 py-3 text-right`}>{copyText('common.expenses')}</th>
                   <th className={`${LABEL} px-4 py-3 text-right`}>NOI</th>
                   <th className={`${LABEL} py-3 pl-4 text-right`}>Collection</th>
                 </tr>
@@ -884,10 +887,10 @@ export default function EstateManagerFinancialsPage() {
           action={
             <div className="flex items-center gap-2">
               <Link href="/dashboard/estate-manager/portfolio" className={SECONDARY}>
-                Properties
+                {copyText('navigation.properties')}
               </Link>
               <Link href="/dashboard/estate-manager/units" className={SECONDARY}>
-                Units
+                {copyText('common.units')}
               </Link>
             </div>
           }
@@ -968,7 +971,7 @@ export default function EstateManagerFinancialsPage() {
               onChange={(event) => setTransactionQuery(event.target.value)}
               placeholder="Search reference, property or category"
               className={`${INPUT} w-full pl-9`}
-              aria-label="Search transactions"
+              aria-label={copyText('operations.searchTransactions')}
             />
           </div>
           <div className="flex items-center gap-2">
@@ -979,7 +982,7 @@ export default function EstateManagerFinancialsPage() {
               className={INPUT}
               aria-label="Transaction status"
             >
-              <option value="all">All statuses</option>
+              <option value="all">{copyText('common.allStatuses')}</option>
               {Array.from(
                 new Set(financials.recentTransactions.map((transaction) => transaction.status))
               ).map((status) => (
@@ -995,14 +998,14 @@ export default function EstateManagerFinancialsPage() {
             <table data-records="" className="w-full min-w-[850px] text-left">
               <thead>
                 <tr className="border-b border-zinc-100 dark:border-zinc-800">
-                  <th className={`${LABEL} py-3 pr-4`}>Reference</th>
-                  <th className={`${LABEL} px-4 py-3`}>Description</th>
-                  <th className={`${LABEL} px-4 py-3`}>Property</th>
-                  <th className={`${LABEL} px-4 py-3`}>Category</th>
-                  <th className={`${LABEL} px-4 py-3 text-right`}>Amount</th>
-                  <th className={`${LABEL} px-4 py-3`}>Date</th>
-                  <th className={`${LABEL} px-4 py-3`}>Status</th>
-                  <th className={`${LABEL} py-3 pl-4 text-right`}>Action</th>
+                  <th className={`${LABEL} py-3 pr-4`}>{copyText('common.reference')}</th>
+                  <th className={`${LABEL} px-4 py-3`}>{copyText('common.description')}</th>
+                  <th className={`${LABEL} px-4 py-3`}>{copyText('common.property')}</th>
+                  <th className={`${LABEL} px-4 py-3`}>{copyText('common.category')}</th>
+                  <th className={`${LABEL} px-4 py-3 text-right`}>{copyText('common.amount')}</th>
+                  <th className={`${LABEL} px-4 py-3`}>{copyText('common.date')}</th>
+                  <th className={`${LABEL} px-4 py-3`}>{copyText('common.status')}</th>
+                  <th className={`${LABEL} py-3 pl-4 text-right`}>{copyText('common.action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -1064,7 +1067,7 @@ export default function EstateManagerFinancialsPage() {
                       <td data-label="Action" className="py-3.5 pl-4 text-right">
                         <Link
                           href={transaction.href}
-                          aria-label={`Open ${transaction.reference}`}
+                          aria-label={copyText('support.openValue', { value: transaction.reference })}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"
                         >
                           <ArrowRight className="h-4 w-4" />
@@ -1082,12 +1085,12 @@ export default function EstateManagerFinancialsPage() {
             <p className="mt-2 text-sm font-medium text-zinc-900 dark:text-white">
               No transactions match this filter
             </p>
-            <p className={`mt-1 ${MUTED}`}>Try a different search or status.</p>
+            <p className={`mt-1 ${MUTED}`}>{copyText('operations.tryADifferentSearchOrStatus')}</p>
           </div>
         )}
         <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
           <span className={MUTED}>
-            Showing {visibleTransactions.length} of {filteredTransactions.length} records
+            {copyText('common.showing')} {visibleTransactions.length} of {filteredTransactions.length} records
           </span>
           <div className="flex items-center gap-1">
             <button
@@ -1127,6 +1130,8 @@ function Breakdown({
   rows: FinancialData['revenueBreakdown'];
   viewAllHref: string;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className={`${CARD} p-4 sm:p-5`}>
       <SectionHeading
@@ -1137,7 +1142,7 @@ function Breakdown({
             href={viewAllHref}
             className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
           >
-            View all <ArrowRight className="h-3.5 w-3.5" />
+            {copyText('common.viewAll')} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         }
       />
@@ -1145,11 +1150,11 @@ function Breakdown({
         <table data-records="" className="w-full min-w-[600px] text-left">
           <thead>
             <tr className="border-b border-zinc-100 dark:border-zinc-800">
-              <th className={`${LABEL} py-3 pr-3`}>Source</th>
-              <th className={`${LABEL} px-3 py-3 text-right`}>Billed</th>
-              <th className={`${LABEL} px-3 py-3 text-right`}>Collected</th>
-              <th className={`${LABEL} px-3 py-3 text-right`}>Outstanding</th>
-              <th className={`${LABEL} px-3 py-3 text-right`}>Share</th>
+              <th className={`${LABEL} py-3 pr-3`}>{copyText('operations.source')}</th>
+              <th className={`${LABEL} px-3 py-3 text-right`}>{copyText('workspace.billed')}</th>
+              <th className={`${LABEL} px-3 py-3 text-right`}>{copyText('common.collected')}</th>
+              <th className={`${LABEL} px-3 py-3 text-right`}>{copyText('workspace.outstanding')}</th>
+              <th className={`${LABEL} px-3 py-3 text-right`}>{copyText('common.share')}</th>
               <th className={`${LABEL} py-3 pl-3 text-right`}>Txns</th>
             </tr>
           </thead>
@@ -1213,6 +1218,8 @@ function Breakdown({
 }
 
 function ExpenseBreakdown({ rows }: { rows: FinancialData['expenseBreakdown'] }) {
+  const copyText = useTranslations();
+
   return (
     <div className={`${CARD} p-4 sm:p-5`}>
       <SectionHeading
@@ -1223,7 +1230,7 @@ function ExpenseBreakdown({ rows }: { rows: FinancialData['expenseBreakdown'] })
             href="/dashboard/estate-manager/ledger"
             className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
           >
-            View ledger <ArrowRight className="h-3.5 w-3.5" />
+            {copyText('workflow.ledger')} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         }
       />
@@ -1231,11 +1238,11 @@ function ExpenseBreakdown({ rows }: { rows: FinancialData['expenseBreakdown'] })
         <table data-records="" className="w-full min-w-[600px] text-left">
           <thead>
             <tr className="border-b border-zinc-100 dark:border-zinc-800">
-              <th className={`${LABEL} py-3 pr-3`}>Category</th>
+              <th className={`${LABEL} py-3 pr-3`}>{copyText('common.category')}</th>
               <th className={`${LABEL} px-3 py-3 text-right`}>Incurred</th>
-              <th className={`${LABEL} px-3 py-3 text-right`}>Paid</th>
-              <th className={`${LABEL} px-3 py-3 text-right`}>Outstanding</th>
-              <th className={`${LABEL} px-3 py-3 text-right`}>Share</th>
+              <th className={`${LABEL} px-3 py-3 text-right`}>{copyText('common.paid')}</th>
+              <th className={`${LABEL} px-3 py-3 text-right`}>{copyText('workspace.outstanding')}</th>
+              <th className={`${LABEL} px-3 py-3 text-right`}>{copyText('common.share')}</th>
               <th className={`${LABEL} py-3 pl-3 text-right`}>Txns</th>
             </tr>
           </thead>

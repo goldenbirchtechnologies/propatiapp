@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState, useEffect } from "react";
 import { Plus, FileText, Shield, Clock } from "lucide-react";
 
@@ -30,6 +31,9 @@ interface DocTemplate {
 }
 
 export default function RulesEnginePage() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [tab, setTab] = useState<"rules" | "compliance" | "templates">("rules");
   const [rules, setRules] = useState<Rule[]>([]);
   const [events, setEvents] = useState<ComplianceEvent[]>([]);
@@ -90,7 +94,7 @@ export default function RulesEnginePage() {
       </div>
 
       {loading ? (
-        <div className="p-8 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">Loading...</div>
+        <div className="p-8 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">{copyText('common.loading')}</div>
       ) : (
         <>
           {tab === "rules" && (
@@ -114,10 +118,10 @@ export default function RulesEnginePage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className={`text-xs px-2 py-1 rounded ${rule.active ? "bg-green-100 text-[#4edea3]" : "bg-gray-100 text-muted-foreground"}`}>
-                          {rule.active ? "Active" : "Inactive"}
+                          {rule.active ? copyText('common.active') : copyText('common.inactive')}
                         </span>
                         <button onClick={() => toggleRule(rule.id, rule.active)} className="text-sm text-[#4edea3] hover:underline">
-                          {rule.active ? "Deactivate" : "Activate"}
+                          {rule.active ? copyText('operations.deactivate') : "Activate"}
                         </button>
                       </div>
                     </div>
@@ -137,7 +141,7 @@ export default function RulesEnginePage() {
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="font-semibold text-zinc-900 dark:text-white">{event.title}</h3>
-                        <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">{event.eventType} · Due: {new Date(event.deadline).toLocaleDateString('en-NG')}</p>
+                        <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">{event.eventType} · Due: {new Date(event.deadline).toLocaleDateString(regionTag)}</p>
                       </div>
                       <span className={`text-xs px-2 py-1 rounded ${event.status === "completed" ? "bg-green-100 text-[#4edea3]" : event.status === "overdue" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}>
                         {event.status}
@@ -167,7 +171,7 @@ export default function RulesEnginePage() {
                         <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">v{tpl.version} · {tpl.language}</p>
                       </div>
                       <span className={`text-xs px-2 py-1 rounded ${tpl.active ? "bg-green-100 text-[#4edea3]" : "bg-gray-100 text-muted-foreground"}`}>
-                        {tpl.active ? "Active" : "Inactive"}
+                        {tpl.active ? copyText('common.active') : copyText('common.inactive')}
                       </span>
                     </div>
                   </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Building2, ChevronRight, Plus, Store, X } from 'lucide-react';
@@ -39,6 +40,8 @@ const palette = ['#008267', '#79cdb2', '#ecae66', '#739db8', '#b5b593', '#be806a
 const needsReview = (asset: Asset) => asset.status === 'draft' || asset.status === 'submitted';
 
 export default function PortfolioDashboardClient({ assets, metrics }: Props) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [scope, setScope] = useState<'all' | 'live' | 'review'>('all');
@@ -70,13 +73,13 @@ export default function PortfolioDashboardClient({ assets, metrics }: Props) {
   const add = (
     <Link href={propertiesPath + '/new'} className={s.primary}>
       <Plus size={16} />
-      Add property
+      {copyText('common.addProperty')}
     </Link>
   );
   return (
     <div className={s.workspace}>
       <PageHead
-        title="Portfolio performance"
+        title={copyText('sections.portfolioPerformance')}
         description={
           count(metrics.assets, 'property', 'properties') +
           ' · ' +
@@ -88,7 +91,7 @@ export default function PortfolioDashboardClient({ assets, metrics }: Props) {
           <>
             <Link className={s.btn} href={newListing}>
               <Store size={16} />
-              Create listing
+              {copyText('common.createListing')}
             </Link>
             {add}
           </>
@@ -171,7 +174,7 @@ export default function PortfolioDashboardClient({ assets, metrics }: Props) {
                   </svg>
                   <div>
                     <strong>{total}</strong>
-                    <small>{bySpace ? 'Spaces' : 'Properties'}</small>
+                    <small>{bySpace ? 'Spaces' : copyText('navigation.properties')}</small>
                   </div>
                 </div>
                 <div className={css.legendList}>
@@ -220,10 +223,10 @@ export default function PortfolioDashboardClient({ assets, metrics }: Props) {
               </div>
             )}
             <div className={css.head}>
-              <span>Property</span>
-              <span>Occupancy</span>
-              <span>Marketplace</span>
-              <span>Status</span>
+              <span>{copyText('common.property')}</span>
+              <span>{copyText('common.occupancy')}</span>
+              <span>{copyText('navigation.marketplace')}</span>
+              <span>{copyText('common.status')}</span>
             </div>
             {filtered.map((asset) => (
               <Link key={asset.kind + asset.id} className={css.asset} href={asset.href}>
@@ -276,10 +279,10 @@ export default function PortfolioDashboardClient({ assets, metrics }: Props) {
             {!filtered.length && (
               <Empty
                 icon={Building2}
-                title="No matching properties"
+                title={copyText('workspace.noMatchingProperties')}
                 action={
                   <button className={s.link} onClick={reset}>
-                    Reset filters <ArrowRight size={14} />
+                    {copyText('common.resetFilters')} <ArrowRight size={14} />
                   </button>
                 }
               />

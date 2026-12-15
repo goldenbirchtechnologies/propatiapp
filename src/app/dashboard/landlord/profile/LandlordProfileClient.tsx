@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -90,6 +91,8 @@ function AccountAvatar({ account }: { account: LandlordWorkspace['account'] }) {
 }
 
 export default function LandlordProfileClient({ data }: { data: LandlordWorkspace }) {
+  const copyText = useTranslations();
+
   const [workspace, setWorkspace] = useState<LandlordWorkspace>(data);
   const [saved, setSaved] = useState<LandlordProfileValues>(data.profile);
   const [draft, setDraft] = useState<LandlordProfileValues>(data.profile);
@@ -272,11 +275,11 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
         actions={
           !workspace.onboarding.completed ? (
             <Link className={s.btn} href="/dashboard/landlord?onboarding=1">
-              {workspace.onboarding.remaining?'Resume onboarding · '+workspace.onboarding.remaining+' left':'View submission'} <ArrowRight size={15} />
+              {workspace.onboarding.remaining?'Resume onboarding · '+workspace.onboarding.remaining+' left':copyText('onboarding.viewSubmission')} <ArrowRight size={15} />
             </Link>
           ) : (
             <Link className={s.btn} href="/dashboard/landlord">
-              Dashboard <ArrowRight size={15} />
+              {copyText('navigation.dashboard')} <ArrowRight size={15} />
             </Link>
           )
         }
@@ -290,7 +293,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
         <button className={ui.accountAction} onClick={() => requestNav('documents')}>
           <FileCheck2 size={19} />
           <span>
-            Documents
+            {copyText('navigation.documents')}
             <strong>
               {workspace.documents.length} uploaded · {verifiedDocuments} verified
             </strong>
@@ -300,7 +303,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
         <button className={ui.accountAction} onClick={() => requestNav('financial')}>
           <Landmark size={19} />
           <span>
-            Payout account<strong>{settlementLabel}</strong>
+            {copyText('workspace.payoutAccount')}<strong>{settlementLabel}</strong>
           </span>
           <ArrowRight size={15} />
         </button>
@@ -404,7 +407,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogCancel>{copyText('operations.keepEditing')}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {

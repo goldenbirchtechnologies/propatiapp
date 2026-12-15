@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, ChevronDown, Search, SearchX, X } from 'lucide-react';
@@ -29,6 +30,8 @@ const marks: Record<FinancingCategory, string> = {
 type Filter = (typeof categories)[number];
 
 export function MortgageFinancingDirectory() {
+  const copyText = useTranslations();
+
   const [category, setCategory] = useState<Filter>('All options');
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -81,7 +84,7 @@ export function MortgageFinancingDirectory() {
             <button
               type="button"
               className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted-foreground hover:text-foreground"
-              aria-label="Clear search"
+              aria-label={copyText('workspace.clearSearch')}
               onClick={() => setQuery('')}
             >
               <X size={16} />
@@ -135,7 +138,7 @@ export function MortgageFinancingDirectory() {
                 setQuery('');
               }}
             >
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           </div>
         )}
@@ -165,7 +168,7 @@ export function MortgageFinancingDirectory() {
           href="/properties"
           className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-primary hover:text-primary hover:underline"
         >
-          Browse all properties <ArrowRight size={16} aria-hidden="true" />
+          {copyText('discovery.browseAllProperties')} <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </div>
     </section>

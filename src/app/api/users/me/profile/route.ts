@@ -1,3 +1,4 @@
+import { isLanguage, cookieOptions, languageCookie } from '@/i18n/config';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -61,10 +62,8 @@ export async function PATCH(request: NextRequest) {
       if (nextPhone !== current?.phone) data.phoneVerified = false;
     }
     if (preferredLanguage !== undefined) {
-      const supportedLanguages = ['en', 'yo', 'ig', 'ha'];
-      data.preferredLanguage = supportedLanguages.includes(String(preferredLanguage))
-        ? String(preferredLanguage)
-        : 'en';
+      if (!isLanguage(preferredLanguage)) return NextResponse.json({ error: 'Invalid language' }, { status: 400 });
+      data.preferredLanguage = preferredLanguage;
     }
     if (timeZone !== undefined) {
       const nextTimeZone = String(timeZone).trim();
@@ -130,13 +129,15 @@ export async function PATCH(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({
+    const result = NextResponse.json({
       success: true,
       data: {
         ...updated,
         yearlyIncome: updated.yearlyIncome !== null ? Number(updated.yearlyIncome) : null,
       },
     });
+    if (isLanguage(preferredLanguage)) result.cookies.set(languageCookie, preferredLanguage, cookieOptions);
+    return result;
   } catch (error) {
     console.error('User profile PATCH error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

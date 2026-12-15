@@ -1,6 +1,7 @@
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { SUPPORT_ARTICLES, SUPPORT_FAQS } from '@/lib/support';
+import { getTranslations } from 'next-intl/server';
+import { localFaqs, searchGuides } from '@/i18n/guides';
 import SupportCenter from '@/components/support/SupportCenter';
 
 export const dynamic = 'force-dynamic';
@@ -35,10 +36,9 @@ export default async function SupportPage() {
     console.error('Support home activity lookup failed:', error);
   }
 
-  const visibleArticles = SUPPORT_ARTICLES.filter(
-    (article) => article.roles.includes(user.role) || user.role === 'admin'
-  );
+  const copyText = await getTranslations();
+  const visibleArticles = searchGuides(copyText, user.role).map(({ content, roles, ...summary }) => summary);
   return (
-    <SupportCenter tickets={tickets} articles={visibleArticles} faqs={SUPPORT_FAQS.slice(0, 5)} />
+    <SupportCenter tickets={tickets} articles={visibleArticles} faqs={localFaqs(copyText).slice(0, 5)} />
   );
 }

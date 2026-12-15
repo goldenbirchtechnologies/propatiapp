@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SectionPanel, SaveBar, TextField, TextAreaField, type SaveState } from '../_components/parts';
 
@@ -24,6 +25,8 @@ export function SectionGuarantor({
   error?: string;
   onSave: (values: GuarantorValues) => void;
 }) {
+  const copyText = useTranslations();
+
   const [values, setValues] = useState<GuarantorValues>(initial);
   const set = <K extends keyof GuarantorValues>(key: K, value: GuarantorValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
@@ -31,14 +34,14 @@ export function SectionGuarantor({
   return (
     <SectionPanel
       index={5}
-      title="Guarantor"
+      title={copyText('common.guarantor')}
       description="Someone who will vouch for you. Landlords usually call them before signing."
       footer={<SaveBar state={state} error={error} onSave={() => onSave(values)} />}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           id="guarantorName"
-          label="Full name"
+          label={copyText('common.fullName')}
           value={values.guarantorName ?? ''}
           placeholder="Bode Adeyemi"
           onChange={(v) => set('guarantorName', v || null)}
@@ -52,7 +55,7 @@ export function SectionGuarantor({
         />
         <TextField
           id="guarantorPhone"
-          label="Phone number"
+          label={copyText('common.phoneNumber')}
           type="tel"
           value={values.guarantorPhone ?? ''}
           placeholder="+234 801 234 5678"
@@ -61,7 +64,7 @@ export function SectionGuarantor({
         />
         <TextField
           id="guarantorEmail"
-          label="Email"
+          label={copyText('common.email')}
           type="email"
           value={values.guarantorEmail ?? ''}
           placeholder="bode@example.com"
@@ -83,7 +86,7 @@ export function SectionGuarantor({
         />
         <TextAreaField
           id="guarantorAddress"
-          label="Address"
+          label={copyText('common.address')}
           className="sm:col-span-2"
           value={values.guarantorAddress ?? ''}
           placeholder="14 Bode Thomas Street, Surulere, Lagos"

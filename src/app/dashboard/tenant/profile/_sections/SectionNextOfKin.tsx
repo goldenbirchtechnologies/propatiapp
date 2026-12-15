@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SectionPanel, SaveBar, TextField, type SaveState } from '../_components/parts';
 
@@ -20,6 +21,8 @@ export function SectionNextOfKin({
   error?: string;
   onSave: (values: NextOfKinValues) => void;
 }) {
+  const copyText = useTranslations();
+
   const [values, setValues] = useState<NextOfKinValues>(initial);
   const set = <K extends keyof NextOfKinValues>(key: K, value: NextOfKinValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
@@ -34,7 +37,7 @@ export function SectionNextOfKin({
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           id="nokName"
-          label="Full name"
+          label={copyText('common.fullName')}
           value={values.nokName ?? ''}
           placeholder="Ada Obi"
           onChange={(v) => set('nokName', v || null)}
@@ -48,7 +51,7 @@ export function SectionNextOfKin({
         />
         <TextField
           id="nokPhone"
-          label="Phone number"
+          label={copyText('common.phoneNumber')}
           type="tel"
           value={values.nokPhone ?? ''}
           placeholder="+234 809 876 5432"

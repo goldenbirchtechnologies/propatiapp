@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
@@ -136,6 +137,8 @@ export function LoadState({
   error?: Error | null;
   retry?: () => unknown;
 }) {
+  const copyText = useTranslations();
+
   if (loading)
     return (
       <div role="status" className="flex items-center gap-3 py-10 text-sm text-muted-foreground">
@@ -153,7 +156,7 @@ export function LoadState({
         <p className="text-sm text-muted-foreground">{error.message}</p>
         {retry && (
           <Button variant="outline" onClick={() => retry()}>
-            Try again
+            {copyText('common.tryAgain')}
           </Button>
         )}
       </div>
@@ -219,10 +222,12 @@ export function Field({
 }
 
 export function Fact({ label, value }: { label: string; value?: string | null }) {
+  const copyText = useTranslations();
+
   return (
     <div className="min-w-0">
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-      <dd className="mt-2 break-words text-sm">{value || 'Not provided'}</dd>
+      <dd className="mt-2 break-words text-sm">{value || copyText('common.notProvided')}</dd>
     </div>
   );
 }

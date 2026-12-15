@@ -1,5 +1,7 @@
 'use client';
 
+import { useStaticLabel } from '@/i18n/labels';
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import Link from 'next/link';
 import {
@@ -13,17 +15,7 @@ import { humanise, isUnavailable, money, priceLabel, statusLabel, upfrontCost, t
 import { comparisonGroups, lowestCosts, visibleListings } from './comparison-data';
 import styles from './comparison.module.css';
 
-const categories = {
-  all: { label: 'All details', icon: LayoutGrid },
-  Overview: { label: 'Overview', icon: House },
-  'Financials & Payments': { label: 'Costs & fees', icon: Coins },
-  'Legal & Title': { label: 'Legal & title', icon: Scale },
-  'Physical Specifications': { label: 'Features', icon: Layers },
-  'Utilities & Infrastructure': { label: 'Utilities', icon: Zap },
-  'Tenancy & Lease Conditions': { label: 'Lease', icon: FileText },
-  'Location & Neighbourhood': { label: 'Location', icon: MapPin },
-  'Short-let Details': { label: 'Short-let', icon: CalendarDays },
-};
+
 type Category = ComparisonSection | 'all';
 type Props = {
   listings: ComparisonListing[];
@@ -40,13 +32,15 @@ function subscribeToWidth(notify: () => void) {
 }
 
 export function ListingPhoto({ src, className }: { src: string | null; className?: string }) {
+  const copyText = useTranslations();
+
   const [failed, setFailed] = React.useState('');
   return src && failed !== src ? (
     <img src={src} alt="" loading="lazy" onError={() => setFailed(src)} className={cn('object-cover', className)} />
   ) : (
     <span className={cn('flex items-center justify-center bg-muted text-muted-foreground', className)}>
       <ImageOff className="size-5" aria-hidden="true" />
-      <span className="sr-only">No photo available</span>
+      <span className="sr-only">{copyText('discovery.noPhotoAvailable')}</span>
     </span>
   );
 }
@@ -55,6 +49,8 @@ function PropertySummary({ listing, lowest, onRemove, onEvidence }: Omit<Props, 
   listing: ComparisonListing;
   lowest: ReturnType<typeof lowestCosts>;
 }) {
+  const copyText = useTranslations();
+
   const href = '/listings/' + listing.id;
   const amount = money(listing.price);
   const lowPrice = listing.price === lowest.price;
@@ -80,21 +76,21 @@ function PropertySummary({ listing, lowest, onRemove, onEvidence }: Omit<Props, 
       </h2>
       <p className="mt-1.5 flex items-start gap-1 text-xs leading-5 text-muted-foreground sm:text-sm">
         <MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-        {[listing.area || listing.city, listing.state].filter(Boolean).join(', ') || 'Location not provided'}
+        {[listing.area || listing.city, listing.state].filter(Boolean).join(', ') || copyText('discovery.locationNotProvided')}
       </p>
       <div className="mt-2.5">
         <p className={styles.price}>
           <strong>{amount}</strong><span>{priceLabel(listing).slice(amount.length)}</span>
         </p>
-        {lowPrice && <p className="mt-1 text-xs font-semibold text-primary">Lowest asking price</p>}
-        {lowUpfront && <p className="mt-1 text-xs font-semibold text-primary">Lowest upfront cost · {money(lowest.upfront)}</p>}
+        {lowPrice && <p className="mt-1 text-xs font-semibold text-primary">{copyText('discovery.lowestAskingPrice')}</p>}
+        {lowUpfront && <p className="mt-1 text-xs font-semibold text-primary">{copyText('discovery.lowestUpfrontCost')} {money(lowest.upfront)}</p>}
       </div>
       <div className={styles.actions}>
         <Link href={href} aria-label={'View listing for ' + listing.title} className="font-semibold text-primary">
-          View listing <ArrowUpRight className="size-4" />
+          {copyText('common.viewListing')} <ArrowUpRight className="size-4" />
         </Link>
-        <button onClick={() => onEvidence(listing)} title="Documents and verification" aria-label={'Documents and verification for ' + listing.title} className="text-muted-foreground hover:text-foreground">
-          <FileText className="size-4" /><span>Documents</span>
+        <button onClick={() => onEvidence(listing)} title={copyText('propertyTools.documentsAndVerification')} aria-label={copyText('propertyTools.documentsAndVerificationForProperty', { property: listing.title })} className="text-muted-foreground hover:text-foreground">
+          <FileText className="size-4" /><span>{copyText('navigation.documents')}</span>
         </button>
       </div>
     </article>
@@ -102,6 +98,21 @@ function PropertySummary({ listing, lowest, onRemove, onEvidence }: Omit<Props, 
 }
 
 export function ComparisonGrid({ listings, onAdd, onRemove, onEvidence }: Props) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+  const categories = {
+    all: { label: copyText('discovery.allDetails'), icon: LayoutGrid },
+    Overview: { label: copyText('navigation.overview'), icon: House },
+    'Financials & Payments': { label: copyText('discovery.costsFees'), icon: Coins },
+    'Legal & Title': { label: copyText('propertyTools.legalTitle'), icon: Scale },
+    'Physical Specifications': { label: copyText('discovery.features'), icon: Layers },
+    'Utilities & Infrastructure': { label: copyText('common.utilities'), icon: Zap },
+    'Tenancy & Lease Conditions': { label: copyText('propertyTools.lease'), icon: FileText },
+    'Location & Neighbourhood': { label: copyText('common.location'), icon: MapPin },
+    'Short-let Details': { label: copyText('navigation.shortLet'), icon: CalendarDays },
+  };
+
+
   const compact = React.useSyncExternalStore(subscribeToWidth, () => window.matchMedia(compactQuery).matches, () => false);
   const [pair, setPair] = React.useState<string[]>([]);
   const [category, setCategory] = React.useState<Category>('all');
@@ -155,7 +166,7 @@ export function ComparisonGrid({ listings, onAdd, onRemove, onEvidence }: Props)
   }
 
   const categoryPicker = (
-    <select aria-label="Compare by" className={styles.picker} value={active}
+    <select aria-label={copyText('discovery.compareBy')} className={styles.picker} value={active}
       onChange={event => chooseCategory(event.target.value as Category)}>
       {options.map(({ id, count }) => <option key={id} value={id}>{categories[id].label} ({count})</option>)}
     </select>
@@ -165,7 +176,7 @@ export function ComparisonGrid({ listings, onAdd, onRemove, onEvidence }: Props)
     <div className={styles.comparison} style={{ '--count': shown.length } as React.CSSProperties}>
       {pairMode && (
         <div className={styles.columns}>
-          <span className="hidden self-center text-sm font-semibold md:block">Compare two</span>
+          <span className="hidden self-center text-sm font-semibold md:block">{copyText('discovery.compareTwo')}</span>
           {shown.map((listing, index) => (
             <div key={index} className={styles.cell}>
               <select className={styles.picker} value={listing.id} aria-label={'Property in column ' + (index + 1)}
@@ -176,10 +187,10 @@ export function ComparisonGrid({ listings, onAdd, onRemove, onEvidence }: Props)
           ))}
         </div>
       )}
-      <section className={cn(styles.columns, pairMode && 'mt-3')} aria-label="Selected properties"
+      <section className={cn(styles.columns, pairMode && 'mt-3')} aria-label={copyText('discovery.selectedProperties')}
         style={shown.length === 1 && onAdd ? { '--count': 2 } as React.CSSProperties : undefined}>
-        <nav aria-label="Comparison categories" className={styles.categories}>
-          <h2 className="mb-3 px-2 text-lg font-semibold tracking-tight">Compare by</h2>
+        <nav aria-label={copyText('discovery.comparisonCategories')} className={styles.categories}>
+          <h2 className="mb-3 px-2 text-lg font-semibold tracking-tight">{copyText('discovery.compareBy')}</h2>
           {options.map(({ id, count }) => {
             const { icon: Icon, label } = categories[id];
             return (
@@ -197,37 +208,37 @@ export function ComparisonGrid({ listings, onAdd, onRemove, onEvidence }: Props)
         {shown.length === 1 && onAdd && (
           <div className={styles.cell}>
             <button onClick={onAdd} className={cn(styles.photo, 'flex flex-col items-center justify-center gap-2 border border-dashed border-primary/50 px-3 text-sm font-semibold text-primary hover:border-primary')}>
-              <Plus className="size-5" /> Add another property
+              <Plus className="size-5" /> {copyText('discovery.addAnotherProperty')}
             </button>
           </div>
         )}
       </section>
-      <section aria-label="Property comparison" className="mt-5 border-t border-border">
+      <section aria-label={copyText('discovery.propertyComparison')} className="mt-5 border-t border-border">
         <div ref={toolbar} className="flex scroll-mt-24 flex-wrap items-center justify-between gap-x-5 gap-y-2 py-4">
           <h2 className="text-lg font-semibold tracking-tight sm:text-xl">
-            Property details <span className="ml-1 text-sm font-normal text-muted-foreground" aria-live="polite">({count})</span>
+            {copyText('common.propertyDetails')} <span className="ml-1 text-sm font-normal text-muted-foreground" aria-live="polite">({count})</span>
           </h2>
           <div className="order-last w-full md:hidden">{categoryPicker}</div>
           <div className="flex items-center gap-3 text-[13px] sm:gap-5 sm:text-sm">
             {shown.length > 1 && (
               <label className="flex cursor-pointer items-center gap-2">
                 <Switch checked={diffOnly} onCheckedChange={setDiffOnly} className="data-[state=unchecked]:bg-zinc-300 dark:data-[state=unchecked]:bg-zinc-600" />
-                Differences only
+                {copyText('discovery.differencesOnly')}
               </label>
             )}
             <DropdownMenu>
               <DropdownMenuTrigger className="flex min-h-10 items-center gap-2 hover:text-primary">
-                <SlidersHorizontal className="size-4" />Filters
+                <SlidersHorizontal className="size-4" />{copyText('common.filters')}
                 {(hideMissing || showEvidence) && <span className="font-semibold text-primary">({Number(hideMissing) + Number(showEvidence)})</span>}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64 rounded-xl border border-border bg-card p-1.5 dark:bg-card">
                 <DropdownMenuCheckboxItem checked={hideMissing} onCheckedChange={setHideMissing} onSelect={e => e.preventDefault()}>
-                  Hide unavailable fields
+                  {copyText('discovery.hideUnavailableFields')}
                 </DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={showEvidence} onCheckedChange={setShowEvidence} onSelect={e => e.preventDefault()}>
-                  Show verification evidence
+                  {copyText('discovery.showVerificationEvidence')}
                 </DropdownMenuCheckboxItem>
-                <DropdownMenuItem className="mt-1 border-t border-border text-primary" onSelect={reset}>Reset filters</DropdownMenuItem>
+                <DropdownMenuItem className="mt-1 border-t border-border text-primary" onSelect={reset}>{copyText('common.resetFilters')}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -246,14 +257,14 @@ export function ComparisonGrid({ listings, onAdd, onRemove, onEvidence }: Props)
                 </div>
               )}
             </div>
-            <table className={styles.table} aria-label="Property comparison matrix">
+            <table className={styles.table} aria-label={copyText('discovery.propertyComparisonMatrix')}>
               <colgroup>
                 <col className={styles.rail} />
                 {shown.map(listing => <col key={listing.id} />)}
               </colgroup>
               <thead className="sr-only">
                 <tr>
-                  <th scope="col">Detail</th>
+                  <th scope="col">{copyText('discovery.detail')}</th>
                   {shown.map(listing => <th scope="col" key={listing.id}>{listing.title}</th>)}
                 </tr>
               </thead>
@@ -266,15 +277,15 @@ export function ComparisonGrid({ listings, onAdd, onRemove, onEvidence }: Props)
                       <th scope="rowgroup" colSpan={shown.length + 1} className={styles.section}>
                         <button aria-expanded={!closed} onClick={() => setCollapsed(current => closed ? current.filter(s => s !== section) : [...current, section])}>
                           <ChevronDown className={cn('size-4', closed && '-rotate-90')} />
-                          {section}
+                          {localLabel(section)}
                           <span className="ml-auto text-xs font-normal tabular-nums text-muted-foreground">{rows.length}</span>
                         </button>
                       </th>
                     </tr>
                     {!closed && rows.map(row => (
                       <tr className={styles.row} key={row.id}>
-                        <th scope="row">{row.label}
-                          {row.note && <span className="mt-1 block text-xs font-normal text-muted-foreground">{row.note}</span>}
+                        <th scope="row">{localLabel(row.label)}
+                          {row.note && <span className="mt-1 block text-xs font-normal text-muted-foreground">{localLabel(row.note)}</span>}
                         </th>
                         {shown.map((listing, index) => {
                           const value = row.values[index];
@@ -291,7 +302,7 @@ export function ComparisonGrid({ listings, onAdd, onRemove, onEvidence }: Props)
                               )}
                               {row.id === 'upfront' && <p className="mt-1 text-xs text-muted-foreground">{upfrontCost(listing).explanation}</p>}
                               {showEvidence && row.section === 'Legal & Title' && (
-                                <button onClick={() => onEvidence(listing)} className="mt-1 block text-xs font-semibold text-primary hover:underline">Review evidence</button>
+                                <button onClick={() => onEvidence(listing)} className="mt-1 block text-xs font-semibold text-primary hover:underline">{copyText('propertyTools.reviewEvidence')}</button>
                               )}
                             </td>
                           );
@@ -305,8 +316,8 @@ export function ComparisonGrid({ listings, onAdd, onRemove, onEvidence }: Props)
           </>
         ) : (
           <div className="rounded-xl bg-muted px-5 py-10 text-center text-sm">
-            <p>No details match these filters.</p>
-            <button className="mt-2 font-semibold text-primary hover:underline" onClick={reset}>Show all details</button>
+            <p>{copyText('discovery.noDetailsMatchTheseFilters')}</p>
+            <button className="mt-2 font-semibold text-primary hover:underline" onClick={reset}>{copyText('discovery.showAllDetails')}</button>
           </div>
         )}
       </section>

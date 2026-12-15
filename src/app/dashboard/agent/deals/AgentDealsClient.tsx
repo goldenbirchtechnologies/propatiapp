@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -62,6 +63,8 @@ export default function AgentDealsClient({
   initialDeals: DealItem[];
   stats: DealStats;
 }) {
+  const copyText = useTranslations();
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -185,7 +188,7 @@ export default function AgentDealsClient({
             className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-[var(--sovereign-hover)] active:scale-[0.98] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
           >
             <Plus className="h-4 w-4" />
-            <span>New Agreement</span>
+            <span>{copyText('workspace.newAgreement')}</span>
           </Link>
         </div>
       </div>
@@ -354,11 +357,11 @@ export default function AgentDealsClient({
                 <AgentTh>Deal ID &amp; Ref</AgentTh>
                 <AgentTh>Property &amp; Jurisdiction</AgentTh>
                 <AgentTh>Counterparty / Tenant</AgentTh>
-                <AgentTh>Type</AgentTh>
+                <AgentTh>{copyText('common.type')}</AgentTh>
                 <AgentTh>Execution Status</AgentTh>
                 <AgentTh className="text-right">Consideration &amp; Secure Payment</AgentTh>
                 <AgentTh>Dates &amp; Milestone</AgentTh>
-                <AgentTh className="text-right">Actions</AgentTh>
+                <AgentTh className="text-right">{copyText('common.actions')}</AgentTh>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
@@ -396,7 +399,7 @@ export default function AgentDealsClient({
                         ) : null}
                         <div className="min-w-0">
                           <span className="block truncate font-semibold text-zinc-900 dark:text-white">
-                            {d.property?.title ?? 'Untitled listing'}
+                            {d.property?.title ?? copyText('workspace.untitledListing')}
                           </span>
                           <span className="block truncate text-xs text-zinc-600 dark:text-zinc-400">
                             {d.property?.address ?? '—'}
@@ -477,7 +480,7 @@ export default function AgentDealsClient({
                         <div className="relative">
                           <button
                             type="button"
-                            aria-label="More actions"
+                            aria-label={copyText('discovery.moreActions')}
                             onClick={() => setOpenMenu(openMenu === d.id ? null : d.id)}
                             className="rounded p-1 text-zinc-500 transition-colors hover:text-zinc-900 dark:hover:text-white"
                           >
@@ -487,7 +490,7 @@ export default function AgentDealsClient({
                             <>
                               <button
                                 type="button"
-                                aria-label="Close menu"
+                                aria-label={copyText('navigation.closeMenu')}
                                 className="fixed inset-0 z-10 cursor-default"
                                 onClick={() => setOpenMenu(null)}
                               />
@@ -522,7 +525,7 @@ export default function AgentDealsClient({
                                   href="/dashboard/agent/inspections/new"
                                   className="flex items-center gap-2 px-3 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
                                 >
-                                  <Calendar className="h-3.5 w-3.5" /> Schedule inspection
+                                  <Calendar className="h-3.5 w-3.5" /> {copyText('common.scheduleInspection')}
                                 </Link>
                               </div>
                             </>
@@ -542,7 +545,7 @@ export default function AgentDealsClient({
       {initialDeals.length > 0 ? (
         <div className="flex flex-col items-center justify-between gap-3 rounded-lg bg-zinc-50 px-4 py-3 text-[13px] text-zinc-600 sm:flex-row dark:bg-zinc-800/50 dark:text-zinc-400">
           <span>
-            Showing <strong className="font-medium text-zinc-900 dark:text-white">{filtered.length}</strong>{' '}
+            {copyText('common.showing')} <strong className="font-medium text-zinc-900 dark:text-white">{filtered.length}</strong>{' '}
             of <strong className="font-medium text-zinc-900 dark:text-white">{initialDeals.length}</strong>{' '}
             matters •{' '}
             <span className="font-mono-numeric font-medium text-zinc-900 dark:text-white">

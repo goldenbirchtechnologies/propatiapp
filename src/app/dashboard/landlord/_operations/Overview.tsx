@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 import { AlertCircle, type LucideIcon } from 'lucide-react';
 import { s } from '../_portfolio/Workspace';
@@ -57,13 +58,15 @@ export function LoadingRows() {
 }
 
 export function Problem({ children, retry }: { children: ReactNode; retry?: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <div role="alert" className={o.error}>
       <AlertCircle size={17} />
       <span className={s.grow}>{children}</span>
       {retry && (
         <button className={s.btn} onClick={retry}>
-          Try again
+          {copyText('common.tryAgain')}
         </button>
       )}
     </div>

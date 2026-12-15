@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
@@ -6,6 +7,8 @@ import { CircleCheck, Clock3, RefreshCw } from 'lucide-react';
 import { DownloadButton } from '@/components/payments/TenantFinanceUI';
 
 export default function PaymentCallbackPage() {
+  const copyText = useTranslations();
+
   const params = useParams<{ role: string }>();
   const query = useSearchParams();
   const reference = query.get('reference') || query.get('trxref');
@@ -90,7 +93,7 @@ export default function PaymentCallbackPage() {
               className="finance-button"
               href={id && params.role === 'tenant' ? `${base}?transaction=${id}` : base}
             >
-              Back to payments
+              {copyText('workflow.backPayments')}
             </Link>
           </div>
         </div>

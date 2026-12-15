@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ChevronRight, ListChecks, CalendarDays } from 'lucide-react';
@@ -15,6 +16,8 @@ export default async function UnitWorkspaceLayout({
   children: React.ReactNode;
   params: Promise<{ id: string; unitId: string }>;
 }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -51,12 +54,12 @@ export default async function UnitWorkspaceLayout({
 
   return (
     <>
-      <nav className={styles.crumbs} aria-label="Breadcrumb">
-        <Link href="/dashboard/agent/properties">Assigned properties</Link>
+      <nav className={styles.crumbs} aria-label={copyText('workspace.breadcrumb')}>
+        <Link href="/dashboard/agent/properties">{copyText('navigation.assignedProperties')}</Link>
         <ChevronRight size={14} />
         <Link href={`${property}/overview`}>{estate.name}</Link>
         <ChevronRight size={14} />
-        <Link href={`${property}/units`}>Units</Link>
+        <Link href={`${property}/units`}>{copyText('common.units')}</Link>
         <ChevronRight size={14} />
         {unit.ref}
       </nav>
@@ -69,7 +72,7 @@ export default async function UnitWorkspaceLayout({
               <StatusPill tone={unit.occupancy === 'OCCUPIED' ? 'success' : 'info'}>
                 {unit.occupancy.toLowerCase()}
               </StatusPill>
-              {!unit.managed && <StatusPill tone="warning">Restricted</StatusPill>}
+              {!unit.managed && <StatusPill tone="warning">{copyText('common.restricted')}</StatusPill>}
             </div>
             <p className={styles.meta}>
               {[
@@ -85,12 +88,12 @@ export default async function UnitWorkspaceLayout({
           <div className={styles.actions}>
             {unit.managed && estate.permissions.can('manage_inspections') && (
               <SectionAction href={`${base}/inspections`} className={styles.secondary}>
-                <CalendarDays size={16} /> Inspections
+                <CalendarDays size={16} /> {copyText('navigation.inspections')}
               </SectionAction>
             )}
             <SectionAction href={`${base}/listing`} className={styles.primary}>
               <ListChecks size={16} />
-              {canList ? 'Manage listing' : 'View listing'}
+              {canList ? copyText('workflow.listing') : copyText('common.viewListing')}
             </SectionAction>
           </div>
         </div>

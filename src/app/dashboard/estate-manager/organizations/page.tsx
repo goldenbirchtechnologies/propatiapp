@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,6 +20,8 @@ import {
 } from '@/components/estate-settings/shared';
 
 export default function OrganizationSettingsPage() {
+  const copyText = useTranslations();
+
   const query = useSettingsOrganization();
   const cache = useQueryClient();
   const { organizations, setOrganization } = useActiveOrganization();
@@ -100,7 +103,7 @@ export default function OrganizationSettingsPage() {
         </Link>
       </WorkspaceHeading>
       {choices.length > 1 && (
-        <Field htmlFor="settings-org" label="Organization">
+        <Field htmlFor="settings-org" label={copyText('navigation.organization')}>
           <select
             id="settings-org"
             className={`${inputClass} max-w-md`}
@@ -130,7 +133,7 @@ export default function OrganizationSettingsPage() {
           <h2>Link your organization</h2>
           <p>Create an organization to manage its business details and team.</p>
           <Link className="ew-button ew-primary" href={`${ROOT}/organizations/new`}>
-            Create organization
+            {copyText('workspace.createOrganization')}
           </Link>
         </section>
       )}
@@ -153,7 +156,7 @@ export default function OrganizationSettingsPage() {
                     onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                   />
                 </Field>
-                <Field htmlFor="org-cac" label="CAC registration number">
+                <Field htmlFor="org-cac" label={copyText('workspace.cacRegistrationNumber')}>
                   <input
                     id="org-cac"
                     placeholder="Registration number"
@@ -216,7 +219,7 @@ export default function OrganizationSettingsPage() {
                       disabled={!dirty || !!nameError || !!emailError || saving}
                     >
                       <Save size={16} />
-                      {saving ? 'Saving…' : 'Save changes'}
+                      {saving ? copyText('common.saving') : 'Save changes'}
                     </button>
                   </div>
                 )}
@@ -241,7 +244,7 @@ export default function OrganizationSettingsPage() {
             </Link>
             <Link className="ew-row" href={`${ROOT}/subscription`}>
               <CreditCard size={18} />
-              <span>Subscription</span>
+              <span>{copyText('sections.subscription')}</span>
               <ChevronRight size={16} />
             </Link>
           </aside>

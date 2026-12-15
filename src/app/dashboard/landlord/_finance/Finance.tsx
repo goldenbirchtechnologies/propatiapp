@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowRight, CircleAlert, type LucideIcon, Search } from 'lucide-react';
@@ -138,10 +139,12 @@ export function Ledger({
 }
 
 export function NoMatches({ reset }: { reset: () => void }) {
+  const copyText = useTranslations();
+
   return (
-    <Blank icon={Search} title="No matches" detail="Try a different search or clear your filters.">
+    <Blank icon={Search} title={copyText('operations.noMatches')} detail="Try a different search or clear your filters.">
       <button className={s.btn} onClick={reset}>
-        Clear filters
+        {copyText('common.clearFilters')}
       </button>
     </Blank>
   );
@@ -154,6 +157,8 @@ export function Result({
   state: { loading: boolean; error: string; retry: () => void };
   children: ReactNode;
 }) {
+  const copyText = useTranslations();
+
   if (state.loading)
     return (
       <div role="status" className={f.skeleton}>
@@ -170,7 +175,7 @@ export function Result({
           <CircleAlert size={18} />
           <strong className={s.grow}>{state.error}</strong>
           <button className={s.btn} onClick={state.retry}>
-            Try again <ArrowRight size={16} />
+            {copyText('common.tryAgain')} <ArrowRight size={16} />
           </button>
         </div>
       </div>

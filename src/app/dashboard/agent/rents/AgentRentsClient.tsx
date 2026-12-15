@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { AgentSummary, AgentStatCard, AgentPageHeader } from '../_lib/agent-ui';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -40,6 +41,8 @@ type Props = {
 };
 
 export default function AgentRentsClient({ summary, collections }: Props) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [statusTab, setStatusTab] = useState('all');
 
@@ -133,11 +136,11 @@ export default function AgentRentsClient({ summary, collections }: Props) {
         actions={
           <>
             <FinanceButton onClick={exportCsv}>
-              <Download className="h-3.5 w-3.5" /> Export
+              <Download className="h-3.5 w-3.5" /> {copyText('common.export')}
             </FinanceButton>
             <Link className="btn btn-primary" href="/dashboard/agent/payments">
               <Wallet size={15} />
-              Payment records
+              {copyText('navigation.paymentRecords')}
             </Link>
           </>
         }
@@ -158,7 +161,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
           trailing={<FinanceProgress value={collectionRate} />}
         />
         <AgentStatCard
-          label="Arrears"
+          label={copyText('navigation.arrears')}
           value={naira(summary.arrearsTotal)}
           icon={<AlertTriangle />}
           accent="red"
@@ -225,7 +228,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
                   setStatusTab('all');
                 }}
               >
-                <RefreshCw className="h-3.5 w-3.5" /> Reset filters
+                <RefreshCw className="h-3.5 w-3.5" /> {copyText('common.resetFilters')}
               </FinanceButton>
             )
           }
@@ -358,7 +361,7 @@ export default function AgentRentsClient({ summary, collections }: Props) {
                           href={`/dashboard/agent/receipts?property=${encodeURIComponent(c.property.title)}`}
                           className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-white text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-white/[0.06]"
                         >
-                          <Receipt className="h-3.5 w-3.5" /> Receipts
+                          <Receipt className="h-3.5 w-3.5" /> {copyText('navigation.receipts')}
                         </Link>
                       </div>
                       <Link

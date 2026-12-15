@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
 import { useState, type KeyboardEvent } from 'react';
 import { SignUp } from '@clerk/nextjs';
 import { useSearchParams } from 'next/navigation';
@@ -21,6 +23,10 @@ function isAuthRole(role: string | null): role is AuthRole {
 }
 
 export default function SignUpPage() {
+  const copyText = useTranslations();
+  const preferredLanguage = useLocale();
+  const localLabel = useStaticLabel();
+
   const searchParams = useSearchParams();
   const { resolvedTheme } = useTheme();
   const redirectUrl = searchParams.get('redirect_url') || '/onboarding';
@@ -60,8 +66,8 @@ export default function SignUpPage() {
 
       {step === 1 ? (
         <section aria-labelledby="signup-heading">
-          <h1 id="signup-heading" className={styles.heading}>Choose your account type</h1>
-          <p className={styles.intro}>How will you use PropatiBox most often?</p>
+          <h1 id="signup-heading" className={styles.heading}>{copyText('authentication.chooseYourAccountType')}</h1>
+          <p className={styles.intro}>{copyText('authentication.howWillYouUsePropatiboxMostOften')}</p>
 
           <div role="radiogroup" aria-labelledby="signup-heading" className={styles.roles}>
             {AUTH_ROLES.map((item, index) => (
@@ -85,10 +91,10 @@ export default function SignUpPage() {
               required
             />
             <label htmlFor="signup-terms">
-              I agree to the{' '}
-              <a href="/terms-of-agreement" className={styles.link}>Terms &amp; Conditions</a>,{' '}
-              <a href="/privacy-policy" className={styles.link}>Privacy Policy</a> and{' '}
-              <a href="/cookies" className={styles.link}>Cookie Policy</a>.
+              {copyText('authentication.iAgreeToThe')}{' '}
+              <a href="/terms-of-agreement" className={styles.link}>{copyText('authentication.termsAndConditions')}</a>,{' '}
+              <a href="/privacy-policy" className={styles.link}>{copyText('navigation.privacyPolicy')}</a> {copyText('authentication.and')}{' '}
+              <a href="/cookies" className={styles.link}>{copyText('authentication.cookiePolicy')}</a>.
             </label>
           </div>
 
@@ -96,14 +102,15 @@ export default function SignUpPage() {
         </section>
       ) : (
         <section aria-labelledby="signup-create-heading">
-          <h1 id="signup-create-heading" className={styles.heading}>Create your account</h1>
+          <h1 id="signup-create-heading" className={styles.heading}>{copyText('authentication.createYourAccount')}</h1>
           <p className={styles.subtitle}>
-            {role?.title}{' · '}
+            {localLabel(role?.title)}{' · '}
             <button type="button" className={styles.link} onClick={() => setStep(1)}>
-              Change account type
+              {copyText('authentication.changeAccountType')}
             </button>
           </p>
           <SignUp
+            unsafeMetadata={{preferredLanguage}}
             appearance={clerkAppearance}
             fallback={<AuthLoading />}
             routing="path"

@@ -29,7 +29,7 @@ export async function POST(
     // Get target user
     const targetUser = await prisma.user.findUnique({
       where: { id: id },
-      select: { id: true, email: true },
+      select: { id: true, email: true, preferredLanguage: true },
     });
 
     if (!targetUser) {
@@ -46,6 +46,7 @@ export async function POST(
         to: targetUser.email,
         userName: targetUser.email,
         resetToken,
+        preferredLanguage: targetUser.preferredLanguage,
       });
     } catch (error) {
       console.error('Error sending reset password email:', error);

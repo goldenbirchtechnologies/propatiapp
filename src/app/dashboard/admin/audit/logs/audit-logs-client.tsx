@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 import { EmptyState } from '@/components/ui/empty-state';
 
@@ -21,6 +22,8 @@ function AuditLogsClient({
   adminUsers: { id: string; fullName: string }[];
   stats: { todayCount: number; suspiciousCount: number; adminActionCount: number };
 }) {
+  const copyText = useTranslations();
+
   const initials = (name: string) =>
     name
       .split(' ')
@@ -86,7 +89,7 @@ function AuditLogsClient({
       <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-surface p-4 flex flex-wrap items-center gap-4">
         <span className="flex items-center gap-2 text-xs text-label-md __PHWHITE__ font-bold">
           <AppIcon name="filter_list" className="lucide" size={16} />
-          Filters
+          {copyText('common.filters')}
         </span>
         <span className="h-6 w-px bg-outline-variant hidden sm:block" />
         <select className="border border-zinc-200 dark:border-white/[0.08] rounded-lg px-3 py-2 text-body-sm bg-surface focus:ring-2 focus:ring-primary/10 outline-none">
@@ -99,10 +102,10 @@ function AuditLogsClient({
         </select>
         <select className="border border-zinc-200 dark:border-white/[0.08] rounded-lg px-3 py-2 text-body-sm bg-surface focus:ring-2 focus:ring-primary/10 outline-none">
           <option value="">All Action Types</option>
-          <option value="approve">Approve</option>
-          <option value="reject">Reject</option>
+          <option value="approve">{copyText('common.approve')}</option>
+          <option value="reject">{copyText('common.reject')}</option>
           <option value="suspend">Suspend</option>
-          <option value="verify">Verify</option>
+          <option value="verify">{copyText('authentication.verify')}</option>
           <option value="login">Login</option>
         </select>
       </div>
@@ -141,7 +144,7 @@ function AuditLogsClient({
                           {initials(log.admin?.fullName || 'System')}
                         </div>
                         <span className="text-xs text-label-md text-zinc-900 dark:text-white font-semibold">
-                          {log.admin?.fullName || 'System'}
+                          {log.admin?.fullName || copyText('navigation.system')}
                         </span>
                       </div>
                     </td>
@@ -179,7 +182,7 @@ function AuditLogsClient({
         )}
         <div className="px-6 py-3 border-t border-zinc-200 dark:border-white/[0.08] flex items-center justify-between">
           <p className="text-xs text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">
-            Showing {logs.length > 0 ? '1' : 0} to {logs.length} of {stats.todayCount.toLocaleString()} entries
+            {copyText('common.showing')} {logs.length > 0 ? '1' : 0} to {logs.length} of {stats.todayCount.toLocaleString()} entries
           </p>
           <span className="text-xs text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">Latest {logs.length} records fetched</span>
         </div>

@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup } from './render-localized';
 import { describe, expect, it, vi } from 'vitest';
 import { periodDates, reportDates, projection } from '@/app/dashboard/landlord/_finance/model';
 import Revenue from '@/app/dashboard/landlord/revenue-forecast/RevenueForecastClient';

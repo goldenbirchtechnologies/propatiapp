@@ -65,7 +65,7 @@
   color: var(--ink);
   font-weight: 600;
 }
-.header > button[aria-label="Search workspace pages"] {
+.header > button[data-workspace-search] {
   height: 2.5rem;
   width: min(29vw, 23rem);
   background: var(--canvas);
@@ -74,7 +74,7 @@
   color: var(--quiet);
   font-size: .8125rem;
 }
-.header > button[aria-label="Search workspace pages"]:hover { border-color: var(--quiet); }
+.header > button[data-workspace-search]:hover { border-color: var(--quiet); }
 .header kbd {
   font: 500 .6875rem/1.6 var(--font-body);
   background: var(--bar);
@@ -83,17 +83,17 @@
   border-radius: .35rem;
 }
 .tools { flex-shrink: 0; gap: .375rem; }
-.tools > :is(button, a), .header > button[aria-label="Open quick navigation"] {
+.tools > :is(button, a), .header > button[data-quick-navigation] {
   color: var(--quiet);
   background: transparent;
   border: 0;
   border-radius: .625rem;
 }
-.tools > :is(button, a):hover, .header > button[aria-label="Open quick navigation"]:hover {
+.tools > :is(button, a):hover, .header > button[data-quick-navigation]:hover {
   color: var(--ink);
   background: var(--canvas);
 }
-.tools > button[aria-label^="Notifications"] > span {
+.tools > button[data-notifications] > span {
   color: #fff;
   background: #007558;
   font-size: .625rem;
@@ -282,8 +282,8 @@
   .workspace { --gutter: 1rem; }
   .workspace > :global(.main-area) > .header { gap: .25rem; padding-inline: .5rem .75rem; }
   .tools { gap: .125rem; }
-  .header > button[aria-label="Open quick navigation"] { padding: .5rem; }
-  .header > button[aria-label="Open quick navigation"] svg { height: 1.125rem; width: 1.125rem; }
+  .header > button[data-quick-navigation] { padding: .5rem; }
+  .header > button[data-quick-navigation] svg { height: 1.125rem; width: 1.125rem; }
 }
 
 @media (max-width: 430px) {
@@ -526,3 +526,5 @@
   font-weight: 600;
 }
 .page [data-slot="tabs-content"][data-state="active"] { min-width: 0; box-shadow: none; border-color: transparent !important; }
+
+.navLink, .subMenu a, .group p { min-width: 0; overflow-wrap: anywhere; white-space: normal; }

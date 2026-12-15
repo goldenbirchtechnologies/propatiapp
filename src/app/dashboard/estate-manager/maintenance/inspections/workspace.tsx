@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -39,6 +40,9 @@ type Building = {
 const control = 'h-9 rounded-md border border-input bg-white px-3 text-sm dark:bg-zinc-900';
 
 export default function InspectionsWorkspace() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [showForm, setShowForm] = useState(false);
@@ -166,7 +170,7 @@ export default function InspectionsWorkspace() {
 
   return (
     <MaintenanceSectionFrame
-      title="Inspections"
+      title={copyText('navigation.inspections')}
       description="Plan building visits and turn inspection findings into repair requests."
       actions={
         <Button
@@ -177,19 +181,19 @@ export default function InspectionsWorkspace() {
           }}
         >
           <Plus aria-hidden />
-          Schedule inspection
+          {copyText('common.scheduleInspection')}
         </Button>
       }
     >
       <Editor
         open={showForm}
         onClose={() => setShowForm(false)}
-        title="Schedule inspection"
+        title={copyText('common.scheduleInspection')}
         description="Choose a building, then add a date and checklist for the visit."
       >
         <form onSubmit={createInspection} className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-xs font-medium">
-            Building
+            {copyText('workspace.building')}
             <select
               required
               className={cn(control, 'block w-full')}
@@ -223,7 +227,7 @@ export default function InspectionsWorkspace() {
             </select>
           </label>
           <label className="space-y-1 text-xs font-medium">
-            Inspection type
+            {copyText('workspace.inspectionType')}
             <select
               className={cn(control, 'block w-full')}
               value={inspectionType}
@@ -231,7 +235,7 @@ export default function InspectionsWorkspace() {
             >
               <option value="routine">Routine</option>
               <option value="maintenance">Repair verification</option>
-              <option value="condition">Condition</option>
+              <option value="condition">{copyText('workspace.condition')}</option>
               <option value="move_in">Move in</option>
               <option value="move_out">Move out</option>
             </select>
@@ -245,7 +249,7 @@ export default function InspectionsWorkspace() {
             />
           </label>
           <label className="space-y-1 text-xs font-medium sm:col-span-2">
-            Title
+            {copyText('common.title')}
             <Input
               required
               minLength={3}
@@ -281,17 +285,17 @@ export default function InspectionsWorkspace() {
           )}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
-              Cancel
+              {copyText('common.cancel')}
             </Button>
             <Button type="submit" disabled={busy || !buildingId}>
-              {busy ? 'Saving…' : 'Create inspection'}
+              {busy ? copyText('common.saving') : 'Create inspection'}
             </Button>
           </div>
         </form>
       </Editor>
       <section className="mm-panel">
         <header className="mm-head">
-          <h2>Buildings {query.data && <span className="mm-count">{query.data.length}</span>}</h2>
+          <h2>{copyText('navigation.buildings')} {query.data && <span className="mm-count">{query.data.length}</span>}</h2>
         </header>
         {query.isError ? (
           <div
@@ -301,7 +305,7 @@ export default function InspectionsWorkspace() {
             {query.error.message}
             <Button variant="outline" size="sm" className="ml-3" onClick={() => query.refetch()}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
+              {copyText('common.retry')}
             </Button>
           </div>
         ) : query.isLoading ? (
@@ -347,7 +351,7 @@ export default function InspectionsWorkspace() {
                         <p className="mt-1 text-xs text-muted-foreground">
                           {item.unit ? `Unit ${item.unit.unitNumber} · ` : ''}
                           {item.scheduledFor
-                            ? new Date(item.scheduledFor).toLocaleString('en-NG', {
+                            ? new Date(item.scheduledFor).toLocaleString(regionTag, {
                                 dateStyle: 'medium',
                                 timeStyle: 'short',
                               })
@@ -403,7 +407,7 @@ export default function InspectionsWorkspace() {
                               )
                             }
                           >
-                            {item.status === 'scheduled' ? 'Start inspection' : 'Complete'}
+                            {item.status === 'scheduled' ? 'Start inspection' : copyText('common.complete')}
                           </Button>
                         )}
                         <Button
@@ -456,7 +460,7 @@ export default function InspectionsWorkspace() {
             <Input required name="title" minLength={5} maxLength={200} />
           </label>
           <label>
-            Description
+            {copyText('common.description')}
             <textarea
               required
               name="description"
@@ -471,7 +475,7 @@ export default function InspectionsWorkspace() {
               {error}
             </p>
           )}
-          <Button disabled={busy}>{busy ? 'Creating…' : 'Create request'}</Button>
+          <Button disabled={busy}>{busy ? copyText('common.creating') : copyText('workspace.createRequest')}</Button>
         </form>
       </Editor>
     </MaintenanceSectionFrame>

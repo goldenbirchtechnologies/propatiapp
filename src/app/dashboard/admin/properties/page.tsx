@@ -1,3 +1,4 @@
+import { getTranslations, getLocale } from 'next-intl/server';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -6,6 +7,9 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 
 export default async function AdminPropertiesPage() {
+  const copyText = await getTranslations();
+  const regionTag = await getLocale() + '-NG';
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
@@ -32,11 +36,11 @@ export default async function AdminPropertiesPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Properties</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.properties')}</h1>
             <p className="text-zinc-600 dark:text-zinc-400 mt-1">Manage and approve property listings.</p>
           </div>
           <button className="px-4 py-2 bg-green-600 text-on-success rounded-lg hover:bg-green-700">
-            Add Property
+            {copyText('common.addProperty')}
           </button>
         </div>
 
@@ -46,11 +50,11 @@ export default async function AdminPropertiesPage() {
             <p className="text-2xl font-bold text-zinc-900 dark:text-white mt-2">{totalListings.toLocaleString()}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">Active</p>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">{copyText('common.active')}</p>
             <p className="text-2xl font-bold text-primary mt-2">{activeCount.toLocaleString()}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">Draft</p>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">{copyText('common.draft')}</p>
             <p className="text-2xl font-bold text-amber-600 mt-2">{draftCount.toLocaleString()}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
@@ -72,10 +76,10 @@ export default async function AdminPropertiesPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 dark:border-white/[0.08] text-left text-zinc-600 dark:text-zinc-400">
-                    <th className="p-3 font-medium">Title</th>
-                    <th className="p-3 font-medium">Type</th>
-                    <th className="p-3 font-medium">Status</th>
-                    <th className="p-3 font-medium">Created</th>
+                    <th className="p-3 font-medium">{copyText('common.title')}</th>
+                    <th className="p-3 font-medium">{copyText('common.type')}</th>
+                    <th className="p-3 font-medium">{copyText('common.status')}</th>
+                    <th className="p-3 font-medium">{copyText('common.created')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -88,7 +92,7 @@ export default async function AdminPropertiesPage() {
                           {listing.status}
                         </span>
                       </td>
-                      <td className="p-3 text-zinc-900 dark:text-white">{new Date(listing.createdAt).toLocaleDateString('en-NG')}</td>
+                      <td className="p-3 text-zinc-900 dark:text-white">{new Date(listing.createdAt).toLocaleDateString(regionTag)}</td>
                     </tr>
                   ))}
                 </tbody>

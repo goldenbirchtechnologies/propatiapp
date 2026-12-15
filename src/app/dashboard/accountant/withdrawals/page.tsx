@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
@@ -6,6 +7,8 @@ import { ACCOUNTANT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
 
 export default async function AccountantWithdrawalsPage() {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'admin') redirect('/dashboard');
 
@@ -22,7 +25,7 @@ export default async function AccountantWithdrawalsPage() {
       <ErrorBoundary>
         <div className="space-y-6">
           <div>
-            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Withdrawals</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.withdrawals')}</h1>
             <p className="text-zinc-600 dark:text-zinc-400 mt-1">Platform payout and withdrawal records.</p>
           </div>
 
@@ -40,7 +43,7 @@ export default async function AccountantWithdrawalsPage() {
               {withdrawals.map((tx) => (
                 <div key={tx.id} className="flex items-center justify-between p-4">
                   <div>
-                    <p className="text-sm font-medium text-zinc-900 dark:text-white">{tx.description || 'Payout'}</p>
+                    <p className="text-sm font-medium text-zinc-900 dark:text-white">{tx.description || copyText('operations.payout')}</p>
                     <p className="text-xs text-zinc-600 dark:text-zinc-400">{new Date(tx.createdAt).toLocaleString()}</p>
                   </div>
                   <p className="text-sm font-semibold text-red-500">-₦{Number(tx.amount).toLocaleString()}</p>

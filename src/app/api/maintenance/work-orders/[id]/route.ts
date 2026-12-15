@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { MaintenanceWorkOrderStatus, Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -168,7 +169,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           userId: existing.ticket.tenantId, type: 'maintenance',
           title: updated.status === 'scheduled' ? 'Maintenance visit scheduled' : 'Repair work completed',
           body: `${existing.reference}: ${updated.status === 'scheduled' ? `visit scheduled for ${scheduledAt?.toLocaleString('en-NG')}` : 'the contractor marked the work complete; please verify the request'}.`,
-          data: { ticketId: existing.ticketId, workOrderId: id, status: updated.status },
+          data: { alert: alertData(updated.status === 'scheduled' ? 'scheduled' : 'done', { reference: existing.reference, visit: scheduledAt?.toISOString() ?? '' }), ticketId: existing.ticketId, workOrderId: id, status: updated.status },
         } });
       }
       if (updated.status === 'completed' && existing.scheduleId) {

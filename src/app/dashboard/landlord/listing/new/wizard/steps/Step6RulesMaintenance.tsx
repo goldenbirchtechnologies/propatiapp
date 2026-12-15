@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -31,6 +32,8 @@ const HOUSE_RULES = [
 ];
 
 export default function Step6RulesMaintenance({ house_rules: houseRules, unit_description: unitDescription, onChange }: Step6Props) {
+  const copyText = useTranslations();
+
   const [selected, setSelected] = useState<string[]>(houseRules ?? []);
   const [description, setDescription] = useState(unitDescription ?? '');
 
@@ -60,7 +63,7 @@ export default function Step6RulesMaintenance({ house_rules: houseRules, unit_de
       <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl space-y-4">
         <div className="flex items-center gap-2">
           <ShieldCheck className="size-4 text-primary" />
-          <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">House rules</h3>
+          <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">{copyText('discovery.houseRules')}</h3>
           <Info className="size-4 text-zinc-400" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { format } from 'date-fns';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,8 @@ export function RentScheduleTable({
   onExportCSV,
   showActions = true,
 }: RentScheduleTableProps) {
+  const copyText = useTranslations();
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-NG', {
       style: 'currency',
@@ -102,7 +105,7 @@ export function RentScheduleTable({
         <h3 className="text-lg font-semibold">Rent Payment Schedule</h3>
         <Button variant="outline" size="sm" onClick={handleExportCSV}>
           <Download className="h-4 w-4 mr-2" />
-          Export CSV
+          {copyText('common.exportCsv')}
         </Button>
       </div>
 
@@ -110,11 +113,11 @@ export function RentScheduleTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Due Date</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Status</TableHead>
-              {showActions && <TableHead className="text-right">Actions</TableHead>}
+              <TableHead>{copyText('common.dueDate')}</TableHead>
+              <TableHead>{copyText('common.type')}</TableHead>
+              <TableHead className="text-right">{copyText('common.amount')}</TableHead>
+              <TableHead>{copyText('common.status')}</TableHead>
+              {showActions && <TableHead className="text-right">{copyText('common.actions')}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -139,12 +142,12 @@ export function RentScheduleTable({
                   <TableCell className="text-right">
                     {entry.status === 'pending' && onPayNow && (
                       <Button size="sm" onClick={() => onPayNow(entry.id)}>
-                        Pay Now
+                        {copyText('dashboard.payNow')}
                       </Button>
                     )}
                     {entry.status === 'paid' && entry.paidAt && (
                       <span className="text-xs text-muted-foreground">
-                        Paid {format(new Date(entry.paidAt), 'MMM dd, yyyy')}
+                        {copyText('common.paid')} {format(new Date(entry.paidAt), 'MMM dd, yyyy')}
                       </span>
                     )}
                   </TableCell>

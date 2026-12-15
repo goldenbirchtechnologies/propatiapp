@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { AlertCircle, ChevronDown, Search, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -183,26 +184,30 @@ export function Empty({
 }
 
 export function NoResults({ reset }: { reset: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <Empty
       icon={Search}
-      title="No matching records"
+      title={copyText('operations.noMatchingRecords')}
       description="Try a different search or clear your filters."
     >
       <Button variant="outline" onClick={reset}>
-        Clear filters
+        {copyText('common.clearFilters')}
       </Button>
     </Empty>
   );
 }
 
 export function LoadError({ message, retry }: { message: string; retry: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <div role="alert" className="tn-panel flex flex-wrap items-center gap-3 p-5 text-sm">
       <AlertCircle size={18} className="text-red-600" />
       {message}
       <Button variant="outline" onClick={retry}>
-        Try again
+        {copyText('common.tryAgain')}
       </Button>
     </div>
   );

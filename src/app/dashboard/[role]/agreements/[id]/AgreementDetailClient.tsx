@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { format } from 'date-fns';
@@ -15,6 +16,8 @@ import { StampDutyWidget } from '@/components/agreements/stamp-duty-widget';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AgreementDetailClient() {
+  const copyText = useTranslations();
+
   const params = useParams<{ role: string; id: string }>();
   const router = useRouter();
   const { toast } = useToast();
@@ -150,7 +153,7 @@ export default function AgreementDetailClient() {
             The agreement you're looking for doesn't exist or you don't have permission to view it.
           </p>
           <Button onClick={() => router.push(`/dashboard/${role}/agreements`)}>
-            Back to Agreements
+            {copyText('operations.backToAgreements')}
           </Button>
         </div>
       </div>
@@ -163,7 +166,7 @@ export default function AgreementDetailClient() {
       <div className="mb-8">
         <div className="flex items-start justify-between mb-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Agreement</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{copyText('common.agreement')}</h1>
             <p className="text-zinc-600 dark:text-zinc-400">
               Agreement ID: <span className="font-mono">{agreement.id}</span>
             </p>
@@ -182,13 +185,13 @@ export default function AgreementDetailClient() {
           {agreement.status === 'fully_signed' && (
             <Button onClick={handleDownloadPDF} variant="outline" disabled={downloading}>
               <Download className="h-4 w-4 mr-2" />
-              {downloading ? 'Downloading...' : 'Download PDF'}
+              {downloading ? 'Downloading...' : copyText('common.downloadPdf')}
             </Button>
           )}
           {(agreement.status === 'pending_tenant' || agreement.status === 'pending_landlord' || agreement.status === 'fully_signed') && (
             <Button onClick={handleSendWhatsApp} variant="outline" disabled={sharing}>
               <Share2 className="h-4 w-4 mr-2" />
-              {sharing ? 'Sending...' : 'Send on WhatsApp'}
+              {sharing ? copyText('common.sending') : 'Send on WhatsApp'}
             </Button>
           )}
         </div>
@@ -219,12 +222,12 @@ export default function AgreementDetailClient() {
             <div className="flex gap-4 text-sm">
               {agreement.listing?.bedrooms && (
                 <span className="flex items-center gap-1 text-zinc-600 dark:text-zinc-400">
-                  <FileText className="h-4 w-4" /> {agreement.listing.bedrooms} Bedrooms
+                  <FileText className="h-4 w-4" /> {agreement.listing.bedrooms} {copyText('common.bedrooms')}
                 </span>
               )}
               {agreement.listing?.bathrooms && (
                 <span className="flex items-center gap-1 text-zinc-600 dark:text-zinc-400">
-                  <FileText className="h-4 w-4" /> {agreement.listing.bathrooms} Bathrooms
+                  <FileText className="h-4 w-4" /> {agreement.listing.bathrooms} {copyText('common.bathrooms')}
                 </span>
               )}
             </div>
@@ -234,11 +237,11 @@ export default function AgreementDetailClient() {
 
       {/* Parties Information */}
       <div className="glass-card p-6 mb-6">
-        <h2 className="text-xl font-semibold mb-4">Parties</h2>
+        <h2 className="text-xl font-semibold mb-4">{copyText('operations.parties')}</h2>
         <div className="grid md:grid-cols-2 gap-6">
           <div>
-            <h3 className="font-semibold mb-2">Landlord</h3>
-            <p className="text-lg">{agreement.landlord?.fullName || 'Unknown'}</p>
+            <h3 className="font-semibold mb-2">{copyText('navigation.landlord')}</h3>
+            <p className="text-lg">{agreement.landlord?.fullName || copyText('common.unknown')}</p>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">{agreement.landlord?.email}</p>
             {agreement.landlordSignedAt && (
               <div className="mt-2 flex items-center gap-2 text-[#006c49]">
@@ -250,8 +253,8 @@ export default function AgreementDetailClient() {
             )}
           </div>
           <div>
-            <h3 className="font-semibold mb-2">Tenant</h3>
-            <p className="text-lg">{agreement.tenant?.fullName || 'Unknown'}</p>
+            <h3 className="font-semibold mb-2">{copyText('navigation.tenant')}</h3>
+            <p className="text-lg">{agreement.tenant?.fullName || copyText('common.unknown')}</p>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">{agreement.tenant?.email}</p>
             {agreement.tenantSignedAt && (
               <div className="mt-2 flex items-center gap-2 text-[#006c49]">
@@ -278,23 +281,23 @@ export default function AgreementDetailClient() {
           </div>
           <div>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">Payment Schedule</p>
-            <p className="font-medium capitalize">{agreement.rentPeriod || 'Monthly'}</p>
+            <p className="font-medium capitalize">{agreement.rentPeriod || copyText('common.monthly')}</p>
           </div>
           <div>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">Rent Amount</p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('operations.rentAmount')}</p>
             <p className="text-xl font-bold text-zinc-900 dark:text-white">
               {formatCurrency(agreement.rentAmount || 0)}
             </p>
           </div>
           {agreement.cautionDeposit && (
             <div>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">Caution Deposit</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.cautionDeposit')}</p>
               <p className="text-xl font-bold">{formatCurrency(agreement.cautionDeposit)}</p>
             </div>
           )}
           {agreement.serviceCharge && (
             <div>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">Service Charge</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.serviceCharge')}</p>
               <p className="text-xl font-bold">{formatCurrency(agreement.serviceCharge)}</p>
             </div>
           )}
@@ -331,7 +334,7 @@ export default function AgreementDetailClient() {
 
       {/* Timeline */}
       <div className="glass-card rounded-xl p-6">
-        <h2 className="text-xl font-semibold mb-4">Timeline</h2>
+        <h2 className="text-xl font-semibold mb-4">{copyText('workflow.timeline')}</h2>
         <div className="space-y-4">
           <div className="flex gap-4">
             <div className="flex flex-col items-center">

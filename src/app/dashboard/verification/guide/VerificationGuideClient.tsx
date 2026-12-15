@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -54,13 +55,15 @@ function ArrowIcon() {
 }
 
 function VerificationGuideClient(props: Props) {
+  const copyText = useTranslations();
+
   const steps = STEPS_BY_TYPE[props.type] || STEPS_BY_TYPE.property;
 
   return (
     <div className="space-y-6">
       <div className="glass-card bg-primary text-zinc-900 dark:text-white">
         <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-          <h3 className="text-lg font-semibold text-zinc-900 dark:text-white capitalize">{props.type} Verification</h3>
+          <h3 className="text-lg font-semibold text-zinc-900 dark:text-white capitalize">{props.type} {copyText('navigation.verification')}</h3>
         </div>
         <div className="p-6">
           <p className="opacity-90">
@@ -78,14 +81,14 @@ function VerificationGuideClient(props: Props) {
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <h4 className="font-bold">Layer {step.layer}: {step.label}</h4>
-                  <Badge variant="outline" className="text-[10px] font-bold">Required</Badge>
+                  <h4 className="font-bold">{copyText('common.layer')} {step.layer}: {step.label}</h4>
+                  <Badge variant="outline" className="text-[10px] font-bold">{copyText('workspace.required')}</Badge>
                 </div>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">{step.desc}</p>
               </div>
               <Button variant="ghost" size="sm" asChild>
                 <Link href={`${step.href}?type=${props.type}${props.listingId ? `&listingId=${props.listingId}` : ''}`}>
-                  {idx < steps.length - 1 ? 'Start' : 'Review'} <ArrowIcon />
+                  {idx < steps.length - 1 ? copyText('common.start') : copyText('common.review')} <ArrowIcon />
                 </Link>
               </Button>
             </div>

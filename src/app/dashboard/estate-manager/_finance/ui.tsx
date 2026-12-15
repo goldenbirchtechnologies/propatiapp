@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Download, RefreshCw, Search, type LucideIcon } from 'lucide-react';
@@ -26,19 +27,23 @@ export function Heading({
 }
 
 export function ExportButton({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {
+  const copyText = useTranslations();
+
   return (
     <button className="ef-btn" disabled={disabled} onClick={onClick}>
       <Download />
-      Export CSV
+      {copyText('common.exportCsv')}
     </button>
   );
 }
 
 export function Refresh({ onClick }: { onClick: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <button className="ef-btn" onClick={onClick}>
       <RefreshCw />
-      Refresh
+      {copyText('common.refresh')}
     </button>
   );
 }
@@ -104,8 +109,10 @@ export function Filters<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const copyText = useTranslations();
+
   return (
-    <div className="ef-tabs" role="group" aria-label="Filter by status">
+    <div className="ef-tabs" role="group" aria-label={copyText('workspace.filterByStatus')}>
       {options.map(([key, label, count]) => (
         <button key={key} aria-pressed={value === key} onClick={() => onChange(key)}>
           {label}
@@ -127,17 +134,19 @@ export function Empty({
   children?: ReactNode;
   reset?: () => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="ef-empty">
       <div aria-hidden>
         <span>{reset ? <Search /> : <Icon />}</span>
       </div>
-      <h3>{reset ? 'No matching records' : title}</h3>
+      <h3>{reset ? copyText('operations.noMatchingRecords') : title}</h3>
       {reset ? (
         <>
           <p>Try another search or clear your filters.</p>
           <button className="ef-btn" onClick={reset}>
-            Clear filters
+            {copyText('common.clearFilters')}
           </button>
         </>
       ) : (
@@ -158,12 +167,14 @@ export function Loading() {
 }
 
 export function Failure({ message, retry }: { message: string; retry: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <div className="ef-error" role="alert">
       {message}
       <button className="ef-btn" onClick={retry}>
         <RefreshCw />
-        Try again
+        {copyText('common.tryAgain')}
       </button>
     </div>
   );

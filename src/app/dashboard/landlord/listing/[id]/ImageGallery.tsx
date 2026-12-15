@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useState } from 'react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -10,6 +11,8 @@ type Props = {
 };
 
 export default function ImageGallery({ images }: Props) {
+  const copyText = useTranslations();
+
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -85,7 +88,7 @@ export default function ImageGallery({ images }: Props) {
           <div className="relative w-full aspect-video">
             <Image
               src={images[activeIndex] || images[0]}
-              alt={`Photo ${activeIndex + 1}`}
+              alt={copyText('workflow.photo', { value: activeIndex + 1 })}
               fill
               className="object-contain rounded-lg"
             />
@@ -105,7 +108,7 @@ export default function ImageGallery({ images }: Props) {
               onClick={() => goTo('next')}
               className="btn btn-outline btn-sm inline-flex items-center gap-1"
             >
-              Next
+              {copyText('common.next')}
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>

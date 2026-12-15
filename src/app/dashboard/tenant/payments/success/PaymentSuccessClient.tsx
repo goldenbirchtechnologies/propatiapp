@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -17,6 +18,8 @@ type Transaction = {
 };
 
 export default function PaymentSuccessClient() {
+  const copyText = useTranslations();
+
   const params = useSearchParams();
   const reference = params.get('reference') || params.get('ref') || params.get('trxref');
   const [txn, setTxn] = useState<Transaction>();
@@ -64,7 +67,7 @@ export default function PaymentSuccessClient() {
           </p>
           <dl className="mb-6 space-y-4 border-y border-border py-5">
             <div className="flex flex-wrap justify-between gap-2">
-              <dt>Reference</dt>
+              <dt>{copyText('common.reference')}</dt>
               <dd>
                 <CopyReference reference={txn.reference} />
               </dd>
@@ -80,13 +83,13 @@ export default function PaymentSuccessClient() {
         {txn && (
           <>
             <DownloadButton
-              label="Download receipt"
+              label={copyText('workspace.downloadReceipt')}
               filename={'receipt-' + txn.reference + '.pdf'}
               href={'/api/payments/transactions/' + txn.id + '/receipt'}
             />
             <button className="finance-button" onClick={() => window.print()}>
               <Printer size={16} />
-              Print
+              {copyText('workflow.print')}
             </button>
           </>
         )}
@@ -96,7 +99,7 @@ export default function PaymentSuccessClient() {
           </button>
         )}
         <Link className="finance-button primary" href="/dashboard/tenant/payments">
-          Back to payments
+          {copyText('workflow.backPayments')}
         </Link>
       </div>
     </section>

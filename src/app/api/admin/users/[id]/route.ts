@@ -128,7 +128,7 @@ export async function POST(
           type: 'system',
           title: 'Account Suspended',
           body: `Your account has been suspended. Reason: ${validated.reason}`,
-          data: { reason: validated.reason },
+          data: { messageKey: 'suspended', reason: validated.reason },
         },
       });
 
@@ -166,7 +166,7 @@ export async function POST(
           type: 'system',
           title: 'Account Activated',
           body: 'Your account has been reactivated. You can now access all features.',
-          data: {},
+          data: { messageKey: 'activated' },
         },
       });
 
@@ -210,6 +210,7 @@ export async function POST(
           title: 'Agent Application Approved',
           body: `Congratulations! Your agent application has been approved. You are now a ${validated.agentTier} agent.`,
           data: {
+            messageKey: 'agentApproved',
             agentTier: validated.agentTier,
             notes: validated.notes,
           },

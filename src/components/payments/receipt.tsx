@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import { format } from 'date-fns';
@@ -39,6 +40,8 @@ interface ReceiptProps {
 }
 
 export function Receipt({ transaction }: ReceiptProps) {
+  const copyText = useTranslations();
+
   const handlePrint = () => {
     window.print();
   };
@@ -74,14 +77,14 @@ export function Receipt({ transaction }: ReceiptProps) {
             <div>
               <h1 className="text-3xl font-bold text-primary">PropatiBox</h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Nigeria's Verified Property Marketplace
+                {copyText('authentication.nigeriaSVerifiedPropertyMarketplace')}
               </p>
               <p className="text-xs text-muted-foreground mt-2">
                 www.propati.ng | support@propati.ng
               </p>
             </div>
             <div className="text-right">
-              <h2 className="text-xl font-bold">Payment Receipt</h2>
+              <h2 className="text-xl font-bold">{copyText('sections.paymentReceipt')}</h2>
               <p className="text-sm text-muted-foreground mt-1">
                 Receipt #{formatTransactionReference(transaction.reference)}
               </p>
@@ -119,7 +122,7 @@ export function Receipt({ transaction }: ReceiptProps) {
         {transaction.listing && (
           <div className="bg-muted/30 rounded-lg p-4 mb-6">
             <h3 className="text-sm font-semibold text-muted-foreground mb-2">
-              Property Details
+              {copyText('common.propertyDetails')}
             </h3>
             <p className="font-semibold">{transaction.listing.title}</p>
             <p className="text-sm text-muted-foreground">{transaction.listing.area}</p>
@@ -138,7 +141,7 @@ export function Receipt({ transaction }: ReceiptProps) {
           </h3>
           <div className="space-y-3">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Payment Amount</span>
+              <span className="text-muted-foreground">{copyText('workspace.paymentAmount')}</span>
               <span className="font-semibold">
                 {formatAmountFromKobo(transaction.amount)}
               </span>
@@ -151,7 +154,7 @@ export function Receipt({ transaction }: ReceiptProps) {
             )}
             {transaction.agentCommission > 0 && (
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Agent Commission</span>
+                <span className="text-muted-foreground">{copyText('workspace.agentCommission')}</span>
                 <span>{formatAmountFromKobo(transaction.agentCommission)}</span>
               </div>
             )}
@@ -177,11 +180,11 @@ export function Receipt({ transaction }: ReceiptProps) {
               <p className="font-mono text-xs">{transaction.id}</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Reference</p>
+              <p className="text-muted-foreground">{copyText('common.reference')}</p>
               <p className="font-mono text-xs">{transaction.reference}</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Payment Type</p>
+              <p className="text-muted-foreground">{copyText('operations.paymentType')}</p>
               <p className="capitalize">{transaction.type.replace('_', ' ')}</p>
             </div>
             <div>

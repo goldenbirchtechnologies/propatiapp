@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState, useRef } from 'react';
 import {
   FolderOpen,
@@ -39,6 +40,8 @@ type DocumentRow = {
 };
 
 export default function AgentDocumentsClient() {
+  const copyText = useTranslations();
+
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -107,7 +110,7 @@ export default function AgentDocumentsClient() {
   return (
     <div className={ops.page}>
       <AgentPageHeader
-        title="Documents"
+        title={copyText('navigation.documents')}
         description="Your private uploads and the files owners share with you."
         actions={
           <>
@@ -125,7 +128,7 @@ export default function AgentDocumentsClient() {
               onClick={() => picker.current?.click()}
             >
               <UploadCloud />
-              {uploading ? 'Uploading…' : 'Upload private file'}
+              {uploading ? copyText('workspace.uploading') : 'Upload private file'}
             </button>
           </>
         }

@@ -1,3 +1,4 @@
+import { getTranslations, getLocale } from 'next-intl/server';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -6,6 +7,9 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 
 export default async function AdminUsersPage() {
+  const copyText = await getTranslations();
+  const regionTag = await getLocale() + '-NG';
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
@@ -33,7 +37,7 @@ export default async function AdminUsersPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Users</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.users')}</h1>
             <p className="text-zinc-600 dark:text-zinc-400 mt-1">Manage user accounts and platform access.</p>
           </div>
           <button className="px-4 py-2 bg-green-600 text-on-success rounded-lg hover:bg-green-700">
@@ -43,7 +47,7 @@ export default async function AdminUsersPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">Total Users</p>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">{copyText('workflow.users')}</p>
             <p className="text-2xl font-bold text-zinc-900 dark:text-white mt-2">{totalUsers.toLocaleString()}</p>
           </div>
           {roleCounts.map((rc) => (
@@ -67,10 +71,10 @@ export default async function AdminUsersPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 dark:border-white/[0.08] text-left text-zinc-600 dark:text-zinc-400">
-                    <th className="p-3 font-medium">Name</th>
-                    <th className="p-3 font-medium">Email</th>
-                    <th className="p-3 font-medium">Role</th>
-                    <th className="p-3 font-medium">Status</th>
+                    <th className="p-3 font-medium">{copyText('common.name')}</th>
+                    <th className="p-3 font-medium">{copyText('common.email')}</th>
+                    <th className="p-3 font-medium">{copyText('common.role')}</th>
+                    <th className="p-3 font-medium">{copyText('common.status')}</th>
                     <th className="p-3 font-medium">Joined</th>
                   </tr>
                 </thead>
@@ -82,10 +86,10 @@ export default async function AdminUsersPage() {
                       <td className="p-3 text-zinc-900 dark:text-white capitalize">{u.role}</td>
                       <td className="p-3">
                         <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${u.isActive ? 'bg-green-100 text-[#4edea3]' : 'bg-red-100 text-red-400'}`}>
-                          {u.isActive ? 'Active' : 'Banned'}
+                          {u.isActive ? copyText('common.active') : 'Banned'}
                         </span>
                       </td>
-                      <td className="p-3 text-zinc-900 dark:text-white">{new Date(u.createdAt).toLocaleDateString('en-NG')}</td>
+                      <td className="p-3 text-zinc-900 dark:text-white">{new Date(u.createdAt).toLocaleDateString(regionTag)}</td>
                     </tr>
                   ))}
                 </tbody>

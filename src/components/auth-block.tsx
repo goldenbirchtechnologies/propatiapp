@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from 'next-intl';
 import { useState } from "react"
 import { Sparkles as RiSparkling2Line } from "lucide-react"
 import { toast } from "sonner"
@@ -34,6 +35,8 @@ const signInSchema = z.object({
 })
 
 export default function AuthBlock() {
+  const copyText = useTranslations();
+
   const [remember, setRemember] = useState(true)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -94,7 +97,7 @@ export default function AuthBlock() {
               <form onSubmit={handleSubmit} noValidate>
                 <FieldGroup>
                   <Field>
-                    <FieldLabel htmlFor="email">Email</FieldLabel>
+                    <FieldLabel htmlFor="email">{copyText('common.email')}</FieldLabel>
                     <Input
                       id="email"
                       name="email"
@@ -107,13 +110,13 @@ export default function AuthBlock() {
                   </Field>
                   <Field>
                     <div className="flex items-center justify-between">
-                      <FieldLabel htmlFor="password">Password</FieldLabel>
+                      <FieldLabel htmlFor="password">{copyText('authentication.password')}</FieldLabel>
                       <Button
                         variant="link"
                         className="h-auto px-0 text-xs"
                         asChild
                       >
-                        <a href="/sign-in">Forgot password?</a>
+                        <a href="/sign-in">{copyText('authentication.forgotPassword')}</a>
                       </Button>
                     </div>
                     <Input
@@ -144,14 +147,14 @@ export default function AuthBlock() {
                   </Field>
 
                   <Button type="submit" className="w-full">
-                    Sign in
+                    {copyText('navigation.signIn')}
                   </Button>
                 </FieldGroup>
               </form>
 
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <Separator className="flex-1" />
-                Or
+                {copyText('authentication.or')}
                 <Separator className="flex-1" />
               </div>
 
@@ -184,7 +187,7 @@ export default function AuthBlock() {
                 className="px-1"
                 asChild
               >
-                <a href="/sign-up">Sign up</a>
+                <a href="/sign-up">{copyText('authentication.signUp')}</a>
               </Button>
             </CardFooter>
           </Card>

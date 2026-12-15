@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
@@ -22,6 +23,8 @@ const reasons = [
 ] as const;
 
 export default function CancellationDialog({ reservation, onCancelled }: { reservation: ReservationToCancel; onCancelled: () => void }) {
+  const copyText = useTranslations();
+
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [explanation, setExplanation] = useState('');
@@ -52,7 +55,7 @@ export default function CancellationDialog({ reservation, onCancelled }: { reser
   }
 
   return <>
-    <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center rounded-md px-2.5 text-sm font-medium text-zinc-600 transition hover:bg-rose-50 hover:text-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 dark:text-zinc-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-300">Cancel</button>
+    <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center rounded-md px-2.5 text-sm font-medium text-zinc-600 transition hover:bg-rose-50 hover:text-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 dark:text-zinc-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-300">{copyText('common.cancel')}</button>
     <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (!value) setError(null); }}>
       <DialogContent>
         <DialogHeader>
@@ -75,7 +78,7 @@ export default function CancellationDialog({ reservation, onCancelled }: { reser
               <option value="">Select a reason</option>{reasons.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
-          <label className="block space-y-1.5 text-sm font-medium text-zinc-800 dark:text-zinc-200" htmlFor={`cancel-note-${reservation.id}`}>Additional details <span className="font-normal text-zinc-500">(optional)</span>
+          <label className="block space-y-1.5 text-sm font-medium text-zinc-800 dark:text-zinc-200" htmlFor={`cancel-note-${reservation.id}`}>Additional details <span className="font-normal text-zinc-500">{copyText('workspace.optional')}</span>
             <Textarea id={`cancel-note-${reservation.id}`} value={explanation} onChange={(event) => setExplanation(event.target.value)} maxLength={1000} rows={3} placeholder="Add context for the host" className="resize-y bg-white dark:bg-zinc-900" />
           </label>
           {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{error}</p>}

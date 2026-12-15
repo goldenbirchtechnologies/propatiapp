@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { DashboardShell } from '@/components/layout/DashboardShell';
+import { LanguageSetting } from '@/components/features/localization/locale-switcher';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ACCOUNTANT_NAVIGATION } from '@/lib/navigation';
 import AccountantProfileClient from './AccountantProfileClient';
@@ -37,6 +38,7 @@ export default async function AccountantProfilePage() {
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
+        <LanguageSetting />
         <AccountantProfileClient />
       </ErrorBoundary>
     </DashboardShell>

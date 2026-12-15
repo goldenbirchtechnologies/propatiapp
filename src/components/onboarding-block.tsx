@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from 'next-intl';
 import { useState } from "react"
 import { toast } from "sonner"
 import {
@@ -38,6 +39,8 @@ type Prefs = {
 }
 
 export default function OnboardingBlock() {
+  const copyText = useTranslations();
+
   const [step, setStep] = useState(1)
   const [firstName, setFirstName] = useState("Jordan")
   const [lastName, setLastName] = useState("Rivera")
@@ -106,7 +109,7 @@ export default function OnboardingBlock() {
               <span className="text-sm font-semibold tracking-tight">Acme</span>
             </div>
             <Badge variant="secondary">
-              Step {step} of {total}
+              {copyText('common.step')} {step} of {total}
             </Badge>
           </div>
 
@@ -175,7 +178,7 @@ export default function OnboardingBlock() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel htmlFor="first-name">First name</FieldLabel>
+                  <FieldLabel htmlFor="first-name">{copyText('authentication.firstName')}</FieldLabel>
                   <Input
                     id="first-name"
                     value={firstName}
@@ -183,7 +186,7 @@ export default function OnboardingBlock() {
                   />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="last-name">Last name</FieldLabel>
+                  <FieldLabel htmlFor="last-name">{copyText('authentication.lastName')}</FieldLabel>
                   <Input
                     id="last-name"
                     value={lastName}
@@ -192,7 +195,7 @@ export default function OnboardingBlock() {
                 </Field>
               </div>
               <Field>
-                <FieldLabel htmlFor="role">Role</FieldLabel>
+                <FieldLabel htmlFor="role">{copyText('common.role')}</FieldLabel>
                 <Input
                   id="role"
                   value={role}
@@ -257,7 +260,7 @@ export default function OnboardingBlock() {
                 </p>
               </div>
               <Field>
-                <FieldLabel htmlFor="invite">Email address</FieldLabel>
+                <FieldLabel htmlFor="invite">{copyText('authentication.emailAddress')}</FieldLabel>
                 <div className="flex gap-2">
                   <Input
                     id="invite"
@@ -273,7 +276,7 @@ export default function OnboardingBlock() {
                     }}
                   />
                   <Button type="button" onClick={addInvite}>
-                    Add
+                    {copyText('workspace.add')}
                   </Button>
                 </div>
               </Field>
@@ -292,7 +295,7 @@ export default function OnboardingBlock() {
                       onClick={() => removeInvite(email)}
                       className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
-                      Remove
+                      {copyText('common.remove')}
                     </button>
                   </li>
                 ))}
@@ -323,16 +326,16 @@ export default function OnboardingBlock() {
               <div className="rounded-none border border-border bg-muted/40 p-4">
                 <dl className="space-y-3 text-sm">
                   <SummaryRow
-                    label="Name"
+                    label={copyText('common.name')}
                     value={`${firstName} ${lastName}`.trim() || "Not set"}
                   />
                   <Separator />
-                  <SummaryRow label="Role" value={role || "Not set"} />
+                  <SummaryRow label={copyText('common.role')} value={role || "Not set"} />
                   <Separator />
-                  <SummaryRow label="Workspace" value={workspace || "Not set"} />
+                  <SummaryRow label={copyText('navigation.workspace')} value={workspace || "Not set"} />
                   <Separator />
                   <SummaryRow
-                    label="Invites"
+                    label={copyText('navigation.invites')}
                     value={`${invites.length} teammate${
                       invites.length === 1 ? "" : "s"
                     }`}
@@ -351,16 +354,16 @@ export default function OnboardingBlock() {
             disabled={step === 1}
           >
             <RiArrowLeftLine data-icon="inline-start" className="size-4" />
-            Back
+            {copyText('common.back')}
           </Button>
           {isLast ? (
             <Button type="button" onClick={finish} disabled={finished}>
-              {finished ? "All Set" : "Finish"}
+              {finished ? "All Set" : copyText('workflow.finish')}
               <RiCheckLine className="size-4" />
             </Button>
           ) : (
             <Button type="button" onClick={next}>
-              Next
+              {copyText('common.next')}
               <RiArrowRightLine className="size-4" />
             </Button>
           )}

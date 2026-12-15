@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronLeft, ChevronRight, RefreshCw, Search, SearchX } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -11,6 +12,8 @@ import {
 import styles from './wallet.module.css';
 
 function EmptyWallet() {
+  const copyText = useTranslations();
+
   return (
     <div className={styles.empty}>
       <svg viewBox="0 0 168 116" width="156" height="108" fill="none" aria-hidden>
@@ -36,13 +39,15 @@ function EmptyWallet() {
           <path d="M131 12v10m-5-5h10" stroke="#efb451" strokeWidth="2.5" />
         </g>
       </svg>
-      <h3>No transactions yet</h3>
+      <h3>{copyText('workflow.emptyTransactions')}</h3>
       <p>Make your first deposit to start using your wallet.</p>
     </div>
   );
 }
 
 function Entry({ item, onCheck }: { item: WalletEntry; onCheck: (reference: string) => void }) {
+  const copyText = useTranslations();
+
   const [open, setOpen] = useState(false);
   const inbound = item.direction === 'in';
   const Icon = inbound || (!item.direction && item.type === 'deposit') ? ArrowDownLeft
@@ -76,17 +81,17 @@ function Entry({ item, onCheck }: { item: WalletEntry; onCheck: (reference: stri
             <DialogDescription>{title}</DialogDescription>
           </DialogHeader>
           <dl className={styles.details}>
-            <div><dt>Amount</dt><dd>{amount}</dd></div>
-            <div><dt>Status</dt><dd>{transactionStatuses[item.status]}</dd></div>
-            <div><dt>Type</dt><dd>{transactionTypes[item.type]}</dd></div>
+            <div><dt>{copyText('common.amount')}</dt><dd>{amount}</dd></div>
+            <div><dt>{copyText('common.status')}</dt><dd>{transactionStatuses[item.status]}</dd></div>
+            <div><dt>{copyText('common.type')}</dt><dd>{transactionTypes[item.type]}</dd></div>
             <div><dt>Wallet fee</dt><dd>{formatMoney(item.fee, item.currency)}</dd></div>
-            <div><dt>Date</dt><dd>{date} · {time} WAT</dd></div>
-            <div><dt>Channel</dt><dd>{item.channel === 'paystack' ? 'Paystack' : item.channel?.replaceAll('_', ' ') || 'Not recorded'}</dd></div>
-            <div><dt>{item.reference ? 'Reference' : 'Transaction ID'}</dt><dd><code>{item.reference || item.id}</code></dd></div>
+            <div><dt>{copyText('common.date')}</dt><dd>{date} · {time} WAT</dd></div>
+            <div><dt>{copyText('common.channel')}</dt><dd>{item.channel === 'paystack' ? 'Paystack' : item.channel?.replaceAll('_', ' ') || copyText('common.notRecorded')}</dd></div>
+            <div><dt>{item.reference ? copyText('common.reference') : 'Transaction ID'}</dt><dd><code>{item.reference || item.id}</code></dd></div>
           </dl>
           {item.status === 'pending' && canCheckStatus(item.reference) && (
             <button type="button" className={styles.primary} onClick={() => { setOpen(false); onCheck(item.reference!); }}>
-              <RefreshCw size={15} /> Check status
+              <RefreshCw size={15} /> {copyText('operations.checkStatus')}
             </button>
           )}
         </DialogContent>
@@ -103,6 +108,8 @@ export default function WalletActivity({ initial, onRefresh, refreshing, onCheck
   refreshing: boolean;
   onCheck: (reference: string) => void;
 }) {
+  const copyText = useTranslations();
+
   const [filters, setFilters] = useState(defaults);
   const [matches, setMatches] = useState<ActivityPage | null>(null);
   const [failed, setFailed] = useState(false);
@@ -143,7 +150,7 @@ export default function WalletActivity({ initial, onRefresh, refreshing, onCheck
         <h2 id="activity-title">Transaction history</h2>
         <button type="button" className={styles.textButton} disabled={refreshing} onClick={onRefresh}>
           <RefreshCw size={15} className={refreshing ? 'motion-safe:animate-spin' : ''} />
-          {refreshing ? 'Refreshing…' : 'Refresh'}
+          {refreshing ? 'Refreshing…' : copyText('common.refresh')}
         </button>
       </div>
       {initial.total === 0 ? <EmptyWallet /> : (
@@ -151,22 +158,22 @@ export default function WalletActivity({ initial, onRefresh, refreshing, onCheck
           <div className={styles.filters}>
             <label>
               <Search size={17} />
-              <input type="search" aria-label="Search wallet activity" placeholder="Search transactions" maxLength={120}
+              <input type="search" aria-label="Search wallet activity" placeholder={copyText('operations.searchTransactions')} maxLength={120}
                 value={q} onChange={event => change({ q: event.target.value })} />
             </label>
-            <select aria-label="Transaction type" value={type} onChange={event => change({ type: event.target.value })}>
-              <option value="">All types</option>
+            <select aria-label={copyText('workflow.transaction')} value={type} onChange={event => change({ type: event.target.value })}>
+              <option value="">{copyText('common.allTypes')}</option>
               {Object.entries(transactionTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
             <select aria-label="Transaction status" value={status} onChange={event => change({ status: event.target.value })}>
-              <option value="">All statuses</option>
+              <option value="">{copyText('common.allStatuses')}</option>
               {Object.entries(transactionStatuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
             <label className={styles.month}>
-              {!month && <span aria-hidden>All months</span>}
+              {!month && <span aria-hidden>{copyText('operations.allMonths')}</span>}
               <input type="month" aria-label="Transaction month" value={month} onChange={event => change({ month: event.target.value })} />
             </label>
-            {filtered && <button type="button" className={styles.textButton} onClick={() => setFilters(defaults)}>Clear filters</button>}
+            {filtered && <button type="button" className={styles.textButton} onClick={() => setFilters(defaults)}>{copyText('common.clearFilters')}</button>}
           </div>
           {loading ? <p role="status" className={styles.empty}>Searching transactions…</p>
             : failed ? <p role="alert" className={styles.empty}>We couldn’t load transactions. Use Refresh to try again.</p>
@@ -182,8 +189,8 @@ export default function WalletActivity({ initial, onRefresh, refreshing, onCheck
           {!loading && !failed && total > PAGE_SIZE && (
             <div className={styles.pages}>
               <span>{(page - 1) * PAGE_SIZE + 1}–{Math.min(total, page * PAGE_SIZE)} of {total}</span>
-              <button disabled={page === 1} onClick={() => change({ page: page - 1 })} type="button"><ChevronLeft size={16} /> Previous</button>
-              <button disabled={page * PAGE_SIZE >= total} onClick={() => change({ page: page + 1 })} type="button">Next <ChevronRight size={16} /></button>
+              <button disabled={page === 1} onClick={() => change({ page: page - 1 })} type="button"><ChevronLeft size={16} /> {copyText('common.previous')}</button>
+              <button disabled={page * PAGE_SIZE >= total} onClick={() => change({ page: page + 1 })} type="button">{copyText('common.next')} <ChevronRight size={16} /></button>
             </div>
           )}
         </>

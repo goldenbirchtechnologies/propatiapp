@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import type { TurnoverTaskStatus } from '@prisma/client';
@@ -50,6 +51,8 @@ const due = (t: TaskRow) => t.scheduledEnd || t.scheduledStart;
 const title = (t: TaskRow) => t.notes || items(t)[0] || 'Turnover ' + t.id.slice(-6).toUpperCase();
 
 export default function TurnoverClient({ initialTasks }: { initialTasks: TaskRow[] }) {
+  const copyText = useTranslations();
+
   const [tasks, setTasks] = useState(initialTasks);
   const [q, setQ] = useState('');
   const [property, setProperty] = useState('all');
@@ -131,13 +134,13 @@ export default function TurnoverClient({ initialTasks }: { initialTasks: TaskRow
   return (
     <div className={s.workspace + ' ' + o.page}>
       <PageHead
-        title="Turnover tasks"
+        title={copyText('navigation.turnoverTasks')}
         description="Track cleaning, inspections and handovers between stays."
         actions={
           <>
             <Export disabled={!filtered.length} onClick={exportTasks} />
             <Link className={s.primary} href={root + '/maintenance'}>
-              Maintenance
+              {copyText('navigation.maintenance')}
               <ArrowRight size={16} />
             </Link>
           </>
@@ -153,21 +156,21 @@ export default function TurnoverClient({ initialTasks }: { initialTasks: TaskRow
       />
       <section className={d.directory}>
         <div className={o.title}>
-          <h2>Handover checklist</h2>
+          <h2>{copyText('operations.handoverChecklist')}</h2>
           <small>{count(filtered.length, 'task')}</small>
         </div>
         <div className={d.toolbar}>
           <SearchBox query={q} setQuery={setQ} placeholder="Search tasks or vendors" />
-          <Picker label="Status" value={status} onChange={setStatus}>
-            <option value="all">All statuses</option>
+          <Picker label={copyText('common.status')} value={status} onChange={setStatus}>
+            <option value="all">{copyText('common.allStatuses')}</option>
             {['pending', 'assigned', 'in_progress', 'completed', 'cancelled'].map((k) => (
               <option key={k} value={k}>
                 {label(k)}
               </option>
             ))}
           </Picker>
-          <Picker label="Property" value={property} onChange={setProperty}>
-            <option value="all">All properties</option>
+          <Picker label={copyText('common.property')} value={property} onChange={setProperty}>
+            <option value="all">{copyText('navigation.allProperties')}</option>
             {Array.from(properties, ([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -205,11 +208,11 @@ export default function TurnoverClient({ initialTasks }: { initialTasks: TaskRow
             <thead>
               <tr>
                 <th>Task and property</th>
-                <th>Assigned to</th>
-                <th>Due date</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th>Details</th>
+                <th>{copyText('common.assignedTo')}</th>
+                <th>{copyText('common.dueDate')}</th>
+                <th>{copyText('common.priority')}</th>
+                <th>{copyText('common.status')}</th>
+                <th>{copyText('common.details')}</th>
               </tr>
             </thead>
             <tbody>
@@ -221,7 +224,7 @@ export default function TurnoverClient({ initialTasks }: { initialTasks: TaskRow
                     </button>
                     <small>{t.listing?.title}</small>
                   </td>
-                  <td data-label="Assigned to">{t.assignedToUser?.fullName || 'Unassigned'}</td>
+                  <td data-label="Assigned to">{t.assignedToUser?.fullName || copyText('common.unassigned')}</td>
                   <td data-label="Due date">{when(due(t))}</td>
                   <td data-label="Priority">{label(t.priority)}</td>
                   <td data-label="Status">
@@ -232,7 +235,7 @@ export default function TurnoverClient({ initialTasks }: { initialTasks: TaskRow
                   </td>
                   <td>
                     <button className={s.btn} onClick={() => setSelected(t)}>
-                      View
+                      {copyText('common.view')}
                     </button>
                   </td>
                 </tr>
@@ -275,7 +278,7 @@ export default function TurnoverClient({ initialTasks }: { initialTasks: TaskRow
             {deleting ? (
               <>
                 <button className={s.btn} disabled={busy} onClick={() => setDeleting(false)}>
-                  Cancel
+                  {copyText('common.cancel')}
                 </button>
                 <button className={s.remove} disabled={busy} onClick={() => save(selected)}>
                   Delete task
@@ -310,7 +313,7 @@ export default function TurnoverClient({ initialTasks }: { initialTasks: TaskRow
                 )}
                 <button className={s.btn} disabled={busy} onClick={() => setDeleting(true)}>
                   <Trash2 size={15} />
-                  Delete
+                  {copyText('operations.delete')}
                 </button>
               </>
             )}

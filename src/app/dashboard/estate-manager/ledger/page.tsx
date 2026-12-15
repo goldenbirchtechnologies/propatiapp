@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
   base,
   Heading,
@@ -131,6 +132,8 @@ function fmtTime(v: string): string {
 }
 
 export default function LedgerPage() {
+  const copyText = useTranslations();
+
   const { organization: activeOrg, loading: orgLoading } = useActiveOrganization();
   const [txns, setTxns] = useState<WalletTransaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -239,7 +242,7 @@ export default function LedgerPage() {
   if (!activeOrg)
     return (
       <NoOrgState
-        title="No organization selected"
+        title={copyText('workflow.organisation')}
         description="Select an organization to view records."
       />
     );
@@ -272,11 +275,11 @@ export default function LedgerPage() {
             placeholder="Search description or reference"
           />
           <select
-            aria-label="Filter by type"
+            aria-label={copyText('operations.filterByType')}
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
           >
-            <option value="ALL">All Types</option>
+            <option value="ALL">{copyText('common.allTypes')}</option>
             {Object.entries(TYPE_META).map(([v, m]) => (
               <option key={v} value={v}>
                 {m.label}
@@ -284,11 +287,11 @@ export default function LedgerPage() {
             ))}
           </select>
           <select
-            aria-label="Filter by status"
+            aria-label={copyText('workspace.filterByStatus')}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
-            <option value="ALL">All Statuses</option>
+            <option value="ALL">{copyText('common.allStatuses')}</option>
             {Object.entries(STATUS_META).map(([v, m]) => (
               <option key={v} value={v}>
                 {m.label}
@@ -301,7 +304,7 @@ export default function LedgerPage() {
             onChange={(e) => setDateFilter(e.target.value as '30' | '90' | '365' | 'ALL')}
           >
             <option value="ALL">All Time</option>
-            <option value="30">Last 30 days</option>
+            <option value="30">{copyText('common.last30Days')}</option>
             <option value="90">Last 90 days</option>
             <option value="365">Last year</option>
           </select>
@@ -319,12 +322,12 @@ export default function LedgerPage() {
             <table data-records="" className="w-full text-left">
               <thead>
                 <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/40">
-                  <th className={TH}>Type</th>
+                  <th className={TH}>{copyText('common.type')}</th>
                   <th className={TH}>Date & time</th>
-                  <th className={TH}>Description</th>
-                  <th className={TH}>Reference</th>
-                  <th className={TH}>Status</th>
-                  <th className={`${TH} text-right`}>Amount (₦)</th>
+                  <th className={TH}>{copyText('common.description')}</th>
+                  <th className={TH}>{copyText('common.reference')}</th>
+                  <th className={TH}>{copyText('common.status')}</th>
+                  <th className={`${TH} text-right`}>{copyText('workspace.amountNaira')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
@@ -395,7 +398,7 @@ export default function LedgerPage() {
           </div>
         )}
         <footer className="ef-footer">
-          Showing {filtered.length} of {txns.length} records
+          {copyText('common.showing')} {filtered.length} of {txns.length} records
         </footer>
       </section>
     </div>

@@ -23,7 +23,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const message = await tx.supportMessage.create({ data: { ticketId, authorId: auth.user.id, body: parsed.data.body, internal: false }, include: { author: { select: { id: true, fullName: true, role: true } } } });
     await tx.supportTicket.update({ where: { id: ticketId }, data: { status: nextStatus, lastRespondedAt: new Date(), resolvedAt: null, closedAt: null } });
     await tx.supportTicketActivity.create({ data: { ticketId, actorId: auth.user.id, kind: 'message_added', toStatus: nextStatus } });
-    await tx.notification.create({ data: { userId: isStaff ? ticket.requesterId : (ticket.assignedToId ?? auth.user.id), type: 'system', title: isStaff ? 'Support replied' : 'Support request updated', body: `${ticket.reference} has a new message.`, data: { ticketId, reference: ticket.reference } } });
+    await tx.notification.create({ data: { userId: isStaff ? ticket.requesterId : (ticket.assignedToId ?? auth.user.id), type: 'system', title: isStaff ? 'Support replied' : 'Support request updated', body: `${ticket.reference} has a new message.`, data: { ticketId, reference: ticket.reference, messageKey: isStaff ? 'supportReply' : 'supportUpdate' } } });
     return message;
   });
   return NextResponse.json({ success: true, data: result }, { status: 201 });

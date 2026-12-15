@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -45,7 +46,7 @@ type ListingResult = Partial<Listing> & {
 
 const normalize = (raw: ListingResult): Listing => ({
   id: String(raw.id ?? ''),
-  title: raw.title || 'Property listing',
+  title: raw.title || '',
   address: raw.address || raw.area || 'Nigeria',
   area: raw.area || '',
   state: raw.state || '',
@@ -77,6 +78,8 @@ export default function MarketplacePage({
   initialCategory?: Category;
   tenantSavedIds?: string[];
 }) {
+  const copyText = useTranslations();
+
   const pathname = usePathname();
   const router = useRouter();
   const { isSignedIn } = useAuth();
@@ -202,9 +205,9 @@ export default function MarketplacePage({
           <div className={styles.titleRow}>
             <h2 id="results-heading" aria-live="polite">
               {loading
-                ? 'Finding properties…'
+                ? copyText('discovery.findingProperties')
                 : error
-                  ? 'Search results'
+                  ? copyText('discovery.searchResults')
                   : `${pagination.total} ${result} found`}
             </h2>
             <button
@@ -214,33 +217,33 @@ export default function MarketplacePage({
               aria-checked={filters.verifiedOnly}
               onClick={() => applyUrl({ ...filters, verifiedOnly: !filters.verifiedOnly })}
             >
-              <span aria-hidden="true" /> Verified only
+              <span aria-hidden="true" /> {copyText('discovery.verifiedOnly')}
             </button>
           </div>
           <div className={styles.actions}>
             <Link href={compare.href} className={styles.compare}>
               <Scale size={18} aria-hidden="true" />
-              Compare{compare.ids.length ? ` (${compare.ids.length}/${compare.max})` : ''}
+              {copyText('navigation.compare')}{compare.ids.length ? ` (${compare.ids.length}/${compare.max})` : ''}
             </Link>
             <label className={styles.sort}>
               <ArrowDownUp size={16} aria-hidden="true" />
               <select
-                aria-label="Sort properties"
+                aria-label={copyText('discovery.sortProperties')}
                 value={sort}
                 onChange={(event) => applyUrl(filters, event.target.value)}
               >
-                <option value="recommended">Recommended</option>
-                <option value="newest">Newest listings</option>
-                <option value="price_asc">Lowest price</option>
-                <option value="price_desc">Highest price</option>
+                <option value="recommended">{copyText('discovery.recommended')}</option>
+                <option value="newest">{copyText('discovery.newestListings')}</option>
+                <option value="price_asc">{copyText('discovery.lowestPrice')}</option>
+                <option value="price_desc">{copyText('discovery.highestPrice')}</option>
               </select>
               <ChevronDown size={16} aria-hidden="true" />
             </label>
-            <div role="group" aria-label="Results view" className={styles.views}>
+            <div role="group" aria-label={copyText('discovery.resultsView')} className={styles.views}>
               <button
                 type="button"
                 onClick={() => setView('grid')}
-                aria-label="Grid view"
+                aria-label={copyText('workspace.gridView')}
                 aria-pressed={view === 'grid'}
               >
                 <LayoutGrid size={18} />
@@ -248,7 +251,7 @@ export default function MarketplacePage({
               <button
                 type="button"
                 onClick={() => setView('list')}
-                aria-label="List view"
+                aria-label={copyText('workspace.listView')}
                 aria-pressed={view === 'list'}
               >
                 <List size={18} />
@@ -257,12 +260,12 @@ export default function MarketplacePage({
           </div>
         </div>
         {activeFilters.length > 0 && (
-          <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="Active filters">
+          <div className="mb-5 flex flex-wrap items-center gap-2" aria-label={copyText('discovery.activeFilters')}>
             {activeFilters.map((chip) => (
               <button
                 type="button"
                 key={chip.key}
-                aria-label={`Remove ${chip.label}`}
+                aria-label={copyText('workflow.remove', { value: chip.label })}
                 onClick={() => applyUrl({ ...filters, ...chip.clear })}
                 className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full bg-[var(--market-pill)] px-3 text-xs font-semibold text-[var(--market-accent-strong)] hover:bg-[var(--market-soft)]"
               >
@@ -275,12 +278,12 @@ export default function MarketplacePage({
               onClick={reset}
               className="min-h-9 px-1 text-xs font-semibold text-primary hover:underline"
             >
-              Clear all
+              {copyText('workspace.clearAll')}
             </button>
           </div>
         )}
         {loading ? (
-          <div aria-label="Loading properties" className={grid}>
+          <div aria-label={copyText('public.loadingProperties')} className={grid}>
             {Array.from({ length: 6 }, (_, index) => (
               <div
                 key={index}
@@ -307,14 +310,14 @@ export default function MarketplacePage({
           <div className="flex flex-col items-center gap-3 rounded-lg bg-[var(--market-canvas)] px-5 py-16 text-center">
             {error ? <RefreshCw className="text-primary" /> : <Search className="text-primary" />}
             <h3 className="text-xl">
-              {error ? 'We couldn’t load properties' : 'No matching properties'}
+              {error ? copyText('discovery.weCouldntLoadProperties') : copyText('workspace.noMatchingProperties')}
             </h3>
             <p className="mb-2 text-muted-foreground">
               {error
-                ? 'Check your connection and try again.'
+                ? copyText('discovery.checkYourConnectionAndTryAgain')
                 : activeFilters.length
-                  ? 'Try another location or remove a filter.'
-                  : 'There are no listings in this category yet.'}
+                  ? copyText('discovery.tryAnotherLocationOrRemoveAFilter')
+                  : copyText('discovery.thereAreNoListingsInThisCategoryYet')}
             </p>
             {error ? (
               <button
@@ -322,16 +325,16 @@ export default function MarketplacePage({
                 type="button"
                 onClick={() => setRetry((value) => value + 1)}
               >
-                Try again
+                {copyText('common.tryAgain')}
               </button>
             ) : activeFilters.length || page > 1 ? (
               <button className={styles.primary} type="button" onClick={reset}>
-                Clear filters
+                {copyText('common.clearFilters')}
               </button>
             ) : (
               category !== 'all' && (
                 <Link className="font-semibold underline" href={tenant ? '/dashboard/tenant/search' : '/properties'}>
-                  Browse all properties
+                  {copyText('discovery.browseAllProperties')}
                 </Link>
               )
             )}
@@ -355,7 +358,7 @@ export default function MarketplacePage({
           </div>
         )}
         {!loading && !error && pagination.totalPages > 1 && (
-          <nav aria-label="Results pages" className="mt-8 flex items-center justify-center gap-3">
+          <nav aria-label={copyText('discovery.resultsPages')} className="mt-8 flex items-center justify-center gap-3">
             {[-1, 1].map((step) => (
               <button
                 key={step}
@@ -367,11 +370,11 @@ export default function MarketplacePage({
                 }}
                 className="min-h-11 rounded-md border border-border px-4 text-sm font-semibold text-primary even:order-3 disabled:opacity-40"
               >
-                {step < 0 ? 'Previous' : 'Next'}
+                {step < 0 ? copyText('common.previous') : copyText('common.next')}
               </button>
             ))}
             <span className="order-2 text-sm text-muted-foreground">
-              Page {page} of {pagination.totalPages}
+              {copyText('common.page')} {page} of {pagination.totalPages}
             </span>
           </nav>
         )}

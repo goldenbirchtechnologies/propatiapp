@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, CheckCircle2, Clock, FileText, Printer, TriangleAlert } from 'lucide-react';
@@ -62,6 +63,8 @@ function bucket(row: Row): Exclude<Status, 'all'> {
   return row.status === 'paid' || row.status === 'overdue' ? row.status : 'pending';
 }
 export default function StatementsClient() {
+  const copyText = useTranslations();
+
   const [month, setMonth] = useState(() => monthStart().slice(0, 7));
   const [custom, setCustom] = useState(false);
   const [start, setStart] = useState(() => monthStart());
@@ -165,7 +168,7 @@ export default function StatementsClient() {
           onClick={() => window.print()}
         >
           <Printer />
-          Print / Save PDF
+          {copyText('operations.printSavePDF')}
         </button>
       </Heading>
       <section className="ef-panel">
@@ -180,7 +183,7 @@ export default function StatementsClient() {
                 setCustom(false);
               }}
             >
-              This month
+              {copyText('workspace.thisMonth')}
             </button>
             <button
               aria-pressed={!custom && month === monthStart(-1).slice(0, 7)}
@@ -205,7 +208,7 @@ export default function StatementsClient() {
           {custom ? (
             <>
               <input
-                aria-label="From"
+                aria-label={copyText('common.from')}
                 type="date"
                 value={start}
                 max={end}
@@ -215,7 +218,7 @@ export default function StatementsClient() {
                 }}
               />
               <input
-                aria-label="To"
+                aria-label={copyText('common.to')}
                 type="date"
                 min={start}
                 value={end}
@@ -237,14 +240,14 @@ export default function StatementsClient() {
             />
           )}
           <select
-            aria-label="Property"
+            aria-label={copyText('common.property')}
             value={property}
             onChange={(e) => {
               setProperty(e.target.value);
               setPage(1);
             }}
           >
-            <option value="">All properties</option>
+            <option value="">{copyText('navigation.allProperties')}</option>
             {properties.map((p) => (
               <option key={p}>{p}</option>
             ))}
@@ -262,10 +265,10 @@ export default function StatementsClient() {
       ) : (
         <>
           <section className="ef-metrics" aria-label="Statement totals">
-            <Metric icon={FileText} label="Issued" value={money(sums.all)} />
-            <Metric icon={CheckCircle2} label="Paid" value={money(sums.paid)} />
-            <Metric icon={Clock} label="Pending" tone="warning" value={money(sums.pending)} />
-            <Metric icon={TriangleAlert} label="Overdue" tone="bad" value={money(sums.overdue)} />
+            <Metric icon={FileText} label={copyText('common.issued')} value={money(sums.all)} />
+            <Metric icon={CheckCircle2} label={copyText('common.paid')} value={money(sums.paid)} />
+            <Metric icon={Clock} label={copyText('common.pending')} tone="warning" value={money(sums.pending)} />
+            <Metric icon={TriangleAlert} label={copyText('common.overdue')} tone="bad" value={money(sums.overdue)} />
           </section>
           <section className="ef-panel">
             <div className="ef-tools">
@@ -313,7 +316,7 @@ export default function StatementsClient() {
             {filtered.length > 0 && (
               <footer className="ef-footer">
                 <Link href={base + '/ledger'} className="ef-btn">
-                  View ledger
+                  {copyText('workflow.ledger')}
                 </Link>
                 <div className="ef-actions">
                   <button
@@ -321,15 +324,15 @@ export default function StatementsClient() {
                     disabled={safePage === 1}
                     onClick={() => setPage(safePage - 1)}
                   >
-                    Previous
+                    {copyText('common.previous')}
                   </button>{' '}
-                  Page {safePage} of {pages}{' '}
+                  {copyText('common.page')} {safePage} of {pages}{' '}
                   <button
                     className="ef-btn"
                     disabled={safePage === pages}
                     onClick={() => setPage(safePage + 1)}
                   >
-                    Next
+                    {copyText('common.next')}
                   </button>
                 </div>
               </footer>
@@ -338,7 +341,7 @@ export default function StatementsClient() {
           <section className="ef-print">
             <h1>Account statement · {organization.name}</h1>
             <p>
-              Issued {date(from)} – {date(to)} · {filtered.length} records ·{' '}
+              {copyText('common.issued')} {date(from)} – {date(to)} · {filtered.length} records ·{' '}
               {money(filtered.reduce((s, r) => s + r.amount, 0))}
             </p>
             {table(filtered)}

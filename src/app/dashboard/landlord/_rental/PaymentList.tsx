@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { FileDown, ReceiptText } from 'lucide-react';
 import { isConfirmedPayment } from '@/lib/tenant-payments';
 import { Status, s } from '../_portfolio/Workspace';
@@ -33,11 +34,13 @@ export function PaymentExport({ rows }: { rows: Payment[] }) {
 }
 
 export function PaymentList({ rows, reset }: { rows: Payment[]; reset?: () => void }) {
+  const copyText = useTranslations();
+
   if (!rows.length)
     return (
       <Blank
         icon={ReceiptText}
-        title={reset ? 'No matching payments' : 'No payments yet'}
+        title={reset ? copyText('operations.noMatchingPayments') : copyText('dashboard.noPaymentsYet')}
         detail={
           reset
             ? 'Try a different tenant, date or payment filter.'
@@ -46,7 +49,7 @@ export function PaymentList({ rows, reset }: { rows: Payment[]; reset?: () => vo
       >
         {reset && (
           <button className={s.btn} onClick={reset}>
-            Clear filters
+            {copyText('common.clearFilters')}
           </button>
         )}
       </Blank>
@@ -57,11 +60,11 @@ export function PaymentList({ rows, reset }: { rows: Payment[]; reset?: () => vo
         <thead>
           <tr>
             <th>Tenant / property</th>
-            <th>Date</th>
-            <th>Type</th>
-            <th>Status</th>
-            <th>Amount</th>
-            <th>Receipt</th>
+            <th>{copyText('common.date')}</th>
+            <th>{copyText('common.type')}</th>
+            <th>{copyText('common.status')}</th>
+            <th>{copyText('common.amount')}</th>
+            <th>{copyText('workspace.receipt')}</th>
           </tr>
         </thead>
         <tbody>

@@ -66,8 +66,7 @@ export async function POST(
     notificationService.notifyUsersForEvent({
       userIds: [updated.tenantId].filter(Boolean) as string[],
       type: 'payment',
-      title: 'Invoice Paid',
-      message: `Invoice ${updated.invoiceNumber} for ${updated.listing?.title || 'property'} has been marked as paid.`,
+      event: { name: 'invoicePaid', property: updated.listing?.title || '', reference: updated.invoiceNumber },
       actionUrl: `/dashboard/tenant/invoices`,
       metadata: { invoiceId: updated.id, invoiceNumber: updated.invoiceNumber },
       channels: ['inapp'],

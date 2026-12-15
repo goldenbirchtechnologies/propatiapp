@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations, useLocale } from 'next-intl';
 import type { ListingImage } from '@/lib/api';
 import AppIcon from '@/components/icons/app-icon';
 
@@ -76,6 +77,8 @@ const verificationTierColors: Record<string, 'default' | 'secondary' | 'outline'
 };
 
 function ImageGallery({ images, title }: { images: ListingImage[]; title: string }) {
+  const copyText = useTranslations();
+
   const [currentIndex, setCurrentIndex] = React.useState(0);
 
   if (!images || images.length === 0) {
@@ -105,7 +108,7 @@ function ImageGallery({ images, title }: { images: ListingImage[]; title: string
       <div className="relative w-full aspect-video bg-zinc-900 rounded-lg overflow-hidden group">
         <Image
           src={currentSrc}
-          alt={`${title} - Image ${currentIndex + 1}`}
+          alt={copyText('propertyTools.propertyImageNumber', { property: title, number: currentIndex + 1 })}
           width={1280}
           height={720}
           className="object-cover"
@@ -120,7 +123,7 @@ function ImageGallery({ images, title }: { images: ListingImage[]; title: string
               size="icon"
               onClick={goToPrevious}
               className="absolute left-4 top-1/2 -translate-y-1/2 bg-surface-elevated/90 hover:bg-surface opacity-0 group-hover:opacity-100 transition-opacity"
-              aria-label="Previous image"
+              aria-label={copyText('discovery.previousImage')}
             >
               <ChevronLeft className="h-6 w-6" />
             </Button>
@@ -129,7 +132,7 @@ function ImageGallery({ images, title }: { images: ListingImage[]; title: string
               size="icon"
               onClick={goToNext}
               className="absolute right-4 top-1/2 -translate-y-1/2 bg-surface-elevated/90 hover:bg-surface opacity-0 group-hover:opacity-100 transition-opacity"
-              aria-label="Next image"
+              aria-label={copyText('discovery.nextImage')}
             >
               <ChevronRight className="h-6 w-6" />
             </Button>
@@ -158,7 +161,7 @@ function ImageGallery({ images, title }: { images: ListingImage[]; title: string
               >
                 <Image
                   src={src}
-                  alt={`Thumbnail ${index + 1}`}
+                  alt={copyText('propertyTools.thumbnailValue', { value: index + 1 })}
                   fill
                   className="object-cover"
                   sizes="(max-width: 768px) 25vw, 12vw"
@@ -185,12 +188,14 @@ function PropertySpecs({
   sizeSqm?: number | null;
   parkingSpaces?: number | null;
 }) {
+  const copyText = useTranslations();
+
   const specList = [
-    { icon: Bed, label: 'Bedrooms', value: bedrooms },
-    { icon: Bath, label: 'Bathrooms', value: bathrooms },
-    { icon: Bath, label: 'Toilets', value: toilets },
-    { icon: Square, label: 'Area', value: sizeSqm ? `${sizeSqm.toLocaleString()} sqm` : null },
-    { icon: Car, label: 'Parking', value: parkingSpaces },
+    { icon: Bed, label: copyText('common.bedrooms'), value: bedrooms },
+    { icon: Bath, label: copyText('common.bathrooms'), value: bathrooms },
+    { icon: Bath, label: copyText('discovery.toilets'), value: toilets },
+    { icon: Square, label: copyText('common.area'), value: sizeSqm ? `${sizeSqm.toLocaleString()} sqm` : null },
+    { icon: Car, label: copyText('common.parking'), value: parkingSpaces },
   ].filter((spec) => spec.value !== null && spec.value !== undefined);
 
   if (specList.length === 0) return null;
@@ -214,6 +219,8 @@ function PropertySpecs({
 }
 
 function ContactInquiryForm({ listingTitle }: { listingTitle: string }) {
+  const copyText = useTranslations();
+
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -237,7 +244,7 @@ function ContactInquiryForm({ listingTitle }: { listingTitle: string }) {
       await new Promise((resolve) => setTimeout(resolve, 1200));
       setSubmitted(true);
     } catch (err) {
-      setError('Something went wrong. Please try again.');
+      setError(copyText('propertyTools.somethingWentWrongPleaseTryAgain'));
     } finally {
       setLoading(false);
     }
@@ -248,9 +255,9 @@ function ContactInquiryForm({ listingTitle }: { listingTitle: string }) {
       <Card>
         <CardContent className="pt-6 text-center">
           <Send className="mx-auto h-10 w-10 text-[#4edea3] mb-3" />
-          <h3 className="text-lg font-semibold text-white mb-2">Inquiry Sent</h3>
+          <h3 className="text-lg font-semibold text-white mb-2">{copyText('propertyTools.inquirySent')}</h3>
           <p className="text-sm text-white-variant">
-            Thank you! A representative will get back to you shortly regarding &ldquo;{listingTitle}&rdquo;.
+            {copyText('propertyTools.thankYouARepresentativeWillGetBackToYou', { property: listingTitle })}
           </p>
           <Button
             variant="outline"
@@ -259,7 +266,7 @@ function ContactInquiryForm({ listingTitle }: { listingTitle: string }) {
               setSubmitted(false);
             }}
           >
-            Send Another
+            {copyText('discovery.sendAnother')}
           </Button>
         </CardContent>
       </Card>
@@ -269,7 +276,7 @@ function ContactInquiryForm({ listingTitle }: { listingTitle: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Make an Inquiry</CardTitle>
+        <CardTitle className="text-base">{copyText('propertyTools.makeAnInquiry')}</CardTitle>
       </CardHeader>
       <CardContent>
         {error && (
@@ -280,18 +287,18 @@ function ContactInquiryForm({ listingTitle }: { listingTitle: string }) {
         )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Input name="name" placeholder="Your full name" required className="h-11" />
+            <Input name="name" placeholder={copyText('workflow.name')} required className="h-11" />
           </div>
           <div>
-            <Input name="email" type="email" placeholder="Email address" required className="h-11" />
+            <Input name="email" type="email" placeholder={copyText('authentication.emailAddress')} required className="h-11" />
           </div>
           <div>
-            <Input name="phone" type="tel" placeholder="Phone number" className="h-11" />
+            <Input name="phone" type="tel" placeholder={copyText('common.phoneNumber')} className="h-11" />
           </div>
           <div>
             <Textarea
               name="message"
-              placeholder={`I'm interested in "${listingTitle}". Please contact me with more details.`}
+              placeholder={copyText('propertyTools.iMInterestedInValuePleaseContactMeWith', { value: listingTitle })}
               rows={4}
               required
             />
@@ -300,12 +307,12 @@ function ContactInquiryForm({ listingTitle }: { listingTitle: string }) {
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Sending...
+                {copyText('common.sending')}
               </>
             ) : (
               <>
                 <Send className="h-4 w-4" />
-                Send Inquiry
+                {copyText('propertyTools.sendInquiry')}
               </>
             )}
           </Button>
@@ -316,6 +323,9 @@ function ContactInquiryForm({ listingTitle }: { listingTitle: string }) {
 }
 
 export default function SavedListingDetailPage({ params }: PageProps) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const router = useRouter();
   const [resolvedParams, setResolvedParams] = React.useState<{ id: string } | null>(null);
   const { save, unsave, isSaving, isUnsaving } = useToggleSaveListing();
@@ -352,11 +362,11 @@ export default function SavedListingDetailPage({ params }: PageProps) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Card className="p-8 text-center">
-          <h2 className="text-2xl font-bold mb-4">Listing Not Found</h2>
+          <h2 className="text-2xl font-bold mb-4">{copyText('discovery.listingNotFound')}</h2>
           <p className="text-zinc-400 mb-6">
-            The listing you&apos;re looking for doesn&apos;t exist or has been removed.
+            {copyText('discovery.theListingYoureLookingForDoesntExistOrHas')}
           </p>
-          <Button onClick={() => router.push('/listings')}>Back to Listings</Button>
+          <Button onClick={() => router.push('/listings')}>{copyText('discovery.backToListings')}</Button>
         </Card>
       </div>
     );
@@ -376,7 +386,7 @@ export default function SavedListingDetailPage({ params }: PageProps) {
           className="mb-4"
         >
           <ChevronLeft className="h-4 w-4 mr-2" />
-          Back to Saved
+          {copyText('propertyTools.backToSaved')}
         </Button>
       </div>
 
@@ -407,7 +417,7 @@ export default function SavedListingDetailPage({ params }: PageProps) {
                     {listing.priceFormatted || `₦${Number(listing.price).toLocaleString()}`}
                   </div>
                   {listing.listingType === 'rent' && (
-                    <div className="text-sm text-zinc-400">per month</div>
+                    <div className="text-sm text-zinc-400">{copyText('discovery.perMonth')}</div>
                   )}
                 </div>
               </div>
@@ -427,12 +437,12 @@ export default function SavedListingDetailPage({ params }: PageProps) {
                   </Badge>
                 )}
                 {listing.furnished && (
-                  <Badge variant="secondary">Furnished</Badge>
+                  <Badge variant="secondary">{copyText('common.furnished')}</Badge>
                 )}
                 {listing.verification?.overallStatus === 'certified' && (
                   <Badge variant="success">
                     <CheckCircle className="h-3 w-3 mr-1" />
-                    Verified Property
+                    {copyText('discovery.verifiedProperty')}
                   </Badge>
                 )}
               </div>
@@ -441,7 +451,7 @@ export default function SavedListingDetailPage({ params }: PageProps) {
             {/* Property Specs */}
             <Card>
               <CardHeader>
-                <CardTitle>Property Details</CardTitle>
+                <CardTitle>{copyText('common.propertyDetails')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <PropertySpecs
@@ -458,7 +468,7 @@ export default function SavedListingDetailPage({ params }: PageProps) {
             {listing.description && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Description</CardTitle>
+                  <CardTitle>{copyText('common.description')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm leading-relaxed whitespace-pre-line" style={{ color: 'var(--text)' }}>
@@ -472,7 +482,7 @@ export default function SavedListingDetailPage({ params }: PageProps) {
             {listing.amenities && listing.amenities.length > 0 && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Amenities</CardTitle>
+                  <CardTitle>{copyText('common.amenities')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -495,20 +505,20 @@ export default function SavedListingDetailPage({ params }: PageProps) {
             {listing.availableFrom && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Availability</CardTitle>
+                  <CardTitle>{copyText('navigation.availability')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-zinc-400" />
                     <span style={{ color: 'var(--text)' }}>
-                      Available from: {new Date(listing.availableFrom).toLocaleDateString('en-NG')}
+                      {copyText('discovery.availableFrom')} {new Date(listing.availableFrom).toLocaleDateString(regionTag)}
                     </span>
                   </div>
                   {listing.minimumStay && (
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-zinc-400" />
                       <span style={{ color: 'var(--text)' }}>
-                        Minimum stay: {listing.minimumStay} months
+                        {copyText('discovery.minimumStay')} {copyText('common.monthsCount', { count: listing.minimumStay })}
                       </span>
                     </div>
                   )}
@@ -528,10 +538,10 @@ export default function SavedListingDetailPage({ params }: PageProps) {
                 className="flex-1"
               >
                 <Heart className={cn('h-4 w-4 mr-2', isSaved && 'fill-current')} />
-                {isSaved ? 'Saved' : 'Save'}
+                {isSaved ? copyText('common.saved') : copyText('common.save')}
               </Button>
               <Button variant="outline" asChild>
-                <Link href="/listings">Browse More</Link>
+                <Link href="/listings">{copyText('propertyTools.browseMore')}</Link>
               </Button>
             </div>
 
@@ -543,7 +553,7 @@ export default function SavedListingDetailPage({ params }: PageProps) {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">
-                    {ownerContact.fullName || 'Property Contact'}
+                    {ownerContact.fullName || copyText('propertyTools.propertyContact')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
@@ -556,9 +566,9 @@ export default function SavedListingDetailPage({ params }: PageProps) {
                     </Avatar>
                     <div>
                       <p className="font-medium" style={{ color: 'var(--text)' }}>
-                        {ownerContact.fullName || 'Agent / Owner'}
+                        {ownerContact.fullName || copyText('propertyTools.agentOwner')}
                       </p>
-                      <p className="text-xs text-zinc-400">Contact via inquiry form</p>
+                      <p className="text-xs text-zinc-400">{copyText('propertyTools.contactViaInquiryForm')}</p>
                     </div>
                   </div>
                   {ownerContact.phone && (
@@ -586,29 +596,29 @@ export default function SavedListingDetailPage({ params }: PageProps) {
                 className="w-full"
               >
                 <Heart className={cn('h-4 w-4 mr-2', isSaved && 'fill-current')} />
-                {isSaved ? 'Saved' : 'Save Listing'}
+                {isSaved ? copyText('common.saved') : copyText('discovery.saveListing')}
               </Button>
               <Button variant="outline" className="w-full" asChild>
                 <Link href="/listings">
                   <Search className="h-4 w-4 mr-2" />
-                  Browse More
+                  {copyText('propertyTools.browseMore')}
                 </Link>
               </Button>
               <Separator />
               <Button variant="ghost" className="w-full text-red-500 hover:text-red-600">
-                Report Listing
+                {copyText('propertyTools.reportListing')}
               </Button>
             </div>
 
             {/* Listing Stats */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Listing Stats</CardTitle>
+                <CardTitle className="text-base">{copyText('propertyTools.listingStats')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-zinc-400 flex items-center gap-2">
-                    List ID
+                    {copyText('propertyTools.listID')}
                   </span>
                   <span className="font-medium" style={{ color: 'var(--text)' }}>
                     #{listing.id.slice(-6).toUpperCase()}
@@ -616,18 +626,18 @@ export default function SavedListingDetailPage({ params }: PageProps) {
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-400">Listed</span>
+                  <span className="text-zinc-400">{copyText('common.listed')}</span>
                   <span className="font-medium" style={{ color: 'var(--text)' }}>
-                    {new Date(listing.createdAt).toLocaleDateString('en-NG')}
+                    {new Date(listing.createdAt).toLocaleDateString(regionTag)}
                   </span>
                 </div>
                 {listing.updatedAt !== listing.createdAt && (
                   <>
                     <Separator />
                     <div className="flex items-center justify-between">
-                      <span className="text-zinc-400">Updated</span>
+                      <span className="text-zinc-400">{copyText('common.updated')}</span>
                       <span className="font-medium" style={{ color: 'var(--text)' }}>
-                        {new Date(listing.updatedAt).toLocaleDateString('en-NG')}
+                        {new Date(listing.updatedAt).toLocaleDateString(regionTag)}
                       </span>
                     </div>
                   </>

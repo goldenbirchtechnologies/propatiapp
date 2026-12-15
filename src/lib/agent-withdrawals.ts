@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import crypto from 'crypto';
 import {
   AgentWithdrawalStatus,
@@ -1024,7 +1025,7 @@ async function markWithdrawalFailed(
           type: 'payment',
           title: 'Withdrawal failed',
           body: `Your withdrawal ${withdrawal.reference} could not be completed. ${reason}`,
-          data: { withdrawalId: withdrawalId, reference: withdrawal.reference },
+          data: { alert: alertData('withdrawalFailed', { reference: withdrawal.reference, reason }), withdrawalId: withdrawalId, reference: withdrawal.reference },
         },
       });
     }
@@ -1197,6 +1198,7 @@ export async function applyProviderTransferStatus(params: {
           title: 'Withdrawal completed',
           body: `Your withdrawal of ₦${decimalToNumber(withdrawal.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })} has been confirmed by Paystack.`,
           data: {
+            alert: alertData('withdrawn', { amount: decimalToNumber(withdrawal.amount) }),
             withdrawalId: withdrawal.id,
             reference: withdrawal.reference,
           },
@@ -1250,6 +1252,7 @@ export async function applyProviderTransferStatus(params: {
           title: 'Withdrawal failed',
           body: `Withdrawal ${withdrawal.reference} failed. The reserved amount is available again.`,
           data: {
+            alert: alertData('restored', { reference: withdrawal.reference }),
             withdrawalId: withdrawal.id,
             reference: withdrawal.reference,
           },
@@ -1345,6 +1348,7 @@ export async function applyProviderTransferStatus(params: {
           title: 'Withdrawal reversed',
           body: `Withdrawal ${withdrawal.reference} was reversed by the bank. The amount has been restored to your available balance.`,
           data: {
+            alert: alertData('reversed', { reference: withdrawal.reference }),
             withdrawalId: withdrawal.id,
             reference: withdrawal.reference,
           },

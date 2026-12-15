@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from '@/hooks/use-toast';
@@ -42,6 +43,8 @@ type Props = {
 const TIME_SLOTS = ['10:00 AM', '12:00 PM', '02:00 PM', '04:30 PM', '06:00 PM'];
 
 export default function InspectionScheduler({ listing }: Props) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const units = listing.units && listing.units.length > 0 ? listing.units : [
     { id: '402', label: 'Unit 402 - 3-Bed Luxury Penthouse (Available)', price: 18500000, available: true },
@@ -195,19 +198,19 @@ export default function InspectionScheduler({ listing }: Props) {
               </button>
             </div>
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-zinc-500 dark:text-zinc-400">Unit</span><span className="font-semibold text-zinc-900 dark:text-white">{activeUnit.label}</span></div>
-              <div className="flex justify-between"><span className="text-zinc-500 dark:text-zinc-400">Date</span><span className="font-semibold text-zinc-900 dark:text-white">{inspectionDate}</span></div>
-              <div className="flex justify-between"><span className="text-zinc-500 dark:text-zinc-400">Time</span><span className="font-semibold text-zinc-900 dark:text-white">{timeSlot}</span></div>
-              <div className="flex justify-between"><span className="text-zinc-500 dark:text-zinc-400">Location</span><span className="font-semibold text-zinc-900 dark:text-white">{listing.area}, {listing.state}</span></div>
+              <div className="flex justify-between"><span className="text-zinc-500 dark:text-zinc-400">{copyText('common.unit')}</span><span className="font-semibold text-zinc-900 dark:text-white">{activeUnit.label}</span></div>
+              <div className="flex justify-between"><span className="text-zinc-500 dark:text-zinc-400">{copyText('common.date')}</span><span className="font-semibold text-zinc-900 dark:text-white">{inspectionDate}</span></div>
+              <div className="flex justify-between"><span className="text-zinc-500 dark:text-zinc-400">{copyText('operations.time')}</span><span className="font-semibold text-zinc-900 dark:text-white">{timeSlot}</span></div>
+              <div className="flex justify-between"><span className="text-zinc-500 dark:text-zinc-400">{copyText('common.location')}</span><span className="font-semibold text-zinc-900 dark:text-white">{listing.area}, {listing.state}</span></div>
               <div className="border-t border-zinc-200 dark:border-zinc-700 pt-2 flex justify-between">
                 <span className="text-zinc-500 dark:text-zinc-400">Listing Price</span>
                 <span className="font-bold text-primary dark:text-[#4edea3]">{formatCurrency(activeUnit.price)}</span>
               </div>
             </div>
             <div className="flex gap-2 pt-2">
-              <Button variant="outline" onClick={() => setConfirmOpen(false)} className="flex-1 text-zinc-700 dark:text-zinc-300">Cancel</Button>
+              <Button variant="outline" onClick={() => setConfirmOpen(false)} className="flex-1 text-zinc-700 dark:text-zinc-300">{copyText('common.cancel')}</Button>
               <Button onClick={handleSubmit} disabled={submitting} className="flex-1 bg-primary hover:bg-[var(--sovereign-hover)] text-white">
-                {submitting ? <Loader2 size={16} className="animate-spin mr-2" /> : <><Check size={16} className="mr-1" /> Confirm</>}
+                {submitting ? <Loader2 size={16} className="animate-spin mr-2" /> : <><Check size={16} className="mr-1" /> {copyText('workspace.confirm')}</>}
               </Button>
             </div>
           </div>

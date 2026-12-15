@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { BadgeCheck, Building2, Clock3, Lock, ShieldCheck, UserRound } from 'lucide-react';
 import { DCard, DPill } from './primitives';
@@ -61,6 +62,8 @@ export function DossierRail({
   stepIndex: number;
   stepCount: number;
 }) {
+  const copyText = useTranslations();
+
   const badge = STATUS_TONE[status] ?? STATUS_TONE.not_started;
 
   return (
@@ -79,7 +82,7 @@ export function DossierRail({
             )}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="dossier-eyebrow text-[var(--on-surface-variant)]">Applicant</p>
+            <p className="dossier-eyebrow text-[var(--on-surface-variant)]">{copyText('common.applicant')}</p>
             <p className="truncate text-[14px] font-semibold leading-5 text-[var(--on-surface)]">
               {facts.fullName}
             </p>
@@ -92,7 +95,7 @@ export function DossierRail({
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <DPill tone={badge.tone}>{badge.label}</DPill>
           <DPill tone="neutral">
-            Step {stepIndex + 1} of {stepCount}
+            {copyText('common.step')} {stepIndex + 1} of {stepCount}
           </DPill>
         </div>
 
@@ -103,22 +106,22 @@ export function DossierRail({
 
       {/* ── Jurisdiction & contact ──────────────────────────────────── */}
       <DCard className="p-4">
-        <RailGroup title="Jurisdiction" />
-        <RailRow label="Country" value={facts.countryName ?? '—'} />
-        <RailRow label="State / region" value={facts.jurisdictionName ?? '—'} />
-        <RailRow label="City" value={facts.city ?? '—'} />
+        <RailGroup title={copyText('workflow.jurisdiction')} />
+        <RailRow label={copyText('common.country')} value={facts.countryName ?? '—'} />
+        <RailRow label={copyText('workflow.region')} value={facts.jurisdictionName ?? '—'} />
+        <RailRow label={copyText('common.city')} value={facts.city ?? '—'} />
 
         <RailDivider />
 
-        <RailGroup title="Contact" />
+        <RailGroup title={copyText('common.contact')} />
         <RailRow
           label="GSM number"
           value={facts.phone ? maskPhone(facts.phone) : '—'}
           trailing={
             facts.phoneVerified ? (
-              <CheckTag label="Verified" />
+              <CheckTag label={copyText('common.verified')} />
             ) : (
-              <PendingTag label="Unverified" />
+              <PendingTag label={copyText('operations.unverified')} />
             )
           }
         />
@@ -128,19 +131,19 @@ export function DossierRail({
       {role === 'tenant' ? (
         <DCard className="p-4">
           <RailGroup title="Solvency & sponsor" />
-          <RailRow label="Employment" value={titleCase(facts.employmentStatus)} />
+          <RailRow label={copyText('operations.employment')} value={titleCase(facts.employmentStatus)} />
           <RailRow label="Employer" value={facts.employerName ?? '—'} />
-          <RailRow label="Role" value={facts.jobTitle ?? '—'} />
+          <RailRow label={copyText('common.role')} value={facts.jobTitle ?? '—'} />
           <RailRow
-            label="Annual income"
+            label={copyText('operations.annualIncome')}
             value={facts.yearlyIncome == null ? '—' : formatNaira(facts.yearlyIncome)}
           />
 
           <RailDivider />
 
-          <RailGroup title="Guarantor" />
-          <RailRow label="Name" value={facts.guarantorName ?? '—'} />
-          <RailRow label="Relationship" value={titleCase(facts.guarantorRelationship)} />
+          <RailGroup title={copyText('common.guarantor')} />
+          <RailRow label={copyText('common.name')} value={facts.guarantorName ?? '—'} />
+          <RailRow label={copyText('common.relationship')} value={titleCase(facts.guarantorRelationship)} />
         </DCard>
       ) : null}
 
@@ -148,9 +151,9 @@ export function DossierRail({
         <DCard className="p-4">
           <RailGroup title="Asset mandate" />
           <RailRow label="Ownership entity" value={facts.fullName} />
-          <RailRow label="Payout" value="NUBAN account" />
-          <RailRow label="Caution deposit" value="Ring-fenced" />
-          <RailRow label="Management fee" value="Auto-deducted" />
+          <RailRow label={copyText('operations.payout')} value="NUBAN account" />
+          <RailRow label={copyText('common.cautionDeposit')} value="Ring-fenced" />
+          <RailRow label={copyText('operations.managementFee')} value="Auto-deducted" />
         </DCard>
       ) : null}
 
@@ -159,7 +162,7 @@ export function DossierRail({
           <RailGroup title="Brokerage" />
           <RailRow label="Accreditation" value="REDAN / Real Estate License" />
           <RailRow label="Territory" value={facts.jurisdictionName ?? '—'} />
-          <RailRow label="Commission" value="Split payout" />
+          <RailRow label={copyText('operations.commission')} value="Split payout" />
           <RailRow label="Indemnity" value="Required" />
         </DCard>
       ) : null}
@@ -168,27 +171,27 @@ export function DossierRail({
         <DCard className="p-4">
           <RailGroup title="Firm mandate" />
           <RailRow label="Operator" value={facts.fullName} />
-          <RailRow label="Registration" value="Business Registration / Estate Surveyor" />
+          <RailRow label={copyText('operations.registration')} value="Business Registration / Estate Surveyor" />
           <RailRow label="Authority" value="Power of Attorney" />
-          <RailRow label="Payout" value="Client trust secure payment" />
+          <RailRow label={copyText('operations.payout')} value="Client trust secure payment" />
         </DCard>
       ) : null}
 
       {/* ── KYC ─────────────────────────────────────────────────────── */}
       <DCard className="p-4">
         <div className="flex items-center justify-between gap-2">
-          <RailGroup title="Identity" />
+          <RailGroup title={copyText('common.identity')} />
           {facts.idVerified ? (
             <DPill tone="mint">
-              <BadgeCheck className="h-3 w-3" /> Verified
+              <BadgeCheck className="h-3 w-3" /> {copyText('common.verified')}
             </DPill>
           ) : (
             <DPill tone="muted">
-              <Clock3 className="h-3 w-3" /> Pending
+              <Clock3 className="h-3 w-3" /> {copyText('common.pending')}
             </DPill>
           )}
         </div>
-        <RailRow label="Document" value={idTypeLabel(facts.idType)} />
+        <RailRow label={copyText('common.document')} value={idTypeLabel(facts.idType)} />
         <p className="mt-3 flex items-start gap-1.5 border-t border-[var(--surface-container-high)] pt-3 text-[11px] leading-[15px] text-[var(--on-surface-variant)]">
           <Lock className="mt-px h-3 w-3 shrink-0" />
           Identity numbers are encrypted at rest and never printed back to the browser.

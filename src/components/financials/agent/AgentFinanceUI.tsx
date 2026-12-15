@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -530,6 +531,8 @@ export function FinancePagination({
   onPage: (p: number) => void;
   summary: string;
 }) {
+  const copyText = useTranslations();
+
   if (pageCount <= 1) {
     return (
       <div className="flex flex-col items-center justify-between gap-3 border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 sm:flex-row">
@@ -554,7 +557,7 @@ export function FinancePagination({
           disabled={page <= 1}
           className="rounded-md px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-white dark:hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Previous
+          {copyText('common.previous')}
         </button>
         {pages.map((p, i) =>
           p === '…' ? (
@@ -583,7 +586,7 @@ export function FinancePagination({
           disabled={page >= pageCount}
           className="rounded-md px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-white dark:hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Next
+          {copyText('common.next')}
         </button>
       </div>
     </div>

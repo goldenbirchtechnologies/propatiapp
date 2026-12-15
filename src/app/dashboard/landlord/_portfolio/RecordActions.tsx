@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -17,6 +18,8 @@ type RecordInfo = {
 };
 
 export function EditRecord({ record, propertyId }: { record: RecordInfo; propertyId?: string }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,11 +64,11 @@ export function EditRecord({ record, propertyId }: { record: RecordInfo; propert
         }}
       >
         <Pencil size={15} />
-        Edit {kind}
+        {copyText('common.edit')} {kind}
       </button>
       <Dialog open={open} onOpenChange={(v) => !busy && setOpen(v)}>
         <DialogContent className={s.popup}>
-          <DialogTitle>Edit {kind}</DialogTitle>
+          <DialogTitle>{copyText('common.edit')} {kind}</DialogTitle>
           <DialogDescription>Update the details saved in your property register.</DialogDescription>
           <form
             onSubmit={(e) => {
@@ -74,7 +77,7 @@ export function EditRecord({ record, propertyId }: { record: RecordInfo; propert
             }}
           >
             <label>
-              Name
+              {copyText('common.name')}
               <input
                 required
                 minLength={propertyId ? 1 : 2}
@@ -90,7 +93,7 @@ export function EditRecord({ record, propertyId }: { record: RecordInfo; propert
                   <input required maxLength={80} name="identifier" defaultValue={record.identifier} />
                 </label>
                 <label>
-                  Capacity
+                  {copyText('operations.capacity')}
                   <input type="number" min="0" name="capacity" defaultValue={record.capacity ?? ''} />
                 </label>
               </>
@@ -101,7 +104,7 @@ export function EditRecord({ record, propertyId }: { record: RecordInfo; propert
                   <input name="intendedUse" maxLength={200} defaultValue={record.intendedUse || ''} />
                 </label>
                 <label>
-                  Description
+                  {copyText('common.description')}
                   <textarea
                     rows={4}
                     name="description"
@@ -117,7 +120,7 @@ export function EditRecord({ record, propertyId }: { record: RecordInfo; propert
               </p>
             )}
             <button className={s.primary} disabled={busy}>
-              {busy ? 'Saving…' : 'Save changes'}
+              {busy ? copyText('common.saving') : copyText('common.saveChanges')}
             </button>
           </form>
         </DialogContent>
@@ -135,6 +138,8 @@ export function DeleteProperties({
   onClose: () => void;
   detail?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -161,7 +166,7 @@ export function DeleteProperties({
     <Dialog open={records.length > 0} onOpenChange={(v) => !v && !busy && onClose()}>
       <DialogContent className={s.popup}>
         <DialogTitle>
-          Delete {records.length > 1 ? `${records.length} properties` : records[0]?.name}?
+          {copyText('operations.delete')} {records.length > 1 ? `${records.length} properties` : records[0]?.name}?
         </DialogTitle>
         <DialogDescription>
           This permanently deletes the selected properties, their units and linked listings. You can’t
@@ -177,7 +182,7 @@ export function DeleteProperties({
         )}
         <div className={s.actions}>
           <button className={s.btn} disabled={busy} onClick={onClose}>
-            Cancel
+            {copyText('common.cancel')}
           </button>
           <button className={s.remove} disabled={busy} onClick={remove}>
             <Trash2 size={15} />

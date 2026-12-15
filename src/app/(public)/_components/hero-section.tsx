@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -17,32 +19,35 @@ type Category = (typeof categories)[number]["value"];
 
 const budgets: Record<Category, { value: string; label: string }[]> = {
   rent: [
-    { value: "1000000", label: "Up to ₦1m" },
-    { value: "3000000", label: "Up to ₦3m" },
-    { value: "5000000", label: "Up to ₦5m" },
-    { value: "10000000", label: "Up to ₦10m" },
+    { value: "1000000", label: "₦1m" },
+    { value: "3000000", label: "₦3m" },
+    { value: "5000000", label: "₦5m" },
+    { value: "10000000", label: "₦10m" },
   ],
   buy: [
-    { value: "50000000", label: "Up to ₦50m" },
-    { value: "100000000", label: "Up to ₦100m" },
-    { value: "250000000", label: "Up to ₦250m" },
-    { value: "500000000", label: "Up to ₦500m" },
+    { value: "50000000", label: "₦50m" },
+    { value: "100000000", label: "₦100m" },
+    { value: "250000000", label: "₦250m" },
+    { value: "500000000", label: "₦500m" },
   ],
   "short-let": [
-    { value: "50000", label: "Up to ₦50k" },
-    { value: "100000", label: "Up to ₦100k" },
-    { value: "200000", label: "Up to ₦200k" },
-    { value: "500000", label: "Up to ₦500k" },
+    { value: "50000", label: "₦50k" },
+    { value: "100000", label: "₦100k" },
+    { value: "200000", label: "₦200k" },
+    { value: "500000", label: "₦500k" },
   ],
   commercial: [
-    { value: "5000000", label: "Up to ₦5m" },
-    { value: "10000000", label: "Up to ₦10m" },
-    { value: "50000000", label: "Up to ₦50m" },
-    { value: "100000000", label: "Up to ₦100m" },
+    { value: "5000000", label: "₦5m" },
+    { value: "10000000", label: "₦10m" },
+    { value: "50000000", label: "₦50m" },
+    { value: "100000000", label: "₦100m" },
   ],
 };
 
 export default function HeroSection() {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const router = useRouter();
   const [category, setCategory] = useState<Category>("rent");
   const [location, setLocation] = useState("");
@@ -62,20 +67,19 @@ export default function HeroSection() {
     <section className={styles.hero} aria-labelledby="home-heading">
       <div className={styles.heroHeading}>
         <div>
-          <p className={styles.kicker}>A new perspective on property</p>
+          <p className={styles.kicker}>{copyText('public.aNewPerspectiveOnProperty')}</p>
           <h1 id="home-heading">
-            Find your place.
+            {copyText('public.findYourPlace')}
             <br />
-            <span>Feel at home.</span>
+            <span>{copyText('public.feelAtHome')}</span>
           </h1>
         </div>
         <div className={styles.heroIntro}>
           <p>
-            Homes to rent, places to own, and stays worth extending. Find your
-            next address in Nigeria.
+            {copyText('public.homesToRentPlacesToOwnAndStaysWorthExtendingFindYour')}
           </p>
           <Link href="/verification" className={styles.textLink}>
-            Know what you’re moving into{" "}
+            {copyText('public.knowWhatYouReMovingInto')}{" "}
             <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
@@ -85,7 +89,7 @@ export default function HeroSection() {
         <div className={styles.heroImage}>
           <Image
             src="/images/home/architecture.webp"
-            alt="Contemporary home with open terraces, generous windows and a swimming pool"
+            alt={copyText('home.heroPhoto')}
             fill
             priority
             sizes="(max-width: 1360px) 100vw, 1296px"
@@ -94,10 +98,10 @@ export default function HeroSection() {
         <form
           className={styles.searchPanel}
           onSubmit={search}
-          aria-label="Find a property"
+          aria-label={copyText('public.findAProperty')}
         >
           <fieldset className={styles.searchCategories}>
-            <legend className={styles.srOnly}>I’m looking to</legend>
+            <legend className={styles.srOnly}>{copyText('public.iMLookingTo')}</legend>
             {categories.map((item) => (
               <label
                 key={item.value}
@@ -116,14 +120,14 @@ export default function HeroSection() {
                     setPropertyType("");
                   }}
                 />
-                <span>{item.label}</span>
+                <span>{localLabel(item.label)}</span>
               </label>
             ))}
           </fieldset>
           <div className={styles.searchFields}>
             <div className={styles.searchField}>
               <label htmlFor="home-location">
-                Where would you like to live?
+                {copyText('public.whereWouldYouLikeToLive')}
               </label>
               <div className={styles.fieldControl}>
                 <MapPin size={18} aria-hidden="true" />
@@ -132,13 +136,13 @@ export default function HeroSection() {
                   name="location"
                   value={location}
                   onChange={(event) => setLocation(event.target.value)}
-                  placeholder="City or neighbourhood"
+                  placeholder={copyText('public.cityOrNeighbourhood')}
                   autoComplete="address-level2"
                 />
               </div>
             </div>
             <div className={styles.searchField}>
-              <label htmlFor="home-property-type">Property type</label>
+              <label htmlFor="home-property-type">{copyText('common.propertyType')}</label>
               <div className={styles.fieldControl}>
                 <select
                   id="home-property-type"
@@ -146,19 +150,19 @@ export default function HeroSection() {
                   value={propertyType}
                   onChange={(event) => setPropertyType(event.target.value)}
                 >
-                  <option value="">Any type</option>
+                  <option value="">{copyText('public.anyType')}</option>
                   {category === "commercial" ? (
                     <>
-                      <option value="office">Office</option>
-                      <option value="shop">Shop</option>
-                      <option value="warehouse">Warehouse</option>
+                      <option value="office">{copyText('public.office')}</option>
+                      <option value="shop">{copyText('public.shop')}</option>
+                      <option value="warehouse">{copyText('public.warehouse')}</option>
                     </>
                   ) : (
                     <>
-                      <option value="apartment">Apartment</option>
-                      <option value="house">House</option>
-                      <option value="duplex">Duplex</option>
-                      {category === "buy" && <option value="land">Land</option>}
+                      <option value="apartment">{copyText('common.apartment')}</option>
+                      <option value="house">{copyText('common.house')}</option>
+                      <option value="duplex">{copyText('public.duplex')}</option>
+                      {category === "buy" && <option value="land">{copyText('navigation.land')}</option>}
                     </>
                   )}
                 </select>
@@ -168,12 +172,12 @@ export default function HeroSection() {
             <div className={styles.searchField}>
               <label htmlFor="home-budget">
                 {category === "short-let"
-                  ? "Budget per night"
+                  ? copyText('public.budgetPerNight')
                   : category === "buy"
-                    ? "Purchase budget"
+                    ? copyText('public.purchaseBudget')
                     : category === "commercial"
-                      ? "Maximum price"
-                      : "Rental budget"}
+                      ? copyText('public.maximumPrice')
+                      : copyText('public.rentalBudget')}
               </label>
               <div className={styles.fieldControl}>
                 <select
@@ -182,10 +186,10 @@ export default function HeroSection() {
                   value={maxPrice}
                   onChange={(event) => setMaxPrice(event.target.value)}
                 >
-                  <option value="">Any budget</option>
+                  <option value="">{copyText('public.anyBudget')}</option>
                   {budgets[category].map((budget) => (
                     <option key={budget.value} value={budget.value}>
-                      {budget.label}
+                      {copyText('public.upTo', {amount: budget.label})}
                     </option>
                   ))}
                 </select>
@@ -193,13 +197,13 @@ export default function HeroSection() {
               </div>
             </div>
             <button className={styles.primaryButton} type="submit">
-              <Search size={18} aria-hidden="true" /> Find a property
+              <Search size={18} aria-hidden="true" /> {copyText('public.findAProperty')}
             </button>
           </div>
         </form>
       </div>
       <div className={styles.quickLocations}>
-        <span>Start somewhere you love</span>
+        <span>{copyText('public.startSomewhereYouLove')}</span>
         {["Lagos", "Abuja", "Port Harcourt"].map((city) => (
           <Link
             key={city}

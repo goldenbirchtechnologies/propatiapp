@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { BadgeCheck, Loader2, Phone, ShieldCheck } from 'lucide-react';
@@ -36,6 +37,8 @@ export function SectionContactAddress({
   onChange: (patch: Partial<LandlordProfileValues>) => void;
   onPhoneVerified?: () => void;
 }) {
+  const copyText = useTranslations();
+
   const [otpSent, setOtpSent] = useState(false);
   const [devCode, setDevCode] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -84,15 +87,15 @@ export function SectionContactAddress({
       });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(json?.error || 'Could not verify the code');
+        throw new Error(json?.error || copyText('operations.couldNotVerifyTheCode'));
       }
       onPhoneVerified?.();
       setOtpSent(false);
       setCode('');
       setDevCode(null);
-      toast.success('Phone verified');
+      toast.success(copyText('operations.phoneVerified'));
     } catch (error) {
-      setOtpError(error instanceof Error ? error.message : 'Could not verify the code');
+      setOtpError(error instanceof Error ? error.message : copyText('operations.couldNotVerifyTheCode'));
     } finally {
       setBusy(null);
     }
@@ -105,7 +108,7 @@ export function SectionContactAddress({
           <TextField
             id="fullName"
             required
-            label="Full name"
+            label={copyText('common.fullName')}
             autoComplete="name"
             value={values.fullName}
             onChange={(fullName) => onChange({ fullName })}
@@ -140,7 +143,7 @@ export function SectionContactAddress({
                       ) : (
                         <Phone className="h-3 w-3" aria-hidden />
                       )}
-                      {phoneVerified && phoneIsSaved ? 'Verified' : 'Not verified'}
+                      {phoneVerified && phoneIsSaved ? copyText('common.verified') : copyText('common.notVerified')}
                     </Badge>
                     {!(phoneVerified && phoneIsSaved) && (
                       <Button
@@ -192,7 +195,7 @@ export function SectionContactAddress({
                     onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="123456"
                     inputMode="numeric"
-                    aria-label="Verification code"
+                    aria-label={copyText('authentication.verificationCode')}
                     className="max-w-[160px]"
                   />
                   <Button
@@ -204,7 +207,7 @@ export function SectionContactAddress({
                     {busy === 'verify' && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                     )}
-                    Verify
+                    {copyText('authentication.verify')}
                   </Button>
                 </div>
                 {otpError && <p className="mt-2 text-xs text-destructive">{otpError}</p>}
@@ -215,7 +218,7 @@ export function SectionContactAddress({
           </SubSection>
 
           <SubSection
-            title="Notifications"
+            title={copyText('navigation.notifications')}
             description="Choose how you would like to receive updates when each channel is available."
           >
             <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -245,7 +248,7 @@ export function SectionContactAddress({
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 id="streetAddress"
-                label="Street address"
+                label={copyText('operations.streetAddress')}
                 className="sm:col-span-2"
                 value={values.streetAddress}
                 onChange={(value) => onChange({ streetAddress: value })}
@@ -255,7 +258,7 @@ export function SectionContactAddress({
               />
               <TextField
                 id="city"
-                label="City"
+                label={copyText('common.city')}
                 value={values.city}
                 onChange={(value) => onChange({ city: value })}
                 placeholder="Surulere"
@@ -264,7 +267,7 @@ export function SectionContactAddress({
               />
               <SelectField
                 id="countryCode"
-                label="Country"
+                label={copyText('common.country')}
                 value={values.countryCode || 'NG'}
                 options={COUNTRY_OPTIONS}
                 onChange={(value) => onChange({ countryCode: value })}
@@ -273,17 +276,17 @@ export function SectionContactAddress({
               {isNigeria ? (
                 <SelectField
                   id="stateRegion"
-                  label="State"
+                  label={copyText('common.state')}
                   value={values.stateRegion}
                   options={STATE_OPTIONS}
                   onChange={(value) => onChange({ stateRegion: value })}
                   required
-                  placeholder="Select state"
+                  placeholder={copyText('operations.selectState')}
                 />
               ) : (
                 <TextField
                   id="stateRegion"
-                  label="State / region"
+                  label={copyText('workflow.region')}
                   value={values.stateRegion}
                   onChange={(value) => onChange({ stateRegion: value })}
                   required
@@ -292,7 +295,7 @@ export function SectionContactAddress({
               )}
               <TextField
                 id="postalCode"
-                label="Postal code"
+                label={copyText('operations.postalCode')}
                 value={values.postalCode}
                 onChange={(value) => onChange({ postalCode: value })}
                 placeholder="101241"
@@ -312,13 +315,13 @@ export function SectionContactAddress({
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 id="emergencyName"
-                label="Full name"
+                label={copyText('common.fullName')}
                 value={values.emergency.name}
                 onChange={(name) => onChange({ emergency: { ...values.emergency, name } })}
               />
               <TextField
                 id="relationship"
-                label="Relationship"
+                label={copyText('common.relationship')}
                 value={values.emergency.relationship}
                 onChange={(relationship) =>
                   onChange({ emergency: { ...values.emergency, relationship } })
@@ -326,7 +329,7 @@ export function SectionContactAddress({
               />
               <TextField
                 id="emergencyPhone"
-                label="Phone number"
+                label={copyText('common.phoneNumber')}
                 type="tel"
                 value={values.emergency.phone}
                 onChange={(phone) => onChange({ emergency: { ...values.emergency, phone } })}

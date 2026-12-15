@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -18,6 +19,8 @@ type InviteDetails = {
 };
 
 export default function OrganizationInviteAcceptPage() {
+  const copyText = useTranslations();
+
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
@@ -36,10 +39,10 @@ export default function OrganizationInviteAcceptPage() {
     fetch(`/api/orgs/${params.id}/invite/accept?token=${encodeURIComponent(token)}`)
       .then(async (response) => {
         const json = await response.json();
-        if (!response.ok) throw new Error(json.message || json.error || 'This invitation is no longer available.');
+        if (!response.ok) throw new Error(json.message || json.error || copyText('workflow.invitation'));
         setDetails(json.data);
       })
-      .catch((requestError) => setError(requestError instanceof Error ? requestError.message : 'This invitation is no longer available.'))
+      .catch((requestError) => setError(requestError instanceof Error ? requestError.message : copyText('workflow.invitation')))
       .finally(() => setLoading(false));
   }, [params.id, token]);
 

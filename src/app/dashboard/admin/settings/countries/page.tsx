@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Globe, MapPin, Settings, Check, X, Edit2, Trash2 } from "lucide-react";
@@ -17,6 +18,8 @@ interface Country {
 }
 
 export default function CountriesAdminPage() {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,7 +71,7 @@ export default function CountriesAdminPage() {
     }
   }
 
-  if (loading) return <div className="p-8 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">Loading...</div>;
+  if (loading) return <div className="p-8 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">{copyText('common.loading')}</div>;
 
   return (
     <div className="space-y-6">
@@ -95,8 +98,8 @@ export default function CountriesAdminPage() {
             <input placeholder="Locale (e.g. en-GH)" value={form.locale} onChange={e => setForm({...form, locale: e.target.value})} className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white dark:bg-zinc-900 px-3 py-2" />
             <input placeholder="Timezone (e.g. Africa/Accra)" value={form.timezone} onChange={e => setForm({...form, timezone: e.target.value})} className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-white dark:bg-zinc-900 px-3 py-2" />
             <div className="flex gap-2">
-              <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-[#4edea3]-foreground">Save</button>
-              <button type="button" onClick={() => setShowAdd(false)} className="rounded-lg border border-zinc-200 dark:border-white/[0.08] px-4 py-2">Cancel</button>
+              <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-[#4edea3]-foreground">{copyText('common.save')}</button>
+              <button type="button" onClick={() => setShowAdd(false)} className="rounded-lg border border-zinc-200 dark:border-white/[0.08] px-4 py-2">{copyText('common.cancel')}</button>
             </div>
           </form>
         </div>
@@ -117,10 +120,10 @@ export default function CountriesAdminPage() {
               </div>
               <div className="flex items-center gap-2">
                 <span className={`text-xs px-2 py-1 rounded ${country.active ? "bg-green-100 text-[#4edea3]" : "bg-gray-100 text-muted-foreground"}`}>
-                  {country.active ? "Active" : "Inactive"}
+                  {country.active ? copyText('common.active') : copyText('common.inactive')}
                 </span>
                 <button onClick={() => toggleActive(country.code, country.active)} className="text-sm text-[#4edea3] hover:underline">
-                  {country.active ? "Deactivate" : "Activate"}
+                  {country.active ? copyText('operations.deactivate') : "Activate"}
                 </button>
               </div>
             </div>
@@ -131,11 +134,11 @@ export default function CountriesAdminPage() {
                 <p className="font-medium">{country.jurisdictions.length}</p>
               </div>
               <div>
-                <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">Users</p>
+                <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">{copyText('navigation.users')}</p>
                 <p className="font-medium">{country._count?.users || 0}</p>
               </div>
               <div>
-                <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">Listings</p>
+                <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">{copyText('navigation.listings')}</p>
                 <p className="font-medium">{country._count?.listings || 0}</p>
               </div>
             </div>

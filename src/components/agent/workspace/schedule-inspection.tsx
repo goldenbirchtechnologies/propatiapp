@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarPlus } from 'lucide-react';
@@ -20,6 +21,8 @@ export function ScheduleInspection({
   defaultLocation?: string;
   disabledReason?: string;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -36,7 +39,7 @@ export function ScheduleInspection({
     return (
       <div className="text-xs text-zinc-500">
         <Button variant="outline" size="sm" disabled title={disabledReason}>
-          <CalendarPlus className="mr-2 h-4 w-4" /> Schedule inspection
+          <CalendarPlus className="mr-2 h-4 w-4" /> {copyText('common.scheduleInspection')}
         </Button>
         <p className="mt-1 text-[11px]">{disabledReason}</p>
       </div>
@@ -87,7 +90,7 @@ export function ScheduleInspection({
   return (
     <>
       <Button size="sm" onClick={() => setOpen(true)}>
-        <CalendarPlus className="mr-2 h-4 w-4" /> Schedule inspection
+        <CalendarPlus className="mr-2 h-4 w-4" /> {copyText('common.scheduleInspection')}
       </Button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
@@ -96,16 +99,16 @@ export function ScheduleInspection({
             <p className="mt-1 text-xs text-zinc-500">The viewing is recorded against your assignment for this property.</p>
             <div className="mt-4 space-y-3">
               <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                Title
+                {copyText('common.title')}
                 <Input className="mt-1" value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} />
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                  Date
+                  {copyText('common.date')}
                   <Input type="date" className="mt-1" value={form.date} onChange={(event) => setForm((current) => ({ ...current, date: event.target.value }))} />
                 </label>
                 <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                  Time
+                  {copyText('operations.time')}
                   <Input type="time" className="mt-1" value={form.time} onChange={(event) => setForm((current) => ({ ...current, time: event.target.value }))} />
                 </label>
               </div>
@@ -114,13 +117,13 @@ export function ScheduleInspection({
                 <Input className="mt-1" value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} placeholder="e.g. Drakin StoreHouse, Ikeja" />
               </label>
               <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                Notes
+                {copyText('workspace.notes')}
                 <textarea className="mt-1 min-h-[70px] w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 dark:border-[#27272a] dark:bg-[#121214] dark:text-zinc-100" value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} />
               </label>
             </div>
             <div className="mt-5 flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button>
-              <Button onClick={submit} disabled={saving}>{saving ? 'Scheduling…' : 'Schedule'}</Button>
+              <Button variant="ghost" onClick={() => setOpen(false)} disabled={saving}>{copyText('common.cancel')}</Button>
+              <Button onClick={submit} disabled={saving}>{saving ? 'Scheduling…' : copyText('workspace.schedule')}</Button>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -128,6 +129,8 @@ export default function ShortLetClient({
   today: string;
   slots: Slot[];
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
   const [query, setQuery] = useState('');
@@ -178,8 +181,8 @@ export default function ShortLetClient({
           : guests
             ? 'No guests yet'
             : earnings
-              ? 'No payments yet'
-              : 'No reservations yet'
+              ? copyText('dashboard.noPaymentsYet')
+              : copyText('workflow.emptyReservations')
       }
       detail={
         noResults
@@ -191,7 +194,7 @@ export default function ShortLetClient({
       action={
         noResults ? (
           <button className={s.btn} onClick={clear}>
-            Clear filters
+            {copyText('common.clearFilters')}
           </button>
         ) : (
           <Link
@@ -202,7 +205,7 @@ export default function ShortLetClient({
                 : '/dashboard/landlord/properties/new'
             }
           >
-            {listings.length ? 'Manage properties' : 'Add property'} <ArrowRight size={15} />
+            {listings.length ? copyText('operations.manageProperties') : copyText('common.addProperty')} <ArrowRight size={15} />
           </Link>
         )
       }
@@ -233,7 +236,7 @@ export default function ShortLetClient({
                 disabled={!filtered.length}
                 onClick={() => exportRows(filtered)}
               >
-                <Download size={16} /> Export CSV
+                <Download size={16} /> {copyText('common.exportCsv')}
               </button>
             )}
             {(overview || view === 'reservations') && (
@@ -243,7 +246,7 @@ export default function ShortLetClient({
             )}
             {earnings && (
               <Link className={s.btn} href="/dashboard/landlord/financials/withdrawals">
-                <Wallet size={16} /> Withdrawals
+                <Wallet size={16} /> {copyText('navigation.withdrawals')}
               </Link>
             )}
           </>
@@ -352,7 +355,7 @@ export default function ShortLetClient({
                 {pending.length ? (
                   pending.slice(0, 5).map((b) => <Booking key={b.id} row={b} />)
                 ) : bookings.length ? (
-                  <Empty title="All caught up" detail="No guest requests need your review." />
+                  <Empty title={copyText('operations.allCaughtUp')} detail="No guest requests need your review." />
                 ) : (
                   empty
                 )}
@@ -362,7 +365,7 @@ export default function ShortLetClient({
                 icon={CalendarDays}
                 action={
                   <Link className={s.link} href={root + '/calendar'}>
-                    Calendar <ArrowRight size={15} />
+                    {copyText('navigation.calendar')} <ArrowRight size={15} />
                   </Link>
                 }
               >
@@ -395,16 +398,16 @@ export default function ShortLetClient({
                   query={query}
                   setQuery={setQuery}
                   placeholder={
-                    guests ? 'Search guests' : earnings ? 'Search payments' : 'Search reservations'
+                    guests ? 'Search guests' : earnings ? copyText('operations.searchPayments') : copyText('operations.searchReservations')
                   }
                 />
                 <label className={s.select}>
                   <select
-                    aria-label="Property"
+                    aria-label={copyText('common.property')}
                     value={listing}
                     onChange={(e) => setListing(e.target.value)}
                   >
-                    <option value="">All properties</option>
+                    <option value="">{copyText('navigation.allProperties')}</option>
                     {listings.map((l) => (
                       <option key={l.id} value={l.id}>
                         {l.title}
@@ -416,11 +419,11 @@ export default function ShortLetClient({
                 {!guests && (
                   <label className={s.select}>
                     <select
-                      aria-label={earnings ? 'Payment status' : 'Reservation status'}
+                      aria-label={earnings ? copyText('common.paymentStatus') : copyText('workflow.reservation')}
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
                     >
-                      <option value="">All statuses</option>
+                      <option value="">{copyText('common.allStatuses')}</option>
                       {(earnings
                         ? ['pending', 'paid', 'failed', 'refunded']
                         : ['pending', 'confirmed', 'upcoming', 'active', 'completed', 'cancelled']
@@ -435,7 +438,7 @@ export default function ShortLetClient({
                 )}
               </div>
               <div className={ui.result} aria-live="polite">
-                {guests ? 'Guests' : earnings ? 'Payment records' : 'Reservations'} ·{' '}
+                {guests ? copyText('navigation.guests') : earnings ? copyText('navigation.paymentRecords') : copyText('navigation.reservations')} ·{' '}
                 {guests ? guestMap.size : filtered.length}
               </div>
               {!filtered.length
@@ -476,6 +479,8 @@ export default function ShortLetClient({
 }
 
 function Booking({ row: b, earnings = false }: { row: BookingRow; earnings?: boolean }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [busy, startRefresh] = useTransition();
   const [saving, setSaving] = useState(false);
@@ -531,7 +536,7 @@ function Booking({ row: b, earnings = false }: { row: BookingRow; earnings?: boo
         <div>
           <strong>{money(b.totalPrice)}</strong>
           <small>
-            {earnings ? 'Stay' : 'Payment'} ·{' '}
+            {earnings ? copyText('workflow.stay') : copyText('common.payment')} ·{' '}
             {earnings ? b.status.replaceAll('_', ' ') : b.paymentStatus}
           </small>
         </div>
@@ -547,7 +552,7 @@ function Booking({ row: b, earnings = false }: { row: BookingRow; earnings?: boo
           <small>{b.id}</small>
           {earnings ? (
             <p>
-              Owner amount · {b.ownerAmount == null ? 'Unavailable' : money(b.ownerAmount)} ·{' '}
+              Owner amount · {b.ownerAmount == null ? copyText('common.unavailable') : money(b.ownerAmount)} ·{' '}
               {b.transactionStatus?.replaceAll('_', ' ') || 'No linked transaction'}
             </p>
           ) : (
@@ -560,7 +565,7 @@ function Booking({ row: b, earnings = false }: { row: BookingRow; earnings?: boo
         {!earnings && (
           <fieldset disabled={busy || saving} className={s.actions}>
             <button className={s.btn} onClick={() => act('message')}>
-              <MessageSquare size={15} /> Message
+              <MessageSquare size={15} /> {copyText('dashboard.message')}
             </button>
             {canCancel &&
               (confirm ? (
@@ -575,15 +580,15 @@ function Booking({ row: b, earnings = false }: { row: BookingRow; earnings?: boo
               ) : (
                 <>
                   <button className={s.danger} onClick={() => setConfirm(true)}>
-                    {b.status === 'pending' ? 'Decline' : 'Cancel booking'}
+                    {b.status === 'pending' ? copyText('public.decline') : 'Cancel booking'}
                   </button>
                   {b.status === 'pending' ? (
                     <button className={s.primary} onClick={() => act('confirmed')}>
-                      Approve
+                      {copyText('common.approve')}
                     </button>
                   ) : (
                     <button className={s.btn} onClick={() => act('completed')}>
-                      Mark completed
+                      {copyText('operations.markCompleted')}
                     </button>
                   )}
                 </>

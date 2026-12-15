@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -154,6 +155,7 @@ export async function POST(request: NextRequest) {
           ? `Inspection scheduled for ${verification.listing.title}. Agent ${assignedAgent.fullName} will contact you.`
           : `Inspection requested for ${verification.listing.title}. An agent will be assigned soon.`,
         data: {
+          alert: alertData(assignedAgent ? 'inspectionAgent' : 'inspectionPending', { property: verification.listing.title, name: assignedAgent?.fullName ?? '' }),
           verificationId: validated.verificationId,
           listingId: validated.listingId,
           layer: 4,
@@ -172,6 +174,7 @@ export async function POST(request: NextRequest) {
           title: 'New Inspection Assignment',
           body: `Inspection requested for ${verification.listing.title} at ${verification.listing.address}`,
           data: {
+            alert: alertData('inspectionNew', { property: verification.listing.title, address: verification.listing.address }),
             verificationId: validated.verificationId,
             listingId: validated.listingId,
             layer: 4,
@@ -193,17 +196,19 @@ export async function POST(request: NextRequest) {
       });
 
       if (admins.length > 0) {
+        const property = verification.listing;
         await prisma.notification.createMany({
           data: admins.map((admin) => ({
             userId: admin.id,
             type: 'verification',
             title: 'Inspection Needs Agent Assignment',
-            body: `${verification.listing.title} in ${verification.listing.area} - no available agents`,
+            body: `${property.title} in ${property.area} - no available agents`,
             data: {
+              alert: alertData('noAgent', { property: property.title, area: property.area ?? '' }),
               verificationId: validated.verificationId,
               listingId: validated.listingId,
               layer: 4,
-              area: verification.listing.area,
+              area: property.area,
             },
           })),
         });

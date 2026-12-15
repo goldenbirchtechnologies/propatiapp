@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -74,6 +75,8 @@ export default function VerificationDetailClient({
   isOwner,
   userRole,
 }: VerificationDetailClientProps) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [activeTab, setActiveTab] = React.useState('overview');
 
@@ -83,17 +86,17 @@ export default function VerificationDetailClient({
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-foreground">Verification Details</h1>
-            <p className="text-zinc-400 mt-1">Unable to load page</p>
+            <p className="text-zinc-400 mt-1">{copyText('operations.unableToLoadPage')}</p>
           </div>
           <Button variant="outline" onClick={() => router.back()}>
-            <ArrowLeft className="h-4 w-4 mr-2" /> Back
+            <ArrowLeft className="h-4 w-4 mr-2" /> {copyText('common.back')}
           </Button>
         </div>
         <Card>
           <CardContent className="pt-6">
             <p className="text-red-600 font-medium">{error || 'Verification not found'}</p>
             <Button className="mt-4" onClick={() => router.refresh()}>
-              <RotateCcw className="h-4 w-4 mr-2" /> Retry
+              <RotateCcw className="h-4 w-4 mr-2" /> {copyText('common.retry')}
             </Button>
           </CardContent>
         </Card>
@@ -123,17 +126,17 @@ export default function VerificationDetailClient({
   const statusBadge = (status: string) => {
     switch (status) {
       case 'approved':
-        return <Badge className="tag-green">Approved</Badge>;
+        return <Badge className="tag-green">{copyText('common.approved')}</Badge>;
       case 'rejected':
-        return <Badge className="tag-red">Rejected</Badge>;
+        return <Badge className="tag-red">{copyText('common.rejected')}</Badge>;
       case 'pending':
-        return <Badge className="tag-amber">Pending</Badge>;
+        return <Badge className="tag-amber">{copyText('common.pending')}</Badge>;
       case 'certified':
-        return <Badge className="tag-green">Certified</Badge>;
+        return <Badge className="tag-green">{copyText('common.certified')}</Badge>;
       case 'frozen':
         return <Badge className="tag-blue">Frozen</Badge>;
       case 'in_progress':
-        return <Badge className="tag-blue">In Progress</Badge>;
+        return <Badge className="tag-blue">{copyText('common.inProgress')}</Badge>;
       default:
         return <Badge>{status.replace(/_/g, ' ')}</Badge>;
     }
@@ -142,11 +145,11 @@ export default function VerificationDetailClient({
   const layerBadge = (status: string) => {
     switch (status) {
       case 'approved':
-        return <Badge className="tag-green">Approved</Badge>;
+        return <Badge className="tag-green">{copyText('common.approved')}</Badge>;
       case 'rejected':
-        return <Badge className="tag-red">Rejected</Badge>;
+        return <Badge className="tag-red">{copyText('common.rejected')}</Badge>;
       case 'pending':
-        return <Badge className="tag-amber">Pending</Badge>;
+        return <Badge className="tag-amber">{copyText('common.pending')}</Badge>;
       default:
         return <Badge>{status}</Badge>;
     }
@@ -215,11 +218,11 @@ export default function VerificationDetailClient({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="outline" onClick={() => router.back()}>
-            <ArrowLeft className="h-4 w-4 mr-2" /> Back
+            <ArrowLeft className="h-4 w-4 mr-2" /> {copyText('common.back')}
           </Button>
           <nav className="flex items-center gap-2 text-sm text-zinc-400">
             <button onClick={() => router.push('/verification')} className="hover:text-foreground">
-              Verifications
+              {copyText('navigation.verifications')}
             </button>
             <AppIcon name="/" className="lucide" />
             <span className="text-foreground font-medium truncate max-w-[180px]">
@@ -242,10 +245,10 @@ export default function VerificationDetailClient({
       ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="overview">{copyText('navigation.overview')}</TabsTrigger>
             <TabsTrigger value="layers">Layers</TabsTrigger>
-            <TabsTrigger value="documents">Documents</TabsTrigger>
-            <TabsTrigger value="timeline">Timeline</TabsTrigger>
+            <TabsTrigger value="documents">{copyText('navigation.documents')}</TabsTrigger>
+            <TabsTrigger value="timeline">{copyText('workflow.timeline')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6 mt-6">
@@ -254,20 +257,20 @@ export default function VerificationDetailClient({
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Shield className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-                    Property
+                    {copyText('common.property')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div>
-                    <p className="text-sm" style={{ color: 'var(--muted)' }}>Title</p>
+                    <p className="text-sm" style={{ color: 'var(--muted)' }}>{copyText('common.title')}</p>
                     <p className="font-medium">{verification.listing?.title ?? 'N/A'}</p>
                   </div>
                   <div>
-                    <p className="text-sm" style={{ color: 'var(--muted)' }}>Address</p>
+                    <p className="text-sm" style={{ color: 'var(--muted)' }}>{copyText('common.address')}</p>
                     <p className="text-sm">{verification.listing?.address} — {verification.listing?.state}</p>
                   </div>
                   <div>
-                    <p className="text-sm" style={{ color: 'var(--muted)' }}>Owner</p>
+                    <p className="text-sm" style={{ color: 'var(--muted)' }}>{copyText('common.owner')}</p>
                     <p className="text-sm">{verification.owner?.fullName ?? 'N/A'}</p>
                   </div>
                 </CardContent>
@@ -277,7 +280,7 @@ export default function VerificationDetailClient({
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <ClipboardList className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-                    Status
+                    {copyText('common.status')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -288,14 +291,14 @@ export default function VerificationDetailClient({
                   </div>
                   <div>
                     <p className="text-sm" style={{ color: 'var(--muted)' }}>Current Layer</p>
-                    <p className="text-sm">Layer {verification.currentLayer}: {layerNames[verification.currentLayer]}</p>
+                    <p className="text-sm">{copyText('common.layer')} {verification.currentLayer}: {layerNames[verification.currentLayer]}</p>
                   </div>
                   <div>
-                    <p className="text-sm" style={{ color: 'var(--muted)' }}>Submitted</p>
+                    <p className="text-sm" style={{ color: 'var(--muted)' }}>{copyText('common.submitted')}</p>
                     <p className="text-sm">{formatDateTime(verification.createdAt)}</p>
                   </div>
                   <div>
-                    <p className="text-sm" style={{ color: 'var(--muted)' }}>Last Updated</p>
+                    <p className="text-sm" style={{ color: 'var(--muted)' }}>{copyText('common.lastUpdated')}</p>
                     <p className="text-sm">{formatRelativeTime(verification.updatedAt)}</p>
                   </div>
                 </CardContent>
@@ -331,7 +334,7 @@ export default function VerificationDetailClient({
             {nextSteps.length > 0 && (
               <Card>
                 <CardHeader>
-                  <CardTitle>Next Steps</CardTitle>
+                  <CardTitle>{copyText('discovery.nextSteps')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ul className="list-disc pl-5 space-y-2 text-sm">
@@ -385,7 +388,7 @@ export default function VerificationDetailClient({
                         </div>
                         <div className="flex-1">
                           <p className="font-medium">{name}</p>
-                          <p className="text-xs text-zinc-400">Layer {layer}</p>
+                          <p className="text-xs text-zinc-400">{copyText('common.layer')} {layer}</p>
                         </div>
                         <div>{layerBadge(status)}</div>
                       </div>
@@ -403,7 +406,7 @@ export default function VerificationDetailClient({
               </CardHeader>
               <CardContent>
                 {verification.documents.length === 0 ? (
-                  <p className="text-sm text-zinc-400">No documents uploaded yet.</p>
+                  <p className="text-sm text-zinc-400">{copyText('workflow.emptyUploads')}</p>
                 ) : (
                   <div className="space-y-3">
                     {verification.documents.map((doc) => (
@@ -424,7 +427,7 @@ export default function VerificationDetailClient({
                           className="text-sm underline"
                           style={{ color: 'var(--accent)' }}
                         >
-                          View
+                          {copyText('common.view')}
                         </a>
                       </div>
                     ))}
@@ -458,9 +461,9 @@ export default function VerificationDetailClient({
                         <div className="h-full w-px bg-border" />
                       </div>
                       <div>
-                        <p className="text-sm font-medium">Reviewed</p>
+                        <p className="text-sm font-medium">{copyText('discovery.reviewed')}</p>
                         <p className="text-xs text-zinc-400">
-                          {formatDateTime(verification.reviewedAt)} • {verification.reviewer?.fullName ?? 'Unknown'}
+                          {formatDateTime(verification.reviewedAt)} • {verification.reviewer?.fullName ?? copyText('common.unknown')}
                         </p>
                       </div>
                     </div>
@@ -485,7 +488,7 @@ export default function VerificationDetailClient({
                         <CheckCircle2 className="h-4 w-4 text-[#4edea3]" />
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-[#4edea3]">Certified</p>
+                        <p className="text-sm font-medium text-[#4edea3]">{copyText('common.certified')}</p>
                         <p className="text-xs text-zinc-400">Property is fully verified and certified.</p>
                       </div>
                     </div>
@@ -496,7 +499,7 @@ export default function VerificationDetailClient({
                         <XCircle className="h-4 w-4 text-red-600" />
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-red-700">Rejected</p>
+                        <p className="text-sm font-medium text-red-700">{copyText('common.rejected')}</p>
                         <p className="text-xs text-zinc-400">
                           {verification.adminNotes || 'Verification was rejected.'}
                         </p>

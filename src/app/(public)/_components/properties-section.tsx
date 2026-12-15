@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations, useLocale } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -57,6 +59,8 @@ const periods: Record<string, string> = {
 };
 
 function PropertyImage({ listing }: { listing: Listing }) {
+  const copyText = useTranslations();
+
   const [failed, setFailed] = useState(false);
   return (
     <div className={styles.propertyImage}>
@@ -71,7 +75,7 @@ function PropertyImage({ listing }: { listing: Listing }) {
       ) : (
         <div className={styles.noPhoto}>
           <Building2 size={32} aria-hidden="true" />
-          <span>Photography coming soon</span>
+          <span>{copyText('public.photographyComingSoon')}</span>
         </div>
       )}
     </div>
@@ -79,6 +83,10 @@ function PropertyImage({ listing }: { listing: Listing }) {
 }
 
 export default function PropertiesSection() {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+  const regionTag = useLocale() + '-NG';
+
   const [filter, setFilter] = useState("");
   const [listings, setListings] = useState<Listing[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
@@ -121,14 +129,14 @@ export default function PropertiesSection() {
   return (
     <section className={styles.section} aria-labelledby="latest-heading">
       <div className={styles.sectionHeading}>
-        <h2 id="latest-heading">Discover your next address.</h2>
-        <p>Explore the latest places on PropatiBox.</p>
+        <h2 id="latest-heading">{copyText('public.discoverYourNextAddress')}</h2>
+        <p>{copyText('public.exploreTheLatestPlacesOnPropatibox')}</p>
       </div>
       <div className={styles.propertyToolbar}>
         <div
           className={styles.propertyFilters}
           role="group"
-          aria-label="Filter latest properties"
+          aria-label={copyText('public.filterLatestProperties')}
         >
           {filters.map((item) => (
             <button
@@ -142,18 +150,18 @@ export default function PropertiesSection() {
                 }
               }}
             >
-              {item.label}
+              {localLabel(item.label)}
             </button>
           ))}
         </div>
         <Link className={styles.textLink} href="/properties">
-          View all properties <ArrowUpRight size={17} aria-hidden="true" />
+          {copyText('public.viewAllProperties')} <ArrowUpRight size={17} aria-hidden="true" />
         </Link>
       </div>
       <div aria-live="polite" aria-busy={status === "loading"}>
         {status === "loading" ? (
           <div className={styles.propertyGrid} role="status">
-            <span className={styles.srOnly}>Loading properties</span>
+            <span className={styles.srOnly}>{copyText('public.loadingProperties')}</span>
             {[0, 1, 2].map((key) => (
               <div key={key} className={styles.skeleton} aria-hidden="true">
                 <div />
@@ -166,15 +174,15 @@ export default function PropertiesSection() {
           <div className={styles.listingNotice}>
             <Building2 size={28} aria-hidden="true" />
             <div>
-              <h3>We couldn’t load the latest properties.</h3>
-              <p>Please try again, or continue to the marketplace.</p>
+              <h3>{copyText('public.weCouldnTLoadTheLatestProperties')}</h3>
+              <p>{copyText('public.pleaseTryAgainOrContinueToTheMarketplace')}</p>
             </div>
             <button
               className={styles.secondaryButton}
               type="button"
               onClick={() => setAttempt((value) => value + 1)}
             >
-              Try again <ArrowRight size={16} aria-hidden="true" />
+              {copyText('common.tryAgain')} <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>
         ) : listings.length === 0 ? (
@@ -183,20 +191,20 @@ export default function PropertiesSection() {
             <div>
               <h3>
                 {filter
-                  ? "No properties in this category yet."
-                  : "Your next place could be on its way."}
+                  ? copyText('public.noPropertiesInThisCategoryYet')
+                  : copyText('public.yourNextPlaceCouldBeOnItsWay')}
               </h3>
               <p>
                 {filter
-                  ? "Try another category to explore more properties."
-                  : "Explore the marketplace or speak with an agent about what you’re looking for."}
+                  ? copyText('public.tryAnotherCategoryToExploreMoreProperties')
+                  : copyText('about.explore')}
               </p>
             </div>
             <Link
               href={filter ? "/properties" : "/find-agent"}
               className={styles.secondaryButton}
             >
-              {filter ? "Explore properties" : "Find an agent"}{" "}
+              {filter ? copyText('public.exploreProperties') : copyText('navigation.findAnAgent')}{" "}
               <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </div>
@@ -222,12 +230,12 @@ export default function PropertiesSection() {
                     <div className={styles.propertyMeta}>
                       <span>
                         {listing.listingType === "sale"
-                          ? "For sale"
+                          ? copyText('public.forSale')
                           : listing.listingType === "short_let"
-                            ? "Short stay"
+                            ? copyText('public.shortStay')
                             : listing.listingType === "commercial"
-                              ? "Commercial"
-                              : "For rent"}
+                              ? copyText('navigation.commercial')
+                              : copyText('public.forRent')}
                       </span>
                       {tier && (
                         <span className={styles.verified}>
@@ -243,7 +251,7 @@ export default function PropertiesSection() {
                         .filter(Boolean)
                         .join(", ") ||
                         listing.address ||
-                        "Location on request"}
+                        copyText('public.locationOnRequest')}
                     </p>
                     <div className={styles.propertySpecs}>
                       {listing.bedrooms > 0 && (
@@ -260,19 +268,19 @@ export default function PropertiesSection() {
                       )}
                       {Number(listing.sizeSqm) > 0 && (
                         <span>
-                          {Number(listing.sizeSqm).toLocaleString("en-NG")} m²
+                          {Number(listing.sizeSqm).toLocaleString(regionTag)} m²
                         </span>
                       )}
                     </div>
                     <div className={styles.propertyBottom}>
                       <p>
                         {Number.isFinite(price) && price > 0
-                          ? new Intl.NumberFormat("en-NG", {
+                          ? new Intl.NumberFormat(regionTag, {
                               style: "currency",
                               currency: "NGN",
                               maximumFractionDigits: 0,
                             }).format(price)
-                          : "Price on request"}
+                          : copyText('public.priceOnRequest')}
                         <span>
                           {" "}
                           {Number.isFinite(price) && price > 0 ? period : ""}
@@ -280,7 +288,7 @@ export default function PropertiesSection() {
                       </p>
                       <span className={styles.roundArrow}>
                         <ArrowUpRight size={19} aria-hidden="true" />
-                        <span className={styles.srOnly}>View property</span>
+                        <span className={styles.srOnly}>{copyText('public.viewProperty')}</span>
                       </span>
                     </div>
                   </Link>

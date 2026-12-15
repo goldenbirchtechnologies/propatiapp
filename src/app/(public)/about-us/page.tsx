@@ -1,3 +1,5 @@
+import { getTranslations } from 'next-intl/server';
+import { useTranslations } from 'next-intl';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -8,44 +10,29 @@ import {
 import styles from './about.module.css';
 
 const illustration = '/images/about/lagos-neighbourhood.webp';
-const description =
-  'PropatiBox connects tenants, landlords, agents and estate managers across Nigeria through verified listings, secure payments and clear tenancy agreements.';
 
-export const metadata: Metadata = {
-  title: 'About us',
-  description,
-  alternates: { canonical: '/about-us' },
-  openGraph: {
-    title: 'About PropatiBox',
+export async function generateMetadata(): Promise<Metadata> {
+  const copyText = await getTranslations();
+  const description =
+    copyText('publicInfo.about');
+  return {
+    title: copyText('discovery.aboutUs'),
     description,
-    url: '/about-us',
-    images: [{ url: illustration, alt: 'A couple walking past homes along the Lagos waterfront' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'About PropatiBox',
-    description,
-    images: [illustration],
-  },
-};
-
-const audiences = [
-  {
-    title: 'For tenants',
-    text: 'Find verified homes, check who you’re renting from and get a receipt for every payment.',
-    art: styles.map,
-  },
-  {
-    title: 'For landlords',
-    text: 'Confirm tenant identities, sign and stamp agreements, and track rent payments.',
-    art: styles.document,
-  },
-  {
-    title: 'For agents and estate managers',
-    text: 'Show clients which checks a property has passed and manage the handover in one place.',
-    art: styles.keys,
-  },
-];
+    alternates: { canonical: '/about-us' },
+    openGraph: {
+      title: copyText('navigation.aboutPropatibox'),
+      description,
+      url: '/about-us',
+      images: [{ url: illustration, alt: copyText('publicInfo.waterfront') }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: copyText('navigation.aboutPropatibox'),
+      description,
+      images: [illustration],
+    },
+  };
+}
 
 const teamMembers = [
   { name: 'Chidi Okafor', role: 'Chief Executive Officer', initials: 'CO' },
@@ -54,43 +41,61 @@ const teamMembers = [
   { name: 'Fatima Yusuf', role: 'General Counsel', initials: 'FY' },
 ];
 
-const protections = [
-  {
-    icon: BadgeCheck,
-    title: 'Property verification',
-    text: 'Certification covers ownership documents, identity checks, a live video tour, an on-site inspection and a final review.',
-  },
-  {
-    icon: Wallet,
-    title: 'Payment protection',
-    text: 'We hold rent and deposits until the agreed tenancy conditions are met and handover is confirmed.',
-  },
-  {
-    icon: FileCheck2,
-    title: 'Stamp duty',
-    text: 'We process stamp duty through the official government gateway and include the certificate in your agreement.',
-  },
-  {
-    icon: Fingerprint,
-    title: 'Data protection',
-    text: 'We handle personal information under Nigerian data protection rules. You can contact our data protection officer directly.',
-  },
-];
-
 export default function AboutUsPage() {
+  const copyText = useTranslations();
+  const audiences = [
+    {
+      title: copyText('discovery.forTenants'),
+      text: copyText('marketing.tenants'),
+      art: styles.map,
+    },
+    {
+      title: copyText('discovery.forLandlords'),
+      text: copyText('marketing.landlords'),
+      art: styles.document,
+    },
+    {
+      title: copyText('discovery.forAgentsAndEstateManagers'),
+      text: copyText('discovery.showClientsWhichChecksAPropertyHasPassedAnd'),
+      art: styles.keys,
+    },
+  ];
+  const protections = [
+    {
+      icon: BadgeCheck,
+      title: copyText('navigation.propertyVerification'),
+      text: copyText('marketing.checks'),
+    },
+    {
+      icon: Wallet,
+      title: copyText('discovery.paymentProtection'),
+      text: copyText('marketing.hold'),
+    },
+    {
+      icon: FileCheck2,
+      title: copyText('common.stampDuty'),
+      text: copyText('marketing.stamp'),
+    },
+    {
+      icon: Fingerprint,
+      title: copyText('marketing.privacy'),
+      text: copyText('marketing.privacyBody'),
+    },
+  ];
+
   return (
     <div className={styles.page}>
       <section className={styles.hero} aria-labelledby="about-heading">
         <div className={styles.container}>
-          <p className={styles.eyebrow}>About PropatiBox</p>
-          <h1 id="about-heading">Building trust in<br /> <em>Nigerian property.</em></h1>
-          <p className={styles.description}>{description}</p>
+          <p className={styles.eyebrow}>{copyText('navigation.aboutPropatibox')}</p>
+          <h1 id="about-heading">{copyText('discovery.buildingTrustIn')}<br /> <em>{copyText('discovery.nigerianProperty')}</em></h1>
+          <p className={styles.description}>{copyText('publicInfo.about')}</p>
           <div className={styles.actions}>
             <Link className={styles.primary} href="/properties?verifiedOnly=true">
-              Browse verified listings <ArrowRight size={18} aria-hidden />
+              {copyText('discovery.browseVerifiedListings')} <ArrowRight size={18} aria-hidden />
             </Link>
             <Link className={styles.link} href="/contact-us">
-              Talk to us <ArrowUpRight size={17} aria-hidden />
+              {copyText('discovery.talkToUs')} <ArrowUpRight size={17} aria-hidden />
             </Link>
           </div>
         </div>
@@ -99,11 +104,10 @@ export default function AboutUsPage() {
 
       <section className={styles.split} aria-labelledby="mission-heading">
         <div>
-          <p className={styles.eyebrow}>Our mission</p>
-          <h2 id="mission-heading">A safer rental market for every Nigerian.</h2>
+          <p className={styles.eyebrow}>{copyText('discovery.ourMission')}</p>
+          <h2 id="mission-heading">{copyText('discovery.aSaferRentalMarketForEveryNigerian')}</h2>
           <p className={styles.body}>
-            Before you sign a lease, you should know who owns the home, what you’ll pay
-            and when you’ll get the keys. We help everyone involved put those details in writing.
+            {copyText('marketing.mission')}
           </p>
         </div>
         <ul className={styles.audiences}>
@@ -121,11 +125,11 @@ export default function AboutUsPage() {
 
       <section className={styles.trust} aria-labelledby="trust-heading">
         <div className={styles.container}>
-          <p className={styles.eyebrow}>Built for trust</p>
+          <p className={styles.eyebrow}>{copyText('discovery.builtForTrust')}</p>
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <h2 id="trust-heading">How we protect you</h2>
+            <h2 id="trust-heading">{copyText('discovery.howWeProtectYou')}</h2>
             <Link className={styles.link} href="/verification">
-              How verification works <ArrowRight size={17} aria-hidden />
+              {copyText('navigation.howVerificationWorks')} <ArrowRight size={17} aria-hidden />
             </Link>
           </div>
           <ul className="mt-8 grid gap-8 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4 lg:gap-10">
@@ -142,8 +146,8 @@ export default function AboutUsPage() {
 
       <section className={styles.split} aria-labelledby="team-heading">
         <div>
-          <p className={styles.eyebrow}>Leadership</p>
-          <h2 id="team-heading">The people behind PropatiBox</h2>
+          <p className={styles.eyebrow}>{copyText('discovery.leadership')}</p>
+          <h2 id="team-heading">{copyText('discovery.thePeopleBehindPropatiBox')}</h2>
         </div>
         <ul className="grid gap-x-6 gap-y-7 sm:grid-cols-2">
           {teamMembers.map(({ name, role, initials }) => (
@@ -168,7 +172,7 @@ export default function AboutUsPage() {
             <a href="mailto:dpo@propati.ng">dpo@propati.ng</a>
           </address>
           <Link className={styles.primary} href="/contact-us">
-            Contact us <ArrowUpRight size={18} aria-hidden />
+            {copyText('navigation.contactUs')} <ArrowUpRight size={18} aria-hidden />
           </Link>
         </div>
         <Image
@@ -181,8 +185,8 @@ export default function AboutUsPage() {
       </section>
 
       <ul className={styles.credentials}>
-        <li><Building2 size={16} aria-hidden /> Business registered</li>
-        <li><Scale size={16} aria-hidden /> Stamp duty compliant</li>
+        <li><Building2 size={16} aria-hidden /> {copyText('marketing.registered')}</li>
+        <li><Scale size={16} aria-hidden /> {copyText('marketing.compliant')}</li>
         <li><Award size={16} aria-hidden /> NDPA 2023</li>
       </ul>
     </div>

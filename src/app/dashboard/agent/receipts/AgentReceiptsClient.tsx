@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -113,6 +114,8 @@ const CHANNEL_ICON: Record<string, typeof CreditCard> = {
 };
 
 export default function AgentReceiptsClient({ summary, platformTxns, walletTxns, properties }: Props) {
+  const copyText = useTranslations();
+
   const [statusTab, setStatusTab] = useState('all');
   const reference = useSearchParams().get('ref') ?? '';
   const [query, setQuery] = useState(reference);
@@ -267,7 +270,7 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
         actions={
           <>
             <FinanceButton onClick={exportCsv}>
-              <Download className="h-3.5 w-3.5" /> Export CSV
+              <Download className="h-3.5 w-3.5" /> {copyText('common.exportCsv')}
             </FinanceButton>
             <FinanceButton onClick={exportCsv}>
               <Printer className="h-3.5 w-3.5" /> Export PDF Audit
@@ -387,7 +390,7 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
           </div>
           <div className="flex items-center justify-end lg:col-span-2">
             <FinanceButton variant="ghost" onClick={resetFilters} className="w-full">
-              <RefreshCw className="h-3.5 w-3.5" /> Reset
+              <RefreshCw className="h-3.5 w-3.5" /> {copyText('common.reset')}
             </FinanceButton>
           </div>
         </div>
@@ -402,7 +405,7 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
                 Institutional Ledger Archive
               </span>
               <span className="rounded-full bg-zinc-200 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
-                Showing {visible.length} of {filtered.length}
+                {copyText('common.showing')} {visible.length} of {filtered.length}
               </span>
             </div>
             <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -417,7 +420,7 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
               description="No ledger entries match the current filters. Widen the date range or clear the property filter to see more of the archive."
               action={
                 <FinanceButton variant="primary" onClick={resetFilters}>
-                  <RefreshCw className="h-3.5 w-3.5" /> Reset filters
+                  <RefreshCw className="h-3.5 w-3.5" /> {copyText('common.resetFilters')}
                 </FinanceButton>
               }
             />
@@ -429,10 +432,10 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
                     <FinanceTh>Transaction Ref &amp; Date</FinanceTh>
                     <FinanceTh>Property &amp; Mandate</FinanceTh>
                     <FinanceTh>Tenant / Counterparty</FinanceTh>
-                    <FinanceTh>Channel</FinanceTh>
-                    <FinanceTh align="right">Amount (NGN)</FinanceTh>
-                    <FinanceTh>Status</FinanceTh>
-                    <FinanceTh align="center">Actions</FinanceTh>
+                    <FinanceTh>{copyText('common.channel')}</FinanceTh>
+                    <FinanceTh align="right">{copyText('common.amountNgn')}</FinanceTh>
+                    <FinanceTh>{copyText('common.status')}</FinanceTh>
+                    <FinanceTh align="center">{copyText('common.actions')}</FinanceTh>
                   </FinanceTableHead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                     {visible.map((row) => {
@@ -558,7 +561,7 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
                   type="button"
                   onClick={() => setSelected(null)}
                   className="rounded-lg p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/[0.06] dark:hover:text-white"
-                  title="Close"
+                  title={copyText('common.close')}
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -594,7 +597,7 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
                   </div>
                   {selected.commission > 0 ? (
                     <div className="flex items-center justify-between">
-                      <span className="text-zinc-600 dark:text-zinc-400">Agent Commission</span>
+                      <span className="text-zinc-600 dark:text-zinc-400">{copyText('workspace.agentCommission')}</span>
                       <span className="font-medium text-primary dark:text-[#4edea3]">
                         {naira(selected.commission)}
                       </span>
@@ -633,14 +636,14 @@ export default function AgentReceiptsClient({ summary, platformTxns, walletTxns,
                     </div>
                   </div>
                   <div className="rounded bg-white p-2 dark:bg-zinc-900">
-                    <div className="text-[10px] text-zinc-500 dark:text-zinc-400">Status</div>
+                    <div className="text-[10px] text-zinc-500 dark:text-zinc-400">{copyText('common.status')}</div>
                     <div className="font-semibold text-zinc-900 dark:text-white">
                       {STATUS_LABEL[selected.status] ?? selected.status}
                     </div>
                   </div>
                 </div>
                 <div className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                  Reference: <span className="text-zinc-900 dark:text-white">{selected.reference}</span>
+                  {copyText('workspace.referenceCaption')} <span className="text-zinc-900 dark:text-white">{selected.reference}</span>
                 </div>
               </div>
 

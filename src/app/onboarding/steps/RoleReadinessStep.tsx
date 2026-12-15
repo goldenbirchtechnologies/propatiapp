@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { BriefcaseBusiness, Building2, ClipboardCheck } from 'lucide-react';
 import {
@@ -101,6 +102,8 @@ type ReadinessProps =
     };
 
 export default function RoleReadinessStep(props: ReadinessProps) {
+  const copyText = useTranslations();
+
   const { stepId } = props;
   const portfolio = 'portfolio' in props ? props.portfolio : null;
   const config = CONFIG[stepId as ReadinessStep];
@@ -162,11 +165,11 @@ export default function RoleReadinessStep(props: ReadinessProps) {
         }),
       });
       const json = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(json?.error ?? 'Could not save this section.');
+      if (!response.ok) throw new Error(json?.error ?? copyText('workflow.saveFailed'));
       setSaved(true);
       await props.onSaved();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save this section.');
+      setError(cause instanceof Error ? cause.message : copyText('workflow.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -195,10 +198,10 @@ export default function RoleReadinessStep(props: ReadinessProps) {
                 active={ownsProperties === 'yes'}
                 onClick={() => setOwnsProperties('yes')}
               >
-                Yes
+                {copyText('common.yes')}
               </DToggleChip>
               <DToggleChip active={ownsProperties === 'no'} onClick={() => setOwnsProperties('no')}>
-                Not yet
+                {copyText('support.notYet')}
               </DToggleChip>
             </div>
           </DField>
@@ -229,13 +232,13 @@ export default function RoleReadinessStep(props: ReadinessProps) {
                 active={managesOnBehalf === 'yes'}
                 onClick={() => setManagesOnBehalf('yes')}
               >
-                Yes
+                {copyText('common.yes')}
               </DToggleChip>
               <DToggleChip
                 active={managesOnBehalf === 'no'}
                 onClick={() => setManagesOnBehalf('no')}
               >
-                No
+                {copyText('common.no')}
               </DToggleChip>
             </div>
           </DField>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { money } from '../../_finance/model';
 
 import { useState } from 'react';
@@ -21,6 +22,8 @@ import {
 import { useOverview, WalletPanel, type WalletEntry } from '../../_finance/Wallet';
 
 export default function LandlordWithdrawalsPage() {
+  const copyText = useTranslations();
+
   const overview = useOverview();
   const history = useRecords<WalletEntry[]>(
     '/api/wallet/transactions?types=withdrawal&limit=100',
@@ -45,7 +48,7 @@ export default function LandlordWithdrawalsPage() {
   const wallet = overview.data?.wallet;
   return (
     <Finance
-      title="Withdrawals"
+      title={copyText('navigation.withdrawals')}
       description="Manage your payout bank and track transfers from your wallet."
       actions={
         <>
@@ -55,7 +58,7 @@ export default function LandlordWithdrawalsPage() {
             disabled={overview.loading || history.loading}
           >
             <RefreshCw size={15} />
-            Refresh
+            {copyText('common.refresh')}
           </button>
           <Export
             name="withdrawals"
@@ -101,7 +104,7 @@ export default function LandlordWithdrawalsPage() {
               <div>
                 <span className={f.heroTitle}>
                   <Banknote size={16} />
-                  Withdrawn
+                  {copyText('common.withdrawn')}
                 </span>
                 <strong>
                   {history.error || history.loading

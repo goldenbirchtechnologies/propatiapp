@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -31,6 +32,8 @@ export default function LandlordApplicationDetailClient({
 }: {
   application: Application;
 }) {
+  const copyText = useTranslations();
+
   const [tab, setTab] = useState('Applicant');
   const { tenant, listing } = app;
   const price = Number(listing.price);
@@ -75,8 +78,8 @@ export default function LandlordApplicationDetailClient({
       >
         <button
           className={s.iconBtn}
-          title="Copy email"
-          aria-label="Copy email"
+          title={copyText('workflow.copyEmail')}
+          aria-label={copyText('workflow.copyEmail')}
           onClick={copyEmail}
         >
           <Copy size={16} />
@@ -88,7 +91,7 @@ export default function LandlordApplicationDetailClient({
             href={root + '/screening?application=' + encodeURIComponent(app.id)}
           >
             <CalendarPlus size={16} />
-            Schedule call
+            {copyText('operations.scheduleCall')}
           </Link>
         )}
       </DetailHead>
@@ -97,7 +100,7 @@ export default function LandlordApplicationDetailClient({
           <Panel
             title="Application"
             icon={UserRound}
-            action={<small>Applied {date(new Date(app.createdAt).toISOString())}</small>}
+            action={<small>{copyText('operations.applied')} {date(new Date(app.createdAt).toISOString())}</small>}
           >
             <Sections
               tab={tab}
@@ -115,11 +118,11 @@ export default function LandlordApplicationDetailClient({
             />
           </Panel>
           <Panel
-            title="Property"
+            title={copyText('common.property')}
             icon={Building2}
             action={
               <Link className={s.link} href={'/listings/' + listing.id}>
-                View listing
+                {copyText('common.viewListing')}
                 <ExternalLink size={14} />
               </Link>
             }
@@ -156,13 +159,13 @@ export default function LandlordApplicationDetailClient({
           </Panel>
         </div>
         <div className={d.column}>
-          <Panel title="Decision" icon={FileCheck2}>
+          <Panel title={copyText('operations.decision')} icon={FileCheck2}>
             <Decision app={app} />
           </Panel>
           <Panel title="Review progress" icon={Clock3}>
             <Activity items={events} />
           </Panel>
-          <Panel title="Screening" icon={ShieldCheck}>
+          <Panel title={copyText('navigation.screening')} icon={ShieldCheck}>
             <Facts
               items={[
                 ['Stage', label(app.status === 'rejected' ? 'rejected' : app.stage || 'submitted')],

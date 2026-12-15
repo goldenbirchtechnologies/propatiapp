@@ -1,8 +1,10 @@
+import { alertData } from '@/i18n/alert-data';
+import { verificationEmail } from '@/i18n/communication';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { sendEmail, emailTemplates } from '@/lib/email';
+import { sendEmail } from '@/lib/email';
 
 const completeInspectionSchema = z.object({
   status: z.enum(['passed', 'failed', 'requires_followup']),
@@ -45,6 +47,7 @@ export async function POST(
             id: true,
             fullName: true,
             email: true,
+            preferredLanguage: true,
           },
         },
         l4Agent: {
@@ -142,6 +145,7 @@ export async function POST(
           ? `Your property inspection passed! Moving to final certification.`
           : `Inspection did not pass. Please address the issues identified.`,
         data: {
+          alert: alertData(inspectionPassed ? 'passed' : 'failed', {}),
           verificationId,
           listingId: verification.listingId,
           layer: 4,
@@ -154,14 +158,7 @@ export async function POST(
     // Send email to owner
     await sendEmail({
       to: verification.owner.email,
-      subject: `Inspection ${inspectionPassed ? 'Completed' : 'Results'}: ${verification.listing.title}`,
-      html: emailTemplates.verificationUpdate(
-        verification.owner.fullName,
-        verification.listing.title,
-        4,
-        inspectionPassed ? 'approved' : 'rejected',
-        fullReport
-      ).html,
+      ...await verificationEmail(verification.owner, verification.listing.title, inspectionPassed ? 'inspectionApproved' : 'inspectionRejected', fullReport),
     });
 
     // Notify admins if passed (for Layer 5 review)
@@ -172,13 +169,15 @@ export async function POST(
       });
 
       if (admins.length > 0) {
+        const property = verification.listing;
         await prisma.notification.createMany({
           data: admins.map((admin) => ({
             userId: admin.id,
             type: 'verification',
             title: 'Ready for Final Certification',
-            body: `${verification.listing.title} - Layer 4 completed, awaiting Layer 5 approval`,
+            body: `${property.title} - Layer 4 completed, awaiting Layer 5 approval`,
             data: {
+              alert: alertData('final', { property: property.title }),
               verificationId,
               listingId: verification.listingId,
               layer: 5,

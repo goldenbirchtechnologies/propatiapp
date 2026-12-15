@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { IdCard, PhoneCall } from 'lucide-react';
 import { onboardingAgentProfileSchema } from '@/lib/validators';
@@ -14,6 +15,8 @@ import type { StepProps } from './types';
 import ContactStep from './ContactStep';
 
 export default function AgentProfileStep({ facts, onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [legalName, setLegalName] = useState(facts.fullName ?? '');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [homeAddress, setHomeAddress] = useState('');
@@ -61,7 +64,7 @@ export default function AgentProfileStep({ facts, onSaved }: StepProps) {
       </DCallout>
 
       <DGrid cols={2}>
-        <DField label="Full legal name" required error={fieldErrors.legalName}>
+        <DField label={copyText('account.fullLegalName')} required error={fieldErrors.legalName}>
           <DInput
             value={legalName}
             onChange={(e) => setLegalName(e.target.value)}
@@ -79,7 +82,7 @@ export default function AgentProfileStep({ facts, onSaved }: StepProps) {
           />
         </DField>
 
-        <DField label="Business phone" required note="E.164" error={fieldErrors.businessPhone}>
+        <DField label={copyText('workspace.businessPhone')} required note="E.164" error={fieldErrors.businessPhone}>
           <DInput
             value={businessPhone}
             onChange={(e) => setBusinessPhone(e.target.value)}
@@ -134,7 +137,7 @@ export default function AgentProfileStep({ facts, onSaved }: StepProps) {
           />
         </DField>
 
-        <DField label="Relationship" required error={fieldErrors.emergencyContactRelationship}>
+        <DField label={copyText('common.relationship')} required error={fieldErrors.emergencyContactRelationship}>
           <DInput
             value={emergencyContactRelationship}
             onChange={(e) => setEmergencyContactRelationship(e.target.value)}

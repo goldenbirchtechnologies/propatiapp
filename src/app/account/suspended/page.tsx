@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Shield, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,8 @@ export const metadata = {
 };
 
 export default function AccountSuspendedPage() {
+  const copyText = useTranslations();
+
   return (
     <div className="min-h-screen bg-black flex items-center justify-center px-4 py-16">
       <div className="w-full max-w-md text-center">
@@ -39,7 +42,7 @@ export default function AccountSuspendedPage() {
           href="mailto:support@propati.ng"
           className="inline-flex items-center gap-2 px-5 py-2.5 bg-white/5 border border-white/10 text-white text-sm rounded-xl hover:bg-white/10 transition-colors"
         >
-          Contact Support
+          {copyText('common.contactSupport')}
         </a>
 
         <div className="mt-6">

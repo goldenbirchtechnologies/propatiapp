@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import {
@@ -12,6 +13,8 @@ import {
 import { isPayableInvoice, type InvoiceRecord } from '@/lib/tenant-payments';
 
 export function InvoiceDownload({ invoice }: { invoice: InvoiceRecord }) {
+  const copyText = useTranslations();
+
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   async function download() {
@@ -37,7 +40,7 @@ export function InvoiceDownload({ invoice }: { invoice: InvoiceRecord }) {
     <div>
       <button className="finance-button small" onClick={download} disabled={busy}>
         <Download size={14} />
-        {busy ? 'Opening…' : 'Invoice PDF'}
+        {busy ? copyText('workflow.opening') : copyText('operations.invoicePDF')}
       </button>
       {failed && <p role="alert">Couldn’t open the PDF. Try again.</p>}
     </div>
@@ -45,6 +48,8 @@ export function InvoiceDownload({ invoice }: { invoice: InvoiceRecord }) {
 }
 
 export default function TenantInvoicesClient({ invoices }: { invoices: InvoiceRecord[] }) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);
@@ -60,10 +65,10 @@ export default function TenantInvoicesClient({ invoices }: { invoices: InvoiceRe
   return (
     <FinanceLayout
       view="invoices"
-      title="Invoices"
+      title={copyText('navigation.invoices')}
       description="Review amounts due, open invoice PDFs and check payment status."
     >
-      <section className="finance-panel" aria-label="Invoices">
+      <section className="finance-panel" aria-label={copyText('navigation.invoices')}>
         <div className="finance-toolbar">
           <label className="finance-field finance-search">
             Find an invoice
@@ -78,7 +83,7 @@ export default function TenantInvoicesClient({ invoices }: { invoices: InvoiceRe
             />
           </label>
           <label className="finance-field">
-            Status
+            {copyText('common.status')}
             <select
               value={filter}
               onChange={(e) => {
@@ -88,7 +93,7 @@ export default function TenantInvoicesClient({ invoices }: { invoices: InvoiceRe
             >
               <option value="all">All invoices</option>
               <option value="unpaid">Unpaid</option>
-              <option value="paid">Paid</option>
+              <option value="paid">{copyText('common.paid')}</option>
             </select>
           </label>
         </div>
@@ -109,12 +114,12 @@ export default function TenantInvoicesClient({ invoices }: { invoices: InvoiceRe
                 setFilter('all');
               }}
             >
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           </EmptyState>
         ) : (
           <EmptyState
-            title="No invoices yet"
+            title={copyText('workflow.emptyInvoices')}
             description="Invoices from your landlord will appear here."
             icon="file"
           />

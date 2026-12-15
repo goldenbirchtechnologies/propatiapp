@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,6 +15,8 @@ export default function TenantSavedPropertiesClient({
 }: {
   initialSavedProperties: Listing[];
 }) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [busy, setBusy] = useState(false);
@@ -53,7 +56,7 @@ export default function TenantSavedPropertiesClient({
     <div className={['marketplace-page', styles.page, styles.tenant].join(' ')}>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1>Saved properties</h1>
+          <h1>{copyText('navigation.savedProperties')}</h1>
           <p className="mt-2 text-sm text-muted-foreground">Compare homes and revisit your shortlist.</p>
         </div>
         <Link className={styles.primary} href="/dashboard/tenant/search">
@@ -78,17 +81,17 @@ export default function TenantSavedPropertiesClient({
             <Scale size={18} />
             Compare ({compare.ids.length}/{compare.max})
           </Link>
-          <div className={styles.views} role="group" aria-label="Results view">
+          <div className={styles.views} role="group" aria-label={copyText('discovery.resultsView')}>
             <button
               aria-pressed={view === 'grid'}
-              aria-label="Grid view"
+              aria-label={copyText('workspace.gridView')}
               onClick={() => setView('grid')}
             >
               <LayoutGrid size={18} />
             </button>
             <button
               aria-pressed={view === 'list'}
-              aria-label="List view"
+              aria-label={copyText('workspace.listView')}
               onClick={() => setView('list')}
             >
               <List size={18} />
@@ -127,7 +130,7 @@ export default function TenantSavedPropertiesClient({
           </p>
           {initialSavedProperties.length > 0 && (
             <button className="mt-4 font-medium text-primary" onClick={() => setQuery('')}>
-              Clear search
+              {copyText('workspace.clearSearch')}
             </button>
           )}
         </section>

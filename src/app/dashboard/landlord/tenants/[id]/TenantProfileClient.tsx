@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -110,6 +111,8 @@ export default function TenantProfileClient({
   units,
   tickets,
 }: TenantProfileClientProps) {
+  const copyText = useTranslations();
+
   const [tab, setTab] = useState('Overview');
   const [invoiceOpen, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -152,12 +155,12 @@ export default function TenantProfileClient({
   const overview = (
     <div className={s.split}>
       <Panel
-        title="Tenancy"
+        title={copyText('operations.tenancy')}
         icon={Building2}
         action={
           lease && (
             <Link className={s.link} href={root + '/agreements/' + lease.id}>
-              View agreement
+              {copyText('dashboard.viewAgreement')}
             </Link>
           )
         }
@@ -201,7 +204,7 @@ export default function TenantProfileClient({
         </div>
       </Panel>
       <Panel
-        title="Verification"
+        title={copyText('navigation.verification')}
         icon={ShieldCheck}
         action={<Status value={kyc?.status || 'not_started'} />}
       >
@@ -221,7 +224,7 @@ export default function TenantProfileClient({
   );
   const profile = (
     <div className={s.pair}>
-      <Panel title="Personal details" icon={UserRound}>
+      <Panel title={copyText('onboarding.personalDetails')} icon={UserRound}>
         {t.profileBio && <p className={d.note}>{t.profileBio}</p>}
         <Facts
           items={[
@@ -235,7 +238,7 @@ export default function TenantProfileClient({
           ]}
         />
       </Panel>
-      <Panel title="Guarantor" icon={ShieldCheck}>
+      <Panel title={copyText('common.guarantor')} icon={ShieldCheck}>
         {t.guarantorName || t.guarantorPhone ? (
           <Facts
             items={[
@@ -273,7 +276,7 @@ export default function TenantProfileClient({
           }}
         >
           <Plus size={16} />
-          Create invoice
+          {copyText('workspace.createInvoice')}
         </button>
       </DetailHead>
       <Sections
@@ -289,7 +292,7 @@ export default function TenantProfileClient({
                 <div className={s.row} key={a.id}>
                   <div className={s.grow}>
                     <Link href={root + '/agreements/' + a.id}>
-                      <strong>{a.listing?.title || 'Agreement'}</strong>
+                      <strong>{a.listing?.title || copyText('common.agreement')}</strong>
                     </Link>
                     <small>
                       {day(a.startDate)} – {day(a.endDate)}
@@ -313,7 +316,7 @@ export default function TenantProfileClient({
               icon={Receipt}
               action={<strong>{money(outstanding)} outstanding</strong>}
             >
-              {!invoices.length && <Empty title="No invoices yet" />}
+              {!invoices.length && <Empty title={copyText('workflow.emptyInvoices')} />}
               {invoices.map((i) => (
                 <div className={s.row} key={i.id}>
                   <div className={s.grow}>
@@ -332,7 +335,7 @@ export default function TenantProfileClient({
             </Panel>
           ),
           Maintenance: (
-            <Panel title="Maintenance requests" icon={Wrench}>
+            <Panel title={copyText('navigation.maintenanceRequests')} icon={Wrench}>
               {!tickets.length && <Empty title="No requests yet" />}
               {tickets.map((t) => (
                 <div className={s.row} key={t.id}>
@@ -380,7 +383,7 @@ export default function TenantProfileClient({
       />
       {invoiceOpen && (
         <Sheet
-          title="Create invoice"
+          title={copyText('workspace.createInvoice')}
           description={'Save a draft for ' + t.fullName + '.'}
           onClose={() => setOpen(false)}
           busy={saving}
@@ -397,21 +400,21 @@ export default function TenantProfileClient({
               </select>
             </label>
             <label>
-              Description
+              {copyText('common.description')}
               <input required name="description" placeholder="What is this invoice for?" />
             </label>
             <div className={s.pair}>
               <label>
-                Amount (₦)
+                {copyText('workspace.amountNaira')}
                 <input type="number" name="amount" min=".01" step=".01" required />
               </label>
               <label>
-                Due date
+                {copyText('common.dueDate')}
                 <input type="date" required name="due" />
               </label>
             </div>
             <label>
-              Notes (optional)
+              {copyText('operations.notesOptional')}
               <textarea name="notes" />
             </label>
             {error && (
@@ -426,10 +429,10 @@ export default function TenantProfileClient({
                 disabled={saving}
                 onClick={() => setOpen(false)}
               >
-                Cancel
+                {copyText('common.cancel')}
               </button>
               <button className={s.primary} disabled={saving}>
-                {saving ? 'Saving…' : 'Save draft'}
+                {saving ? copyText('common.saving') : copyText('common.saveDraft')}
               </button>
             </div>
           </form>

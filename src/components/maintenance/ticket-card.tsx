@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Building2, User, Calendar } from 'lucide-react';
@@ -26,6 +27,8 @@ interface TicketCardProps {
 }
 
 export function TicketCard({ ticket, onClick }: TicketCardProps) {
+  const regionTag = useLocale() + '-NG';
+
   const statusConfig = useTicketStatusConfig();
   const priorityConfig = useTicketPriorityConfig();
 
@@ -63,7 +66,7 @@ export function TicketCard({ ticket, onClick }: TicketCardProps) {
 
         <p className="text-xs text-muted-foreground flex items-center gap-1">
           <Calendar className="h-3 w-3" />
-          {new Date(ticket.createdAt).toLocaleDateString('en-NG')}
+          {new Date(ticket.createdAt).toLocaleDateString(regionTag)}
         </p>
 
         {status && (

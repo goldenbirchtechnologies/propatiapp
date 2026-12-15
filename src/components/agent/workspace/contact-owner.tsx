@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessageSquare } from 'lucide-react';
@@ -21,6 +22,8 @@ export function ContactOwner({
   propertyId?: string | null;
   disabledReason?: string;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const [sending, setSending] = useState(false);
@@ -29,7 +32,7 @@ export function ContactOwner({
     return (
       <div className="text-xs text-zinc-500">
         <Button variant="outline" size="sm" disabled title={disabledReason ?? 'Owner contact is unavailable'}>
-          <MessageSquare className="mr-2 h-4 w-4" /> Contact owner
+          <MessageSquare className="mr-2 h-4 w-4" /> {copyText('operations.contactOwner')}
         </Button>
         <p className="mt-1 text-[11px]">{disabledReason ?? 'Owner contact is unavailable'}</p>
       </div>
@@ -65,7 +68,7 @@ export function ContactOwner({
 
   return (
     <Button size="sm" onClick={start} disabled={sending}>
-      <MessageSquare className="mr-2 h-4 w-4" /> {sending ? 'Opening…' : 'Contact owner'}
+      <MessageSquare className="mr-2 h-4 w-4" /> {sending ? copyText('workflow.opening') : copyText('operations.contactOwner')}
     </Button>
   );
 }

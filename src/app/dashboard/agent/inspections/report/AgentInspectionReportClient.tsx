@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { DashboardShell } from '@/components/layout/DashboardShell';
@@ -107,6 +108,8 @@ const COMPLIANCE_CRITERIA = [
 ];
 
 export default function AgentInspectionReportClient({ report }: { report?: InspectionReportData | null }) {
+  const copyText = useTranslations();
+
   const [showHash, setShowHash] = useState(false);
 
   if (!report) {
@@ -223,7 +226,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
               }}
             >
               <Share2 className="h-4 w-4" />
-              Share
+              {copyText('common.share')}
             </OpsButton>
             <OpsButton variant="primary" className="px-4 py-2 text-[13px]" onClick={() => window.print()}>
               <Printer className="h-4 w-4" />
@@ -267,7 +270,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
                         : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200'
                     }`}
                   >
-                    {cleared ? 'GAZETTED' : 'PENDING'}
+                    {cleared ? 'GAZETTED' : copyText('common.pending')}
                   </span>
                 </div>
                 <span className="font-mono font-bold text-zinc-900 dark:text-white text-base">{docketRef}</span>
@@ -455,7 +458,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
                           ) : (
                             <Fingerprint className="h-3 w-3" />
                           )}
-                          {satisfied === items.length ? 'VERIFIED' : 'PARTIAL'}
+                          {satisfied === items.length ? copyText('common.verified') : 'PARTIAL'}
                         </span>
                       </div>
                       <div>
@@ -682,7 +685,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
                 type="button"
                 onClick={() => setShowHash(false)}
                 className="text-zinc-500 hover:text-zinc-900 dark:hover:text-white p-1 rounded-lg"
-                aria-label="Close"
+                aria-label={copyText('common.close')}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -696,7 +699,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
               <span>{checksum ?? 'Awaiting finalization'}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-              <span>Status: {cleared ? 'Match Confirmed' : 'Pending signature'}</span>
+              <span>{copyText('workspace.statusCaption')} {cleared ? 'Match Confirmed' : 'Pending signature'}</span>
               <span className="text-primary dark:text-[#4edea3] font-semibold">
                 {cleared ? 'Zero Discrepancies' : 'Awaiting Sign-Off'}
               </span>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from 'next-intl';
 import { DataTable, Avatar } from '@/components/ui';
 
 type RecentUser = {
@@ -11,6 +12,8 @@ type RecentUser = {
 };
 
 export default function RecentUsersTable({ users }: { users: RecentUser[] }) {
+  const regionTag = useLocale() + '-NG';
+
   return (
     <DataTable
       columns={[
@@ -39,7 +42,7 @@ export default function RecentUsersTable({ users }: { users: RecentUser[] }) {
           label: 'Joined',
           render: (row) => (
             <span className="text-zinc-600 dark:text-zinc-400">
-              {new Date(String(row.createdAt)).toLocaleDateString('en-NG', {
+              {new Date(String(row.createdAt)).toLocaleDateString(regionTag, {
                 month: 'short',
                 day: 'numeric',
                 year: 'numeric',

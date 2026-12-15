@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -89,6 +90,8 @@ export function PropertyCard({
   onClick,
   className,
 }: PropertyCardProps) {
+  const copyText = useTranslations();
+
   const [imgError, setImgError] = React.useState(false);
   const showPlaceholder = !image || imgError;
 
@@ -128,7 +131,7 @@ export function PropertyCard({
         {showPlaceholder ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-zinc-950 text-muted-foreground">
             <Building2 className="h-8 w-8" />
-            <span className="text-xs">No image yet</span>
+            <span className="text-xs">{copyText('discovery.noImageYet')}</span>
           </div>
         ) : (
           <Image
@@ -157,7 +160,7 @@ export function PropertyCard({
         <div className="absolute top-3 right-3">
           <span className={`flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded border backdrop-blur-sm ${verificationChips[verificationTier] || verificationChips.basic}`}>
             <CheckCircle size={10} />
-            {verificationLabels[verificationTier] || 'Basic'}
+            {verificationLabels[verificationTier] || copyText('discovery.basic')}
           </span>
         </div>
 

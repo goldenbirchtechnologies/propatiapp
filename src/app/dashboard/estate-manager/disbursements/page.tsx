@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { base, Empty, Heading } from '../_finance/ui';
 import Link from 'next/link';
@@ -134,6 +135,8 @@ function Line({
 }
 
 function History() {
+  const copyText = useTranslations();
+
   const [rows, setRows] = useState<Row[]>([]);
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
@@ -195,7 +198,7 @@ function History() {
             setPage(1);
           }}
         >
-          <option value="">All statuses</option>
+          <option value="">{copyText('common.allStatuses')}</option>
           {Object.entries(statusName).map(([value, name]) => (
             <option key={value} value={value}>
               {name}
@@ -291,18 +294,18 @@ function History() {
                       aria-expanded={open === row.id}
                       onClick={() => setOpen(open === row.id ? null : row.id)}
                     >
-                      View <ChevronDown className="h-4 w-4" />
+                      {copyText('common.view')} <ChevronDown className="h-4 w-4" />
                     </button>
                     {open === row.id && (
                       <div className="mt-3 w-64 space-y-1 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-700 dark:bg-zinc-800">
                         <p>
-                          Source: <span className="font-mono">{row.sourceReference}</span>
+                          {copyText('operations.source2')} <span className="font-mono">{row.sourceReference}</span>
                         </p>
                         <p>
                           Wallet: <span className="font-mono">{row.destinationWalletId}</span>
                         </p>
                         <p>Initiated by: {row.initiatedByName}</p>
-                        <p>Approved by: {row.approvedByName ?? 'Pending'}</p>
+                        <p>Approved by: {row.approvedByName ?? copyText('common.pending')}</p>
                         <p>Purpose: {row.purpose ?? 'Rent settlement'}</p>
                         <p>Narrative: {row.narrative}</p>
                         {row.internalNotes && <p>Internal note: {row.internalNotes}</p>}
@@ -314,7 +317,7 @@ function History() {
                                 : 'text-red-700 dark:text-red-300'
                             }
                           >
-                            Ledger reconciliation: {row.reconciled ? 'Matched' : 'Needs review'}
+                            Ledger reconciliation: {row.reconciled ? 'Matched' : copyText('operations.needsReview')}
                           </p>
                         )}
                         {row.failedReason && (
@@ -325,7 +328,7 @@ function History() {
                             className="mt-2 inline-flex items-center gap-1 font-medium text-emerald-800 hover:underline dark:text-emerald-300"
                             href={`/api/wallet/disburse/${row.id}/receipt`}
                           >
-                            <Download className="h-3.5 w-3.5" /> Download receipt
+                            <Download className="h-3.5 w-3.5" /> {copyText('workspace.downloadReceipt')}
                           </a>
                         )}
                       </div>
@@ -339,14 +342,14 @@ function History() {
       )}
       <div className="flex items-center justify-between border-t border-zinc-200 px-5 py-3 text-sm dark:border-zinc-800">
         <span className="text-zinc-600 dark:text-zinc-400">
-          Page {page} of {Math.max(pages, 1)}
+          {copyText('common.page')} {page} of {Math.max(pages, 1)}
         </span>
         <div className="flex gap-2">
           <button className={secondary} disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            Previous
+            {copyText('common.previous')}
           </button>
           <button className={secondary} disabled={page >= pages} onClick={() => setPage(page + 1)}>
-            Next
+            {copyText('common.next')}
           </button>
         </div>
       </div>
@@ -355,6 +358,8 @@ function History() {
 }
 
 function DisbursementWorkspace() {
+  const copyText = useTranslations();
+
   const search = useSearchParams();
   const [tab, setTab] = useState<'new' | 'history'>('new');
   const [items, setItems] = useState<Source[]>([]);
@@ -555,12 +560,12 @@ function DisbursementWorkspace() {
   return (
     <div className="ef ef-transfer">
       <Heading
-        title="Disbursements"
+        title={copyText('navigation.disbursements')}
         description="Review deductions and transfer a landlord’s share of cleared rent."
       >
         <Link href={base + '/collections'} className={secondary}>
           <ArrowLeft />
-          Collections
+          {copyText('navigation.collections')}
         </Link>
       </Heading>
       <nav className="ef-tabs" aria-label="Disbursement views">
@@ -572,7 +577,7 @@ function DisbursementWorkspace() {
               : 'New disbursement'}
         </button>
         <button aria-pressed={tab === 'history'} onClick={() => setTab('history')}>
-          History
+          {copyText('operations.history')}
         </button>
       </nav>
       {error && (
@@ -649,7 +654,7 @@ function DisbursementWorkspace() {
                       {selected.landlord.name}
                     </p>
                     <p className="break-all font-mono text-xs text-zinc-600 dark:text-zinc-400">
-                      Wallet {selected.landlord.walletId}
+                      {copyText('navigation.wallet')} {selected.landlord.walletId}
                     </p>
                   </div>
                 </div>
@@ -694,10 +699,10 @@ function DisbursementWorkspace() {
                       setConfirmed(false);
                     }}
                   >
-                    <ArrowLeft className="h-4 w-4" /> Edit details
+                    <ArrowLeft className="h-4 w-4" /> {copyText('workflow.edit')}
                   </button>
                   <button className={primary} disabled={!confirmed || submitting} onClick={confirm}>
-                    {submitting ? 'Submitting…' : 'Confirm disbursement'}
+                    {submitting ? copyText('common.submitting') : 'Confirm disbursement'}
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
@@ -831,7 +836,7 @@ function DisbursementWorkspace() {
                   {selected ? (
                     <div className="grid gap-3 text-sm sm:grid-cols-2">
                       <div>
-                        <p className="text-xs text-zinc-500">Landlord</p>
+                        <p className="text-xs text-zinc-500">{copyText('navigation.landlord')}</p>
                         <p className="font-medium text-zinc-900 dark:text-white">
                           {selected.landlord.name}
                         </p>
@@ -842,10 +847,10 @@ function DisbursementWorkspace() {
                       <div>
                         <p className="text-xs text-zinc-500">Destination platform wallet</p>
                         <p className="break-all font-mono text-zinc-900 dark:text-white">
-                          {selected.landlord.walletId ?? 'Unavailable'}
+                          {selected.landlord.walletId ?? copyText('common.unavailable')}
                         </p>
                         <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                          {selected.landlord.verified ? 'Identity verified' : 'Identity unverified'}{' '}
+                          {selected.landlord.verified ? copyText('common.identityVerified') : 'Identity unverified'}{' '}
                           ·{' '}
                           {selected.landlord.walletAvailable
                             ? 'Wallet active'
@@ -982,7 +987,7 @@ function DisbursementWorkspace() {
                     placeholder="Shown in the landlord transaction record"
                   />
                   <label htmlFor="notes" className={label}>
-                    Internal notes <span className="font-normal text-zinc-500">(optional)</span>
+                    Internal notes <span className="font-normal text-zinc-500">{copyText('workspace.optional')}</span>
                   </label>
                   <textarea
                     id="notes"
@@ -1078,7 +1083,7 @@ function DisbursementWorkspace() {
                   : 'Select a source to see the transfer'}
               </p>
               <div className="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800">
-                <Line title="Gross" value={money(split?.grossKobo)} />
+                <Line title={copyText('operations.gross')} value={money(split?.grossKobo)} />
                 <Line title="Retainer" value={money(split?.retainerKobo)} />
                 <Line title="WHT" value={money(split?.whtKobo)} />
                 <Line title="Other deductions" value={money(0)} />

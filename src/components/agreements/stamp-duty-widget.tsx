@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -92,6 +93,8 @@ export function StampDutyWidget({
   stampDuty,
   onStatusChange,
 }: StampDutyWidgetProps) {
+  const copyText = useTranslations();
+
   const { toast } = useToast();
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
@@ -283,7 +286,7 @@ export function StampDutyWidget({
         </dd>
       </div>
       <div className="flex justify-between gap-2">
-        <dt className="text-zinc-500 dark:text-zinc-400">Rate</dt>
+        <dt className="text-zinc-500 dark:text-zinc-400">{copyText('operations.rate')}</dt>
         <dd className="text-right font-mono text-zinc-900 dark:text-white">{rateLabel}</dd>
       </div>
       <div className="flex justify-between gap-2 sm:col-span-2">
@@ -314,7 +317,7 @@ export function StampDutyWidget({
             <div className="mb-1 flex flex-wrap items-center gap-2">
               <h3 className="font-semibold text-zinc-900 dark:text-white">Stamp duty settled</h3>
               <Badge className="border-primary bg-primary/15 text-[var(--sovereign-hover)] dark:border-primary/20 dark:text-[#6ffbbe]">
-                {currentStatus === 'certificate_issued' ? 'Certificate issued' : 'Paid'}
+                {currentStatus === 'certificate_issued' ? 'Certificate issued' : copyText('common.paid')}
               </Badge>
             </div>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -379,7 +382,7 @@ export function StampDutyWidget({
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-zinc-900 dark:text-white">Stamp duty required</h3>
             <Badge variant="outline" className="border-amber-400 text-amber-700 dark:text-amber-300">
-              Pending
+              {copyText('common.pending')}
             </Badge>
           </div>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -449,7 +452,7 @@ export function StampDutyWidget({
                   {verifying ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Verifying…
+                      {copyText('workspace.verifying')}
                     </>
                   ) : (
                     <>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { AlertCircle, Check, Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -200,6 +201,8 @@ export function SaveBar({
   error?: string;
   labels?: { idle: string; saved: string };
 }) {
+  const copyText = useTranslations();
+
   const saving = state === 'saving';
 
   return (
@@ -207,7 +210,7 @@ export function SaveBar({
       <p aria-live="polite">
         {state === 'saving' && (
           <span className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Saving…
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> {copyText('common.saving')}
           </span>
         )}
         {state === 'saved' && (
@@ -217,7 +220,7 @@ export function SaveBar({
         )}
         {state === 'error' && (
           <span className="flex items-center gap-1.5 text-destructive">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {error || 'Could not save'}
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {error || copyText('operations.couldNotSave')}
           </span>
         )}
         {state === 'dirty' && <span className="text-zinc-500 dark:text-zinc-400">Unsaved changes</span>}
@@ -260,6 +263,8 @@ export function AddRowButton({
 }
 
 export function RemoveRowButton({ onClick, label }: { onClick: () => void; label: string }) {
+  const copyText = useTranslations();
+
   return (
     <Button
       type="button"
@@ -269,7 +274,7 @@ export function RemoveRowButton({ onClick, label }: { onClick: () => void; label
       className="text-zinc-500 hover:text-destructive"
       aria-label={label}
     >
-      Remove
+      {copyText('common.remove')}
     </Button>
   );
 }

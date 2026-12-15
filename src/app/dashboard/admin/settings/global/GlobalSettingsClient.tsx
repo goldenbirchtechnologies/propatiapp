@@ -1,8 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 export default function GlobalSettingsClient() {
+  const copyText = useTranslations();
+
   return (
     <div className="dashboard-content-area">
       {/* Ported from global_settings_configuration_propati_admin.html */}
@@ -29,7 +32,7 @@ export default function GlobalSettingsClient() {
             </button>
             <button className="flex items-center gap-sm px-6 h-11 bg-primary text-zinc-900 dark:text-white font-label-sm rounded-xl hover:bg-primary/90 shadow-none transition-all">
               <AppIcon name="save" className="lucide" />
-              Save Changes
+              {copyText('common.saveChanges')}
             </button>
           </div>
         </div>
@@ -49,15 +52,15 @@ export default function GlobalSettingsClient() {
               </a>
               <a className="flex items-center gap-sm px-md py-sm text-zinc-600 dark:text-zinc-400 hover:bg-white dark:bg-zinc-900 rounded-lg transition-colors font-label-sm" href="#">
                 <AppIcon name="verified_user" className="lucide" />
-                Verification
+                {copyText('navigation.verification')}
               </a>
               <a className="flex items-center gap-sm px-md py-sm border-l-4 border-zinc-200 dark:border-white/[0.08] bg-primary/5 text-zinc-900 dark:text-white font-bold rounded-r-lg transition-colors font-label-sm" href="#">
                 <AppIcon name="security" className="lucide" />
-                Security
+                {copyText('common.security')}
               </a>
               <a className="flex items-center gap-sm px-md py-sm text-zinc-600 dark:text-zinc-400 hover:bg-white dark:bg-zinc-900 rounded-lg transition-colors font-label-sm" href="#">
                 <AppIcon name="notifications" className="lucide" />
-                Notifications
+                {copyText('navigation.notifications')}
               </a>
               <a className="flex items-center gap-sm px-md py-sm text-zinc-600 dark:text-zinc-400 hover:bg-white dark:bg-zinc-900 rounded-lg transition-colors font-label-sm" href="#">
                 <AppIcon name="map" className="lucide" />
@@ -171,7 +174,7 @@ export default function GlobalSettingsClient() {
                 <div className="p-4 bg-surface rounded-lg border border-zinc-200 dark:border-white/[0.08]">
                   <div className="flex justify-between items-start mb-4">
                     <span className="px-2 py-1 bg-secondary-container/20 text-secondary text-[10px] font-bold rounded ">
-                      Document
+                      {copyText('common.document')}
                     </span>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input checked={true} className="sr-only peer" type="checkbox" />
@@ -291,7 +294,7 @@ export default function GlobalSettingsClient() {
                       <p className="font-label-sm text-label-md">NIMC Identity API</p>
                     </div>
                     <span className="px-2 py-0.5 bg-on-tertiary-container/20 text-[#006c49] text-[10px] font-bold rounded">
-                      CONNECTED
+                      {copyText('operations.connected')}
                     </span>
                   </div>
                   <div className="space-y-3">
@@ -302,7 +305,7 @@ export default function GlobalSettingsClient() {
                         type="password"
                         defaultValue="Not configured"
                       />
-                      <button className="absolute right-3 top-1/2 -translate-y-1/2 lucide text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:text-white transition-colors" aria-label="Copy" data-icon="content_copy">
+                      <button className="absolute right-3 top-1/2 -translate-y-1/2 lucide text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:text-white transition-colors" aria-label={copyText('workflow.copy')} data-icon="content_copy">
                         content_copy
                       </button>
                     </div>

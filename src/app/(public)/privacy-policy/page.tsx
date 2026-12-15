@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ import { Button } from '@/components/ui/button';
 const lastUpdated = '1 June 2026';
 
 export default function PrivacyPolicyPage() {
+  const copyText = useTranslations();
+
   return (
     <div className="public-page legal-page min-h-screen bg-background">
       {/* Legal Header */}
@@ -19,13 +22,13 @@ export default function PrivacyPolicyPage() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 relative">
           <div className="max-w-3xl">
             <p className="text-sm font-semibold uppercase tracking-wider text-primary-foreground/80 mb-4">
-              Legal
+              {copyText('navigation.legal')}
             </p>
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold leading-tight">
-              Privacy Policy
+              {copyText('navigation.privacyPolicy')}
             </h1>
             <p className="mt-4 text-primary-foreground/80">
-              Last updated: {lastUpdated}
+              {copyText('workflow.updated')} {lastUpdated}
             </p>
           </div>
         </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -163,6 +164,8 @@ export default function TenantApplicationsClient({
   applications: Application[];
   loadError?: string | null;
 }) {
+  const copyText = useTranslations();
+
   const [filter, setFilter] = useState<ApplicationFilter>('all');
   const [query, setQuery] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -277,7 +280,7 @@ export default function TenantApplicationsClient({
 
       <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-3xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Applications</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{copyText('navigation.applications')}</h1>
           <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">Track each application and see when a landlord needs more information.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -285,7 +288,7 @@ export default function TenantApplicationsClient({
             <Info className="mr-2 h-4 w-4" /> Application help
           </Button>
           {applications.length > 0 && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
-            <Link href="/dashboard/tenant/search"><Building2 className="mr-2 h-4 w-4" /> Explore properties</Link>
+            <Link href="/dashboard/tenant/search"><Building2 className="mr-2 h-4 w-4" /> {copyText('public.exploreProperties')}</Link>
           </Button>}
         </div>
       </header>
@@ -308,20 +311,20 @@ export default function TenantApplicationsClient({
         <section className="rounded-xl border border-red-200 bg-red-50 p-5 dark:border-red-500/20 dark:bg-red-500/[0.08]" role="alert">
           <h2 className="font-semibold text-zinc-900 dark:text-white">Applications couldn’t be loaded</h2>
           <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">{loadError}</p>
-          <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => router.refresh()}>Try again</Button>
+          <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => router.refresh()}>{copyText('common.tryAgain')}</Button>
         </section>
       ) : (
         <>
           {applications.length > 0 && (
             <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Application overview">
-              <Metric title="Submitted" count={counts.pending} caption="Waiting for an initial review" selected={filter === 'pending'} onClick={() => setActiveFilter(filter === 'pending' ? 'all' : 'pending')} icon={Clock3} />
-              <Metric title="In progress" count={counts.underReview} caption="Being reviewed by the property owner" selected={filter === 'under_review'} onClick={() => setActiveFilter(filter === 'under_review' ? 'all' : 'under_review')} icon={FileSearch} />
-              <Metric title="Action required" count={counts.actionRequired} caption="A follow-up was recorded for you" selected={filter === 'action_required'} onClick={() => setActiveFilter(filter === 'action_required' ? 'all' : 'action_required')} icon={Info} />
-              <Metric title="Accepted" count={counts.accepted} caption="Accepted applications" selected={filter === 'accepted'} onClick={() => setActiveFilter(filter === 'accepted' ? 'all' : 'accepted')} icon={CheckCircle2} />
+              <Metric title={copyText('common.submitted')} count={counts.pending} caption="Waiting for an initial review" selected={filter === 'pending'} onClick={() => setActiveFilter(filter === 'pending' ? 'all' : 'pending')} icon={Clock3} />
+              <Metric title={copyText('common.inProgress')} count={counts.underReview} caption="Being reviewed by the property owner" selected={filter === 'under_review'} onClick={() => setActiveFilter(filter === 'under_review' ? 'all' : 'under_review')} icon={FileSearch} />
+              <Metric title={copyText('common.actionRequired')} count={counts.actionRequired} caption="A follow-up was recorded for you" selected={filter === 'action_required'} onClick={() => setActiveFilter(filter === 'action_required' ? 'all' : 'action_required')} icon={Info} />
+              <Metric title={copyText('common.accepted')} count={counts.accepted} caption="Accepted applications" selected={filter === 'accepted'} onClick={() => setActiveFilter(filter === 'accepted' ? 'all' : 'accepted')} icon={CheckCircle2} />
             </section>
           )}
 
-          <section className="space-y-4" aria-label="Applications">
+          <section className="space-y-4" aria-label={copyText('navigation.applications')}>
             {applications.length > 0 && (
               <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
                 <div className="flex flex-col gap-3">
@@ -350,7 +353,7 @@ export default function TenantApplicationsClient({
                   </div>
                   <div className="grid items-end gap-3 md:grid-cols-[minmax(190px,1fr)_160px_160px_auto]">
                     <label className="relative block">
-                      <span className="sr-only">Search applications</span>
+                      <span className="sr-only">{copyText('operations.searchApplications')}</span>
                       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
                       <Input
                         value={query}
@@ -366,7 +369,7 @@ export default function TenantApplicationsClient({
                       <Input type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} className="h-10" aria-label="Submitted through" />
                     </label>
                     <Button type="button" variant="outline" className="h-10" onClick={exportCsv} disabled={filtered.length === 0}>
-                      <ArrowDownToLine className="mr-2 h-4 w-4" /> Export
+                      <ArrowDownToLine className="mr-2 h-4 w-4" /> {copyText('common.export')}
                     </Button>
                   </div>
                 </div>
@@ -378,12 +381,12 @@ export default function TenantApplicationsClient({
                   <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
                     <Building2 className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">No applications yet</h2>
+                  <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">{copyText('workflow.emptyApplications')}</h2>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
                     Start an application from a property listing. You can track the landlord’s response here.
                   </p>
                   <Button asChild className="mt-5 bg-primary text-white hover:bg-primary/90">
-                    <Link href="/dashboard/tenant/search">Explore properties <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                    <Link href="/dashboard/tenant/search">{copyText('public.exploreProperties')} <ArrowRight className="ml-2 h-4 w-4" /></Link>
                   </Button>
                 </section>
               ) : (
@@ -391,7 +394,7 @@ export default function TenantApplicationsClient({
                   <Search className="mx-auto h-5 w-5 text-zinc-500" aria-hidden="true" />
                   <h2 className="mt-3 font-semibold text-zinc-900 dark:text-white">No applications match these filters</h2>
                   <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Adjust your search or date range to see more records.</p>
-                  <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => { setQuery(''); setFromDate(''); setToDate(''); setActiveFilter('all'); }}>Clear filters</Button>
+                  <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => { setQuery(''); setFromDate(''); setToDate(''); setActiveFilter('all'); }}>{copyText('common.clearFilters')}</Button>
                 </section>
               )
             ) : (
@@ -401,13 +404,13 @@ export default function TenantApplicationsClient({
                     <table className="w-full min-w-[1080px] text-left text-sm">
                       <thead className="bg-zinc-50 text-xs font-medium text-zinc-600 dark:bg-white/[0.04] dark:text-zinc-400">
                         <tr>
-                          <th className="px-4 py-3">Property</th>
+                          <th className="px-4 py-3">{copyText('common.property')}</th>
                           <th className="px-4 py-3">Landlord / agent</th>
-                          <th className="px-4 py-3">Advertised rent</th>
-                          <th className="px-4 py-3">Reference</th>
-                          <th className="px-4 py-3">Submitted</th>
+                          <th className="px-4 py-3">{copyText('workflow.rent')}</th>
+                          <th className="px-4 py-3">{copyText('common.reference')}</th>
+                          <th className="px-4 py-3">{copyText('common.submitted')}</th>
                           <th className="px-4 py-3">Current stage</th>
-                          <th className="px-4 py-3 text-right">Actions</th>
+                          <th className="px-4 py-3 text-right">{copyText('common.actions')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
@@ -428,7 +431,7 @@ export default function TenantApplicationsClient({
                                 </div>
                               </td>
                               <td className="px-4 py-4">
-                                <p className="max-w-[190px] truncate font-medium text-zinc-800 dark:text-zinc-200">{item.landlord.fullName || 'Property owner'}</p>
+                                <p className="max-w-[190px] truncate font-medium text-zinc-800 dark:text-zinc-200">{item.landlord.fullName || copyText('common.propertyOwner')}</p>
                                 {item.landlord.email && <a href={'mailto:' + item.landlord.email} className="mt-1 inline-flex max-w-[190px] items-center gap-1 truncate text-xs text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400"><Mail className="h-3 w-3 shrink-0" />{item.landlord.email}</a>}
                               </td>
                               <td className="whitespace-nowrap px-4 py-4">
@@ -442,7 +445,7 @@ export default function TenantApplicationsClient({
                                 {item.requestedInfoAt && item.status === 'under_review' && (
                                   <p className="mt-1.5 max-w-[190px] text-xs leading-5 text-amber-800 dark:text-amber-200">A follow-up is recorded. Review the application notes.</p>
                                 )}
-                                <p className="mt-1 text-xs text-zinc-500">Updated {formatDate(item.updatedAt)}</p>
+                                <p className="mt-1 text-xs text-zinc-500">{copyText('common.updated')} {formatDate(item.updatedAt)}</p>
                               </td>
                               <td className="whitespace-nowrap px-4 py-4 text-right">
                                 <div className="flex justify-end gap-2">
@@ -451,7 +454,7 @@ export default function TenantApplicationsClient({
                                   </Button>
                                   {canWithdraw && (
                                     <Button type="button" variant="ghost" size="sm" className="text-red-700 hover:text-red-800 dark:text-red-300" onClick={() => setWithdrawTarget(item)}>
-                                      Withdraw
+                                      {copyText('workspace.withdraw')}
                                     </Button>
                                   )}
                                 </div>
@@ -481,10 +484,10 @@ export default function TenantApplicationsClient({
                           </div>
                         </div>
                         <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-zinc-100 pt-3 text-sm dark:border-white/[0.06]">
-                          <div><p className="text-xs text-zinc-500">Advertised rent</p><p className="mt-1 font-medium text-zinc-900 dark:text-zinc-100">{formatNairaFull(Number(item.listing.price))}<span className="ml-1 text-xs font-normal text-zinc-500">/ {item.listing.pricePeriod || 'year'}</span></p></div>
-                          <div><p className="text-xs text-zinc-500">Reference</p><p className="mt-1 font-mono text-xs text-zinc-800 dark:text-zinc-200">{applicationReference(item.id)}</p></div>
-                          <div><p className="text-xs text-zinc-500">Submitted</p><p className="mt-1 text-zinc-800 dark:text-zinc-200">{formatDate(item.createdAt)}</p></div>
-                          <div><p className="text-xs text-zinc-500">Landlord</p><p className="mt-1 truncate text-zinc-800 dark:text-zinc-200">{item.landlord.fullName || 'Property owner'}</p></div>
+                          <div><p className="text-xs text-zinc-500">{copyText('workflow.rent')}</p><p className="mt-1 font-medium text-zinc-900 dark:text-zinc-100">{formatNairaFull(Number(item.listing.price))}<span className="ml-1 text-xs font-normal text-zinc-500">/ {item.listing.pricePeriod || 'year'}</span></p></div>
+                          <div><p className="text-xs text-zinc-500">{copyText('common.reference')}</p><p className="mt-1 font-mono text-xs text-zinc-800 dark:text-zinc-200">{applicationReference(item.id)}</p></div>
+                          <div><p className="text-xs text-zinc-500">{copyText('common.submitted')}</p><p className="mt-1 text-zinc-800 dark:text-zinc-200">{formatDate(item.createdAt)}</p></div>
+                          <div><p className="text-xs text-zinc-500">{copyText('navigation.landlord')}</p><p className="mt-1 truncate text-zinc-800 dark:text-zinc-200">{item.landlord.fullName || copyText('common.propertyOwner')}</p></div>
                         </div>
                         {item.requestedInfoAt && item.status === 'under_review' && (
                           <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900 dark:bg-amber-500/10 dark:text-amber-100">A follow-up is recorded. Review the application notes.</p>
@@ -493,7 +496,7 @@ export default function TenantApplicationsClient({
                           <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
                             <Link href={'/dashboard/tenant/applications/' + item.id}>View application <ArrowRight className="ml-2 h-4 w-4" /></Link>
                           </Button>
-                          {canWithdraw && <Button type="button" variant="outline" size="sm" onClick={() => setWithdrawTarget(item)}>Withdraw</Button>}
+                          {canWithdraw && <Button type="button" variant="outline" size="sm" onClick={() => setWithdrawTarget(item)}>{copyText('workspace.withdraw')}</Button>}
                         </div>
                       </article>
                     );
@@ -504,11 +507,11 @@ export default function TenantApplicationsClient({
 
             {filtered.length > 0 && (
               <div className="flex flex-col gap-3 text-sm text-zinc-600 dark:text-zinc-400 sm:flex-row sm:items-center sm:justify-between">
-                <p>Showing {rangeStart}–{rangeEnd} of {filtered.length} matching applications</p>
+                <p>{copyText('common.showing')} {rangeStart}–{rangeEnd} of {filtered.length} matching applications</p>
                 <div className="flex items-center gap-2">
-                  <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
-                  <span aria-live="polite" className="min-w-16 text-center text-xs">Page {page} of {pageCount}</span>
-                  <Button type="button" variant="outline" size="sm" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</Button>
+                  <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>{copyText('common.previous')}</Button>
+                  <span aria-live="polite" className="min-w-16 text-center text-xs">{copyText('common.page')} {page} of {pageCount}</span>
+                  <Button type="button" variant="outline" size="sm" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>{copyText('common.next')}</Button>
                 </div>
               </div>
             )}
@@ -525,12 +528,12 @@ export default function TenantApplicationsClient({
             </DialogDescription>
           </DialogHeader>
           <p className="rounded-lg bg-zinc-50 p-3 font-mono text-xs text-zinc-600 dark:bg-white/[0.04] dark:text-zinc-300">
-            Reference: {withdrawTarget ? applicationReference(withdrawTarget.id) : '—'}
+            {copyText('workspace.referenceCaption')} {withdrawTarget ? applicationReference(withdrawTarget.id) : '—'}
           </p>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setWithdrawTarget(null)} disabled={withdrawing}>Keep application</Button>
             <Button type="button" variant="destructive" onClick={withdrawApplication} disabled={withdrawing || isPending}>
-              <XCircle className="mr-2 h-4 w-4" />{withdrawing ? 'Withdrawing…' : 'Confirm withdrawal'}
+              <XCircle className="mr-2 h-4 w-4" />{withdrawing ? 'Withdrawing…' : copyText('workspace.confirmWithdrawal')}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Check, ReceiptText, Headphones, Building2, Users } from 'lucide-react';
@@ -55,6 +56,8 @@ const money = (value: number, currency = 'NGN') =>
 const limit = (value: number) => (value === -1 ? 'Unlimited' : String(value));
 
 export default function SubscriptionPage() {
+  const copyText = useTranslations();
+
   const { organization } = useActiveOrganization();
   const query = useQuery({
     queryKey: ['estate-settings', 'subscription', organization?.id],
@@ -68,7 +71,7 @@ export default function SubscriptionPage() {
   return (
     <div className="em-work">
       <WorkspaceHeading
-        title="Subscription"
+        title={copyText('sections.subscription')}
         description="Check plan limits, compare options and find your receipts."
       >
         <Link className="ew-button ew-primary" href="/contact-us">
@@ -81,7 +84,7 @@ export default function SubscriptionPage() {
           <h2>No organization linked</h2>
           <p>Create an organization to access its plan and billing information.</p>
           <Link className="ew-button ew-primary" href={`${ROOT}/organizations/new`}>
-            Create organization
+            {copyText('workspace.createOrganization')}
           </Link>
         </section>
       )}
@@ -89,7 +92,7 @@ export default function SubscriptionPage() {
         <>
           <section className="ew-panel ew-plan">
             <div className="ew-pad ew-featured">
-              <p>Current plan</p>
+              <p>{copyText('operations.currentPlan')}</p>
               <h2>{data.planDetails?.name || data.org.planTier}</h2>
               <p>{data.org.name}</p>
               <Status value={data.subscription?.status || 'No subscription recorded'} />
@@ -142,7 +145,7 @@ export default function SubscriptionPage() {
                     <header>
                       <h3>{plan.name}</h3>
                       {activeTier === plan.id && (
-                        <span className="ew-tag">Current plan</span>
+                        <span className="ew-tag">{copyText('operations.currentPlan')}</span>
                       )}
                     </header>
                     <p>
@@ -179,40 +182,40 @@ export default function SubscriptionPage() {
                   <thead>
                     <tr className="border-b border-border text-xs text-muted-foreground">
                       <th scope="col" className="py-3 pr-4">
-                        Date / Reference
+                        {copyText('operations.dateReference')}
                       </th>
                       <th scope="col" className="py-3 pr-4">
-                        Amount
+                        {copyText('common.amount')}
                       </th>
                       <th scope="col" className="py-3 pr-4">
-                        Status
+                        {copyText('common.status')}
                       </th>
                       <th scope="col" className="py-3">
-                        Receipt
+                        {copyText('workspace.receipt')}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.billingHistory.map((item) => (
                       <tr key={item.id} className="border-b border-border last:border-0">
-                        <td data-label="Date / Reference" className="py-4 pr-4">
+                        <td data-label={copyText('operations.dateReference')} className="py-4 pr-4">
                           <p>{dateLabel(item.date)}</p>
                           <p className="mt-1 max-w-52 break-all text-xs text-muted-foreground">
                             {item.reference}
                           </p>
                         </td>
-                        <td data-label="Amount" className="whitespace-nowrap py-4 pr-4">
+                        <td data-label={copyText('common.amount')} className="whitespace-nowrap py-4 pr-4">
                           {money(item.amount, item.currency || 'NGN')}
                         </td>
-                        <td data-label="Status" className="py-4 pr-4">
+                        <td data-label={copyText('common.status')} className="py-4 pr-4">
                           <Status value={item.status} />
                         </td>
-                        <td data-label="Receipt" className="py-4">
+                        <td data-label={copyText('workspace.receipt')} className="py-4">
                           <Link
                             className="text-primary underline"
                             href={`${ROOT}/payments/${item.id}/receipt`}
                           >
-                            View receipt
+                            {copyText('workflow.receipt')}
                           </Link>
                         </td>
                       </tr>

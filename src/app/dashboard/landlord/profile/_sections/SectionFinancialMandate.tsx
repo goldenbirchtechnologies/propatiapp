@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { ArrowUpRight, BadgeCheck, Landmark, ReceiptText, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -43,6 +44,9 @@ export function SectionFinancialMandate({
   payoutForm?: React.ReactNode;
   onChange: (patch: Partial<LandlordProfileValues>) => void;
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const feeType = profile.managementFeeType;
   const isPercentage = feeType === 'percentage';
 
@@ -50,7 +54,7 @@ export function SectionFinancialMandate({
     <div className="space-y-5">
       {(!payoutForm || settlement.linked) && (
         <SubSection
-          title="Payout account"
+          title={copyText('workspace.payoutAccount')}
           description="Cleared rent is paid only to the verified settlement account on your account."
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -143,7 +147,7 @@ export function SectionFinancialMandate({
             {feeType
               ? isPercentage
                 ? `A ${profile.managementFeeValue || '0'}% management fee will be recorded against rent collections for this owner.`
-                : `A fixed ₦${Number(profile.managementFeeValue || 0).toLocaleString('en-NG')} monthly management fee will be recorded against this owner.`
+                : `A fixed ₦${Number(profile.managementFeeValue || 0).toLocaleString(regionTag)} monthly management fee will be recorded against this owner.`
               : 'No management fee is configured. Rent collection and payouts are unaffected.'}
           </p>
         </div>
@@ -156,9 +160,9 @@ export function SectionFinancialMandate({
         <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
           <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
             <KeyValue label="Maintenance reserve">{fees.reservePercent}%</KeyValue>
-            <KeyValue label="Agency fee">{percent(fees.agencyFeeRate)}</KeyValue>
-            <KeyValue label="Agreement fee">{percent(fees.agreementFeeRate)}</KeyValue>
-            <KeyValue label="Caution deposit">{percent(fees.cautionDepositRate)}</KeyValue>
+            <KeyValue label={copyText('workflow.agency')}>{percent(fees.agencyFeeRate)}</KeyValue>
+            <KeyValue label={copyText('workflow.agreement')}>{percent(fees.agreementFeeRate)}</KeyValue>
+            <KeyValue label={copyText('common.cautionDeposit')}>{percent(fees.cautionDepositRate)}</KeyValue>
           </div>
           <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
             <KeyValue label="VAT on platform fees">{percent(fees.vatRate)}</KeyValue>

@@ -79,13 +79,13 @@ export function humanizePaymentType(value: string) {
     labels[value] ?? value.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase())
   );
 }
-export const money = (minor: number, currency = 'NGN') =>
-  new Intl.NumberFormat('en-NG', { style: 'currency', currency, minimumFractionDigits: 2 }).format(
+export const money = (minor: number, currency = 'NGN', region = 'en-NG') =>
+  new Intl.NumberFormat(region, { style: 'currency', currency, minimumFractionDigits: 2 }).format(
     minor / 100,
   );
-export const localDate = (date: string | null) =>
+export const localDate = (date: string | null, region = 'en-NG') =>
   date
-    ? new Date(date).toLocaleDateString('en-NG', {
+    ? new Date(date).toLocaleDateString(region, {
         timeZone: 'Africa/Lagos',
         day: '2-digit',
         month: 'short',

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { AgentPageHeader } from '../_lib/agent-ui';
 import { account as ui, Completion } from '../_lib/account';
 import { useMemo, useState } from 'react';
@@ -201,6 +202,8 @@ function Detail({
   action?: () => void;
   actionLabel?: string;
 }) {
+  const copyText = useTranslations();
+
   const hasValue = Boolean(value);
   return (
     <div className="min-w-0">
@@ -211,7 +214,7 @@ function Detail({
           hasValue ? 'font-medium text-zinc-900 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400',
         )}
       >
-        {value || 'Not added'}
+        {value || copyText('account.notAdded')}
       </dd>
       {!hasValue && action ? (
         <button
@@ -305,6 +308,8 @@ export default function AgentProfileClient({
   user: AgentProfileData;
   settlement: SettlementSummary;
 }) {
+  const copyText = useTranslations();
+
   const { data: kyc, loading: kycLoading, error: kycError, reload } = useKycStatus();
   const [editor, setEditor] = useState<AgentProfileEditor | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -625,7 +630,7 @@ export default function AgentProfileClient({
             </Link>
             <button type="button" onClick={() => setEditor('professional')} className={ui.primary}>
               <Pencil />
-              Edit profile
+              {copyText('navigation.editProfile')}
             </button>
           </>
         }
@@ -699,9 +704,9 @@ export default function AgentProfileClient({
           </section>
           <section className={cn(ui.panel, 'p-5')}>
             <div className="flex items-center gap-3">
-              <Completion value={completion} label="Profile completion" />
+              <Completion value={completion} label={copyText('workspace.profileCompletion')} />
               <div>
-                <h2 className="font-semibold">Profile completion</h2>
+                <h2 className="font-semibold">{copyText('workspace.profileCompletion')}</h2>
                 <p className={ui.muted}>Excludes verification and payout setup.</p>
               </div>
             </div>
@@ -747,7 +752,7 @@ export default function AgentProfileClient({
                   >
                     <span>{item.label}</span>
                     <span className={item.complete ? 'text-emerald-800 dark:text-emerald-300' : ''}>
-                      {item.complete ? 'Complete' : 'Missing'}
+                      {item.complete ? copyText('common.complete') : 'Missing'}
                     </span>
                   </li>
                 ))}
@@ -767,7 +772,7 @@ export default function AgentProfileClient({
                 action={
                   <EditButton
                     onClick={() => setEditor('professional')}
-                    label={professionalTitle ? 'Edit' : 'Complete'}
+                    label={professionalTitle ? copyText('common.edit') : copyText('common.complete')}
                   />
                 }
               />
@@ -788,13 +793,13 @@ export default function AgentProfileClient({
               </div>
               <dl className="mt-6 grid gap-x-6 gap-y-5 border-t border-zinc-200 pt-5 sm:grid-cols-2 dark:border-zinc-800">
                 <Detail
-                  label="Professional title"
+                  label={copyText('operations.professionalTitle')}
                   value={onboarding.profile.professionalTitle || license?.licenseType}
                   action={() => setEditor('professional')}
                   actionLabel="Add title"
                 />
                 <Detail
-                  label="Years of experience"
+                  label={copyText('operations.yearsOfExperience')}
                   value={
                     onboarding.profile.yearsExperience != null
                       ? `${onboarding.profile.yearsExperience} year${onboarding.profile.yearsExperience === 1 ? '' : 's'}`
@@ -858,7 +863,7 @@ export default function AgentProfileClient({
               />
               <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-zinc-200 py-3 dark:border-zinc-800">
                 <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Business verification
+                  {copyText('onboarding.businessVerification')}
                 </span>
                 <StatusBadge
                   tone={
@@ -866,10 +871,10 @@ export default function AgentProfileClient({
                   }
                 >
                   {businessVerification
-                    ? 'Verified'
+                    ? copyText('common.verified')
                     : business.agentType
-                      ? 'Not verified'
-                      : 'Not started'}
+                      ? copyText('common.notVerified')
+                      : copyText('common.notStarted')}
                 </StatusBadge>
                 <span className="text-xs text-zinc-500 dark:text-zinc-400">
                   Reviewed separately from the information below.
@@ -883,7 +888,7 @@ export default function AgentProfileClient({
                   actionLabel="Add business"
                 />
                 <Detail
-                  label="Registration"
+                  label={copyText('operations.registration')}
                   value={titleCase(registration)}
                   action={() => setEditor('business')}
                   actionLabel="Add registration"
@@ -901,19 +906,19 @@ export default function AgentProfileClient({
                   actionLabel="Add contact"
                 />
                 <Detail
-                  label="Authorized representative"
+                  label={copyText('workflow.representative')}
                   value={representative}
                   action={() => setEditor('business')}
                   actionLabel="Add representative"
                 />
                 <Detail
-                  label="Business structure"
+                  label={copyText('operations.businessStructure')}
                   value={titleCase(business.businessStructure)}
                   action={() => setEditor('business')}
                   actionLabel="Add structure"
                 />
                 <Detail
-                  label="Relationship"
+                  label={copyText('common.relationship')}
                   value={agentTypeLabel(business.agentType as AgentType)}
                   action={() => setEditor('business')}
                   actionLabel="Set relationship"
@@ -935,14 +940,14 @@ export default function AgentProfileClient({
                       className="size-4 text-emerald-700 dark:text-emerald-300"
                       aria-hidden="true"
                     />
-                    Service areas
+                    {copyText('discovery.serviceAreas')}
                   </h3>
                   <div className="mt-3 rounded-lg bg-zinc-50 px-3.5 py-3 dark:bg-zinc-900">
                     <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                      Primary operating location
+                      {copyText('operations.primaryOperatingLocation')}
                     </p>
                     <p className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                      {primaryLocation || 'Not added'}
+                      {primaryLocation || copyText('account.notAdded')}
                     </p>
                   </div>
                   <div className="mt-4">
@@ -964,7 +969,7 @@ export default function AgentProfileClient({
                       className="size-4 text-emerald-700 dark:text-emerald-300"
                       aria-hidden="true"
                     />
-                    Services offered
+                    {copyText('discovery.servicesOffered')}
                   </h3>
                   <div className="mt-3">
                     <ListValues
@@ -980,7 +985,7 @@ export default function AgentProfileClient({
                       className="size-4 text-emerald-700 dark:text-emerald-300"
                       aria-hidden="true"
                     />
-                    Property specializations
+                    {copyText('operations.propertySpecializations')}
                   </h3>
                   <div className="mt-3">
                     <ListValues
@@ -1015,7 +1020,7 @@ export default function AgentProfileClient({
                       action={() => setEditor('coverage')}
                     />
                     <Detail
-                      label="Experience range"
+                      label={copyText('operations.experienceRange')}
                       value={services.experienceRange ? `${services.experienceRange} years` : ''}
                       action={() => setEditor('coverage')}
                     />
@@ -1032,13 +1037,13 @@ export default function AgentProfileClient({
               />
               <div className="mt-5 grid overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800 sm:grid-cols-2 lg:grid-cols-4">
                 <Metric
-                  label="Active listings"
+                  label={copyText('common.activeListings')}
                   value={user.managedListings.length}
                   detail={user.managedListings.length ? 'View your listings' : 'No active listings'}
                   href="/dashboard/agent/listings"
                 />
                 <Metric
-                  label="Completed mandates"
+                  label={copyText('discovery.completedMandates')}
                   value={user.agentAgreements.length}
                   detail={user.agentAgreements.length ? 'Open signed mandates' : 'No completed mandates'}
                   href="/dashboard/agent/deals"
@@ -1094,7 +1099,7 @@ export default function AgentProfileClient({
                   href="/dashboard/agent?onboarding=1"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
                 >
-                  Continue onboarding
+                  {copyText('onboarding.continueOnboarding')}
                   <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               </div>
@@ -1132,7 +1137,7 @@ export default function AgentProfileClient({
                   </span>
                   <div>
                     <h2 className="text-[15px] font-semibold text-zinc-950 dark:text-white">
-                      Identity verification
+                      {copyText('common.identityVerification')}
                     </h2>
                     <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
                       Powered by Dojah. Sensitive numbers are never shown here.
@@ -1174,7 +1179,7 @@ export default function AgentProfileClient({
                       <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{check.detail}</p>
                     </div>
                     <StatusBadge tone={check.verified ? 'verified' : 'not_started'}>
-                      {check.verified ? 'Verified' : 'Outstanding'}
+                      {check.verified ? copyText('common.verified') : copyText('workspace.outstanding')}
                     </StatusBadge>
                   </li>
                 ))}
@@ -1202,13 +1207,13 @@ export default function AgentProfileClient({
                       className={cn('size-3.5', kycLoading && 'animate-spin motion-reduce:animate-none')}
                       aria-hidden="true"
                     />
-                    Refresh
+                    {copyText('common.refresh')}
                   </button>
                   <Link
                     href="/dashboard/verification/dojah-kyc"
                     className="inline-flex h-8 items-center rounded-lg bg-[var(--sovereign)] px-2.5 text-xs font-semibold text-white hover:bg-[var(--sovereign-hover)]"
                   >
-                    {identityVerified ? 'View details' : 'Continue'}
+                    {identityVerified ? copyText('dashboard.viewDetails') : copyText('common.continue')}
                   </Link>
                 </div>
               </div>
@@ -1233,11 +1238,11 @@ export default function AgentProfileClient({
               </div>
               <dl className="mt-4 space-y-3 border-y border-zinc-200 py-3 dark:border-zinc-800">
                 <div className="flex items-start justify-between gap-3">
-                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">Settlement account</dt>
+                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">{copyText('operations.settlementAccount')}</dt>
                   <dd className="text-right text-xs font-medium text-zinc-800 dark:text-zinc-200">
                     {settlement.settlement.linked
                       ? `${settlement.settlement.bankName ?? 'Bank account'} · ${settlement.settlement.accountNumberMasked ?? '••••'}`
-                      : 'Not connected'}
+                      : copyText('workflow.disconnected')}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-3">
@@ -1274,7 +1279,7 @@ export default function AgentProfileClient({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="text-[15px] font-semibold text-zinc-950 dark:text-white">
-                    Security and login
+                    {copyText('account.securityAndLogin')}
                   </h2>
                   <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
                     Account security stays in the dedicated settings area.
@@ -1288,17 +1293,17 @@ export default function AgentProfileClient({
                   <dd className="text-xs font-medium text-zinc-800 dark:text-zinc-200">Email sign-in</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">Two-factor authentication</dt>
+                  <dt className="text-xs text-zinc-500 dark:text-zinc-400">{copyText('account.twoFactorAuthentication')}</dt>
                   <dd>
                     <StatusBadge tone={mfaEnabled ? 'verified' : 'not_started'}>
-                      {mfaEnabled ? 'Enabled' : 'Not enabled'}
+                      {mfaEnabled ? copyText('workspace.enabled') : copyText('operations.notEnabled')}
                     </StatusBadge>
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-xs text-zinc-500 dark:text-zinc-400">Last login</dt>
                   <dd className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
-                    {user.lastLogin ? formatDate(user.lastLogin) : 'Not recorded'}
+                    {user.lastLogin ? formatDate(user.lastLogin) : copyText('common.notRecorded')}
                   </dd>
                 </div>
               </dl>

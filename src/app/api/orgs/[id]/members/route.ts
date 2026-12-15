@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { getOrgPropertyAccess } from '@/lib/org-property-access';
 import { OrgMemberRole, OrgMemberStatus } from '@prisma/client';
 import { z } from 'zod';
+import { organisationInvitation } from '@/i18n/communication';
 import { sendEmail } from '@/lib/email';
 import { getAppUrl } from '@/lib/urls';
 
@@ -153,18 +154,12 @@ export async function POST(
         });
 
         const reactAcceptUrl = `${getAppUrl()}/orgs/${id}/invite/accept?token=${updated.inviteToken}`;
-        const reactHtml = `
-          <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h1 style="color: #1e3a5f;">You're Invited Back!</h1>
-            <p>${user.fullName} has invited you to rejoin <strong>${org.name}</strong> on PropatiBox.</p>
-            <a href="${reactAcceptUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Accept Invitation</a>
-          </div>
-        `;
         try {
           await sendEmail({
             to: updated.user.email,
-            subject: `You're invited back to ${org.name} on PropatiBox`,
-            html: reactHtml,
+            ...await organisationInvitation(existingUser.preferredLanguage, {
+              kind: 'rejoin', name: user.fullName, organisation: org.name, url: reactAcceptUrl,
+            }),
           });
         } catch (error) {
           console.error('Failed to send reactivation invitation email:', error);
@@ -191,23 +186,12 @@ export async function POST(
     });
 
     const acceptUrl = `${getAppUrl()}/orgs/${id}/invite/accept?token=${member.inviteToken}`;
-    const inviteHtml = `
-      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h1 style="color: #1e3a5f;">You're Invited!</h1>
-        <p>${user.fullName} has invited you to join <strong>${org.name}</strong> on PropatiBox.</p>
-        <p>Click the button below to accept the invitation:</p>
-        <a href="${acceptUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Accept Invitation</a>
-        <p style="margin-top: 16px; color: #666;">If the button doesn't work, copy and paste this URL into your browser:<br/>${acceptUrl}</p>
-      </div>
-    `;
-    const inviteText = `You're invited!\n\n${user.fullName} has invited you to join ${org.name} on PropatiBox.\n\nAccept your invitation by visiting:\n${acceptUrl}\n\nIf you did not expect this invitation, you can ignore this email.`;
-
     try {
       await sendEmail({
         to: validated.email,
-        subject: `Invitation to join ${org.name} on PropatiBox`,
-        html: inviteHtml,
-        text: inviteText,
+        ...await organisationInvitation(existingUser?.preferredLanguage, {
+          kind: 'join', name: user.fullName, organisation: org.name, url: acceptUrl,
+        }),
       });
     } catch (error) {
       console.error('Failed to send invitation email:', error);

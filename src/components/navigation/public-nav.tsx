@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -18,6 +19,8 @@ const navLinks = [
 ];
 
 export default function PublicNav() {
+  const copyText = useTranslations();
+
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -105,14 +108,14 @@ export default function PublicNav() {
               href={userId ? '/dashboard' : '/sign-in'}
               className="hidden sm:inline-flex items-center justify-center h-10 px-3.5 rounded-xl border border-zinc-300 dark:border-white/[0.08] bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold transition-colors"
             >
-              Switch Role
+              {copyText('navigation.switchRole')}
             </Link>
 
             <Link
               href={userId ? '/dashboard/landlord/properties/new' : '/signup'}
               className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-primary hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:hover:bg-[var(--sovereign-hover)] text-white text-xs font-semibold shadow-sm transition-colors"
             >
-              <span className="hidden sm:inline">List Property</span>
+              <span className="hidden sm:inline">{copyText('navigation.listProperty')}</span>
               <span className="sm:hidden">List</span>
             </Link>
 
@@ -120,20 +123,20 @@ export default function PublicNav() {
               <Link href="/dashboard" className="hidden md:inline-flex ml-1">
                 <img
                   src={user?.imageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.fullName || 'User')}&background=10b981&color=fff`}
-                  alt={user?.fullName || 'User'}
+                  alt={user?.fullName || copyText('common.user')}
                   className="w-9 h-9 rounded-full ring-2 ring-primary/30 object-cover shadow-sm"
                 />
               </Link>
             ) : (
               <div className="hidden md:flex items-center gap-2 ml-1">
                 <Link href="/sign-in" className="text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white px-3 py-2">
-                  Sign in
+                  {copyText('navigation.signIn')}
                 </Link>
                 <Link
                   href="/signup"
                   className="inline-flex items-center px-4 py-2 text-sm font-semibold bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-xl hover:bg-black dark:hover:bg-zinc-100 transition-colors"
                 >
-                  Get Started
+                  {copyText('navigation.getStarted')}
                 </Link>
               </div>
             )}
@@ -180,32 +183,32 @@ export default function PublicNav() {
                   href={userId ? '/dashboard' : '/sign-in'}
                   className="block w-full text-center py-2.5 rounded-xl border border-zinc-200 dark:border-white/[0.08] text-sm font-semibold text-zinc-700 dark:text-zinc-300"
                 >
-                  Switch Role
+                  {copyText('navigation.switchRole')}
                 </Link>
                 <Link
                   href={userId ? '/dashboard/landlord/properties/new' : '/signup'}
                   className="block w-full text-center py-2.5 rounded-xl bg-primary text-white text-sm font-semibold"
                 >
-                  List Property
+                  {copyText('navigation.listProperty')}
                 </Link>
               </div>
               <div className="pt-3 border-t border-zinc-200 dark:border-white/[0.06] flex gap-2">
                 {userId ? (
                   <>
                     <Link href="/dashboard" className="flex-1 text-center py-2.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-sm font-semibold">
-                      Dashboard
+                      {copyText('navigation.dashboard')}
                     </Link>
                     <a href="/api/auth/sign-out" className="flex-1 text-center py-2.5 rounded-xl border border-zinc-200 dark:border-white/[0.08] text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-                      Sign Out
+                      {copyText('navigation.signOut')}
                     </a>
                   </>
                 ) : (
                   <>
                     <Link href="/sign-in" className="flex-1 text-center py-2.5 rounded-xl border border-zinc-200 dark:border-white/[0.08] text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-                      Sign in
+                      {copyText('navigation.signIn')}
                     </Link>
                     <Link href="/signup" className="flex-1 text-center py-2.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-sm font-semibold">
-                      Get Started
+                      {copyText('navigation.getStarted')}
                     </Link>
                   </>
                 )}

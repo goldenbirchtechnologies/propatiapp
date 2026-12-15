@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -79,6 +80,8 @@ export default function LandlordLeasesClient({
   occupancy,
   monthStart,
 }: Props) {
+  const copyText = useTranslations();
+
   const [tab, setTab] = useState('all');
   const [propertyId, setPropertyId] = useState('');
   const [search, setSearch] = useState('');
@@ -170,14 +173,14 @@ export default function LandlordLeasesClient({
   return (
     <div className={`${s.workspace} ${r.workspace}`}>
       <PageHead
-        title="Leases & agreements"
+        title={copyText('sections.leasesAndAgreements')}
         description="Track signatures, renewal dates and deposits."
         actions={
           <>
             <Export name="leases-agreements" rows={exportRows} />
             <Link className={s.primary} href={create}>
               <Plus size={16} />
-              New agreement
+              {copyText('workspace.newAgreement')}
             </Link>
           </>
         }
@@ -225,14 +228,14 @@ export default function LandlordLeasesClient({
               }}
             />
             <Filter
-              label="Property"
+              label={copyText('common.property')}
               value={propertyId}
               onChange={(v) => {
                 setPropertyId(v);
                 setPage(1);
               }}
             >
-              <option value="">All properties</option>
+              <option value="">{copyText('navigation.allProperties')}</option>
               {Array.from(properties, ([id, title]) => (
                 <option key={id} value={id}>
                   {title}
@@ -249,7 +252,7 @@ export default function LandlordLeasesClient({
           >
             <Link className={s.btn} href={create}>
               <Plus size={15} />
-              Create agreement
+              {copyText('workspace.createAgreement')}
             </Link>
           </Blank>
         ) : !results.length ? (
@@ -259,7 +262,7 @@ export default function LandlordLeasesClient({
             detail="Try a different property, tenant or lease status."
           >
             <button className={s.btn} onClick={reset}>
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           </Blank>
         ) : (
@@ -267,12 +270,12 @@ export default function LandlordLeasesClient({
             <table className={r.table}>
               <thead>
                 <tr>
-                  <th>Property / unit</th>
-                  <th>Tenant</th>
-                  <th>Status</th>
+                  <th>{copyText('workspace.propertyUnit')}</th>
+                  <th>{copyText('navigation.tenant')}</th>
+                  <th>{copyText('common.status')}</th>
                   <th>Lease term</th>
-                  <th>Rent</th>
-                  <th>Contact</th>
+                  <th>{copyText('navigation.rent')}</th>
+                  <th>{copyText('common.contact')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -293,7 +296,7 @@ export default function LandlordLeasesClient({
                       <td data-label="Tenant">
                         {l.tenant.fullName}{' '}
                         {l.tenant.kycVerified && (
-                          <BadgeCheck className="inline" size={15} aria-label="Verified" />
+                          <BadgeCheck className="inline" size={15} aria-label={copyText('common.verified')} />
                         )}
                         <small>{l.tenant.email}</small>
                         <small>{l.tenant.phone}</small>
@@ -304,10 +307,10 @@ export default function LandlordLeasesClient({
                           text={
                             closed
                               ? l.status === 'terminated'
-                                ? 'Terminated'
-                                : 'Expired'
+                                ? copyText('common.terminated')
+                                : copyText('common.expired')
                               : active
-                                ? 'Active'
+                                ? copyText('common.active')
                                 : label(l.status)
                           }
                         />
@@ -340,7 +343,7 @@ export default function LandlordLeasesClient({
         <Pager total={results.length} page={page} setPage={setPage} />
       </section>
       <div className={s.pair}>
-        <Panel title="Stamp duty" icon={Stamp}>
+        <Panel title={copyText('common.stampDuty')} icon={Stamp}>
           <strong>
             {stampHealth.certified} of {leases.length} certificates issued
           </strong>

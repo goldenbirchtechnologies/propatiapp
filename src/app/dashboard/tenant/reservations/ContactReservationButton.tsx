@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LoaderCircle, MessageSquare } from 'lucide-react';
@@ -13,6 +14,8 @@ export default function ContactReservationButton({
   listingTitle: string;
   compact?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +49,7 @@ export default function ContactReservationButton({
         : 'inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-white transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:cursor-wait disabled:opacity-60'}
     >
       {pending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <MessageSquare className="h-4 w-4" />}
-      {pending ? 'Opening…' : 'Contact host'}
+      {pending ? copyText('workflow.opening') : 'Contact host'}
     </button>
     {error && <span role="alert" className="max-w-48 text-xs leading-4 text-rose-700 dark:text-rose-300">{error}</span>}
   </span>;

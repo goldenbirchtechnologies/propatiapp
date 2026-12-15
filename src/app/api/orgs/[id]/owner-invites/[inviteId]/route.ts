@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { organisationInvitation, invitationLanguage } from '@/i18n/communication';
 import { sendEmail } from '@/lib/email';
 import { getAppUrl } from '@/lib/urls';
 import { randomBytes } from 'crypto';
@@ -34,7 +35,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const token = randomBytes(32).toString('hex');
     const updated = await prisma.ownerInvite.update({ where: { id: inviteId }, data: { token }, select: { id: true, email: true, status: true } });
     const acceptUrl = `${getAppUrl()}/orgs/${orgId}/owner-invite/accept?token=${token}`;
-    await sendEmail({ to: updated.email, subject: `Reminder: property ownership invitation from ${user.fullName}`, html: `<p>${user.fullName} sent you a reminder to review the ownership invitation for ${invite.listing.title}.</p><p><a href="${acceptUrl}">Review invitation</a></p>`, text: `Review your property ownership invitation: ${acceptUrl}` });
+    await sendEmail({
+        to: updated.email,
+        ...await organisationInvitation(await invitationLanguage(updated.email), {
+          kind: 'ownerReminder', property: invite.listing.title,
+          name: user.fullName, url: acceptUrl,
+        }),
+      });
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ error: 'Invalid invitation action' }, { status: 400 });

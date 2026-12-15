@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { createMaintenanceTicketSchema } from '@/lib/validators';
@@ -209,7 +210,7 @@ export async function POST(
       if (saved.unitId && saved.buildingId) await tx.buildingActivity.create({ data: { buildingId: saved.buildingId, actorId: user.id, action: 'unit.maintenance.created', summary: `${reference} was opened for the unit.`, metadata: { unitId: saved.unitId, ticketId: saved.id } } });
       if (validated.tenantId) await tx.notification.create({ data: {
         userId: validated.tenantId, type: 'maintenance', title: 'Maintenance request received',
-        body: `${reference} was opened for your property.`, data: { ticketId: saved.id, reference },
+        body: `${reference} was opened for your property.`, data: { alert: alertData('opened', { reference }), ticketId: saved.id, reference },
       } });
       return saved;
     });
@@ -228,8 +229,7 @@ export async function POST(
       notificationService.notifyUsersForEvent({
         userIds: notifyUserIds,
         type: 'maintenance',
-        title: 'Maintenance Ticket Created',
-        message: `A maintenance ticket has been raised for ${ticket.building?.name || ticket.listing?.title || 'a property'}. Priority: ${validated.priority}.`,
+        event: { name: 'repairCreated', property: ticket.building?.name || ticket.listing?.title || '', priority: validated.priority },
         actionUrl: `/dashboard/estate-manager/maintenance/${ticket.id}`,
         metadata: { ticketId: ticket.id, listingId: ticket.listingId, buildingId: ticket.buildingId },
         channels: ['inapp'],

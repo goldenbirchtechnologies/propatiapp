@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CheckCircle2, AlertCircle, Loader2, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,8 @@ export function NipostAddressWidget({
   address,
   onValidated,
 }: NipostAddressWidgetProps) {
+  const copyText = useTranslations();
+
   const { toast } = useToast();
   const [validating, setValidating] = useState(false);
   const [result, setResult] = useState<NipostValidationResult | null>(null);
@@ -129,7 +132,7 @@ export function NipostAddressWidget({
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
             <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">NIPOST Address Validation</h3>
-            <Badge variant="outline">Optional</Badge>
+            <Badge variant="outline">{copyText('common.optional')}</Badge>
           </div>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-3">
             Validate the property's postal code against the official Nigerian Postal Service database.

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { money } from '../_finance/model';
 
 import { useState } from 'react';
@@ -53,6 +54,8 @@ type Rent = {
 };
 
 export default function LandlordFinancialsPage() {
+  const copyText = useTranslations();
+
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [property, setProperty] = useState('');
@@ -111,11 +114,11 @@ export default function LandlordFinancialsPage() {
           </button>
           <Link className={s.btn} href={finance + '/reports'}>
             <FileText size={16} />
-            Reports
+            {copyText('navigation.reports')}
           </Link>
           <Link className={s.primary} href={finance + '/invoices?new=1'}>
             <Plus size={17} />
-            Create invoice
+            {copyText('workspace.createInvoice')}
           </Link>
         </>
       }
@@ -188,7 +191,7 @@ export default function LandlordFinancialsPage() {
                 {overdue.map((row) => (
                   <div className={s.row} key={row.id}>
                     <div className={s.grow}>
-                      <strong>{row.agreement?.tenant?.fullName || 'Tenant'}</strong>
+                      <strong>{row.agreement?.tenant?.fullName || copyText('navigation.tenant')}</strong>
                       <small>{row.agreement?.listing?.title}</small>
                     </div>
                     <Status value="overdue" text={count(days(row.dueDate), 'day')} />
@@ -240,7 +243,7 @@ export default function LandlordFinancialsPage() {
             ) : (
               <Empty
                 icon={Building2}
-                title="No listings yet"
+                title={copyText('operations.noListingsYet')}
                 action={
                   <Link className={s.link} href={root + '/listing/new'}>
                     Add a listing
@@ -255,7 +258,7 @@ export default function LandlordFinancialsPage() {
         <section className={r.directory}>
           <div className={r.heading}>
             <h2>
-              Recent payments <span>{transactions.length}</span>
+              {copyText('dashboard.recentPayments')} <span>{transactions.length}</span>
             </h2>
             <div className={s.actions}>
               <Link className={s.btn} href={finance + '/withdrawals'}>
@@ -278,8 +281,8 @@ export default function LandlordFinancialsPage() {
             </div>
           </div>
           <div className={r.toolbar}>
-            <Filter label="Property" value={property} onChange={setProperty}>
-              <option value="">All properties</option>
+            <Filter label={copyText('common.property')} value={property} onChange={setProperty}>
+              <option value="">{copyText('navigation.allProperties')}</option>
               {data.filters.properties.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.title}
@@ -288,7 +291,7 @@ export default function LandlordFinancialsPage() {
             </Filter>
             <div className={f.range}>
               <label>
-                From
+                {copyText('common.from')}
                 <input
                   type="date"
                   value={from}
@@ -297,7 +300,7 @@ export default function LandlordFinancialsPage() {
                 />
               </label>
               <label>
-                To
+                {copyText('common.to')}
                 <input
                   type="date"
                   min={from || undefined}
@@ -336,7 +339,7 @@ export default function LandlordFinancialsPage() {
                 ) : (
                   <Blank
                     icon={Banknote}
-                    title="No payments yet"
+                    title={copyText('dashboard.noPaymentsYet')}
                     detail="Your latest payments will appear here once you start collecting rent."
                   />
                 )

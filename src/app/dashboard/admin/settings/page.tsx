@@ -1,12 +1,16 @@
+import { getTranslations } from 'next-intl/server';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { ADMIN_NAVIGATION } from '@/lib/navigation';
 import { DashboardShell } from '@/components/layout/DashboardShell';
+import { LanguageSetting } from '@/components/features/localization/locale-switcher';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 
 export default async function AdminSettingsPage() {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
@@ -24,16 +28,17 @@ export default async function AdminSettingsPage() {
     <DashboardShell navigation={ADMIN_NAVIGATION} userRole="admin" userName={displayName} userAvatar={user.avatarUrl || undefined}>
 
       <ErrorBoundary>
+        <LanguageSetting />
 
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Settings</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.settings')}</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1">Configure platform settings and preferences.</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">Total Users</p>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">{copyText('workflow.users')}</p>
             <p className="text-2xl font-bold text-zinc-900 dark:text-white mt-2">{userCount.toLocaleString()}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">

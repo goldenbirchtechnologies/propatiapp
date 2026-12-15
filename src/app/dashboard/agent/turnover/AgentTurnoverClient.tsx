@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ClipboardCheck, Plus, KeyRound, Building2, Clock, ListChecks } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
@@ -40,6 +41,9 @@ type Task = {
 };
 
 export default function AgentTurnoverClient({ properties }: { properties: Property[] }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -138,7 +142,7 @@ export default function AgentTurnoverClient({ properties }: { properties: Proper
   return (
     <div className={ops.page}>
       <AgentPageHeader
-        title="Turnover tasks"
+        title={copyText('navigation.turnoverTasks')}
         description="Track handovers, cleaning and key returns across your properties."
         actions={
           <>
@@ -159,13 +163,13 @@ export default function AgentTurnoverClient({ properties }: { properties: Proper
       <AgentSummary label="Turnover summary">
         <AgentStatCard label="To do" icon={<ListChecks />} value={count('pending', 'assigned')} />
         <AgentStatCard
-          label="In progress"
+          label={copyText('common.inProgress')}
           icon={<Clock />}
           accent="amber"
           value={count('in_progress')}
         />
-        <AgentStatCard label="Completed" icon={<ClipboardCheck />} value={count('completed')} />
-        <AgentStatCard label="Properties" icon={<Building2 />} value={properties.length} />
+        <AgentStatCard label={copyText('common.completed')} icon={<ClipboardCheck />} value={count('completed')} />
+        <AgentStatCard label={copyText('navigation.properties')} icon={<Building2 />} value={properties.length} />
       </AgentSummary>
       {open && (
         <section className={ops.panel}>
@@ -174,7 +178,7 @@ export default function AgentTurnoverClient({ properties }: { properties: Proper
           </div>
           <form className={ops.form} onSubmit={createTask}>
             <label>
-              Property
+              {copyText('common.property')}
               <select
                 required
                 value={listingId}
@@ -203,10 +207,10 @@ export default function AgentTurnoverClient({ properties }: { properties: Proper
                 disabled={saving}
                 onClick={() => setOpen(false)}
               >
-                Cancel
+                {copyText('common.cancel')}
               </button>
               <button className={ops.primary} disabled={saving || loading || !!error}>
-                {saving ? 'Saving…' : 'Create task'}
+                {saving ? copyText('common.saving') : 'Create task'}
               </button>
             </div>
           </form>
@@ -256,12 +260,12 @@ export default function AgentTurnoverClient({ properties }: { properties: Proper
                     <h3>{task.notes || 'Property handover'}</h3>
                     <p>
                       {task.listing?.title || 'Property task'} ·{' '}
-                      {task.assignedToUser?.fullName || 'Unassigned'} · {task.priority} priority
+                      {task.assignedToUser?.fullName || copyText('common.unassigned')} · {task.priority} priority
                     </p>
                     {task.scheduledStart && (
                       <p>
                         Starts{' '}
-                        {new Date(task.scheduledStart).toLocaleString('en-NG', {
+                        {new Date(task.scheduledStart).toLocaleString(regionTag, {
                           dateStyle: 'medium',
                           timeStyle: 'short',
                         })}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +13,8 @@ export interface Step8Props {
 }
 
 export default function Step8Photos({ value = [], onChange }: Step8Props) {
+  const copyText = useTranslations();
+
   const [dragOver, setDragOver] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -105,7 +108,7 @@ export default function Step8Photos({ value = [], onChange }: Step8Props) {
       </div>
 
       {uploading && (
-        <div className="text-xs text-zinc-600 dark:text-zinc-400">Uploading... {progress}%</div>
+        <div className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('workspace.uploading')} {progress}%</div>
       )}
 
       {value.length > 0 && (

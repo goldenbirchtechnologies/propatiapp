@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { IdCard, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { SectionPanel } from '../_components/parts';
 import { Badge } from '@/components/ui/badge';
@@ -23,10 +24,12 @@ export function SectionIdentity({
   ninVerified: boolean;
   incomeVerified: boolean;
 }) {
+  const copyText = useTranslations();
+
   return (
     <SectionPanel
       index={2}
-      title="Identity verification"
+      title={copyText('common.identityVerification')}
       description="Your ID is checked by our verification partner. It cannot be edited here."
     >
       <div className="space-y-3">
@@ -44,7 +47,7 @@ export function SectionIdentity({
         />
         <StatusRow
           icon={<ShieldCheck className="h-4 w-4" aria-hidden />}
-          label="Income"
+          label={copyText('operations.income')}
           ok={incomeVerified}
           hint="Payslip or bank statement"
           optional
@@ -79,6 +82,8 @@ function StatusRow({
   hint: string;
   optional?: boolean;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="flex items-center gap-3 rounded-lg border border-zinc-200 px-4 py-3 dark:border-white/[0.08]">
       <span className="text-zinc-400 dark:text-zinc-500">{icon}</span>
@@ -88,13 +93,13 @@ function StatusRow({
       </div>
       {ok ? (
         <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-          Verified
+          {copyText('common.verified')}
         </Badge>
       ) : optional ? (
-        <Badge variant="secondary">Optional</Badge>
+        <Badge variant="secondary">{copyText('common.optional')}</Badge>
       ) : (
         <Badge className="gap-1 bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
-          <ShieldAlert className="h-3 w-3" aria-hidden /> Not verified
+          <ShieldAlert className="h-3 w-3" aria-hidden /> {copyText('common.notVerified')}
         </Badge>
       )}
     </div>

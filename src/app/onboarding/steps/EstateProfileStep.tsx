@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Landmark } from 'lucide-react';
 import { onboardingEstateProfileSchema } from '@/lib/validators';
@@ -19,6 +20,8 @@ import ContactStep from './ContactStep';
  * ESVARBON professional credential for the licensed surveyor behind it.
  */
 export default function EstateProfileStep({ facts, onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [legalEntityName, setLegalEntityName] = useState('');
   const [isCorporate, setIsCorporate] = useState(true);
   const [cacTinNumber, setCacTinNumber] = useState('');
@@ -96,7 +99,7 @@ export default function EstateProfileStep({ facts, onSaved }: StepProps) {
         </DField>
 
         <DField
-          label="Professional credential"
+          label={copyText('discovery.professionalCredential')}
           note="NIESV / ESVARBON"
           error={fieldErrors.professionalCredentialNumber}
         >
@@ -120,7 +123,7 @@ export default function EstateProfileStep({ facts, onSaved }: StepProps) {
           />
         </DField>
 
-        <DField label="Business phone" note="Optional" error={fieldErrors.businessPhone}>
+        <DField label={copyText('workspace.businessPhone')} note="Optional" error={fieldErrors.businessPhone}>
           <DInput
             value={businessPhone}
             onChange={(e) => setBusinessPhone(e.target.value)}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Users, Download, UserPlus, UserCheck, Clock, Bell, ArrowRight, RefreshCw } from 'lucide-react';
@@ -44,6 +45,8 @@ function daysUntil(value: string): number | null {
 }
 
 export default function EstateManagerTenantsPage() {
+  const copyText = useTranslations();
+
   const { organization, loading: orgLoading } = useActiveOrganization();
   const orgId = organization?.id;
   const { data, isLoading, error, refetch, isFetching } = useTenants(orgId ?? '');
@@ -93,7 +96,7 @@ export default function EstateManagerTenantsPage() {
       <NoOrgState
         title="No organisation"
         description="Create an organisation to manage tenancies."
-        actionLabel="Create organisation"
+        actionLabel={copyText('operations.createOrganisation')}
         actionHref={base + '/organizations/new'}
       />
     );
@@ -111,7 +114,7 @@ export default function EstateManagerTenantsPage() {
   ] as const;
   return (
     <Workspace
-      title="Tenants & residents"
+      title={copyText('navigation.tenantsAndResidents')}
       description={
         <>
           Manage tenancies at {organization.name}.
@@ -123,7 +126,7 @@ export default function EstateManagerTenantsPage() {
         <>
           <Button variant="outline" onClick={exportCsv} disabled={!filtered.length}>
             <Download />
-            Export CSV
+            {copyText('common.exportCsv')}
           </Button>
           <Button asChild>
             <Link href={base + '/portfolio?tab=units'}>
@@ -146,12 +149,12 @@ export default function EstateManagerTenantsPage() {
         count={filtered.length}
         tools={
           <>
-            {isFetching && <RefreshCw size={15} className="animate-spin" aria-label="Refreshing" />}
+            {isFetching && <RefreshCw size={15} className="animate-spin" aria-label={copyText('operations.refreshing')} />}
             <SearchField placeholder="Search by name, unit or email" value={query} onChange={setQuery} />
-            <Filter label="Occupancy status" value={statusFilter} onChange={setStatusFilter}>
+            <Filter label={copyText('operations.occupancyStatus')} value={statusFilter} onChange={setStatusFilter}>
               {statuses.map((row) => (
                 <option key={row.status} value={row.status}>
-                  {row.status === 'ALL' ? 'All statuses' : row.label}
+                  {row.status === 'ALL' ? copyText('common.allStatuses') : row.label}
                 </option>
               ))}
             </Filter>
@@ -169,7 +172,7 @@ export default function EstateManagerTenantsPage() {
             >
               <Button asChild variant="outline">
                 <Link href={base + '/portfolio?tab=units'}>
-                  View units
+                  {copyText('workspace.viewUnits')}
                   <ArrowRight />
                 </Link>
               </Button>
@@ -179,11 +182,11 @@ export default function EstateManagerTenantsPage() {
           <table className="em-table">
             <thead>
               <tr>
-                <th>Tenant</th>
-                <th>Unit</th>
-                <th>Status</th>
+                <th>{copyText('navigation.tenant')}</th>
+                <th>{copyText('common.unit')}</th>
+                <th>{copyText('common.status')}</th>
                 <th>Lease ends</th>
-                <th>Actions</th>
+                <th>{copyText('common.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -197,14 +200,14 @@ export default function EstateManagerTenantsPage() {
                           {initialsOf(t.name)}
                         </span>
                         <div>
-                          {t.name || 'Tenant'}
+                          {t.name || copyText('navigation.tenant')}
                           <small>
                             <a href={`mailto:${t.email}`}>{t.email}</a>
                           </small>
                         </div>
                       </div>
                     </td>
-                    <td data-label="Unit">{t.unit === '-' ? 'Unassigned' : t.unit}</td>
+                    <td data-label="Unit">{t.unit === '-' ? copyText('common.unassigned') : t.unit}</td>
                     <td data-label="Status">
                       <StatusPill value={t.status} />
                     </td>
@@ -222,7 +225,7 @@ export default function EstateManagerTenantsPage() {
                             : base + '/portfolio?tab=units'
                         }
                       >
-                        View unit <ArrowRight size={15} />
+                        {copyText('operations.viewUnit')} <ArrowRight size={15} />
                       </Link>
                     </td>
                   </tr>

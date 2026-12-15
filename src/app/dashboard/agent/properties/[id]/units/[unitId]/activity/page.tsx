@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { getCachedAgentEstate, loadEstateActivity, unitById, formatDate } from '@/lib/agent-workspace';
@@ -6,6 +7,8 @@ import { SectionCard } from '@/components/agent/workspace/workspace-ui';
 export const dynamic = 'force-dynamic';
 
 export default async function UnitActivityPage({ params }: { params: Promise<{ id: string; unitId: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -18,7 +21,7 @@ export default async function UnitActivityPage({ params }: { params: Promise<{ i
   const activity = await loadEstateActivity(estate, user.id, unit.kind === 'unit' ? unit.id : undefined);
 
   return (
-    <SectionCard title="Unit activity" description="Recorded events relevant to this unit and its estate.">
+    <SectionCard title={copyText('operations.unitActivity')} description="Recorded events relevant to this unit and its estate.">
       {activity.length === 0 ? (
         <p className="text-sm text-zinc-500">No activity has been recorded yet.</p>
       ) : (

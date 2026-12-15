@@ -1,11 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { RefreshCw } from 'lucide-react';
 import { TENANT_NAVIGATION } from '@/lib/navigation';
 import TenantRailShell from '@/components/layout/TenantRailShell';
 
 export default function TenantError({ reset }: { reset: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <TenantRailShell userRole="tenant" navigation={TENANT_NAVIGATION} hideOnboardingOverlay>
       <section
@@ -20,10 +23,10 @@ export default function TenantError({ reset }: { reset: () => void }) {
             onClick={reset}
           >
             <RefreshCw size={16} />
-            Try again
+            {copyText('common.tryAgain')}
           </button>
           <Link href="/dashboard/tenant" className="text-primary hover:underline">
-            Dashboard
+            {copyText('navigation.dashboard')}
           </Link>
         </div>
       </section>

@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
@@ -31,6 +32,8 @@ function initials(name: string) {
 }
 
 export default async function AdminOverviewPage() {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'admin') redirect('/dashboard/tenant');
@@ -91,7 +94,7 @@ export default async function AdminOverviewPage() {
 
           {/* KPI Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard label="Total Users" value={totalUsers.toLocaleString()} sub={`${activeUsers.toLocaleString()} active · ${newToday} new today`} icon={Users} />
+            <StatCard label={copyText('workflow.users')} value={totalUsers.toLocaleString()} sub={`${activeUsers.toLocaleString()} active · ${newToday} new today`} icon={Users} />
             <StatCard label="Pending Verifications" value={String(pendingVerifications)} sub="Awaiting review" icon={UserCheck} />
             <StatCard label="Platform Revenue (GTV)" value={formatCurrency(gtv / 100)} sub={`${totalTransactions.toLocaleString()} transactions`} icon={Wallet} />
             <StatCard label="Active Disputes" value={String(disputeCount)} sub={`${escrowedTransactions} held`} icon={Flag} />
@@ -134,7 +137,7 @@ export default async function AdminOverviewPage() {
                 <h3 className="text-zinc-900 dark:text-white font-semibold text-sm mb-2">Trend Snapshot</h3>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                   Revenue tracked to date includes{' '}
-                  <span className="font-semibold text-zinc-900 dark:text-white">released</span> and{' '}
+                  <span className="font-semibold text-zinc-900 dark:text-white">released</span> {copyText('authentication.and')}{' '}
                   <span className="font-semibold text-[#4edea3]">held</span> transactions.
                   {disputeCount > 0 && <> <span className="text-red-400 font-bold">{disputeCount}</span> open disputes require attention.</>}
                 </p>

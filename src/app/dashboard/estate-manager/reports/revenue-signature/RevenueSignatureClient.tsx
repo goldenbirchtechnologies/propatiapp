@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, BarChart3, Download, FileText, Home, Receipt, Wallet } from 'lucide-react';
@@ -29,6 +30,8 @@ type Revenue = {
   revenueBreakdown: { transactions: number }[];
 };
 export default function RevenueSignatureClient() {
+  const copyText = useTranslations();
+
   const now = new Date().getFullYear();
   const [year, setYear] = useState(now);
   const [format, setFormat] = useState('csv');
@@ -72,13 +75,13 @@ export default function RevenueSignatureClient() {
       >
         <Link className="ef-btn" href={base + '/reports'}>
           <ArrowLeft />
-          Reports
+          {copyText('navigation.reports')}
         </Link>
       </Heading>
       <section className="ef-panel">
         <div className="ef-tools">
           <h2>Annual breakdown</h2>
-          <select aria-label="Year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          <select aria-label={copyText('operations.year')} value={year} onChange={(e) => setYear(Number(e.target.value))}>
             {Array.from({ length: now - 2019 }, (_, i) => (
               <option key={i}>{now - i}</option>
             ))}
@@ -93,7 +96,7 @@ export default function RevenueSignatureClient() {
           </select>
           <button className="ef-btn ef-primary" disabled={!hasData} onClick={exportSummary}>
             <Download />
-            Export
+            {copyText('common.export')}
           </button>
         </div>
       </section>
@@ -108,7 +111,7 @@ export default function RevenueSignatureClient() {
           <Empty icon={BarChart3} title={'No revenue for ' + year}>
             <p>Try another year or review your billing records.</p>
             <Link className="ef-btn" href={base + '/billing'}>
-              View invoices
+              {copyText('workspace.viewInvoices')}
             </Link>
           </Empty>
         </section>
@@ -128,7 +131,7 @@ export default function RevenueSignatureClient() {
             />
             <Metric
               icon={Receipt}
-              label="Service charges"
+              label={copyText('common.serviceCharges')}
               value={money(months.reduce((s, m) => s + m.service, 0))}
             />
             <Metric

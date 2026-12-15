@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -106,7 +107,7 @@ export async function POST(
           type: 'payment',
           title: 'Funds Released',
           body: `₦${((Number(transaction.payeeAmount) || Number(transaction.amount)) / 100).toLocaleString()} has been released to your account for ${transaction.listing?.title ?? "property"}.`,
-          data: { transactionId: transaction.id, type: 'release' },
+          data: { alert: alertData('released', { amount: (Number(transaction.payeeAmount) || Number(transaction.amount)) / 100, property: transaction.listing?.title ?? '' }), transactionId: transaction.id, type: 'release' },
         },
       });
     }
@@ -137,7 +138,7 @@ export async function POST(
           type: 'payment',
           title: 'Commission Released',
           body: `Your commission of ₦${(Number(transaction.agentCommission) / 100).toLocaleString()} for ${transaction.listing?.title ?? "property"} has been released.`,
-          data: { transactionId: transaction.id, type: 'commission_release' },
+          data: { alert: alertData('commission', { amount: Number(transaction.agentCommission) / 100, property: transaction.listing?.title ?? '' }), transactionId: transaction.id, type: 'commission_release' },
         },
       });
     }
@@ -168,7 +169,7 @@ export async function POST(
           type: 'payment',
           title: 'Refund Processed',
           body: `Your payment of ₦${(Number(transaction.amount) / 100).toLocaleString()} for ${transaction.listing?.title ?? "property"} has been refunded.`,
-          data: { transactionId: transaction.id, type: 'refund' },
+          data: { alert: alertData('refund', { amount: Number(transaction.amount) / 100, property: transaction.listing?.title ?? '' }), transactionId: transaction.id, type: 'refund' },
         },
       });
     }

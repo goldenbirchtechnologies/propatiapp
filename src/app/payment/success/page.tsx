@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
@@ -30,6 +31,8 @@ const NEXT_STEPS = [
 ];
 
 export default function PaymentSuccessPage() {
+  const copyText = useTranslations();
+
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-2xl px-4 py-16">
@@ -66,11 +69,11 @@ export default function PaymentSuccessPage() {
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
               <Button asChild variant="outline">
                 <a href="/dashboard/payments/receipts/42B7A9.pdf" download>
-                  Download receipt
+                  {copyText('workspace.downloadReceipt')}
                 </a>
               </Button>
               <Button asChild>
-                <Link href="/dashboard">Back to dashboard</Link>
+                <Link href="/dashboard">{copyText('workflow.dashboard')}</Link>
               </Button>
             </div>
           </CardContent>

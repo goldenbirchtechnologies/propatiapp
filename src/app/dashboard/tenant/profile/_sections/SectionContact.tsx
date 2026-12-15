@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +33,8 @@ export function SectionContact({
   error?: string;
   onSave: (values: ContactValues) => void;
 }) {
+  const copyText = useTranslations();
+
   const [values, setValues] = useState<ContactValues>(initial);
   const savedPhone = Boolean(initial.phone) && values.phone?.trim() === initial.phone;
   const verified = phoneVerified && savedPhone;
@@ -48,7 +51,7 @@ export function SectionContact({
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           id="fullName"
-          label="Full name"
+          label={copyText('common.fullName')}
           value={values.fullName}
           onChange={(v) => set('fullName', v)}
           required
@@ -56,7 +59,7 @@ export function SectionContact({
         <div className="space-y-1.5">
           <TextField
             id="phone"
-            label="Phone number"
+            label={copyText('common.phoneNumber')}
             type="tel"
             value={values.phone ?? ''}
             placeholder="+234 801 234 5678"
@@ -69,7 +72,7 @@ export function SectionContact({
           />
           {verified && (
             <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-              Phone verified
+              {copyText('operations.phoneVerified')}
             </Badge>
           )}
           {savedPhone && !verified && (
@@ -80,7 +83,7 @@ export function SectionContact({
         </div>
         <TextField
           id="contactAddressLine1"
-          label="Address"
+          label={copyText('common.address')}
           className="sm:col-span-2"
           value={values.addressLine1 ?? ''}
           placeholder="12 Bode Thomas Street"
@@ -88,7 +91,7 @@ export function SectionContact({
         />
         <TextField
           id="contactCity"
-          label="City"
+          label={copyText('common.city')}
           value={values.city ?? ''}
           placeholder="Surulere"
           onChange={(v) => set('city', v || null)}

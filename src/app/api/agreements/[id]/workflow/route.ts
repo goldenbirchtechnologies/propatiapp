@@ -345,8 +345,7 @@ export async function POST(
         .notifyUsersForEvent({
           userIds: reviewers.map((reviewer) => reviewer.id),
           type: 'agreement',
-          title: 'Agreement review required',
-          message: `${agreement.listing.title} is waiting for ${timelineLabel.toLowerCase()}.`,
+          event: { name: 'review', property: agreement.listing.title, stage: nextStatus },
           actionUrl: '/dashboard/admin/agreements',
           metadata: { agreementId: agreement.id },
           channels: ['inapp'],
@@ -361,8 +360,7 @@ export async function POST(
             .notifyUsersForEvent({
               userIds: [signerId],
               type: 'agreement',
-              title: 'Agreement ready for signature',
-              message: `${agreement.listing.title} has been issued for your signature.`,
+              event: { name: 'signature', property: agreement.listing.title },
               actionUrl:
                 signerId === agreement.landlordId
                   ? `/dashboard/landlord/agreements/${agreement.id}`
@@ -386,8 +384,7 @@ export async function POST(
             .notifyUsersForEvent({
               userIds: [signerId],
               type: 'agreement',
-              title: 'Signature reminder',
-              message: `${agreement.listing.title} is still waiting for your signature.`,
+              event: { name: 'reminder', property: agreement.listing.title },
               actionUrl:
                 signerId === agreement.landlordId
                   ? `/dashboard/landlord/agreements/${agreement.id}`

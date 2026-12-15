@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Info, Printer, ArrowRight } from 'lucide-react';
@@ -20,6 +21,8 @@ import {
 } from '@/lib/tenant-payments';
 
 export default function AutomatedMonthlyStatementClient({ data }: { data: TenantFinanceData }) {
+  const copyText = useTranslations();
+
   const [month, setMonth] = useState(currentMonth(new Date(data.generatedAt)));
   const [currency, setCurrency] = useState('NGN');
   const [property, setProperty] = useState('');
@@ -41,7 +44,7 @@ export default function AutomatedMonthlyStatementClient({ data }: { data: Tenant
   return (
     <FinanceLayout
       view="statements"
-      title="Statements"
+      title={copyText('navigation.statements')}
       description="Review charges, payments and balances by month."
       actions={
         <>
@@ -51,7 +54,7 @@ export default function AutomatedMonthlyStatementClient({ data }: { data: Tenant
             disabled={statement.missingDates}
           >
             <Printer size={15} />
-            Print
+            {copyText('workflow.print')}
           </button>
           {!statement.missingDates && (
             <DownloadButton href={statementUrl} filename={`propatibox-statement-${month}.pdf`} />
@@ -66,7 +69,7 @@ export default function AutomatedMonthlyStatementClient({ data }: { data: Tenant
         <div className="finance-actions">
           <button
             className="finance-button"
-            aria-label="Previous month"
+            aria-label={copyText('workspace.previousMonth')}
             onClick={() => changeMonth(-1)}
           >
             <ChevronLeft size={16} />
@@ -84,7 +87,7 @@ export default function AutomatedMonthlyStatementClient({ data }: { data: Tenant
           </label>
           <button
             className="finance-button"
-            aria-label="Next month"
+            aria-label={copyText('workspace.nextMonth')}
             disabled={month >= currentMonth()}
             onClick={() => changeMonth(1)}
           >
@@ -119,7 +122,7 @@ export default function AutomatedMonthlyStatementClient({ data }: { data: Tenant
             <dd>{data.tenantName}</dd>
           </div>
           <div>
-            <dt>Property</dt>
+            <dt>{copyText('common.property')}</dt>
             <dd>{propertyName}</dd>
           </div>
         </dl>
@@ -148,10 +151,10 @@ export default function AutomatedMonthlyStatementClient({ data }: { data: Tenant
             <table className="finance-table">
               <thead>
                 <tr>
-                  <th>Date</th>
+                  <th>{copyText('common.date')}</th>
                   <th>Description / reference</th>
                   <th className="numeric">Charge</th>
-                  <th className="numeric">Payment</th>
+                  <th className="numeric">{copyText('common.payment')}</th>
                   <th className="numeric">Balance</th>
                 </tr>
               </thead>
@@ -189,7 +192,7 @@ export default function AutomatedMonthlyStatementClient({ data }: { data: Tenant
                   <tr>
                     <th>Payment date</th>
                     <th>Property / reference</th>
-                    <th className="numeric">Amount</th>
+                    <th className="numeric">{copyText('common.amount')}</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { Check, X } from 'lucide-react';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
@@ -7,6 +8,8 @@ import { InfoGrid, SectionCard, StatLine, StatusPill, statusTone } from '@/compo
 export const dynamic = 'force-dynamic';
 
 export default async function EstateMandatePage({ params }: { params: Promise<{ id: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -34,7 +37,7 @@ export default async function EstateMandatePage({ params }: { params: Promise<{ 
             <div className="space-y-1">
               <StatLine label="Effective from" value={formatDate(estate.mandate.effectiveFrom)} />
               <StatLine label="Effective until" value={formatDate(estate.mandate.effectiveUntil)} />
-              <StatLine label="Accepted" value={formatDate(estate.mandate.acceptedAt)} />
+              <StatLine label={copyText('common.accepted')} value={formatDate(estate.mandate.acceptedAt)} />
               <StatLine label="Assignment reference" value={estate.mandate.assignmentIds.join(', ') || 'Not provided'} />
               <StatLine label="Mandate agreement" value="No signed mandate document is on file for this assignment." />
               <StatLine label="Power of attorney" value="Not recorded for this assignment." />
@@ -71,7 +74,7 @@ export default async function EstateMandatePage({ params }: { params: Promise<{ 
           <div className="space-y-1">
             <StatLine label="Total units" value={estate.units.length} />
             <StatLine label="Manageable" value={estate.units.length - restrictedUnits.length} />
-            <StatLine label="Restricted" value={restrictedUnits.length} />
+            <StatLine label={copyText('common.restricted')} value={restrictedUnits.length} />
           </div>
           {restrictedUnits.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -82,10 +85,10 @@ export default async function EstateMandatePage({ params }: { params: Promise<{ 
           )}
         </SectionCard>
 
-        <SectionCard title="Verification">
+        <SectionCard title={copyText('navigation.verification')}>
           <div className="space-y-1">
-            <StatLine label="Property verification" value={<StatusPill tone={statusTone(estate.verificationStatus)}>{estate.verificationStatus.replaceAll('_', ' ')}</StatusPill>} />
-            <StatLine label="Verification tier" value={estate.verificationTier ?? 'Not applicable'} />
+            <StatLine label={copyText('navigation.propertyVerification')} value={<StatusPill tone={statusTone(estate.verificationStatus)}>{estate.verificationStatus.replaceAll('_', ' ')}</StatusPill>} />
+            <StatLine label={copyText('discovery.verificationTier')} value={estate.verificationTier ?? 'Not applicable'} />
             <StatLine label="Mandate status" value={<StatusPill tone={statusTone(estate.mandate.status)}>{estate.mandate.status}</StatusPill>} />
           </div>
         </SectionCard>

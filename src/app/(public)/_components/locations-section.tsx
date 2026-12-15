@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import React from 'react';
 
 const hubs = [
@@ -7,6 +8,8 @@ const hubs = [
 ];
 
 export default function LocationsSection() {
+  const copyText = useTranslations();
+
   return (
     <section className="w-full py-20 lg:py-24 bg-[#0a0a0a]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-12">
@@ -27,7 +30,7 @@ export default function LocationsSection() {
                 <span className="w-2.5 h-2.5 rounded-full animate-ping bg-emerald-400" />
                 <h3 className="text-lg font-bold text-white">Where to search</h3>
               </div>
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">LISTINGS</span>
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">{copyText('navigation.listings')}</span>
             </div>
             <div className="space-y-3.5">
               {hubs.map((h) => (
@@ -56,7 +59,7 @@ export default function LocationsSection() {
               <div className="rounded-lg bg-[#101513] p-5">
                 <h4 className="text-sm font-semibold text-white">Check the marketplace for current availability</h4>
                 <p className="mt-2 text-xs leading-relaxed text-gray-400">Listings are added by property owners and agents. Use the search filters to find a suitable area, price, and property type.</p>
-                <a href="/listings" className="mt-4 inline-flex text-xs font-semibold text-emerald-400 hover:underline">Browse listings <span className="ml-1">→</span></a>
+                <a href="/listings" className="mt-4 inline-flex text-xs font-semibold text-emerald-400 hover:underline">{copyText('dashboard.browseListings')} <span className="ml-1">→</span></a>
               </div>
             </div>
           </div>

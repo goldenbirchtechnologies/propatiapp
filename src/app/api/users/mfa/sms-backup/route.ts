@@ -1,3 +1,4 @@
+import { communication } from '@/i18n/communication';
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
   try {
     const [mfa, account] = await Promise.all([
       prisma.userMfa.findUnique({ where: { userId: user.id } }),
-      prisma.user.findUnique({ where: { id: user.id }, select: { phone: true, phoneVerified: true } }),
+      prisma.user.findUnique({ where: { id: user.id }, select: { phone: true, phoneVerified: true, preferredLanguage: true } }),
     ]);
     if (!mfa?.totpVerified || mfa.status !== 'active') {
       return response({ success: false, error: 'Enable an authenticator app before adding SMS backup.' }, 409);
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
       try {
         await sendSecuritySMS({
           to: toSmsFormat(account.phone),
-          message: `Your PropatiBox security code is ${code}. It expires in 10 minutes. Do not share this code.`,
+          message: (await communication(account.preferredLanguage))('notifications.securityOtp', {code}),
         });
       } catch (error) {
         await prisma.userMfa.updateMany({ where: { userId: user.id, smsCodeHash: codeHash }, data: { smsCodeHash: null, smsCodeExpiresAt: null, smsCodeAttempts: 0, smsCodePurpose: null } });

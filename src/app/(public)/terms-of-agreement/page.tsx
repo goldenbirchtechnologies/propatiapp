@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 
 /* ================================================================
@@ -10,6 +11,8 @@ import * as React from 'react';
 const lastUpdated = '10 October 2026';
 
 export default function TermsOfAgreementPage() {
+  const copyText = useTranslations();
+
   return (
     <div className="public-page legal-page min-h-screen bg-background">
       {/* Legal Header */}
@@ -18,13 +21,13 @@ export default function TermsOfAgreementPage() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 relative">
           <div className="max-w-3xl">
             <p className="text-sm font-semibold uppercase tracking-wider text-primary-foreground/80 mb-4">
-              Legal
+              {copyText('navigation.legal')}
             </p>
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold leading-tight">
-              Terms &amp; Conditions
+              {copyText('authentication.termsAndConditions')}
             </h1>
             <p className="mt-4 text-primary-foreground/80">
-              Last updated: {lastUpdated}
+              {copyText('workflow.updated')} {lastUpdated}
             </p>
           </div>
         </div>
@@ -67,7 +70,7 @@ export default function TermsOfAgreementPage() {
               <div>
                 <h2 className="text-xl font-bold text-foreground">5. User Roles and Responsibilities</h2>
                 <p className="mt-2 text-zinc-500">
-                  The Platform assigns roles based on your interaction: <strong>Landlord</strong> (property owners listing properties), <strong>Tenant</strong> (individuals seeking to rent), <strong>Agent</strong> (licensed real estate practitioners), <strong>Estate Manager</strong> (property management professionals), and <strong>Admin</strong> (platform administrators). Each role has distinct permissions and responsibilities as outlined in the role-specific features of the Platform. Users must accurately represent their role and provide supporting documentation when requested.
+                  The Platform assigns roles based on your interaction: <strong>{copyText('navigation.landlord')}</strong> (property owners listing properties), <strong>{copyText('navigation.tenant')}</strong> (individuals seeking to rent), <strong>{copyText('navigation.agent')}</strong> (licensed real estate practitioners), <strong>{copyText('navigation.estateManager')}</strong> (property management professionals), and <strong>{copyText('sections.admin')}</strong> (platform administrators). Each role has distinct permissions and responsibilities as outlined in the role-specific features of the Platform. Users must accurately represent their role and provide supporting documentation when requested.
                 </p>
               </div>
 

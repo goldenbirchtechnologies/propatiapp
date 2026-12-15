@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -46,18 +47,20 @@ import {
 import type { UnitView } from '../../../../_portfolio/unit';
 
 function Tenancy({ unit, full = false, open }: { unit: UnitView; full?: boolean; open?: () => void }) {
+  const copyText = useTranslations();
+
   const tenant = unit.currentTenant;
   const agreement = unit.agreements.find(
     (a) => a.tenant.id === tenant?.id && !['terminated', 'expired'].includes(a.status)
   );
   return (
     <Panel
-      title="Tenancy"
+      title={copyText('operations.tenancy')}
       icon={UserRound}
       action={
         open && (
           <button className={s.link} onClick={open}>
-            Details <ArrowRight size={14} />
+            {copyText('common.details')} <ArrowRight size={14} />
           </button>
         )
       }
@@ -104,7 +107,7 @@ function Tenancy({ unit, full = false, open }: { unit: UnitView; full?: boolean;
         </>
       ) : (
         <>
-          <p className={s.lead}>No tenant assigned</p>
+          <p className={s.lead}>{copyText('operations.noTenantAssigned')}</p>
           <p className={s.copy}>
             {unit.operationalStatus === 'available'
               ? 'This unit is available for a new tenancy.'
@@ -121,6 +124,8 @@ function Tenancy({ unit, full = false, open }: { unit: UnitView; full?: boolean;
 }
 
 function Pricing({ unit, open }: { unit: UnitView; open?: () => void }) {
+  const copyText = useTranslations();
+
   const active = unit.active;
   return (
     <Panel
@@ -129,7 +134,7 @@ function Pricing({ unit, open }: { unit: UnitView; open?: () => void }) {
       action={
         open && (
           <button className={s.link} onClick={open}>
-            Financials <ArrowRight size={14} />
+            {copyText('navigation.financials')} <ArrowRight size={14} />
           </button>
         )
       }
@@ -159,6 +164,8 @@ function Pricing({ unit, open }: { unit: UnitView; open?: () => void }) {
 }
 
 export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
+  const copyText = useTranslations();
+
   const [tab, setTab] = useState('Overview');
   const { property: p, active } = u;
   const title = 'Unit ' + u.identifier;
@@ -195,7 +202,7 @@ export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
   };
   const show = (name: string) => (
     <button className={s.link} onClick={() => setTab(name)}>
-      View all <ArrowRight size={14} />
+      {copyText('common.viewAll')} <ArrowRight size={14} />
     </button>
   );
   return (
@@ -218,13 +225,13 @@ export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
             <EditRecord record={u} propertyId={p.id} />
             {active ? (
               <Link className={s.primary} href={'/listings/' + active.id}>
-                View listing <ArrowUpRight size={16} />
+                {copyText('common.viewListing')} <ArrowUpRight size={16} />
               </Link>
             ) : (
               u.operationalStatus === 'available' && (
                 <Link className={s.primary} href={newListing + '?spaceId=' + u.id}>
                   <Plus size={16} />
-                  Create listing
+                  {copyText('common.createListing')}
                 </Link>
               )
             )}
@@ -240,12 +247,12 @@ export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
               <div className={s.split}>
                 <Gallery {...gallery} />
                 <Panel
-                  title="Unit details"
+                  title={copyText('sections.unitDetails')}
                   icon={Building2}
                   action={
                     <Status
                       value={active ? 'active' : 'not_listed'}
-                      text={active ? 'Live listing' : 'Not listed'}
+                      text={active ? 'Live listing' : copyText('common.notListed')}
                     />
                   }
                 >
@@ -281,7 +288,7 @@ export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
                 <Tenancy unit={u} open={() => setTab('Tenancy')} />
               </div>
               <div className={s.pair}>
-                <Panel title="Maintenance" icon={Wrench} action={show('Maintenance')}>
+                <Panel title={copyText('navigation.maintenance')} icon={Wrench} action={show('Maintenance')}>
                   {open.length ? (
                     open.slice(0, 3).map((t) => (
                       <div className={s.row} key={t.id}>
@@ -290,10 +297,10 @@ export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
                       </div>
                     ))
                   ) : (
-                    <Empty title="No open requests" />
+                    <Empty title={copyText('dashboard.noOpenRequests')} />
                   )}
                 </Panel>
-                <Panel title="Recent activity" icon={Clock3} action={show('Activity')}>
+                <Panel title={copyText('workspace.recentActivity')} icon={Clock3} action={show('Activity')}>
                   <Activity items={events} limit={3} />
                 </Panel>
               </div>
@@ -329,7 +336,7 @@ export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
           ),
           Maintenance: (
             <Panel
-              title="Maintenance requests"
+              title={copyText('navigation.maintenanceRequests')}
               icon={Wrench}
               action={
                 <Link className={s.link} href={root + '/maintenance'}>
@@ -340,7 +347,7 @@ export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
               <p className={s.copy}>
                 {count(open.length, 'open request')} ·{' '}
                 <Link className={s.link} href={root + '/inspections'}>
-                  Inspections <ArrowUpRight size={14} />
+                  {copyText('navigation.inspections')} <ArrowUpRight size={14} />
                 </Link>
               </p>
               {u.tickets.length ? (
@@ -367,7 +374,7 @@ export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
               icon={ReceiptText}
               action={
                 <Link className={s.link} href={root + '/agreements'}>
-                  Agreements <ArrowUpRight size={14} />
+                  {copyText('navigation.agreements')} <ArrowUpRight size={14} />
                 </Link>
               }
             >
@@ -384,7 +391,7 @@ export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
                     {d.href && (
                       <a className={s.link} href={d.href} download target="_blank" rel="noreferrer">
                         <Download size={15} />
-                        Download
+                        {copyText('common.download')}
                       </a>
                     )}
                   </div>
@@ -400,7 +407,7 @@ export default function UnitDetailClient({ unit: u }: { unit: UnitView }) {
           ),
           Photos: <Gallery {...gallery} expanded />,
           Activity: (
-            <Panel title="Unit activity">
+            <Panel title={copyText('operations.unitActivity')}>
               <Activity items={events} />
             </Panel>
           ),

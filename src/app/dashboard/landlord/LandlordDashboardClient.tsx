@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -56,19 +57,21 @@ type Props = {
 };
 
 function Occupancy({ totals }: { totals: ReturnType<typeof summary> }) {
+  const copyText = useTranslations();
+
   const { units, occupied, available } = totals;
   const other = units - occupied - available;
   const segments = [
-    { label: 'Occupied', value: occupied, color: 'var(--active)' },
-    { label: 'Available', value: available, color: 'var(--aqua)' },
-    { label: 'Other', value: other, color: 'var(--faint)' },
+    { label: copyText('common.occupied'), value: occupied, color: 'var(--active)' },
+    { label: copyText('common.available'), value: available, color: 'var(--aqua)' },
+    { label: copyText('common.other'), value: other, color: 'var(--faint)' },
   ];
   return (
     <Panel
-      title="Unit occupancy"
+      title={copyText('overview.unitOccupancy')}
       action={
         <Link className={s.link} href={root + '/vacancies'}>
-          Vacancies <ArrowUpRight size={15} />
+          {copyText('sections.vacancies')} <ArrowUpRight size={15} />
         </Link>
       }
     >
@@ -96,7 +99,7 @@ function Occupancy({ totals }: { totals: ReturnType<typeof summary> }) {
             })}
           </svg>
           <strong>{percent(occupied, units)}</strong>
-          <small>Occupied</small>
+          <small>{copyText('common.occupied')}</small>
         </div>
         <div className={s.legend}>
           {segments.map(({ label, value, color }) => (
@@ -107,7 +110,7 @@ function Occupancy({ totals }: { totals: ReturnType<typeof summary> }) {
             </div>
           ))}
           <div>
-            Total units<b>{units}</b>
+            {copyText('overview.totalUnits')}<b>{units}</b>
           </div>
         </div>
       </div>
@@ -116,6 +119,8 @@ function Occupancy({ totals }: { totals: ReturnType<typeof summary> }) {
 }
 
 function Revenue({ months, today }: { months: Props['months']; today: string }) {
+  const copyText = useTranslations();
+
   const [active, setActive] = useState(months.length - 1);
   const max = Math.max(1, ...months.map((m) => m.value));
   const csv = ['Month,Released payments (NGN)', ...months.map((m) => `${m.label},${m.value}`)].join(
@@ -123,7 +128,7 @@ function Revenue({ months, today }: { months: Props['months']; today: string }) 
   );
   return (
     <Panel
-      title="Monthly collections"
+      title={copyText('overview.monthlyCollections')}
       icon={ChartNoAxesColumn}
       action={
         <a
@@ -132,12 +137,12 @@ function Revenue({ months, today }: { months: Props['months']; today: string }) 
           href={'data:text/csv;charset=utf-8,' + encodeURIComponent(csv)}
         >
           <Download size={15} />
-          Export CSV
+          {copyText('common.exportCsv')}
         </a>
       }
     >
       <div className={s.amount} aria-live="polite">
-        {money(months[active].value)} <small>{months[active].label} · Released payments</small>
+        {money(months[active].value)} <small>{months[active].label} {copyText('overview.releasedPayments')}</small>
       </div>
       <div className={s.chart}>
         {months.map((m, i) => (
@@ -158,13 +163,15 @@ function Revenue({ months, today }: { months: Props['months']; today: string }) 
 }
 
 function Records({ items, tenants = false }: { items: RecordRow[]; tenants?: boolean }) {
+  const copyText = useTranslations();
+
   return (
     <Panel
       icon={tenants ? Users : Wrench}
-      title={tenants ? 'Recent tenancies' : 'Open maintenance'}
+      title={tenants ? copyText('overview.recentTenancies') : copyText('operations.openMaintenance')}
       action={
         <Link className={s.link} href={root + (tenants ? '/tenants' : '/maintenance')}>
-          View all <ArrowRight size={14} />
+          {copyText('common.viewAll')} <ArrowRight size={14} />
         </Link>
       }
     >
@@ -179,7 +186,7 @@ function Records({ items, tenants = false }: { items: RecordRow[]; tenants?: boo
           </div>
         ))
       ) : (
-        <Empty title={tenants ? 'No tenancies yet' : 'No open requests'} />
+        <Empty title={tenants ? copyText('overview.noTenanciesYet') : copyText('dashboard.noOpenRequests')} />
       )}
     </Panel>
   );
@@ -196,24 +203,27 @@ export default function LandlordDashboardClient({
   tickets,
   tenancies,
 }: Props) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [query, setQuery] = useState('');
   const totals = summary(assets);
   const monthly = months[months.length - 1].value;
   const monthlyLabel = money(monthly);
   const compact =
     monthlyLabel.length > 10
-      ? '₦' + monthly.toLocaleString('en-GB', { notation: 'compact', maximumFractionDigits: 2 })
+      ? '₦' + monthly.toLocaleString(regionTag, { notation: 'compact', maximumFractionDigits: 2 })
       : monthlyLabel;
   const filtered = assets.filter((p) =>
     [p.name, p.city, p.state, p.address].join(' ').toLowerCase().includes(query.trim().toLowerCase())
   );
   const tasks = [
-    { icon: ClipboardList, title: 'Pending applications', value: applications, to: '/applications' },
-    { icon: Wrench, title: 'Open maintenance requests', value: maintenance, to: '/maintenance' },
-    { icon: Clock3, title: 'Pending payments', value: pending, to: '/financials' },
+    { icon: ClipboardList, title: copyText('overview.pendingApplications'), value: applications, to: '/applications' },
+    { icon: Wrench, title: copyText('overview.openMaintenanceRequests'), value: maintenance, to: '/maintenance' },
+    { icon: Clock3, title: copyText('overview.pendingPayments'), value: pending, to: '/financials' },
     {
       icon: DoorOpen,
-      title: 'Available units without a listing',
+      title: copyText('overview.availableUnitsWithoutAListing'),
       value: totals.unlisted,
       to: '/listing/new',
     },
@@ -222,17 +232,17 @@ export default function LandlordDashboardClient({
     ...assets.map((p) => ({
       title: p.name,
       at: p.updatedAt,
-      detail: 'Property record updated',
+      detail: copyText('overview.propertyRecordUpdated'),
       href: propertyPath(p.id),
     })),
     ...tickets.map((t) => ({
       ...t,
-      detail: 'Maintenance requested · ' + t.detail,
+      detail: copyText('overview.maintenanceRequestedValue', { value: t.detail }),
       href: root + '/maintenance',
     })),
     ...tenancies.map((t) => ({
       ...t,
-      detail: 'Agreement added · ' + t.detail,
+      detail: copyText('overview.agreementAddedValue', { value: t.detail }),
       href: root + '/agreements',
     })),
   ];
@@ -245,7 +255,7 @@ export default function LandlordDashboardClient({
         <div className={s.welcome}>
           <p>
             <CalendarDays size={15} />
-            {new Date(today).toLocaleDateString('en-GB', {
+            {new Date(today).toLocaleDateString(regionTag, {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
@@ -253,15 +263,15 @@ export default function LandlordDashboardClient({
               timeZone: 'Africa/Lagos',
             })}
           </p>
-          <h1>Welcome back, {name.split(' ')[0]}</h1>
+          <h1>{copyText('dashboard.welcomeBack')} {name.split(' ')[0]}</h1>
           <div className={s.actions}>
             <Link className={s.primary} href={propertiesPath + '/new'}>
               <Plus size={17} />
-              Add property
+              {copyText('common.addProperty')}
             </Link>
             <Link className={s.btn} href={newListing}>
               <Megaphone size={16} />
-              Create listing
+              {copyText('common.createListing')}
             </Link>
           </div>
         </div>
@@ -269,21 +279,21 @@ export default function LandlordDashboardClient({
       <Stats
         items={[
           {
-            title: 'Properties',
+            title: copyText('navigation.properties'),
             value: assets.length,
             icon: Building2,
             href: propertiesPath,
             note: count(totals.units, 'registered unit'),
           },
           {
-            title: 'Live listings',
+            title: copyText('common.liveListings'),
             value: totals.live,
             icon: Layers,
             href: propertiesPath + '?status=live',
             note: count(totals.available, 'available unit'),
           },
           {
-            title: 'Collected this month',
+            title: copyText('overview.collectedThisMonth'),
             value: (
               <span className={s.statMoney} title={monthlyLabel}>
                 {compact}
@@ -294,7 +304,7 @@ export default function LandlordDashboardClient({
             note: 'Released payments',
           },
           {
-            title: 'Pending payments',
+            title: copyText('overview.pendingPayments'),
             value: pending,
             icon: CircleDollarSign,
             href: root + '/financials',
@@ -303,14 +313,14 @@ export default function LandlordDashboardClient({
         ]}
       />
       {!assets.length && (
-        <Panel title="Set up your portfolio">
+        <Panel title={copyText('overview.setUpYourPortfolio')}>
           <Empty
             icon={Building2}
-            title="Register your first property"
+            title={copyText('overview.registerYourFirstProperty')}
             detail="Add the property and its units, then choose which units to list."
             action={
               <Link className={s.primary} href={propertiesPath + '/new'}>
-                Get started <ArrowRight size={15} />
+                {copyText('navigation.getStarted')} <ArrowRight size={15} />
               </Link>
             }
           />
@@ -318,7 +328,7 @@ export default function LandlordDashboardClient({
       )}
       <div className={s.pair}>
         <Occupancy totals={totals} />
-        <Panel title="Needs attention" icon={ListChecks}>
+        <Panel title={copyText('common.needsAttention')} icon={ListChecks}>
           {tasks.some((t) => t.value) ? (
             tasks
               .filter((t) => t.value)
@@ -335,13 +345,13 @@ export default function LandlordDashboardClient({
           ) : (
             <Empty
               icon={CircleCheck}
-              title="You’re all caught up"
+              title={copyText('dashboard.youReAllCaughtUp')}
               detail="New applications, payments and maintenance requests will appear here."
             />
           )}
         </Panel>
       </div>
-      <nav aria-label="Quick actions" className={s.shortcuts}>
+      <nav aria-label={copyText('dashboard.quickActions')} className={s.shortcuts}>
         {[
           { icon: Building2, name: 'Properties', to: '/properties' },
           { icon: KeyRound, name: 'Collect rent', to: '/financials' },
@@ -357,15 +367,15 @@ export default function LandlordDashboardClient({
       </nav>
       <div className={s.split}>
         <Panel
-          title="My properties"
+          title={copyText('navigation.myProperties')}
           action={
             <Link className={s.link} href={propertiesPath}>
-              View all <ArrowRight size={14} />
+              {copyText('common.viewAll')} <ArrowRight size={14} />
             </Link>
           }
         >
           {assets.length > 0 && (
-            <SearchBox placeholder="Search portfolio" query={query} setQuery={setQuery} />
+            <SearchBox placeholder={copyText('overview.searchPortfolio')} query={query} setQuery={setQuery} />
           )}
           {filtered.slice(0, 5).map((p) => (
             <Link key={p.id} className={s.row} href={propertyPath(p.id)}>
@@ -384,18 +394,18 @@ export default function LandlordDashboardClient({
               </div>
               <Status
                 value={p.live ? 'active' : 'not_listed'}
-                text={p.live ? `${p.live} live` : 'Not listed'}
+                text={p.live ? copyText('overview.valueLive', { value: p.live }) : copyText('common.notListed')}
               />
               <ChevronRight size={15} />
             </Link>
           ))}
           {!filtered.length && (
-            <Empty icon={Search} title={query ? 'No matching properties' : 'No registered properties'} />
+            <Empty icon={Search} title={query ? copyText('workspace.noMatchingProperties') : copyText('overview.noRegisteredProperties')} />
           )}
         </Panel>
         <div className={s.stack}>
           <Revenue months={months} today={today} />
-          <Panel title="Recent activity" icon={Clock3}>
+          <Panel title={copyText('workspace.recentActivity')} icon={Clock3}>
             <Activity items={events} limit={3} />
           </Panel>
         </div>

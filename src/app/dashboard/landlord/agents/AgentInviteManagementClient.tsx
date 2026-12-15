@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Building2, ChevronRight, Clock3, ShieldCheck, UserPlus, Users } from 'lucide-react';
@@ -53,6 +54,8 @@ export default function AgentInviteManagementClient({
   initialInvites: Invite[];
   children: ReactNode;
 }) {
+  const copyText = useTranslations();
+
   const [tab, setTab] = useState('all');
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('all');
@@ -141,7 +144,7 @@ export default function AgentInviteManagementClient({
   return (
     <div className={s.workspace}>
       <PageHead
-        title="Agents"
+        title={copyText('navigation.agents')}
         description="Manage agent access, property assignments and marketing approvals."
         actions={
           <>
@@ -165,7 +168,7 @@ export default function AgentInviteManagementClient({
           },
         ]}
       />
-      <section className={d.directory} aria-label="Agent directory">
+      <section className={d.directory} aria-label={copyText('workspace.agentDirectory')}>
         <Filters
           value={tab}
           onChange={setTab}
@@ -184,8 +187,8 @@ export default function AgentInviteManagementClient({
               <option key={v}>{v}</option>
             ))}
           </Picker>
-          <Picker label="Property" value={property} onChange={setProperty}>
-            <option value="all">All properties</option>
+          <Picker label={copyText('common.property')} value={property} onChange={setProperty}>
+            <option value="all">{copyText('navigation.allProperties')}</option>
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title}
@@ -210,12 +213,12 @@ export default function AgentInviteManagementClient({
           <table className={d.records}>
             <thead>
               <tr>
-                <th>Agent</th>
+                <th>{copyText('navigation.agent')}</th>
                 <th>Access level</th>
-                <th>Properties</th>
-                <th>Status</th>
+                <th>{copyText('navigation.properties')}</th>
+                <th>{copyText('common.status')}</th>
                 <th>Invited</th>
-                <th>Actions</th>
+                <th>{copyText('common.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -307,7 +310,7 @@ export default function AgentInviteManagementClient({
                       {p.title}
                     </div>
                   ))}
-                <h2>Permissions</h2>
+                <h2>{copyText('operations.permissions')}</h2>
                 {agent.permissions.map((v) => (
                   <div className={s.row} key={v}>
                     <ShieldCheck size={15} />
@@ -319,10 +322,10 @@ export default function AgentInviteManagementClient({
               {['active', 'pending'].includes(agent.status) && !error && (
                 <div className={d.end}>
                   <button className={s.danger} onClick={() => setMode('revoke')}>
-                    Revoke access
+                    {copyText('workflow.revoke')}
                   </button>
                   <button className={s.btn} onClick={() => setMode('assign')}>
-                    Manage properties
+                    {copyText('operations.manageProperties')}
                   </button>
                 </div>
               )}
@@ -350,14 +353,14 @@ export default function AgentInviteManagementClient({
                     setError('');
                   }}
                 >
-                  Back
+                  {copyText('common.back')}
                 </button>
                 <button
                   className={mode === 'assign' ? s.primary : s.remove}
                   disabled={busy || (mode === 'assign' && !selection.length)}
                   onClick={changeAccess}
                 >
-                  {busy ? 'Saving…' : mode === 'assign' ? 'Revoke and resend' : 'Revoke access'}
+                  {busy ? copyText('common.saving') : mode === 'assign' ? 'Revoke and resend' : copyText('workflow.revoke')}
                 </button>
               </div>
             </>

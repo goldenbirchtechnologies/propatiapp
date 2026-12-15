@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -60,6 +61,9 @@ const statusText: Record<string, string> = {
 };
 
 export default function WorkOrdersWorkspace() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -93,7 +97,7 @@ export default function WorkOrdersWorkspace() {
       actions={
         <Button asChild>
           <Link href="/dashboard/estate-manager/maintenance">
-            Open requests
+            {copyText('dashboard.openRequests')}
             <ArrowRight aria-hidden />
           </Link>
         </Button>
@@ -147,7 +151,7 @@ export default function WorkOrdersWorkspace() {
             />
           </div>
           <select
-            aria-label="Status"
+            aria-label={copyText('common.status')}
             className={inputClass}
             value={status}
             onChange={(event) => {
@@ -155,7 +159,7 @@ export default function WorkOrdersWorkspace() {
               setPage(1);
             }}
           >
-            <option value="">All statuses</option>
+            <option value="">{copyText('common.allStatuses')}</option>
             {Object.entries(statusText).map(([key, value]) => (
               <option key={key} value={key}>
                 {value}
@@ -164,7 +168,7 @@ export default function WorkOrdersWorkspace() {
           </select>
           {(search || status) && (
             <Button variant="ghost" onClick={reset}>
-              Clear
+              {copyText('common.clear')}
             </Button>
           )}
         </div>
@@ -175,7 +179,7 @@ export default function WorkOrdersWorkspace() {
           >
             {dataQuery.error.message}
             <Button variant="outline" size="sm" className="ml-3" onClick={() => dataQuery.refetch()}>
-              Try again
+              {copyText('common.tryAgain')}
             </Button>
           </div>
         ) : dataQuery.isLoading || dataQuery.isPlaceholderData ? (
@@ -192,9 +196,9 @@ export default function WorkOrdersWorkspace() {
                   <th className="px-4 py-3">Work order</th>
                   <th className="px-4 py-3">Request / property</th>
                   <th className="px-4 py-3">Contractor</th>
-                  <th className="px-4 py-3">Schedule</th>
+                  <th className="px-4 py-3">{copyText('workspace.schedule')}</th>
                   <th className="px-4 py-3">Budget / final</th>
-                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">{copyText('common.status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -212,21 +216,21 @@ export default function WorkOrdersWorkspace() {
                     <td data-label="Request / property" className="px-4 py-3">
                       <p className="max-w-56 truncate text-xs font-medium">{item.ticket.title}</p>
                       <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        {item.ticket.space?.property.name ?? item.ticket.listing?.title ?? 'Property'}
+                        {item.ticket.space?.property.name ?? item.ticket.listing?.title ?? copyText('common.property')}
                         {item.ticket.unit?.unitNumber || item.ticket.space?.identifier
                           ? ` · ${item.ticket.unit?.unitNumber ?? item.ticket.space?.identifier}`
                           : ''}
                       </p>
                     </td>
                     <td data-label="Contractor" className="px-4 py-3 text-xs">
-                      {item.contractor?.businessName ?? 'Unassigned'}
+                      {item.contractor?.businessName ?? copyText('common.unassigned')}
                       {item.contractor && !item.contractor.verifiedAt && (
-                        <p className="text-[10px] text-amber-700">Verification required</p>
+                        <p className="text-[10px] text-amber-700">{copyText('account.verificationRequired')}</p>
                       )}
                     </td>
                     <td data-label="Schedule" className="px-4 py-3 text-xs">
                       {item.scheduledAt
-                        ? new Date(item.scheduledAt).toLocaleString('en-NG', {
+                        ? new Date(item.scheduledAt).toLocaleString(regionTag, {
                             dateStyle: 'medium',
                             timeStyle: 'short',
                           })
@@ -235,8 +239,8 @@ export default function WorkOrdersWorkspace() {
                     <td data-label="Budget / final" className="px-4 py-3 text-xs">
                       {item.approvedBudget == null && item.estimatedCost == null
                         ? 'Budget not recorded'
-                        : `₦${Number(item.approvedBudget ?? item.estimatedCost).toLocaleString('en-NG')}`}{' '}
-                      / {item.finalCost == null ? '—' : `₦${Number(item.finalCost).toLocaleString('en-NG')}`}
+                        : `₦${Number(item.approvedBudget ?? item.estimatedCost).toLocaleString(regionTag)}`}{' '}
+                      / {item.finalCost == null ? '—' : `₦${Number(item.finalCost).toLocaleString(regionTag)}`}
                     </td>
                     <td data-label="Status" className="px-4 py-3">
                       <span
@@ -276,11 +280,11 @@ export default function WorkOrdersWorkspace() {
         {result && result.pagination.totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-3 text-xs dark:border-zinc-800">
             <span>
-              Page {result.pagination.page} of {result.pagination.totalPages}
+              {copyText('common.page')} {result.pagination.page} of {result.pagination.totalPages}
             </span>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                Previous
+                {copyText('common.previous')}
               </Button>
               <Button
                 variant="outline"
@@ -288,7 +292,7 @@ export default function WorkOrdersWorkspace() {
                 disabled={page >= result.pagination.totalPages}
                 onClick={() => setPage(page + 1)}
               >
-                Next
+                {copyText('common.next')}
               </Button>
             </div>
           </div>

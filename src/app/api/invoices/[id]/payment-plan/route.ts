@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -54,6 +55,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           title: 'Payment-plan request',
           body: `${auth.user.fullName} requested a payment plan for invoice ${invoice.invoiceNumber}.`,
           data: {
+            alert: alertData('plan', { name: auth.user.fullName, reference: invoice.invoiceNumber }),
             conversationId: conversation.id,
             invoiceId: id,
             actionUrl: `/dashboard/landlord/messages?conversationId=${conversation.id}`,

@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { AgentPageHeader } from '../../_lib/agent-ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -77,6 +78,8 @@ export default async function NewAgentListingPage({
 }: {
   searchParams: Promise<{ sourceListingId?: string }>;
 }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -434,7 +437,7 @@ export default async function NewAgentListingPage({
     >
       <div>
         <AgentPageHeader
-          title="Create listing"
+          title={copyText('common.createListing')}
           description="Choose an assigned property to prepare its marketplace advert."
           actions={
             <Link
@@ -442,7 +445,7 @@ export default async function NewAgentListingPage({
               href="/dashboard/agent/listings"
             >
               <ArrowLeft size={15} />
-              Back to listings
+              {copyText('discovery.backToListings')}
             </Link>
           }
         />
@@ -454,7 +457,7 @@ export default async function NewAgentListingPage({
             <h2 id="workflow-heading" className="text-sm font-semibold text-zinc-950 dark:text-white">
               Publication checklist
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">Stage {currentStageIndex + 1} of 3</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{copyText('common.stage')} {currentStageIndex + 1} of 3</p>
           </div>
           <ol className="mt-4 grid gap-4 md:grid-cols-3">{stages.map(workflowStage)}</ol>
         </section>

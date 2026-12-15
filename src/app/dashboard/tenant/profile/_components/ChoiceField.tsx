@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Field } from './parts';
 
@@ -32,6 +33,8 @@ export function ChoiceField<T extends string>({
   required?: boolean;
   placeholder?: string;
 }) {
+  const copyText = useTranslations();
+
   return (
     <Field label={label} htmlFor={id} hint={hint} error={error} required={required}>
       <Select
@@ -44,7 +47,7 @@ export function ChoiceField<T extends string>({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={NONE}>
-            <span className="text-zinc-500 dark:text-zinc-400">Not specified</span>
+            <span className="text-zinc-500 dark:text-zinc-400">{copyText('common.notSpecified')}</span>
           </SelectItem>
           {options.map((o) => (
             <SelectItem key={o.value} value={o.value}>

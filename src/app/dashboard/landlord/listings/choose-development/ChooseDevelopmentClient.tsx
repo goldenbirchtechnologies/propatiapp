@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from '@/hooks/use-toast';
@@ -73,6 +74,8 @@ const TARGET_TENANTS = [
 ];
 
 export default function ChooseDevelopmentClient({ initialDevelopments }: Props) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const developments = initialDevelopments;
   const [step, setStep] = useState(1);
@@ -311,7 +314,7 @@ export default function ChooseDevelopmentClient({ initialDevelopments }: Props) 
               )}
             </div>
             <Button onClick={handleContinueStep1} disabled={!canProceedStep1} className="bg-primary hover:bg-[var(--sovereign-hover)] text-white">
-              Continue <ArrowRight size={16} className="ml-1" />
+              {copyText('common.continue')} <ArrowRight size={16} className="ml-1" />
             </Button>
           </div>
         </div>
@@ -344,7 +347,7 @@ export default function ChooseDevelopmentClient({ initialDevelopments }: Props) 
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Property Type</label>
+                <label className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{copyText('common.propertyType')}</label>
                 <div className="relative">
                   <select value={propertyType} onChange={(e) => setPropertyType(e.target.value)} className="w-full h-11 rounded-lg bg-zinc-50 dark:bg-zinc-800 px-3.5 text-zinc-900 dark:text-white font-body-md appearance-none cursor-pointer border border-zinc-200 dark:border-zinc-700">
                     {PROPERTY_TYPES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -371,7 +374,7 @@ export default function ChooseDevelopmentClient({ initialDevelopments }: Props) 
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Description</label>
+                <label className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{copyText('common.description')}</label>
                 <Textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} placeholder="Specify unique architectural highlights, neighborhood access, and corporate lease eligibility." className="min-h-[80px] bg-zinc-50 dark:bg-zinc-800" />
                 <span className="text-[10px] text-zinc-400">{description.length}/500</span>
               </div>
@@ -380,7 +383,7 @@ export default function ChooseDevelopmentClient({ initialDevelopments }: Props) 
 
           <div className="flex items-center justify-between bg-zinc-50 dark:bg-zinc-900 rounded-xl p-4 shadow-sm">
             <Button variant="outline" onClick={handleBack} className="text-zinc-700 dark:text-zinc-300">
-              <ArrowLeft size={16} className="mr-1" /> Back
+              <ArrowLeft size={16} className="mr-1" /> {copyText('common.back')}
             </Button>
             <Button onClick={handleSubmit} className="bg-primary hover:bg-[var(--sovereign-hover)] text-white">
               Create and Syndicate Listing <ArrowRight size={16} className="ml-1" />
@@ -389,7 +392,7 @@ export default function ChooseDevelopmentClient({ initialDevelopments }: Props) 
         </div>
       )}
       <ErrorDialog open={Boolean(errorDialog)} onOpenChange={(open) => !open && setErrorDialog(null)} title="Could not create listing" description={errorDialog || 'Review the listing details and try again.'} />
-      <SuccessDialog open={successDialog} onOpenChange={setSuccessDialog} onAction={() => router.push('/dashboard/landlord/listings')} title="Listing created" description="Your public listing is now syndicated to the marketplace." actionLabel="View listings" />
+      <SuccessDialog open={successDialog} onOpenChange={setSuccessDialog} onAction={() => router.push('/dashboard/landlord/listings')} title="Listing created" description="Your public listing is now syndicated to the marketplace." actionLabel={copyText('discovery.viewListings')} />
     </div>
   );
 }

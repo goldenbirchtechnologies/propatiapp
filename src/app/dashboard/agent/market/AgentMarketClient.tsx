@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { AgentSummary, AgentStatCard, AgentPageHeader } from '../_lib/agent-ui';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -177,6 +178,9 @@ function csvCell(value: string | number | null): string {
 }
 
 export default function AgentMarketClient({ overview }: { overview: AgentMarketOverview }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
   const [viewMode, setViewMode] = useState<ViewMode>('table');
@@ -476,7 +480,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
       setSaveMessage('View saved');
       window.setTimeout(() => setSaveMessage(''), 2200);
     } catch {
-      setSaveMessage('Could not save');
+      setSaveMessage(copyText('operations.couldNotSave'));
     }
   }
 
@@ -536,11 +540,11 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
   return (
     <div className="space-y-5">
       <AgentPageHeader
-        title="Marketplace"
+        title={copyText('navigation.marketplace')}
         description={
           <span className="inline-flex items-center gap-1.5">
             <Clock3 size={14} />
-            Updated {formatTimestamp(overview.generatedAt)} · {nonActiveHistoryCount} inactive
+            {copyText('common.updated')} {formatTimestamp(overview.generatedAt)} · {nonActiveHistoryCount} inactive
           </span>
         }
         actions={
@@ -552,7 +556,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
               className={BUTTON_SECONDARY}
             >
               <RefreshCw className={cn('h-4 w-4', isRefreshing && 'motion-safe:animate-spin')} />
-              {isRefreshing ? 'Refreshing' : 'Refresh'}
+              {isRefreshing ? copyText('operations.refreshing') : copyText('common.refresh')}
             </button>
             <button
               type="button"
@@ -561,12 +565,12 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
               className={BUTTON_SECONDARY}
             >
               <Download className="h-4 w-4" />
-              Export
+              {copyText('common.export')}
             </button>
             {overview.canCreateListing ? (
               <Link href="/dashboard/agent/listings/new" className={BUTTON_PRIMARY}>
                 <Plus className="h-4 w-4" />
-                Create listing
+                {copyText('common.createListing')}
               </Link>
             ) : null}
           </>
@@ -730,7 +734,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
               onChange={(event) => setLocation(event.target.value)}
               className={cn(FIELD_CLASS, 'xl:w-44')}
             >
-              <option value="all">All locations</option>
+              <option value="all">{copyText('discovery.allLocations')}</option>
               {locationOptions.map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -770,7 +774,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
               className={cn(BUTTON_SECONDARY, advancedOpen && 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300')}
             >
               <SlidersHorizontal className="h-4 w-4" />
-              Filters
+              {copyText('common.filters')}
               {advancedFilterCount > 0 ? (
                 <span className="rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold text-white">
                   {advancedFilterCount}
@@ -783,16 +787,16 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
         <div id="market-advanced-filters" hidden={!advancedOpen} className="mt-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             <label className="space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-              <span>Property type</span>
+              <span>{copyText('common.propertyType')}</span>
               <select value={propertyType} onChange={(event) => setPropertyType(event.target.value)} className={FIELD_CLASS}>
-                <option value="all">All types</option>
+                <option value="all">{copyText('common.allTypes')}</option>
                 {propertyTypeOptions.map((option) => (
                   <option key={option} value={option}>{humanise(option)}</option>
                 ))}
               </select>
             </label>
             <label className="space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-              <span>Minimum price</span>
+              <span>{copyText('discovery.minimumPrice2')}</span>
               <input
                 type="number"
                 min="0"
@@ -804,7 +808,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
               />
             </label>
             <label className="space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-              <span>Maximum price</span>
+              <span>{copyText('public.maximumPrice')}</span>
               <input
                 type="number"
                 min="0"
@@ -818,21 +822,21 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
             <label className="space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
               <span>Minimum bedrooms</span>
               <select value={minBedrooms} onChange={(event) => setMinBedrooms(event.target.value)} className={FIELD_CLASS}>
-                <option value="">Any</option>
+                <option value="">{copyText('workspace.any')}</option>
                 {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}+</option>)}
               </select>
             </label>
             <label className="space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
               <span>Minimum bathrooms</span>
               <select value={minBathrooms} onChange={(event) => setMinBathrooms(event.target.value)} className={FIELD_CLASS}>
-                <option value="">Any</option>
+                <option value="">{copyText('workspace.any')}</option>
                 {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}+</option>)}
               </select>
             </label>
             <label className="space-y-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-              <span>Verification</span>
+              <span>{copyText('navigation.verification')}</span>
               <select value={verification} onChange={(event) => setVerification(event.target.value)} className={FIELD_CLASS}>
-                <option value="all">Any status</option>
+                <option value="all">{copyText('discovery.anyStatus')}</option>
                 {verificationOptions.map((option) => (
                   <option key={option} value={option}>{humanise(option)}</option>
                 ))}
@@ -843,7 +847,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
               <select value={publishedWithin} onChange={(event) => setPublishedWithin(event.target.value)} className={FIELD_CLASS}>
                 <option value="all">Any time</option>
                 <option value="7">Last 7 days</option>
-                <option value="30">Last 30 days</option>
+                <option value="30">{copyText('common.last30Days')}</option>
                 <option value="90">Last 90 days</option>
               </select>
             </label>
@@ -854,7 +858,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
           <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 dark:bg-zinc-800">
               <BadgeCheck className="h-3.5 w-3.5" />
-              Managed by you
+              {copyText('operations.managedByYou')}
             </span>
             <span>{filtered.length} matching publications</span>
           </div>
@@ -875,7 +879,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
               className={cn(BUTTON_SECONDARY, 'h-9 px-3 text-xs')}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
             <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
               <button
@@ -890,7 +894,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                aria-label="Grid view"
+                aria-label={copyText('workspace.gridView')}
                 aria-pressed={viewMode === 'grid'}
                 className={cn('rounded-md p-1.5', viewMode === 'grid' ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-white' : 'text-zinc-500')}
               >
@@ -922,7 +926,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
           {hasFilters ? (
             <button type="button" onClick={resetFilters} className={cn(BUTTON_SECONDARY, 'mt-4')}>
               <X className="h-4 w-4" />
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           ) : overview.canCreateListing ? (
             <Link href="/dashboard/agent/listings/new" className={cn(BUTTON_PRIMARY, 'mt-4')}>
@@ -941,17 +945,17 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
             <table className="w-full min-w-[1180px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-400">
-                  <th className="px-4 py-3">Property</th>
-                  <th className="px-4 py-3">Location</th>
+                  <th className="px-4 py-3">{copyText('common.property')}</th>
+                  <th className="px-4 py-3">{copyText('common.location')}</th>
                   <th className="px-4 py-3">Type &amp; purpose</th>
-                  <th className="px-4 py-3">Price</th>
-                  <th className="px-4 py-3">Verification</th>
+                  <th className="px-4 py-3">{copyText('common.price')}</th>
+                  <th className="px-4 py-3">{copyText('navigation.verification')}</th>
                   <th className="px-4 py-3">Principal</th>
-                  <th className="px-4 py-3">Listing agent</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Views</th>
-                  <th className="px-4 py-3 text-right">Enquiries</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{copyText('discovery.listingAgent')}</th>
+                  <th className="px-4 py-3">{copyText('common.status')}</th>
+                  <th className="px-4 py-3 text-right">{copyText('discovery.views')}</th>
+                  <th className="px-4 py-3 text-right">{copyText('workflow.enquiries')}</th>
+                  <th className="px-4 py-3 text-right">{copyText('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
@@ -979,7 +983,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
                               {listing.id.slice(-10).toUpperCase()}
                             </p>
                             <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                              Published {new Date(listing.publishedAt).toLocaleDateString('en-NG')}
+                              Published {new Date(listing.publishedAt).toLocaleDateString(regionTag)}
                             </p>
                           </div>
                         </div>
@@ -1009,13 +1013,13 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
                         </span>
                       </td>
                       <td className="px-4 py-4">
-                        <p className="max-w-[160px] truncate text-zinc-800 dark:text-zinc-200">{listing.ownerName || 'Not provided'}</p>
+                        <p className="max-w-[160px] truncate text-zinc-800 dark:text-zinc-200">{listing.ownerName || copyText('common.notProvided')}</p>
                         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Property principal</p>
                       </td>
                       <td className="px-4 py-4">
                         <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
                           <BadgeCheck className="h-3.5 w-3.5" />
-                          You
+                          {copyText('workflow.you')}
                         </span>
                         <p className="mt-1 text-xs capitalize text-zinc-500 dark:text-zinc-400">
                           {listing.assignmentScope} mandate
@@ -1026,7 +1030,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
                           <span className={cn('h-1.5 w-1.5 rounded-full', status.dot)} />
                           {status.label}
                         </span>
-                        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Managed by you</p>
+                        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{copyText('operations.managedByYou')}</p>
                       </td>
                       <td className="px-4 py-4 text-right tabular-nums text-zinc-700 dark:text-zinc-300">
                         <span className="inline-flex items-center gap-1">
@@ -1044,7 +1048,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
                             href={`/dashboard/agent/listings/${listing.sourceListingId}`}
                             className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
                           >
-                            Manage
+                            {copyText('common.manage')}
                           </Link>
                           {listing.marketStatus === 'active' ? (
                             <a
@@ -1104,7 +1108,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
                         </p>
                       </div>
                       <span className="rounded-md bg-zinc-100 px-2 py-1 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                        Managed by you
+                        {copyText('operations.managedByYou')}
                       </span>
                     </div>
                     <p className={cn('mt-4 text-lg font-semibold tabular-nums', listing.price === null ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-950 dark:text-white')}>
@@ -1132,7 +1136,7 @@ export default function AgentMarketClient({ overview }: { overview: AgentMarketO
                         href={`/dashboard/agent/listings/${listing.sourceListingId}`}
                         className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
                       >
-                        Manage <ChevronRight className="h-3.5 w-3.5" />
+                        {copyText('common.manage')} <ChevronRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
                   </div>
@@ -1171,10 +1175,12 @@ function Pagination({
   total: number;
   onPage: (page: number) => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="flex flex-col items-center justify-between gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/40 dark:text-zinc-400 sm:flex-row">
       <p>
-        Showing <span className="font-semibold text-zinc-800 dark:text-zinc-200">{pageStart}–{pageEnd}</span>{' '}
+        {copyText('common.showing')} <span className="font-semibold text-zinc-800 dark:text-zinc-200">{pageStart}–{pageEnd}</span>{' '}
         of <span className="font-semibold text-zinc-800 dark:text-zinc-200">{total}</span> matching publications
       </p>
       <div className="flex items-center gap-1">
@@ -1182,7 +1188,7 @@ function Pagination({
           type="button"
           onClick={() => onPage(currentPage - 1)}
           disabled={currentPage <= 1}
-          aria-label="Previous page"
+          aria-label={copyText('common.previousPage')}
           className="rounded-md p-1.5 transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-zinc-700"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -1208,7 +1214,7 @@ function Pagination({
           type="button"
           onClick={() => onPage(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          aria-label="Next page"
+          aria-label={copyText('common.nextPage')}
           className="rounded-md p-1.5 transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-zinc-700"
         >
           <ChevronRight className="h-4 w-4" />

@@ -1,10 +1,13 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import NextImage from 'next/image';
 import Link from 'next/link';
 import { SignInButton, SignUpButton } from '@clerk/nextjs';
 
 export function LandingPage() {
+  const copyText = useTranslations();
+
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: `
@@ -39,23 +42,23 @@ export function LandingPage() {
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center gap-8">
               <Link href="/listings" className="text-sm font-medium transition-colors hover:text-[var(--accent)]" style={{ color: 'var(--text)' }}>
-                Listings
+                {copyText('navigation.listings')}
               </Link>
               <Link href="/about-us" className="text-sm font-medium transition-colors hover:text-[var(--accent)]" style={{ color: 'var(--text)' }}>
-                About
+                {copyText('navigation.about')}
               </Link>
               <Link href="/contact-us" className="text-sm font-medium transition-colors hover:text-[var(--accent)]" style={{ color: 'var(--text)' }}>
-                Contact
+                {copyText('common.contact')}
               </Link>
             </div>
 
             {/* Auth Buttons */}
             <div className="flex items-center gap-3">
               <SignInButton>
-                Sign In
+                {copyText('navigation.signIn')}
               </SignInButton>
               <SignUpButton>
-                Get Started
+                {copyText('navigation.getStarted')}
               </SignUpButton>
             </div>
           </div>
@@ -78,10 +81,10 @@ export function LandingPage() {
                 />
               </div>
               <div className="flex gap-2">
-                <button className="btn btn-secondary text-sm px-4">All Types</button>
-                <button className="btn btn-secondary text-sm px-4">Rent</button>
-                <button className="btn btn-secondary text-sm px-4">Buy</button>
-                <button className="btn btn-secondary text-sm px-4">Short-let</button>
+                <button className="btn btn-secondary text-sm px-4">{copyText('common.allTypes')}</button>
+                <button className="btn btn-secondary text-sm px-4">{copyText('navigation.rent')}</button>
+                <button className="btn btn-secondary text-sm px-4">{copyText('navigation.buy')}</button>
+                <button className="btn btn-secondary text-sm px-4">{copyText('navigation.shortLet')}</button>
               </div>
             </div>
           </div>
@@ -95,7 +98,7 @@ export function LandingPage() {
             <div className="text-center max-w-3xl mx-auto">
               <h1 className="font-heading font-extrabold mb-6" style={{ fontSize: 'var(--text-hero)', color: 'var(--text)' }}>
                 Find Your Perfect{' '}
-                <span style={{ color: 'var(--accent)' }}>Property</span>
+                <span style={{ color: 'var(--accent)' }}>{copyText('common.property')}</span>
                 in Nigeria
               </h1>
               <p className="text-lg mb-8 max-w-2xl mx-auto" style={{ color: 'var(--muted)', lineHeight: 1.7 }}>
@@ -107,7 +110,7 @@ export function LandingPage() {
                   Start Free →
                 </SignUpButton>
                 <Link href="/listings" className="btn btn-secondary text-lg px-8 py-4 w-full sm:w-auto">
-                  Browse Listings
+                  {copyText('dashboard.browseListings')}
                 </Link>
               </div>
             </div>
@@ -137,7 +140,7 @@ export function LandingPage() {
                 Popular Categories
               </h2>
               <Link href="/listings" className="text-sm font-medium" style={{ color: 'var(--accent)' }}>
-                Browse Listings
+                {copyText('dashboard.browseListings')}
               </Link>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -167,7 +170,7 @@ export function LandingPage() {
         <section className="bg-[var(--surface)]" style={{ padding: 'var(--space-section) var(--space-lg)' }}>
           <div className="max-w-7xl mx-auto">
             <h2 className="font-heading font-bold text-center mb-12" style={{ fontSize: '1.5rem', color: 'var(--text)' }}>
-              How PropatiBox Works
+              {copyText('discovery.howPropatiBoxWorks')}
             </h2>
             <div className="grid md:grid-cols-3 gap-8">
               {[
@@ -239,7 +242,7 @@ export function LandingPage() {
               </p>
             </div>
             <div>
-              <h4 className="font-bold mb-4" style={{ color: 'var(--text)' }}>For Tenants</h4>
+              <h4 className="font-bold mb-4" style={{ color: 'var(--text)' }}>{copyText('discovery.forTenants')}</h4>
               <ul className="space-y-2 text-sm" style={{ color: 'var(--muted)' }}>
                 <li><Link href="/listings?listingType=rent" className="hover:text-[var(--accent)]">Rent a Property</Link></li>
                 <li><Link href="/listings?listingType=sale" className="hover:text-[var(--accent)]">Buy a Property</Link></li>
@@ -248,21 +251,21 @@ export function LandingPage() {
               </ul>
             </div>
             <div>
-              <h4 className="font-bold mb-4" style={{ color: 'var(--text)' }}>For Landlords</h4>
+              <h4 className="font-bold mb-4" style={{ color: 'var(--text)' }}>{copyText('discovery.forLandlords')}</h4>
               <ul className="space-y-2 text-sm" style={{ color: 'var(--muted)' }}>
-                <li><Link href="/dashboard/landlord" className="hover:text-[var(--accent)]">List Property</Link></li>
-                <li><Link href="/verification" className="hover:text-[var(--accent)]">Property Verification</Link></li>
-                <li><Link href="/dashboard/landlord/rent" className="hover:text-[var(--accent)]">Rent Collection</Link></li>
-                <li><Link href="/agreements" className="hover:text-[var(--accent)]">Digital Agreements</Link></li>
+                <li><Link href="/dashboard/landlord" className="hover:text-[var(--accent)]">{copyText('navigation.listProperty')}</Link></li>
+                <li><Link href="/verification" className="hover:text-[var(--accent)]">{copyText('navigation.propertyVerification')}</Link></li>
+                <li><Link href="/dashboard/landlord/rent" className="hover:text-[var(--accent)]">{copyText('navigation.rentCollection')}</Link></li>
+                <li><Link href="/agreements" className="hover:text-[var(--accent)]">{copyText('navigation.digitalAgreements')}</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="font-bold mb-4" style={{ color: 'var(--text)' }}>Company</h4>
+              <h4 className="font-bold mb-4" style={{ color: 'var(--text)' }}>{copyText('navigation.company')}</h4>
               <ul className="space-y-2 text-sm" style={{ color: 'var(--muted)' }}>
-                <li><Link href="/about-us" className="hover:text-[var(--accent)]">About Us</Link></li>
-                <li><Link href="/careers" className="hover:text-[var(--accent)]">Careers</Link></li>
-                <li><Link href="/press" className="hover:text-[var(--accent)]">Press</Link></li>
-                <li><Link href="/contact-us" className="hover:text-[var(--accent)]">Contact</Link></li>
+                <li><Link href="/about-us" className="hover:text-[var(--accent)]">{copyText('discovery.aboutUs')}</Link></li>
+                <li><Link href="/careers" className="hover:text-[var(--accent)]">{copyText('navigation.careers')}</Link></li>
+                <li><Link href="/press" className="hover:text-[var(--accent)]">{copyText('navigation.press')}</Link></li>
+                <li><Link href="/contact-us" className="hover:text-[var(--accent)]">{copyText('common.contact')}</Link></li>
               </ul>
             </div>
           </div>
@@ -272,9 +275,9 @@ export function LandingPage() {
                 © 2024 PropatiBox. All rights reserved.
               </p>
               <div className="flex items-center gap-6">
-                <Link href="/privacy-policy" className="text-sm hover:text-[var(--accent)]" style={{ color: 'var(--muted)' }}>Privacy</Link>
-                <Link href="/terms-of-agreement" className="text-sm hover:text-[var(--accent)]" style={{ color: 'var(--muted)' }}>Terms</Link>
-                <Link href="/cookies" className="text-sm hover:text-[var(--accent)]" style={{ color: 'var(--muted)' }}>Cookies</Link>
+                <Link href="/privacy-policy" className="text-sm hover:text-[var(--accent)]" style={{ color: 'var(--muted)' }}>{copyText('authentication.privacy')}</Link>
+                <Link href="/terms-of-agreement" className="text-sm hover:text-[var(--accent)]" style={{ color: 'var(--muted)' }}>{copyText('authentication.terms')}</Link>
+                <Link href="/cookies" className="text-sm hover:text-[var(--accent)]" style={{ color: 'var(--muted)' }}>{copyText('navigation.cookies')}</Link>
               </div>
             </div>
           </div>

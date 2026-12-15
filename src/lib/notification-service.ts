@@ -1,3 +1,6 @@
+import { communication, escape } from '@/i18n/communication';
+import { resolveLanguage } from '@/i18n/config';
+import { formatEvent, type SystemEvent } from '@/i18n/events';
 // ===========================================================================
 // PropatiBox — Notification Service
 // Phase H: Multi-channel notification delivery (in-app, email, SMS, WhatsApp)
@@ -186,17 +189,16 @@ class NotificationService {
   async notifyUsersForEvent(params: {
     userIds: string[];
     type: NotificationType;
-    title: string;
-    message: string;
+    event: SystemEvent;
     actionUrl?: string;
     metadata?: Record<string, unknown>;
     channels?: NotificationChannel[];
   }) {
-    const { userIds, type, title, message, actionUrl, metadata, channels = ['inapp'] } = params;
+    const { userIds, type, event, actionUrl, metadata, channels = ['inapp'] } = params;
 
     const targets = await prisma.user.findMany({
       where: { id: { in: userIds }, isActive: true },
-      select: { id: true, fullName: true, email: true, phone: true },
+      select: { id: true, preferredLanguage: true, email: true, phone: true },
     });
 
     const results = await Promise.allSettled(
@@ -211,15 +213,17 @@ class NotificationService {
 
         if (allowedChannels.length === 0) return null;
 
+        const locale = resolveLanguage(user.preferredLanguage);
+        const {title, message} = formatEvent(await communication(locale), locale, event);
         const request: MultiChannelNotificationParams = {
           userId: user.id,
           type,
           title,
           message,
           actionUrl,
-          metadata,
+          metadata: {...metadata, systemEvent: event},
           channels: allowedChannels,
-          email: allowedChannels.includes('email') ? { to: user.email || '', subject: title, html: `<p>${message}</p>` } : undefined,
+          email: allowedChannels.includes('email') ? { to: user.email || '', subject: title, html: `<p>${escape(message)}</p>` } : undefined,
           sms: allowedChannels.includes('sms') ? { to: user.phone || '', message } : undefined,
           whatsapp: allowedChannels.includes('whatsapp') ? { to: user.phone || '', message } : undefined,
         };

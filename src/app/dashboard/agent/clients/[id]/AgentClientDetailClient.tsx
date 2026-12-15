@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -112,6 +113,8 @@ export default function AgentClientDetailClient({
     pendingEscrow: number;
   };
 }) {
+  const copyText = useTranslations();
+
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>('all');
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState('');
@@ -187,7 +190,7 @@ export default function AgentClientDetailClient({
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 font-mono-numeric text-[11px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                   <ShieldCheck className="h-3 w-3" />
-                  {verified ? 'Identity verified' : 'Verification pending'}
+                  {verified ? copyText('common.identityVerified') : 'Verification pending'}
                 </span>
               </div>
               <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
@@ -197,7 +200,7 @@ export default function AgentClientDetailClient({
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
                 <span className="inline-flex items-center gap-1 rounded bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-white">
-                  {client.type} Relationship
+                  {client.type} {copyText('common.relationship')}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <History className="h-3.5 w-3.5" />
@@ -217,7 +220,7 @@ export default function AgentClientDetailClient({
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-4 text-[13px] font-medium text-zinc-900 shadow-sm transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700"
             >
               <MessageSquare className="h-4 w-4" />
-              Send Message
+              {copyText('discovery.sendMessage')}
             </Link>
             <button
               type="button"
@@ -270,7 +273,7 @@ export default function AgentClientDetailClient({
                 onClick={() => setNoteOpen(false)}
                 className="rounded-lg px-3 py-1.5 text-[13px] text-zinc-600 transition-colors hover:bg-zinc-200 dark:text-zinc-400 dark:hover:bg-zinc-700"
               >
-                Cancel
+                {copyText('common.cancel')}
               </button>
               <button
                 type="button"
@@ -296,7 +299,7 @@ export default function AgentClientDetailClient({
                 Entity &amp; Contact Record
               </span>
               <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 font-mono-numeric text-[10px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-                {verified ? 'Verified' : 'Pending'}
+                {verified ? copyText('common.verified') : copyText('common.pending')}
               </span>
             </div>
 
@@ -306,7 +309,7 @@ export default function AgentClientDetailClient({
                   <span>Official Contact Desk</span>
                   <span className="flex items-center gap-0.5 text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    {client.phoneVerified ? 'Phone verified' : 'Email on file'}
+                    {client.phoneVerified ? copyText('operations.phoneVerified') : 'Email on file'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -316,7 +319,7 @@ export default function AgentClientDetailClient({
                   </span>
                   <button
                     type="button"
-                    title="Copy email"
+                    title={copyText('workflow.copyEmail')}
                     onClick={() => navigator.clipboard?.writeText(client.email)}
                     className="shrink-0 rounded p-1 text-zinc-500 transition-colors hover:text-primary dark:hover:text-[#4edea3]"
                   >
@@ -344,15 +347,15 @@ export default function AgentClientDetailClient({
               ) : null}
 
               <div className="flex flex-col gap-1 rounded-lg bg-zinc-50 p-2.5 dark:bg-zinc-800/60">
-                <span className="text-[11px] text-zinc-500">Identity Verification</span>
+                <span className="text-[11px] text-zinc-500">{copyText('common.identityVerification')}</span>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded bg-zinc-200 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-300">
                     <BadgeCheck className="h-3 w-3 text-primary dark:text-[#4edea3]" />
-                    NIN {client.ninVerified ? 'Verified' : 'Pending'}
+                    NIN {client.ninVerified ? copyText('common.verified') : copyText('common.pending')}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded bg-zinc-200 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-300">
                     <BadgeCheck className="h-3 w-3 text-primary dark:text-[#4edea3]" />
-                    BVN {client.bvnVerified ? 'Verified' : 'Pending'}
+                    BVN {client.bvnVerified ? copyText('common.verified') : copyText('common.pending')}
                   </span>
                 </div>
               </div>
@@ -391,7 +394,7 @@ export default function AgentClientDetailClient({
             )}
             <div className="grid grid-cols-2 gap-2 text-[13px]">
               <div className="flex flex-col rounded bg-zinc-50 p-2 dark:bg-zinc-800/60">
-                <span className="text-[11px] text-zinc-500">Relationship</span>
+                <span className="text-[11px] text-zinc-500">{copyText('common.relationship')}</span>
                 <span className="mt-0.5 font-semibold text-zinc-900 dark:text-white">{client.type}</span>
               </div>
               <div className="flex flex-col rounded bg-zinc-50 p-2 dark:bg-zinc-800/60">
@@ -464,7 +467,7 @@ export default function AgentClientDetailClient({
               sublabel={
                 <span className="mt-0.5">
                   <span className="font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-                    {metrics.activeDeals} Active
+                    {metrics.activeDeals} {copyText('common.active')}
                   </span>{' '}
                   · {metrics.closedDeals} Executed
                 </span>
@@ -565,10 +568,10 @@ export default function AgentClientDetailClient({
                   <tr>
                     <AgentTh>Agreement ID &amp; Property</AgentTh>
                     <AgentTh>Tenure / Structure</AgentTh>
-                    <AgentTh>Status</AgentTh>
+                    <AgentTh>{copyText('common.status')}</AgentTh>
                     <AgentTh className="text-right">Contract Value</AgentTh>
                     <AgentTh>Created Date</AgentTh>
-                    <AgentTh className="text-right">Action</AgentTh>
+                    <AgentTh className="text-right">{copyText('common.action')}</AgentTh>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
@@ -624,7 +627,7 @@ export default function AgentClientDetailClient({
             {deals.length > 0 ? (
               <div className="flex flex-col items-center justify-between gap-2 bg-zinc-50 px-4 py-3 text-[13px] text-zinc-500 sm:flex-row dark:bg-zinc-800/50">
                 <span className="font-mono-numeric text-[12px]">
-                  Showing {filteredDeals.length} of {deals.length} transactions
+                  {copyText('common.showing')} {filteredDeals.length} of {deals.length} transactions
                 </span>
                 <span className="font-mono-numeric text-[12px] font-semibold text-zinc-900 dark:text-white">
                   Portfolio Aggregate: {formatNairaValue(metrics.transactedValue)}

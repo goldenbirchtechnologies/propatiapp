@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { z } from 'zod';
 import { jsonObjectSchema } from '@/lib/json-value';
 import { NextRequest, NextResponse } from 'next/server';
@@ -127,7 +128,7 @@ async function handleChargeFailed(data: Record<string, unknown>) {
   if (!failed.count) return;
   await syncShortletBookingPayment(transaction.id, 'failed');
   await prisma.notification.create({
-    data: { userId: transaction.payerId, type: 'payment', title: 'Payment Failed', body: `Your payment of ₦${(amount / 100).toLocaleString()} failed: ${gateway_response}`, data: { transactionId: transaction.id, reference } },
+    data: { userId: transaction.payerId, type: 'payment', title: 'Payment Failed', body: `Your payment of ₦${(amount / 100).toLocaleString()} failed: ${gateway_response}`, data: { alert: alertData('paymentFailed', { amount: amount / 100, reason: gateway_response ?? '' }), transactionId: transaction.id, reference } },
   });
   console.log(`Transaction ${reference} marked as FAILED`);
 }
@@ -149,7 +150,7 @@ async function handleTransferSuccess(data: Record<string, unknown>) {
         data: { status: 'released', paystackData: { ...transaction.paystackData as object, transfer: jsonObjectSchema.parse(data) }, updatedAt: new Date() },
       });
       if (transaction.payeeId) { await tx.notification.create({
-        data: { userId: transaction.payeeId, type: 'payment', title: 'Funds Transferred', body: `₦${(amount / 100).toLocaleString()} has been successfully transferred to your account.`, data: { transactionId: transaction.id, transferCode: transfer_code } },
+        data: { userId: transaction.payeeId, type: 'payment', title: 'Funds Transferred', body: `₦${(amount / 100).toLocaleString()} has been successfully transferred to your account.`, data: { alert: alertData('transferred', { amount: amount / 100 }), transactionId: transaction.id, transferCode: transfer_code } },
       });
       }
       console.log(`[Webhook] Transaction ${transaction.id} marked as RELEASED`);
@@ -196,7 +197,7 @@ async function handleTransferFailed(data: Record<string, unknown>) {
     if (transactions.length > 0) {
       const transaction = transactions[0];
       if (transaction.payeeId) { await tx.notification.create({
-        data: { userId: transaction.payeeId, type: 'payment', title: 'Transfer Failed', body: `A transfer of ₦${(amount / 100).toLocaleString()} failed: ${reason}`, data: { transactionId: transaction.id, reference } },
+        data: { userId: transaction.payeeId, type: 'payment', title: 'Transfer Failed', body: `A transfer of ₦${(amount / 100).toLocaleString()} failed: ${reason}`, data: { alert: alertData('transferFailed', { amount: amount / 100, reason: reason ?? '' }), transactionId: transaction.id, reference } },
       });
       }
     }

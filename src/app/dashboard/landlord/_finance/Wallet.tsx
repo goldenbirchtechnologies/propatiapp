@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ArrowUpRight, Landmark, Wallet } from 'lucide-react';
 import {
@@ -57,6 +58,8 @@ export function useOverview() {
 
 const minimum = 500;
 function BankPicker({ value, choose }: { value: string; choose: (value: string) => void }) {
+  const copyText = useTranslations();
+
   const banks = useRecords<{ name: string; code: string }[]>(
     '/api/paystack/banks',
     [],
@@ -65,7 +68,7 @@ function BankPicker({ value, choose }: { value: string; choose: (value: string) 
   return (
     <Result state={banks}>
       <label>
-        Bank
+        {copyText('common.bank')}
         <select required value={value} onChange={(e) => choose(e.target.value)}>
           <option value="">Select bank</option>
           {banks.data.map((b) => (
@@ -80,6 +83,8 @@ function BankPicker({ value, choose }: { value: string; choose: (value: string) 
 }
 
 export function WalletPanel({ wallet, reload }: { wallet: Account; reload: () => void }) {
+  const copyText = useTranslations();
+
   const [mode, setMode] = useState<'bank' | 'withdraw' | null>(null);
   const [bankCode, setCode] = useState('');
   const [accountNumber, setNumber] = useState('');
@@ -151,7 +156,7 @@ export function WalletPanel({ wallet, reload }: { wallet: Account; reload: () =>
       <Engraving />
       <div className={f.heroTitle}>
         <Wallet size={19} />
-        Available balance
+        {copyText('workflow.available')}
       </div>
       <strong className={f.balance}>{formatNairaFull(wallet.availableBalance)}</strong>
       <small>
@@ -175,7 +180,7 @@ export function WalletPanel({ wallet, reload }: { wallet: Account; reload: () =>
           onClick={() => toggle('withdraw')}
         >
           <ArrowUpRight size={16} />
-          Withdraw
+          {copyText('workspace.withdraw')}
         </button>
       </div>
       <Dialog
@@ -186,7 +191,7 @@ export function WalletPanel({ wallet, reload }: { wallet: Account; reload: () =>
       >
         <DialogContent className={s.popup + ' ' + f.dialog} showCloseButton={!busy}>
           <DialogHeader>
-            <DialogTitle>{mode === 'bank' ? 'Payout bank' : 'Withdraw funds'}</DialogTitle>
+            <DialogTitle>{mode === 'bank' ? 'Payout bank' : copyText('workspace.withdrawFunds')}</DialogTitle>
             <DialogDescription>
               {mode === 'bank'
                 ? 'Verify the account name before saving your bank details.'
@@ -210,7 +215,7 @@ export function WalletPanel({ wallet, reload }: { wallet: Account; reload: () =>
                   }}
                 />
                 <label>
-                  Account number
+                  {copyText('common.accountNumber')}
                   <input
                     type="text"
                     required
@@ -229,7 +234,7 @@ export function WalletPanel({ wallet, reload }: { wallet: Account; reload: () =>
             ) : (
               <>
                 <label>
-                  Amount (₦)
+                  {copyText('workspace.amountNaira')}
                   <input
                     name="amount"
                     type="number"
@@ -241,7 +246,7 @@ export function WalletPanel({ wallet, reload }: { wallet: Account; reload: () =>
                 </label>
                 <p>Minimum ₦500 · Available {formatNairaFull(wallet.availableBalance)}</p>
                 <label>
-                  Reason
+                  {copyText('discovery.reason')}
                   <input name="reason" type="text" defaultValue="Wallet withdrawal" />
                 </label>
               </>
@@ -254,7 +259,7 @@ export function WalletPanel({ wallet, reload }: { wallet: Account; reload: () =>
                   ? verified
                     ? 'Save bank'
                     : 'Verify account'
-                  : 'Confirm withdrawal'}
+                  : copyText('workspace.confirmWithdrawal')}
             </button>
           </form>
         </DialogContent>

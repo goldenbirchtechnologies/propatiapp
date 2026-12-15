@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CalendarPlus, MessageSquare, UserRound } from 'lucide-react';
@@ -9,6 +10,8 @@ import { RestrictedNotice, SectionCard } from '@/components/agent/workspace/work
 export const dynamic = 'force-dynamic';
 
 export default async function EstateLeadsPage({ params }: { params: Promise<{ id: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -52,7 +55,7 @@ export default async function EstateLeadsPage({ params }: { params: Promise<{ id
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-zinc-900 dark:text-white">{lead.name}</p>
                 <p className="mt-0.5 truncate text-xs text-zinc-500">
-                  {lead.email || lead.phone || 'No contact detail'} · {lead.listing?.title || 'Unlinked listing'}
+                  {lead.email || lead.phone || copyText('operations.noContactDetail')} · {lead.listing?.title || 'Unlinked listing'}
                 </p>
               </div>
               <span className="w-fit rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium capitalize text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
@@ -62,7 +65,7 @@ export default async function EstateLeadsPage({ params }: { params: Promise<{ id
                 href={`/dashboard/agent/schedule?leadId=${lead.id}`}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
               >
-                <CalendarPlus className="h-3.5 w-3.5" /> Schedule
+                <CalendarPlus className="h-3.5 w-3.5" /> {copyText('workspace.schedule')}
               </Link>
             </div>
           ))}

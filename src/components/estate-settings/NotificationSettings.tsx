@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -110,6 +111,8 @@ export default function NotificationSettings({
   phoneVerified: boolean;
   onDirtyChange: (dirty: boolean) => void;
 }) {
+  const copyText = useTranslations();
+
   const cache = useQueryClient();
   const query = useQuery({
     queryKey: ['estate-settings', 'notifications'],
@@ -181,7 +184,7 @@ export default function NotificationSettings({
   ];
   return (
     <Section
-      title="Notifications"
+      title={copyText('navigation.notifications')}
       description="Choose delivery channels, then the events you want to hear about. Enabled events use your available channels."
     >
       <fieldset disabled={saving} className="space-y-8">
@@ -251,7 +254,7 @@ export default function NotificationSettings({
           error={failed}
         />
         <Button disabled={!dirty || saving} onClick={save}>
-          {saving ? 'Saving…' : 'Save preferences'}
+          {saving ? copyText('common.saving') : 'Save preferences'}
         </Button>
       </div>
     </Section>

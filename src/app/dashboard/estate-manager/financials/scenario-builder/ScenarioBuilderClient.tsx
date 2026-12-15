@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Building2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
@@ -22,18 +23,20 @@ export default function ScenarioBuilderClient({
   hasRealData,
   orgName,
 }: ScenarioBuilderClientProps) {
+  const copyText = useTranslations();
+
   const [index, setIndex] = useState(0);
   const current = scenarios[index];
   const net = current.monthlyIncome - current.monthlyExpenses;
   return (
     <div className="ef">
       <Heading
-        title="Scenario builder"
+        title={copyText('sections.scenarioBuilder')}
         description={'Compare monthly projections for ' + (orgName || 'your estate') + '.'}
       >
         <Link href={base + '/financials'} className="ef-btn">
           <ArrowLeft />
-          Financial overview
+          {copyText('operations.financialOverview')}
         </Link>
       </Heading>
       {!hasRealData && (
@@ -59,20 +62,20 @@ export default function ScenarioBuilderClient({
               : 'No income'
           }
         />
-        <Metric icon={TrendingUp} label="Income" value={money(current.monthlyIncome)} />
+        <Metric icon={TrendingUp} label={copyText('operations.income')} value={money(current.monthlyIncome)} />
         <Metric
           icon={TrendingDown}
-          label="Expenses"
+          label={copyText('common.expenses')}
           value={money(current.monthlyExpenses)}
           tone="warning"
         />
-        <Metric icon={Building2} label="Occupancy" value={current.occupancyRate.toFixed(1) + '%'} />
+        <Metric icon={Building2} label={copyText('common.occupancy')} value={current.occupancyRate.toFixed(1) + '%'} />
       </section>
       <section className="ef-panel">
         <div className="ef-tools">
           <h2>Scenario comparison</h2>
           <Link className="ef-btn" href={base + '/ledger'}>
-            View ledger
+            {copyText('workflow.ledger')}
           </Link>
         </div>
         <div className="ef-scroll">
@@ -80,9 +83,9 @@ export default function ScenarioBuilderClient({
             <thead>
               <tr>
                 <th>Scenario</th>
-                <th>Occupancy</th>
-                <th>Income</th>
-                <th>Expenses</th>
+                <th>{copyText('common.occupancy')}</th>
+                <th>{copyText('operations.income')}</th>
+                <th>{copyText('common.expenses')}</th>
                 <th>Monthly net</th>
                 <th>Margin</th>
               </tr>

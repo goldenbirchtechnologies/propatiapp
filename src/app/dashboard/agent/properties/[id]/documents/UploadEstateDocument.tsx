@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Upload } from 'lucide-react';
@@ -7,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 
 export function UploadEstateDocument({ propertyId, listingId }: { propertyId: string; listingId: string }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -44,7 +47,7 @@ export function UploadEstateDocument({ propertyId, listingId }: { propertyId: st
         }}
       />
       <Button size="sm" variant="outline" disabled={uploading} onClick={() => inputRef.current?.click()}>
-        <Upload className="mr-2 h-4 w-4" /> {uploading ? 'Uploading…' : 'Upload document'}
+        <Upload className="mr-2 h-4 w-4" /> {uploading ? copyText('workspace.uploading') : copyText('onboarding.uploadDocument')}
       </Button>
     </>
   );

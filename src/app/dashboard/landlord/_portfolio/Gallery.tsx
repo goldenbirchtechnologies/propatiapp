@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Camera, ChevronLeft, ChevronRight, Images, Star, Trash2 } from 'lucide-react';
@@ -22,6 +23,8 @@ export default function Gallery({
   photos: Photo[];
   expanded?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const endpoint = '/api/properties/' + propertyId + (spaceId ? '/spaces/' + spaceId : '') + '/photos';
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -48,7 +51,7 @@ export default function Gallery({
           body.append('setCover', String(!images.length && !i));
           const response = await fetch(endpoint + '/upload', { method: 'POST', body });
           const data = await response.json();
-          if (!response.ok || !data.photo) throw new Error(data.error || 'Upload failed.');
+          if (!response.ok || !data.photo) throw new Error(data.error || copyText('workflow.uploadFailed'));
           setImages((current) => [...current, data.photo]);
         }
       } else if (active) {
@@ -104,11 +107,11 @@ export default function Gallery({
               {count(images.length, 'photo')}
             </button>
           ) : (
-            <span>No {spaceId ? 'unit' : 'property'} photos</span>
+            <span>{copyText('common.no')} {spaceId ? 'unit' : 'property'} photos</span>
           )}
           <button className={s.btn} disabled={busy} onClick={() => input.current?.click()}>
             <Camera size={16} />
-            {busy ? 'Uploading…' : 'Add photos'}
+            {busy ? copyText('workspace.uploading') : copyText('workflow.addPhotos')}
           </button>
         </div>
       </div>
@@ -140,14 +143,14 @@ export default function Gallery({
                 <>
                   <button
                     className={s.iconBtn}
-                    aria-label="Previous photo"
+                    aria-label={copyText('discovery.previousPhoto')}
                     onClick={() => onChange((index + images.length - 1) % images.length)}
                   >
                     <ChevronLeft />
                   </button>
                   <button
                     className={s.iconBtn}
-                    aria-label="Next photo"
+                    aria-label={copyText('discovery.nextPhoto')}
                     onClick={() => onChange((index + 1) % images.length)}
                   >
                     <ChevronRight />
@@ -165,10 +168,10 @@ export default function Gallery({
                 <>
                   <strong>Remove this photo from the gallery?</strong>
                   <button className={s.btn} disabled={busy} onClick={() => setConfirm(false)}>
-                    Cancel
+                    {copyText('common.cancel')}
                   </button>
                   <button className={s.remove} disabled={busy} onClick={() => update('remove')}>
-                    Remove photo
+                    {copyText('operations.removePhoto')}
                   </button>
                 </>
               ) : (
@@ -179,11 +182,11 @@ export default function Gallery({
                     onClick={() => update('cover')}
                   >
                     <Star size={15} />
-                    {active.isCover ? 'Cover photo' : 'Set as cover'}
+                    {active.isCover ? copyText('workspace.coverPhoto') : copyText('operations.setAsCover')}
                   </button>
                   <button className={s.danger} disabled={busy} onClick={() => setConfirm(true)}>
                     <Trash2 size={15} />
-                    Remove
+                    {copyText('common.remove')}
                   </button>
                 </>
               )}

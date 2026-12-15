@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -54,8 +55,8 @@ const CARD = 'glass-card';
 const PANEL = 'glass-card';
 
 // ─── Formatting helpers ──────────────────────────────────────────────────────
-function ngn(amount: number): string {
-  return `₦${Math.round(amount).toLocaleString('en-NG')}`;
+function ngn(amount: number, locale: string): string {
+  return `₦${Math.round(amount).toLocaleString(locale)}`;
 }
 
 function compactNgn(amount: number): string {
@@ -65,9 +66,9 @@ function compactNgn(amount: number): string {
   return `₦${Math.round(amount)}`;
 }
 
-function formatDate(value: string | null | undefined): string {
+function formatDate(value: string | null | undefined, locale: string): string {
   if (!value) return '—';
-  return new Date(value).toLocaleDateString('en-NG', {
+  return new Date(value).toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -83,48 +84,38 @@ function dateInputValue(value: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-function periodForPreset(preset: RangePreset, customFrom: string, customTo: string) {
+function periodForPreset(preset: RangePreset, customFrom: string, customTo: string, copyText: ReturnType<typeof useTranslations<never>>) {
   const today = new Date();
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   let from = new Date(start);
-  let label = 'Today';
+  let label = copyText('common.today');
 
   if (preset === 'week') {
     from.setDate(from.getDate() - ((from.getDay() + 6) % 7));
-    label = 'This week';
+    label = copyText('events.thisWeek');
   } else if (preset === 'month') {
     from = new Date(start.getFullYear(), start.getMonth(), 1);
-    label = 'This month';
+    label = copyText('workspace.thisMonth');
   } else if (preset === 'quarter') {
     from = new Date(start.getFullYear(), Math.floor(start.getMonth() / 3) * 3, 1);
-    label = 'This quarter';
+    label = copyText('estateOverview.thisQuarter');
   } else if (preset === 'year') {
     from = new Date(start.getFullYear(), 0, 1);
-    label = 'This year';
+    label = copyText('estateOverview.thisYear');
   } else if (preset === 'custom') {
     from = customFrom ? new Date(`${customFrom}T00:00:00`) : new Date(start.getFullYear(), start.getMonth(), 1);
-    label = 'Custom range';
+    label = copyText('estateOverview.customRange');
   }
 
   const to = preset === 'custom' && customTo ? new Date(`${customTo}T00:00:00`) : start;
   return { from: dateInputValue(from), to: dateInputValue(to), label };
 }
 
-function formatPercentChange(value: number | null | undefined) {
+function formatPercentChange(value: number | null | undefined, copyText: ReturnType<typeof useTranslations<never>>) {
   if (value === null || value === undefined || !Number.isFinite(value)) return null;
   const rounded = Math.abs(value) < 10 ? value.toFixed(1) : Math.round(value).toString();
-  return `${value > 0 ? '+' : ''}${rounded}% vs prior period`;
+  return copyText('estateOverview.valueVsPriorPeriod', { value: (value > 0 ? '+' : '') + rounded });
 }
-
-const TYPE_LABELS: Record<string, string> = {
-  apartment: 'Apartment',
-  house: 'House',
-  duplex: 'Duplex',
-  land: 'Land',
-  office: 'Office',
-  shop: 'Shop',
-  warehouse: 'Warehouse',
-};
 
 function titleize(value: string): string {
   return value
@@ -160,17 +151,19 @@ function KpiSkeleton() {
 }
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <div className={`${PANEL} p-8 text-center space-y-3`}>
       <ShieldAlert className="mx-auto h-8 w-8" style={{ color: DANGER }} />
       <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
-        Could not load operations data
+        {copyText('estateOverview.couldNotLoadOperationsData')}
       </p>
       <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
         {message}
       </p>
       <Button variant="outline" size="sm" onClick={onRetry} className="gap-2">
-        <RefreshCw className="h-3.5 w-3.5" /> Retry
+        <RefreshCw className="h-3.5 w-3.5" /> {copyText('common.retry')}
       </Button>
     </div>
   );
@@ -257,6 +250,8 @@ function KpiCard({
   detailRows?: Array<{ label: string; value: string }>;
   progress?: number | null;
 }) {
+  const copyText = useTranslations();
+
   const safeProgress = progress === null || progress === undefined ? null : Math.max(0, Math.min(progress, 100));
   const content = (
     <>
@@ -267,7 +262,7 @@ function KpiCard({
       </div>
       <div className="em-kpi-status"><Pill label={badge} tone={badgeTone} /></div>
       {safeProgress !== null && (
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-container-high" role="meter" aria-label="Occupancy rate" aria-valuemin={0} aria-valuemax={100} aria-valuenow={safeProgress}>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-container-high" role="meter" aria-label={copyText('workspace.occupancyRate')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={safeProgress}>
           <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${safeProgress}%` }} />
         </div>
       )}
@@ -315,14 +310,26 @@ function UnitsTable({
   canViewMaintenance: boolean;
   canViewMaintenanceDetails: boolean;
 }) {
+  const copyText = useTranslations();
+  const locale = useLocale() + '-NG';
+  const TYPE_LABELS: Record<string, string> = {
+    apartment: copyText('common.apartment'),
+    house: copyText('common.house'),
+    duplex: copyText('estateOverview.duplex'),
+    land: copyText('navigation.land'),
+    office: copyText('estateOverview.office'),
+    shop: copyText('estateOverview.shop'),
+    warehouse: copyText('estateOverview.warehouse'),
+  };
+
   const [filter, setFilter] = useState<UnitFilter>('all');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const tabs: Array<{ key: UnitFilter; label: string }> = [
-    { key: 'all', label: `All Units (${units.length})` },
-    ...(canViewFinance ? [{ key: 'overdue' as const, label: `Overdue (${units.filter((u) => overdueUnitIds.has(u.id)).length})` }] : []),
-    ...(canViewMaintenance ? [{ key: 'maintenance' as const, label: `Maintenance (${units.filter((u) => u.status === 'MAINTENANCE').length})` }] : []),
-    ...(canViewOccupancy ? [{ key: 'vacant' as const, label: `Vacant (${units.filter((u) => u.occupancy === 'VACANT').length})` }] : []),
+    { key: 'all', label: copyText('estateOverview.allUnitsValue', { value: units.length }) },
+    ...(canViewFinance ? [{ key: 'overdue' as const, label: copyText('estateOverview.overdueValue', { value: units.filter((u) => overdueUnitIds.has(u.id)).length }) }] : []),
+    ...(canViewMaintenance ? [{ key: 'maintenance' as const, label: copyText('estateOverview.maintenanceValue', { value: units.filter((u) => u.status === 'MAINTENANCE').length }) }] : []),
+    ...(canViewOccupancy ? [{ key: 'vacant' as const, label: copyText('estateOverview.vacantValue', { value: units.filter((u) => u.occupancy === 'VACANT').length }) }] : []),
   ];
   const activeFilter = tabs.some((tab) => tab.key === filter) ? filter : 'all';
 
@@ -356,10 +363,10 @@ function UnitsTable({
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <h2 className="text-lg font-bold tracking-tight" style={{ color: 'var(--text)' }}>
-            Properties and units
+            {copyText('estateOverview.propertiesAndUnits')}
           </h2>
           <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>
-            Current unit records and the operational details available to your workspace role.
+            {copyText('estateOverview.currentUnitRecordsAndTheOperationalDetailsAvailableTo')}
           </p>
         </div>
         <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
@@ -385,7 +392,7 @@ function UnitsTable({
             <Input
               value={query}
               onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-              placeholder="Search unit, resident, estate…"
+              placeholder={copyText('estateOverview.searchUnitResidentEstate')}
               className="h-9 w-full pl-9 text-xs sm:w-56"
             />
           </div>
@@ -396,24 +403,24 @@ function UnitsTable({
       {pageRows.length === 0 ? (
         <EmptyPanel
           icon={Building2}
-          title={units.length === 0 ? 'No units registered yet' : 'No units match these filters'}
+          title={units.length === 0 ? copyText('estateOverview.noUnitsRegisteredYet') : copyText('estateOverview.noUnitsMatchTheseFilters')}
           description={
             units.length === 0
-              ? 'Register units to track occupancy, service charges and maintenance from here.'
-              : 'Try a different filter or clear your search.'
+              ? copyText('estateOverview.registerUnitsToTrackOccupancyServiceChargesAndMaintenance')
+              : copyText('estateOverview.tryADifferentFilterOrClearYourSearch')
           }
-          action={units.length === 0 ? { label: 'Add units', href: '/dashboard/estate-manager/units' } : undefined}
+          action={units.length === 0 ? { label: copyText('estateOverview.addUnitsAction'), href: '/dashboard/estate-manager/units' } : undefined}
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border">
           <table className="em-table w-full text-left">
             <thead>
               <tr className="bg-surface-elevated text-[11px] font-semibold " style={{ color: 'var(--muted-foreground)' }}>
-                <th className="px-4 py-3.5">Unit &amp; resident</th>
-                <th className="px-4 py-3.5">Estate &amp; type</th>
-                <th className="px-4 py-3.5">Rent / charge</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="px-4 py-3.5 text-right">Actions</th>
+                <th className="px-4 py-3.5">{copyText('estateOverview.unitResident')}</th>
+                <th className="px-4 py-3.5">{copyText('estateOverview.estateType')}</th>
+                <th className="px-4 py-3.5">{copyText('estateOverview.rentCharge')}</th>
+                <th className="px-4 py-3.5">{copyText('common.status')}</th>
+                <th className="px-4 py-3.5 text-right">{copyText('common.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -442,10 +449,10 @@ function UnitsTable({
                         </div>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold" style={{ color: 'var(--text)' }}>
-                            {canViewTenants ? u.currentTenant?.fullName ?? 'No resident linked' : canViewOccupancy && u.occupancy === 'OCCUPIED' ? 'Resident details restricted' : 'Unit record'}
+                            {canViewTenants ? u.currentTenant?.fullName ?? copyText('estateOverview.noResidentLinked') : canViewOccupancy && u.occupancy === 'OCCUPIED' ? copyText('estateOverview.residentDetailsRestricted') : copyText('estateOverview.unitRecord')}
                           </p>
                           <p className="truncate text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-                            {canViewOccupancy ? titleize(u.occupancy) : 'Resident status restricted'}
+                            {canViewOccupancy ? titleize(u.occupancy) : copyText('estateOverview.residentStatusRestricted')}
                           </p>
                         </div>
                       </div>
@@ -454,37 +461,37 @@ function UnitsTable({
                     {/* Estate & typology */}
                     <td data-label="Estate & type" className="px-4 py-4">
                       <p className="text-sm" style={{ color: 'var(--text)' }}>
-                        {u.listing?.title ?? u.buildingName ?? 'Unassigned estate'}
+                        {u.listing?.title ?? u.buildingName ?? copyText('estateOverview.unassignedEstate')}
                       </p>
                       <p className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
-                        {u.bedrooms}-Bed {TYPE_LABELS[u.type] ?? titleize(u.type)} • Unit {u.unitNumber}
+                        {u.bedrooms}{copyText('estateOverview.bed')} {TYPE_LABELS[u.type] ?? titleize(u.type)} {copyText('estateOverview.unit')} {u.unitNumber}
                       </p>
                     </td>
 
                     {/* Service charge */}
                     <td data-label="Rent / charge" className="px-4 py-4">
                       {canViewFinance ? <>
-                        <p className="text-sm font-semibold font-mono" style={{ color: 'var(--text)' }}>Rent {u.rent === null ? '—' : ngn(u.rent)}</p>
-                        <p className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>Service charge {u.serviceCharge === null ? '—' : ngn(u.serviceCharge)}</p>
-                      </> : <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Restricted</span>}
+                        <p className="text-sm font-semibold font-mono" style={{ color: 'var(--text)' }}>{copyText('navigation.rent')} {u.rent === null ? '—' : ngn(u.rent, locale)}</p>
+                        <p className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>{copyText('common.serviceCharge')} {u.serviceCharge === null ? '—' : ngn(u.serviceCharge, locale)}</p>
+                      </> : <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('common.restricted')}</span>}
                     </td>
 
                     {/* Status */}
                     <td data-label="Status" className="px-4 py-4">
                       <div className="flex flex-col gap-1">
                         {canViewMaintenance && isMaintenance ? (
-                          <Pill label="Maintenance" tone="warn" />
+                          <Pill label={copyText('navigation.maintenance')} tone="warn" />
                         ) : canViewOccupancy && u.occupancy === 'VACANT' ? (
-                          <Pill label="Vacant" tone="muted" />
+                          <Pill label={copyText('common.vacant')} tone="muted" />
                         ) : canViewOccupancy && u.occupancy === 'NOTICE_GIVEN' ? (
-                          <Pill label="Notice Given" tone="warn" />
+                          <Pill label={copyText('estateOverview.noticeGiven')} tone="warn" />
                         ) : canViewOccupancy && u.occupancy === 'OCCUPIED' ? (
-                          <Pill label="Occupied" tone="success" />
-                        ) : <Pill label="Restricted" tone="muted" />}
-                        {canViewFinance && isOverdue && <Pill label="Service charge overdue" tone="danger" />}
+                          <Pill label={copyText('common.occupied')} tone="success" />
+                        ) : <Pill label={copyText('common.restricted')} tone="muted" />}
+                        {canViewFinance && isOverdue && <Pill label={copyText('estateOverview.serviceChargeOverdue')} tone="danger" />}
                         {canViewMaintenance && u.nextMaintenanceDate && (
                           <span className="text-[10px]" style={{ color: 'var(--muted-foreground)' }}>
-                            Next svc {formatDate(u.nextMaintenanceDate)}
+                            {copyText('estateOverview.nextSvc')} {formatDate(u.nextMaintenanceDate, locale)}
                           </span>
                         )}
                       </div>
@@ -493,13 +500,13 @@ function UnitsTable({
                     {/* Actions */}
                     <td className="px-4 py-4">
                       <div className="flex items-center justify-end gap-1">
-                        <Button asChild size="sm" variant="ghost" className="h-8 w-8 p-0" title="View unit">
+                        <Button asChild size="sm" variant="ghost" className="h-8 w-8 p-0" title={copyText('operations.viewUnit')}>
                           <Link href={`/dashboard/estate-manager/units/${u.id}`}>
                             <Building2 className="h-3.5 w-3.5" />
                           </Link>
                         </Button>
                         {canViewMaintenance && canViewMaintenanceDetails && (isMaintenance || isOverdue) ? (
-                          <Button asChild size="sm" variant="ghost" className="h-8 w-8 p-0" title="Open maintenance">
+                          <Button asChild size="sm" variant="ghost" className="h-8 w-8 p-0" title={copyText('operations.openMaintenance')}>
                             <Link href="/dashboard/estate-manager/maintenance">
                               <Wrench className="h-3.5 w-3.5" />
                             </Link>
@@ -519,8 +526,8 @@ function UnitsTable({
       <div className="flex flex-col items-center justify-between gap-3 rounded-xl bg-surface-container-lowest/20 px-4 py-2.5 sm:flex-row">
         <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
           {filtered.length === 0
-            ? 'No units to display'
-            : `Showing ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(safePage * PAGE_SIZE, filtered.length)} of ${filtered.length} units`}
+            ? copyText('estateOverview.noUnitsToDisplay')
+            : copyText('estateOverview.showingStartEndOfTotalUnits', { start: (safePage - 1) * PAGE_SIZE + 1, end: Math.min(safePage * PAGE_SIZE, filtered.length), total: filtered.length })}
         </span>
         <div className="flex items-center gap-2">
           <button
@@ -530,14 +537,14 @@ function UnitsTable({
             className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-3 py-1.5 text-xs font-medium transition-colors hover:bg-surface-highlight disabled:opacity-40"
             style={{ color: 'var(--muted-foreground)' }}
           >
-            <ChevronLeft className="h-3.5 w-3.5" /> Previous
+            <ChevronLeft className="h-3.5 w-3.5" /> {copyText('common.previous')}
           </button>
           <span
             className="rounded-lg bg-primary-container px-3 py-1.5 text-xs font-semibold text-white"
           >
             {safePage}
           </span>
-          <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>of {totalPages}</span>
+          <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('common.ofTotal', { total: totalPages })}</span>
           <button
             type="button"
             disabled={safePage >= totalPages}
@@ -545,7 +552,7 @@ function UnitsTable({
             className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-3 py-1.5 text-xs font-medium transition-colors hover:bg-surface-highlight disabled:opacity-40"
             style={{ color: 'var(--muted-foreground)' }}
           >
-            Next <ChevronRight className="h-3.5 w-3.5" />
+            {copyText('common.next')} <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
@@ -555,6 +562,8 @@ function UnitsTable({
 
 // ─── Maintenance dispatch panel ──────────────────────────────────────────────
 function MaintenancePanel({ data }: { data: EstateCommandData }) {
+  const copyText = useTranslations();
+
   const { recentTickets, workOrders } = data;
   const canViewMaintenance = data.permissions.canViewMaintenance;
   const canViewDetails = data.permissions.canViewMaintenanceDetails;
@@ -567,24 +576,24 @@ function MaintenancePanel({ data }: { data: EstateCommandData }) {
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15" style={{ color: ACCENT }}>
               <Wrench className="h-4 w-4" />
             </div>
-            <h3 className="text-base font-bold" style={{ color: 'var(--text)' }}>Maintenance Dispatch</h3>
+            <h3 className="text-base font-bold" style={{ color: 'var(--text)' }}>{copyText('estateOverview.maintenanceDispatch')}</h3>
           </div>
-          <Pill label={canViewMaintenance ? `${workOrders.open} Open` : 'Restricted'} tone={canViewMaintenance && workOrders.open > 0 ? 'primary' : 'muted'} />
+          <Pill label={canViewMaintenance ? copyText('estateOverview.valueOpen', { value: workOrders.open }) : copyText('common.restricted')} tone={canViewMaintenance && workOrders.open > 0 ? 'primary' : 'muted'} />
         </div>
 
         {!canViewMaintenance ? (
-          <p className="rounded-md bg-surface-container-low p-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>Maintenance records are restricted for this workspace role.</p>
+          <p className="rounded-md bg-surface-container-low p-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.maintenanceRecordsAreRestrictedForThisWorkspaceRole')}</p>
         ) : !canViewDetails ? (
           <div className="rounded-md bg-surface-container-low p-4">
-            <p className="text-sm font-medium" style={{ color: 'var(--text)' }}>{workOrders.open} open work orders</p>
-            <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>This role can view maintenance summaries. Work order details are restricted.</p>
+            <p className="text-sm font-medium" style={{ color: 'var(--text)' }}>{workOrders.open} {copyText('estateOverview.openWorkOrders')}</p>
+            <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.thisRoleCanViewMaintenanceSummariesWorkOrderDetails')}</p>
           </div>
         ) : recentTickets.length === 0 ? (
           <EmptyPanel
             icon={Wrench}
-            title="No work orders open"
-            description="Tenant and facility tickets will appear here for dispatch."
-            action={{ label: 'Open maintenance desk', href: '/dashboard/estate-manager/maintenance' }}
+            title={copyText('estateOverview.noWorkOrdersOpen')}
+            description={copyText('estateOverview.tenantAndFacilityTicketsWillAppearHereForDispatch')}
+            action={{ label: copyText('estateOverview.openMaintenanceDesk'), href: '/dashboard/estate-manager/maintenance' }}
           />
         ) : (
           <div className="space-y-2.5">
@@ -596,7 +605,7 @@ function MaintenancePanel({ data }: { data: EstateCommandData }) {
                     <p className="truncate text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
                       {titleize(t.category)}
                       {t.listing?.title ? ` • ${t.listing.title}` : ''}
-                      {t.raisedBy ? ` • Raised by ${t.raisedBy}` : ''}
+                      {t.raisedBy ? ' ' + copyText('estateOverview.raisedByValue', { value: t.raisedBy }) : ''}
                     </p>
                   </div>
                   <Pill label={titleize(t.status)} tone={TICKET_STATUS_TONE[t.status] ?? 'muted'} />
@@ -604,14 +613,14 @@ function MaintenancePanel({ data }: { data: EstateCommandData }) {
                 <div className="mt-2 flex items-center justify-between pt-1">
                   <span className="text-[11px]" style={{ color: 'var(--muted-foreground)' }}>
                     {titleize(t.priority)} priority
-                    {t.assignedTo ? ` • ${t.assignedTo}` : ' • Unassigned'}
+                    {t.assignedTo ? ` • ${t.assignedTo}` : copyText('estateOverview.unassigned')}
                   </span>
                   <Link
                     href={`/dashboard/estate-manager/maintenance/${t.id}`}
                     className="text-[11px] font-medium hover:underline"
                     style={{ color: ACCENT }}
                   >
-                    Dispatch
+                    {copyText('estateOverview.dispatch')}
                   </Link>
                 </div>
               </div>
@@ -623,7 +632,7 @@ function MaintenancePanel({ data }: { data: EstateCommandData }) {
       {canViewDetails && <div className="mt-4">
         <Button asChild variant="outline" size="sm" className="w-full gap-1">
           <Link href="/dashboard/estate-manager/maintenance">
-            View all {workOrders.total} work orders <ArrowRight className="h-3.5 w-3.5" />
+            {copyText('common.viewAll')} {workOrders.total} {copyText('estateOverview.workOrders')} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </Button>
       </div>}
@@ -668,14 +677,17 @@ interface EstateFinancials {
 }
 
 function FinancialTrendChart({ months }: { months: EstateFinancials['monthlyTrend'] }) {
+  const copyText = useTranslations();
+  const locale = useLocale() + '-NG';
+
   const max = Math.max(0, ...months.map((month) => Math.max(month.billed, month.collected)));
   if (max === 0) {
     return (
       <EmptyPanel
         icon={TrendingUp}
-        title="No financial activity in this period"
-        description="Billed income and collections will appear here after a billing cycle or payment is recorded."
-        action={{ label: 'Open financial reports', href: '/dashboard/estate-manager/financials' }}
+        title={copyText('estateOverview.noFinancialActivityInThisPeriod')}
+        description={copyText('estateOverview.billedIncomeAndCollectionsWillAppearHereAfterA')}
+        action={{ label: copyText('estateOverview.openFinancialReports'), href: '/dashboard/estate-manager/financials' }}
       />
     );
   }
@@ -683,8 +695,8 @@ function FinancialTrendChart({ months }: { months: EstateFinancials['monthlyTren
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-4 text-xs" style={{ color: 'var(--muted-foreground)' }}>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary/35" /> Billed</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary" /> Collected</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary/35" /> {copyText('workspace.billed')}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primary" /> {copyText('common.collected')}</span>
       </div>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         {months.map((month) => {
@@ -692,9 +704,9 @@ function FinancialTrendChart({ months }: { months: EstateFinancials['monthlyTren
           const collectedHeight = Math.max(2, (month.collected / max) * 100);
           return (
             <div key={month.month} className="min-w-0 text-center">
-              <div className="flex h-28 items-end justify-center gap-1 rounded-md bg-surface-container-low/70 px-2 pt-2" aria-label={`${month.month}: ${ngn(month.billed)} billed, ${ngn(month.collected)} collected`}>
-                <div className="w-3 rounded-t bg-primary/35" style={{ height: `${billedHeight}%` }} title={`Billed ${ngn(month.billed)}`} />
-                <div className="w-3 rounded-t bg-primary" style={{ height: `${collectedHeight}%` }} title={`Collected ${ngn(month.collected)}`} />
+              <div className="flex h-28 items-end justify-center gap-1 rounded-md bg-surface-container-low/70 px-2 pt-2" aria-label={copyText('estateOverview.monthSummary', { month: month.month, billed: ngn(month.billed, locale), collected: ngn(month.collected, locale) })}>
+                <div className="w-3 rounded-t bg-primary/35" style={{ height: `${billedHeight}%` }} title={copyText('estateOverview.billedValue', { value: ngn(month.billed, locale) })} />
+                <div className="w-3 rounded-t bg-primary" style={{ height: `${collectedHeight}%` }} title={copyText('estateOverview.collectedValue', { value: ngn(month.collected, locale) })} />
               </div>
               <span className="mt-2 block truncate text-[10px] font-medium" style={{ color: 'var(--muted-foreground)' }}>{month.month}</span>
             </div>
@@ -720,6 +732,8 @@ function QuickWorkOrderForm({
   onCancel: () => void;
   onCreated: () => void;
 }) {
+  const copyText = useTranslations();
+
   const createTicket = useCreateOrganizationTicket();
   const { toast } = useToast();
   const [title, setTitle] = useState('');
@@ -734,7 +748,7 @@ function QuickWorkOrderForm({
     event.preventDefault();
     const selectedBuilding = buildings.find((building) => building.id === buildingId);
     if (!selectedBuilding) {
-      toast({ title: 'Choose a building', description: 'Select the location for this work order.', variant: 'destructive' });
+      toast({ title: copyText('estateOverview.chooseABuilding'), description: copyText('estateOverview.selectTheLocationForThisWorkOrder'), variant: 'destructive' });
       return;
     }
     const selectedUnit = unitsInBuilding.find((unit) => unit.id === unitId);
@@ -749,12 +763,12 @@ function QuickWorkOrderForm({
         category: category as 'plumbing' | 'electrical' | 'structural' | 'security' | 'cleaning' | 'other',
         priority,
       });
-      toast({ title: 'Work order created', description: 'The maintenance team can now review and assign it.' });
+      toast({ title: copyText('estateOverview.workOrderCreated'), description: copyText('estateOverview.theMaintenanceTeamCanNowReviewAndAssignIt') });
       onCreated();
     } catch (error) {
       toast({
-        title: 'Work order could not be created',
-        description: error instanceof Error ? error.message : 'Please try again.',
+        title: copyText('estateOverview.workOrderCouldNotBeCreated'),
+        description: error instanceof Error ? error.message : copyText('workflow.retry'),
         variant: 'destructive',
       });
     }
@@ -763,64 +777,64 @@ function QuickWorkOrderForm({
   const fieldClass = 'mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
   return (
-    <form onSubmit={submit} className="glass-card space-y-4 p-5" aria-label="Create work order">
+    <form onSubmit={submit} className="glass-card space-y-4 p-5" aria-label={copyText('workflow.order')}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{priority === 'urgent' ? 'Report an urgent issue' : 'Create a work order'}</h2>
-          <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>This creates a maintenance ticket in the existing operations workflow.</p>
+          <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{priority === 'urgent' ? copyText('estateOverview.reportAnUrgentIssue') : copyText('estateOverview.createAWorkOrder')}</h2>
+          <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.thisCreatesAMaintenanceTicketInTheExistingOperations')}</p>
         </div>
-        <button type="button" onClick={onCancel} className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Close work order form">
+        <button type="button" onClick={onCancel} className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={copyText('estateOverview.closeWorkOrderForm')}>
           <X className="h-4 w-4" />
         </button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-medium" style={{ color: 'var(--text)' }}>
-          Building <span className="text-destructive" aria-hidden="true">*</span>
+          {copyText('workspace.building')} <span className="text-destructive" aria-hidden="true">*</span>
           <select className={fieldClass} required value={buildingId} onChange={(event) => { setBuildingId(event.target.value); setUnitId(''); }}>
-            <option value="">Select building</option>
+            <option value="">{copyText('estateOverview.selectBuilding')}</option>
             {buildings.map((building) => <option key={building.id} value={building.id}>{building.name}</option>)}
           </select>
         </label>
         <label className="text-xs font-medium" style={{ color: 'var(--text)' }}>
-          Unit <span className="font-normal text-muted-foreground">(optional)</span>
+          {copyText('common.unit')} <span className="font-normal text-muted-foreground">{copyText('workspace.optional')}</span>
           <select className={fieldClass} value={unitId} onChange={(event) => setUnitId(event.target.value)} disabled={unitsInBuilding.length === 0}>
-            <option value="">Building level</option>
+            <option value="">{copyText('estateOverview.buildingLevel')}</option>
             {unitsInBuilding.map((unit) => <option key={unit.id} value={unit.id}>{unit.unitNumber}</option>)}
           </select>
         </label>
         <label className="text-xs font-medium" style={{ color: 'var(--text)' }}>
-          Issue title
-          <Input className="mt-1" required minLength={5} maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Water leak in ground floor lobby" />
+          {copyText('workspace.issueTitle')}
+          <Input className="mt-1" required minLength={5} maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={copyText('estateOverview.eGWaterLeakInGroundFloorLobby')} />
         </label>
         <label className="text-xs font-medium" style={{ color: 'var(--text)' }}>
-          Category
+          {copyText('common.category')}
           <select className={fieldClass} value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option value="other">Other</option>
-            <option value="plumbing">Plumbing</option>
-            <option value="electrical">Electrical</option>
-            <option value="structural">Structural</option>
-            <option value="security">Security</option>
-            <option value="cleaning">Cleaning</option>
+            <option value="other">{copyText('common.other')}</option>
+            <option value="plumbing">{copyText('workflow.plumbing')}</option>
+            <option value="electrical">{copyText('workflow.electrical')}</option>
+            <option value="structural">{copyText('operations.structural')}</option>
+            <option value="security">{copyText('common.security')}</option>
+            <option value="cleaning">{copyText('operations.cleaning')}</option>
           </select>
         </label>
         <label className="text-xs font-medium" style={{ color: 'var(--text)' }}>
-          Priority
+          {copyText('common.priority')}
           <select className={fieldClass} value={priority} onChange={(event) => setPriority(event.target.value as 'low' | 'medium' | 'high' | 'urgent')}>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="urgent">Urgent</option>
+            <option value="low">{copyText('events.low')}</option>
+            <option value="medium">{copyText('events.medium')}</option>
+            <option value="high">{copyText('events.high')}</option>
+            <option value="urgent">{copyText('events.urgent')}</option>
           </select>
         </label>
         <label className="text-xs font-medium sm:col-span-2" style={{ color: 'var(--text)' }}>
-          Description <span className="font-normal text-muted-foreground">(optional)</span>
-          <textarea className={`${fieldClass} h-auto min-h-20 py-2`} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Add details that will help the team assess the issue." />
+          {copyText('common.description')} <span className="font-normal text-muted-foreground">{copyText('workspace.optional')}</span>
+          <textarea className={`${fieldClass} h-auto min-h-20 py-2`} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder={copyText('estateOverview.addDetailsThatWillHelpTheTeamAssessThe')} />
         </label>
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+        <Button type="button" variant="outline" onClick={onCancel}>{copyText('common.cancel')}</Button>
         <Button type="submit" disabled={createTicket.isPending || !buildingId}>
-          {createTicket.isPending ? 'Creating…' : 'Create work order'}
+          {createTicket.isPending ? copyText('common.creating') : copyText('workflow.order')}
         </Button>
       </div>
     </form>
@@ -828,12 +842,14 @@ function QuickWorkOrderForm({
 }
 
 function BusinessVerificationBanner({ orgId, isVerified }: { orgId: string; isVerified: boolean }) {
+  const copyText = useTranslations();
+
   const [dismissed, setDismissed] = useState(false);
   const verificationQuery = useQuery({
     queryKey: ['estate-business-verification', orgId],
     queryFn: async () => {
       const response = await fetch(`/api/dashboard/estate-manager/verifications?orgId=${encodeURIComponent(orgId)}`, { cache: 'no-store' });
-      if (!response.ok) throw new Error('Could not load verification status');
+      if (!response.ok) throw new Error(copyText('estateOverview.couldNotLoadVerificationStatus'));
       return response.json() as Promise<{ business?: Array<{ status: string }> }>;
     },
     enabled: !!orgId && !isVerified,
@@ -861,15 +877,15 @@ function BusinessVerificationBanner({ orgId, isVerified }: { orgId: string; isVe
       <div className="flex items-start gap-3">
         <ShieldCheck className={`mt-0.5 h-4 w-4 shrink-0 ${rejected ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'}`} />
         <div>
-          <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{rejected ? 'Verification needs a correction' : inReview ? 'Business verification in review' : 'Business verification incomplete'}</p>
+          <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{rejected ? copyText('estateOverview.verificationNeedsACorrection') : inReview ? copyText('estateOverview.businessVerificationInReview') : copyText('estateOverview.businessVerificationIncomplete')}</p>
           <p className="mt-0.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>{message}</p>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 pl-7 sm:pl-0">
         <Button asChild size="sm" variant={rejected ? 'destructive' : 'default'}>
-          <Link href="/dashboard/estate-manager/verification">{inReview ? 'View status' : 'Continue verification'}</Link>
+          <Link href="/dashboard/estate-manager/verification">{inReview ? copyText('estateOverview.viewStatus') : copyText('estateOverview.continueVerification')}</Link>
         </Button>
-        <button type="button" onClick={() => setDismissed(true)} className="rounded-md p-2 text-muted-foreground hover:bg-background/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Dismiss verification notice temporarily" title="Dismiss temporarily">
+        <button type="button" onClick={() => setDismissed(true)} className="rounded-md p-2 text-muted-foreground hover:bg-background/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={copyText('estateOverview.dismissVerificationNoticeTemporarily')} title={copyText('estateOverview.dismissTemporarily')}>
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -879,6 +895,9 @@ function BusinessVerificationBanner({ orgId, isVerified }: { orgId: string; isVe
 
 // ─── Main dashboard ──────────────────────────────────────────────────────────
 export default function EstateCommandClient({ userName }: { userName: string }) {
+  const copyText = useTranslations();
+  const locale = useLocale() + '-NG';
+
   const { organization, organizations, loading: orgLoading, setOrganization } = useActiveOrganization();
   const { orgId } = useActiveOrganizationId();
   const [reportOpen, setReportOpen] = useState(false);
@@ -889,7 +908,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
   const [showWorkOrderForm, setShowWorkOrderForm] = useState(false);
   const [workOrderPriority, setWorkOrderPriority] = useState<'medium' | 'urgent'>('medium');
   const [syncedAt, setSyncedAt] = useState<Date | null>(null);
-  const period = useMemo(() => periodForPreset(rangePreset, customFrom, customTo), [rangePreset, customFrom, customTo]);
+  const period = useMemo(() => periodForPreset(rangePreset, customFrom, customTo, copyText), [rangePreset, customFrom, customTo, copyText]);
   const rangeIsValid = period.from <= period.to;
   const { data, isLoading, error, refetch, isFetching, dataUpdatedAt } = useEstateCommand(orgId, propertyId || null);
   const financialQuery = useQuery({
@@ -899,7 +918,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
       if (propertyId) params.set('propertyId', propertyId);
       const response = await fetch(`/api/dashboard/estate-manager/financials?${params.toString()}`, { cache: 'no-store' });
       const json = await response.json();
-      if (!response.ok) throw new Error(json?.error || `Financial report failed (${response.status})`);
+      if (!response.ok) throw new Error(json?.error || copyText('estateOverview.financialReportFailedValue', { value: response.status }));
       return json as EstateFinancials & { noOrg?: boolean };
     },
     enabled: !!orgId && !orgLoading && rangeIsValid && data?.permissions.canViewFinance === true,
@@ -924,9 +943,9 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
     return (
       <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName={userName}>
         <NoOrgState
-          title="No organization yet"
-          description="Create or link an organization to start managing an estate portfolio."
-          actionLabel="Create organization"
+          title={copyText('estateOverview.noOrganizationYet')}
+          description={copyText('estateOverview.createOrLinkAnOrganizationToStartManagingAn')}
+          actionLabel={copyText('workspace.createOrganization')}
           actionHref="/dashboard/estate-manager/organizations/new"
           secondaryLabel="Link organization"
           secondaryHref="/dashboard/estate-manager/invite-property-manager"
@@ -969,19 +988,19 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
       href: item.href,
     })),
     ...(data?.permissions.canViewMaintenance && data.workOrders.urgent > 0 ? [{
-      id: 'urgent-work-orders', label: 'Urgent maintenance work orders', count: data.workOrders.urgent, amount: null, urgency: 'high' as const, href: data.permissions.canViewMaintenanceDetails ? '/dashboard/estate-manager/maintenance' : undefined,
+      id: 'urgent-work-orders', label: copyText('estateOverview.urgentMaintenanceWorkOrders'), count: data.workOrders.urgent, amount: null, urgency: 'high' as const, href: data.permissions.canViewMaintenanceDetails ? '/dashboard/estate-manager/maintenance' : undefined,
     }] : []),
     ...(data?.permissions.canViewMaintenance && data.workOrders.overdue > 0 ? [{
-      id: 'overdue-work-orders', label: 'Overdue work orders', count: data.workOrders.overdue, amount: null, urgency: 'high' as const, href: data.permissions.canViewMaintenanceDetails ? '/dashboard/estate-manager/maintenance' : undefined,
+      id: 'overdue-work-orders', label: copyText('estateOverview.overdueWorkOrders'), count: data.workOrders.overdue, amount: null, urgency: 'high' as const, href: data.permissions.canViewMaintenanceDetails ? '/dashboard/estate-manager/maintenance' : undefined,
     }] : []),
     ...(data?.permissions.canViewIncidents && data.incidents.open > 0 ? [{
-      id: 'open-incidents', label: 'Unresolved safety incidents', count: data.incidents.open, amount: null, urgency: 'high' as const, href: '/dashboard/estate-manager/portfolio',
+      id: 'open-incidents', label: copyText('estateOverview.unresolvedSafetyIncidents'), count: data.incidents.open, amount: null, urgency: 'high' as const, href: '/dashboard/estate-manager/portfolio',
     }] : []),
     ...(data?.permissions.canViewInspections && data.inspections.overdue > 0 ? [{
-      id: 'overdue-inspections', label: 'Overdue inspections', count: data.inspections.overdue, amount: null, urgency: 'medium' as const, href: '/dashboard/estate-manager/portfolio?tab=buildings',
+      id: 'overdue-inspections', label: copyText('estateOverview.overdueInspections'), count: data.inspections.overdue, amount: null, urgency: 'medium' as const, href: '/dashboard/estate-manager/portfolio?tab=buildings',
     }] : []),
     ...(expiringLeases.length > 0 ? [{
-      id: 'ending-leases', label: 'Leases ending in the next 60 days', count: expiringLeases.length, amount: null, urgency: 'medium' as const, href: '/dashboard/estate-manager/agreements',
+      id: 'ending-leases', label: copyText('estateOverview.leasesEndingInTheNext60Days'), count: expiringLeases.length, amount: null, urgency: 'medium' as const, href: '/dashboard/estate-manager/agreements',
     }] : []),
   ].sort((a, b) => (a.urgency === 'high' ? 0 : a.urgency === 'medium' ? 1 : 2) - (b.urgency === 'high' ? 0 : b.urgency === 'medium' ? 1 : 2));
 
@@ -992,10 +1011,10 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
     ...(data?.units ?? []).flatMap((unit) => {
       const items: Array<{ id: string; title: string; date: string; location: string; href: string }> = [];
       if (data?.permissions.canViewMaintenance && unit.nextMaintenanceDate && new Date(unit.nextMaintenanceDate) >= now) {
-        items.push({ id: `maintenance-${unit.id}`, title: 'Scheduled maintenance', date: unit.nextMaintenanceDate, location: `${unit.buildingName ?? unit.listing?.title ?? 'Property'} · ${unit.unitNumber}`, href: `/dashboard/estate-manager/units/${unit.id}` });
+        items.push({ id: `maintenance-${unit.id}`, title: copyText('estateOverview.scheduledMaintenance'), date: unit.nextMaintenanceDate, location: `${unit.buildingName ?? unit.listing?.title ?? 'Property'} · ${unit.unitNumber}`, href: `/dashboard/estate-manager/units/${unit.id}` });
       }
       if (data?.permissions.canViewLeases && unit.leaseEndDate && new Date(unit.leaseEndDate) >= now && ['OCCUPIED', 'NOTICE_GIVEN'].includes(unit.occupancy)) {
-        items.push({ id: `lease-${unit.id}`, title: unit.occupancy === 'NOTICE_GIVEN' ? 'Move-out / lease end' : 'Lease end', date: unit.leaseEndDate, location: `${unit.buildingName ?? unit.listing?.title ?? 'Property'} · ${unit.unitNumber}`, href: `/dashboard/estate-manager/units/${unit.id}` });
+        items.push({ id: `lease-${unit.id}`, title: unit.occupancy === 'NOTICE_GIVEN' ? copyText('estateOverview.moveOutLeaseEnd') : copyText('estateOverview.leaseEnd'), date: unit.leaseEndDate, location: `${unit.buildingName ?? unit.listing?.title ?? 'Property'} · ${unit.unitNumber}`, href: `/dashboard/estate-manager/units/${unit.id}` });
       }
       return items;
     }),
@@ -1014,86 +1033,86 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
       <div className="em-dashboard space-y-5">
         <header className="em-hero">
           <span className="em-kicker"><Building2 size={15} />{organization.name}</span>
-          <h1>Estate overview</h1>
+          <h1>{copyText('estateOverview.estateOverview')}</h1>
           <div className="em-actions">
             {data?.permissions.canCreateWorkOrders && <Button onClick={() => { setWorkOrderPriority('medium'); setShowWorkOrderForm(open => !open); }}>
-              <Plus size={16} /> Create work order
+              <Plus size={16} /> {copyText('workflow.order')}
             </Button>}
             {data?.permissions.canManagePortfolio && <Button variant={data.permissions.canCreateWorkOrders ? 'outline' : 'default'} asChild>
-              <Link href="/dashboard/estate-manager/portfolio/buildings/new"><Building2 size={16} /> Add building</Link>
+              <Link href="/dashboard/estate-manager/portfolio/buildings/new"><Building2 size={16} /> {copyText('operations.addBuilding')}</Link>
             </Button>}
             {(data?.permissions.canManagePortfolio || data?.permissions.canViewCommunications || data?.permissions.canCreateWorkOrders) &&
               <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button variant="outline">More actions <ChevronDown size={14} /></Button></DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button variant="outline">{copyText('discovery.moreActions')} <ChevronDown size={14} /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
-                  {data.permissions.canManagePortfolio && <DropdownMenuItem asChild><Link href="/dashboard/estate-manager/units/new"><Plus size={16} /> Add unit</Link></DropdownMenuItem>}
-                  {data.permissions.canViewCommunications && <DropdownMenuItem asChild><Link href="/dashboard/estate-manager/messages"><Megaphone size={16} /> Resident messages</Link></DropdownMenuItem>}
-                  {data.permissions.canCreateWorkOrders && <DropdownMenuItem onSelect={() => { setWorkOrderPriority('urgent'); setShowWorkOrderForm(true); }}><AlertTriangle size={16} /> Log urgent issue</DropdownMenuItem>}
+                  {data.permissions.canManagePortfolio && <DropdownMenuItem asChild><Link href="/dashboard/estate-manager/units/new"><Plus size={16} /> {copyText('common.addUnit')}</Link></DropdownMenuItem>}
+                  {data.permissions.canViewCommunications && <DropdownMenuItem asChild><Link href="/dashboard/estate-manager/messages"><Megaphone size={16} /> {copyText('estateOverview.residentMessages')}</Link></DropdownMenuItem>}
+                  {data.permissions.canCreateWorkOrders && <DropdownMenuItem onSelect={() => { setWorkOrderPriority('urgent'); setShowWorkOrderForm(true); }}><AlertTriangle size={16} /> {copyText('estateOverview.logUrgentIssue')}</DropdownMenuItem>}
                 </DropdownMenuContent>
               </DropdownMenu>}
           </div>
         </header>
 
-        <section className="em-report" aria-label="Dashboard filters">
+        <section className="em-report" aria-label={copyText('estateOverview.dashboardFilters')}>
           <button type="button" className="em-filter-toggle" aria-expanded={reportOpen} aria-controls="report-fields" onClick={() => setReportOpen(!reportOpen)}>
             <CalendarDays size={16} />
-            <span>{data?.buildings.find(building => building.id === propertyId)?.name || 'All properties'}{data?.permissions.canViewFinance && ` · ${period.label}`}</span>
+            <span>{data?.buildings.find(building => building.id === propertyId)?.name || copyText('navigation.allProperties')}{data?.permissions.canViewFinance && ` · ${period.label}`}</span>
             <ChevronDown size={16} />
           </button>
           <div id="report-fields" className="em-report-fields" data-open={reportOpen}>
             <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
-              Workspace
+              {copyText('navigation.workspace')}
               <select className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={orgId} onChange={(event) => handleOrganizationChange(event.target.value)} disabled={organizations.length < 2}>
                 {organizations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </label>
             {canSelectProperty && <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
-                Property / building
+                {copyText('estateOverview.propertyBuilding')}
                 <select className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={propertyId} onChange={(event) => setPropertyId(event.target.value)}>
-                  <option value="">All properties</option>
+                  <option value="">{copyText('navigation.allProperties')}</option>
                   {(data?.buildings ?? []).map((building) => <option key={building.id} value={building.id}>{building.name}</option>)}
                 </select>
               </label>}
             {data?.permissions.canViewFinance && <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
-              Reporting period
+              {copyText('workflow.period')}
               <select className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={rangePreset} onChange={(event) => setRangePreset(event.target.value as RangePreset)}>
-                <option value="today">Today</option>
-                <option value="week">This week</option>
-                <option value="month">This month</option>
-                <option value="quarter">This quarter</option>
-                <option value="year">This year</option>
-                <option value="custom">Custom range</option>
+                <option value="today">{copyText('common.today')}</option>
+                <option value="week">{copyText('events.thisWeek')}</option>
+                <option value="month">{copyText('workspace.thisMonth')}</option>
+                <option value="quarter">{copyText('estateOverview.thisQuarter')}</option>
+                <option value="year">{copyText('estateOverview.thisYear')}</option>
+                <option value="custom">{copyText('estateOverview.customRange')}</option>
               </select>
             </label>}
             {data?.permissions.canViewFinance && rangePreset === 'custom' ? (
               <div className="grid grid-cols-2 gap-2">
                 <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
-                  From
-                  <input type="date" className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} aria-label="Custom date range start" />
+                  {copyText('common.from')}
+                  <input type="date" className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} aria-label={copyText('estateOverview.customDateRangeStart')} />
                 </label>
                 <label className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
-                  To
-                  <input type="date" className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={customTo} onChange={(event) => setCustomTo(event.target.value)} aria-label="Custom date range end" />
+                  {copyText('common.to')}
+                  <input type="date" className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary" value={customTo} onChange={(event) => setCustomTo(event.target.value)} aria-label={copyText('estateOverview.customDateRangeEnd')} />
                 </label>
               </div>
             ) : (
               <div className="flex items-end justify-between gap-3 pb-1 text-xs">
-                <span style={{ color: 'var(--muted-foreground)' }}>Updated {formatRelativeAge(syncStamp)}</span>
+                <span style={{ color: 'var(--muted-foreground)' }}>{copyText('common.updated')} {formatRelativeAge(syncStamp)}</span>
                 <Button type="button" variant="outline" size="sm" onClick={handleRefresh} disabled={!rangeIsValid || isFetching || financialQuery.isFetching} className="gap-1.5">
-                  <RefreshCw className={`h-3.5 w-3.5 ${isFetching || financialQuery.isFetching ? 'animate-spin' : ''}`} /> Refresh
+                  <RefreshCw className={`h-3.5 w-3.5 ${isFetching || financialQuery.isFetching ? 'animate-spin' : ''}`} /> {copyText('common.refresh')}
                 </Button>
               </div>
             )}
           </div>
           {data?.permissions.canViewFinance && rangePreset === 'custom' && (
             <div className="flex items-center justify-between gap-3 text-xs xl:min-w-52">
-              <span style={{ color: 'var(--muted-foreground)' }}>Updated {formatRelativeAge(syncStamp)}</span>
+              <span style={{ color: 'var(--muted-foreground)' }}>{copyText('common.updated')} {formatRelativeAge(syncStamp)}</span>
               <Button type="button" variant="outline" size="sm" onClick={handleRefresh} disabled={!rangeIsValid || isFetching || financialQuery.isFetching} className="gap-1.5">
-                <RefreshCw className={`h-3.5 w-3.5 ${isFetching || financialQuery.isFetching ? 'animate-spin' : ''}`} /> Refresh
+                <RefreshCw className={`h-3.5 w-3.5 ${isFetching || financialQuery.isFetching ? 'animate-spin' : ''}`} /> {copyText('common.refresh')}
               </Button>
             </div>
           )}
-          {!rangeIsValid && <p className="text-xs text-destructive" role="alert">Choose a start date on or before the end date.</p>}
+          {!rangeIsValid && <p className="text-xs text-destructive" role="alert">{copyText('estateOverview.chooseAStartDateOnOrBeforeTheEnd')}</p>}
         </section>
 
         {showWorkOrderForm && data?.permissions.canCreateWorkOrders && (
@@ -1109,7 +1128,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
         )}
 
         {error ? (
-          <ErrorState message={(error as Error).message ?? 'Unknown error'} onRetry={() => refetch()} />
+          <ErrorState message={(error as Error).message ?? copyText('estateOverview.unknownError')} onRetry={() => refetch()} />
         ) : isLoading || !data ? (
           <>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -1121,71 +1140,71 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
           <>
             {data.permissions.canViewBusinessVerification && <BusinessVerificationBanner orgId={orgId} isVerified={Boolean(organization.verified)} />}
 
-            <section className="em-kpis" aria-label="Portfolio summary">
+            <section className="em-kpis" aria-label={copyText('estateOverview.portfolioSummary')}>
               <KpiCard
                 icon={Building2}
-                badge={!data.permissions.canViewPortfolio ? 'Restricted' : (data.fleet.totalUnits ?? 0) > 0 ? 'Portfolio active' : 'Setup needed'}
+                badge={!data.permissions.canViewPortfolio ? copyText('common.restricted') : (data.fleet.totalUnits ?? 0) > 0 ? copyText('estateOverview.portfolioActive') : copyText('estateOverview.setup')}
                 badgeTone={!data.permissions.canViewPortfolio ? 'muted' : (data.fleet.totalUnits ?? 0) > 0 ? 'success' : 'muted'}
-                label="Portfolio"
-                value={!data.permissions.canViewPortfolio ? 'Restricted' : String(data.fleet.totalUnits ?? 0)}
-                valueSuffix={!data.permissions.canViewPortfolio ? 'Ask the workspace owner' : 'managed units'}
-                footerLeft="Estates / buildings"
-                footerRight={data.permissions.canViewPortfolio ? `${data.fleet.estateCount ?? 0} / ${data.fleet.buildingCount ?? 0}` : 'Restricted'}
+                label={copyText('navigation.portfolio')}
+                value={!data.permissions.canViewPortfolio ? copyText('common.restricted') : String(data.fleet.totalUnits ?? 0)}
+                valueSuffix={!data.permissions.canViewPortfolio ? copyText('estateOverview.askOwner') : copyText('estateOverview.managed')}
+                footerLeft={copyText('estateOverview.estatesBuildings')}
+                footerRight={data.permissions.canViewPortfolio ? `${data.fleet.estateCount ?? 0} / ${data.fleet.buildingCount ?? 0}` : copyText('common.restricted')}
                 href={data.permissions.canViewPortfolio ? '/dashboard/estate-manager/portfolio' : undefined}
                 detailRows={data.permissions.canViewPortfolio ? [
-                  { label: 'Residential units', value: String(data.fleet.residentialUnits ?? 0) },
-                  { label: 'Commercial units', value: String(data.fleet.commercialUnits ?? 0) },
+                  { label: copyText('estateOverview.residentialUnits'), value: String(data.fleet.residentialUnits ?? 0) },
+                  { label: copyText('estateOverview.commercialUnits'), value: String(data.fleet.commercialUnits ?? 0) },
                 ] : []}
               />
               <KpiCard
                 icon={ChartPie}
-                badge={!data.permissions.canViewOccupancy ? 'Restricted' : occupancyRate === null ? 'No units registered' : 'Current occupancy'}
+                badge={!data.permissions.canViewOccupancy ? copyText('common.restricted') : occupancyRate === null ? copyText('estateOverview.registered') : copyText('estateOverview.current')}
                 badgeTone={!data.permissions.canViewOccupancy || occupancyRate === null ? 'muted' : occupancyRate >= 80 ? 'success' : 'warn'}
-                label="Occupancy"
-                value={!data.permissions.canViewOccupancy ? 'Restricted' : occupancyRate === null ? 'N/A' : `${occupancyRate}%`}
-                valueSuffix={!data.permissions.canViewOccupancy ? 'Ask the workspace owner' : occupancyRate === null ? 'Add units to calculate' : `${data.fleet.occupiedUnits ?? 0} occupied`}
-                footerLeft="Vacant / unavailable"
-                footerRight={data.permissions.canViewOccupancy ? `${data.fleet.vacantUnits ?? 0} / ${data.fleet.unavailableUnits ?? 0}` : 'Restricted'}
+                label={copyText('common.occupancy')}
+                value={!data.permissions.canViewOccupancy ? copyText('common.restricted') : occupancyRate === null ? copyText('estateOverview.notAvailable') : `${occupancyRate}%`}
+                valueSuffix={!data.permissions.canViewOccupancy ? copyText('estateOverview.askOwner') : occupancyRate === null ? copyText('estateOverview.addUnits') : copyText('estateOverview.occupiedUnits', { count: data.fleet.occupiedUnits ?? 0 })}
+                footerLeft={copyText('estateOverview.vacantUnavailable')}
+                footerRight={data.permissions.canViewOccupancy ? `${data.fleet.vacantUnits ?? 0} / ${data.fleet.unavailableUnits ?? 0}` : copyText('common.restricted')}
                 footerRightTone={data.permissions.canViewOccupancy && (data.fleet.vacantUnits ?? 0) > 0 ? 'warn' : 'success'}
                 href={data.permissions.canViewOccupancy ? '/dashboard/estate-manager/portfolio/analytics' : undefined}
                 progress={data.permissions.canViewOccupancy ? occupancyRate : null}
                 detailRows={data.permissions.canViewOccupancy ? [
-                  { label: 'Under maintenance', value: data.permissions.canViewMaintenance ? String(data.fleet.maintenanceUnits ?? 0) : 'Restricted' },
-                  { label: 'Notice given', value: String(data.fleet.noticeUnits ?? 0) },
+                  { label: copyText('workflow.ongoing'), value: data.permissions.canViewMaintenance ? String(data.fleet.maintenanceUnits ?? 0) : 'Restricted' },
+                  { label: copyText('estateOverview.noticeGiven'), value: String(data.fleet.noticeUnits ?? 0) },
                 ] : []}
               />
               <KpiCard
                 icon={Receipt}
-                badge={!data.permissions.canViewFinance ? 'Restricted' : financialQuery.isLoading ? 'Loading report' : financial?.hasActivity ? formatPercentChange(financial.kpis.change?.collected) ?? period.label : 'No records in range'}
+                badge={!data.permissions.canViewFinance ? copyText('common.restricted') : financialQuery.isLoading ? copyText('estateOverview.loading') : financial?.hasActivity ? formatPercentChange(financial.kpis.change?.collected, copyText) ?? period.label : copyText('estateOverview.noRecords')}
                 badgeTone={!data.permissions.canViewFinance || !financial?.hasActivity ? 'muted' : (financial.kpis.change?.collected ?? 0) < 0 ? 'warn' : 'primary'}
-                label="Collections"
-                value={!data.permissions.canViewFinance ? 'Restricted' : financial?.hasActivity ? compactNgn(financial.kpis.collected) : 'N/A'}
-                valueSuffix={!data.permissions.canViewFinance ? 'Ask the workspace owner' : financial?.hasActivity ? 'collected' : 'No financial records'}
-                footerLeft={data.permissions.canViewFinance ? 'Collection rate' : 'Financial access'}
-                footerRight={!data.permissions.canViewFinance ? 'Restricted' : financial?.kpis.collectionRate === null || financial?.kpis.collectionRate === undefined ? 'N/A' : `${financial.kpis.collectionRate}%`}
+                label={copyText('navigation.collections')}
+                value={!data.permissions.canViewFinance ? copyText('common.restricted') : financial?.hasActivity ? compactNgn(financial.kpis.collected) : copyText('estateOverview.notAvailable')}
+                valueSuffix={!data.permissions.canViewFinance ? copyText('estateOverview.askOwner') : financial?.hasActivity ? copyText('common.collected') : copyText('estateOverview.noFinances')}
+                footerLeft={data.permissions.canViewFinance ? copyText('estateOverview.collectionRate') : copyText('estateOverview.financeAccess')}
+                footerRight={!data.permissions.canViewFinance ? copyText('common.restricted') : financial?.kpis.collectionRate === null || financial?.kpis.collectionRate === undefined ? copyText('estateOverview.notAvailable') : `${financial.kpis.collectionRate}%`}
                 footerRightTone={data.permissions.canViewFinance && financial?.kpis.collectionRate !== null && financial?.kpis.collectionRate !== undefined && financial.kpis.collectionRate >= 90 ? 'success' : 'warn'}
                 href={data.permissions.canViewFinance ? '/dashboard/estate-manager/financials' : undefined}
                 detailRows={data.permissions.canViewFinance ? [
-                  { label: 'Rent collected', value: rentRow ? compactNgn(rentRow.collected) : financial?.hasActivity ? '₦0' : 'N/A' },
-                  { label: 'Outstanding rent', value: rentRow ? compactNgn(rentRow.outstanding) : financial?.hasActivity ? '₦0' : 'N/A' },
-                  { label: 'Service charges collected', value: serviceChargeRow ? compactNgn(serviceChargeRow.collected) : financial?.hasActivity ? '₦0' : 'N/A' },
-                  { label: 'Outstanding service charges', value: serviceChargeRow ? compactNgn(serviceChargeRow.outstanding) : financial?.hasActivity ? '₦0' : 'N/A' },
+                  { label: copyText('estateOverview.rentCollected'), value: rentRow ? compactNgn(rentRow.collected) : financial?.hasActivity ? '₦0' : copyText('estateOverview.notAvailable') },
+                  { label: copyText('estateOverview.outstandingRent'), value: rentRow ? compactNgn(rentRow.outstanding) : financial?.hasActivity ? '₦0' : copyText('estateOverview.notAvailable') },
+                  { label: copyText('estateOverview.serviceChargesCollected'), value: serviceChargeRow ? compactNgn(serviceChargeRow.collected) : financial?.hasActivity ? '₦0' : copyText('estateOverview.notAvailable') },
+                  { label: copyText('estateOverview.outstandingServiceCharges'), value: serviceChargeRow ? compactNgn(serviceChargeRow.outstanding) : financial?.hasActivity ? '₦0' : copyText('estateOverview.notAvailable') },
                 ] : []}
               />
               <KpiCard
                 icon={Wrench}
-                badge={!data.permissions.canViewMaintenance ? 'Restricted' : data.workOrders.urgent > 0 ? `${data.workOrders.urgent} urgent` : data.workOrders.open > 0 ? 'Open requests' : 'No open work orders'}
+                badge={!data.permissions.canViewMaintenance ? copyText('common.restricted') : data.workOrders.urgent > 0 ? copyText('estateOverview.urgent', { count: data.workOrders.urgent }) : data.workOrders.open > 0 ? copyText('estateOverview.requests') : copyText('estateOverview.noWorkOrdersOpen')}
                 badgeTone={!data.permissions.canViewMaintenance ? 'muted' : data.workOrders.urgent > 0 ? 'danger' : data.workOrders.open > 0 ? 'warn' : 'muted'}
-                label="Maintenance"
-                value={data.permissions.canViewMaintenance ? String(data.workOrders.open) : 'Restricted'}
-                valueSuffix={data.permissions.canViewMaintenance ? 'open work orders' : 'Ask the workspace owner'}
-                footerLeft="Overdue / critical"
-                footerRight={data.permissions.canViewMaintenance ? `${data.workOrders.overdue} / ${data.workOrders.urgent}` : 'Restricted'}
+                label={copyText('navigation.maintenance')}
+                value={data.permissions.canViewMaintenance ? String(data.workOrders.open) : copyText('common.restricted')}
+                valueSuffix={data.permissions.canViewMaintenance ? copyText('estateOverview.openWorkOrders') : copyText('estateOverview.askOwner')}
+                footerLeft={copyText('estateOverview.overdueCritical')}
+                footerRight={data.permissions.canViewMaintenance ? `${data.workOrders.overdue} / ${data.workOrders.urgent}` : copyText('common.restricted')}
                 footerRightTone={data.permissions.canViewMaintenance && data.workOrders.overdue + data.workOrders.urgent > 0 ? 'danger' : 'success'}
                 href={data.permissions.canViewMaintenance ? '/dashboard/estate-manager/maintenance' : undefined}
                 detailRows={data.permissions.canViewMaintenance ? [
-                  { label: 'New requests', value: String(data.workOrders.new) },
-                  { label: 'In progress', value: String(data.workOrders.inProgress) },
+                  { label: copyText('estateOverview.newRequests'), value: String(data.workOrders.new) },
+                  { label: copyText('support.inProgress'), value: String(data.workOrders.inProgress) },
                 ] : []}
               />
             </section>
@@ -1193,18 +1212,18 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
             <section className={`${PANEL} p-5`} data-clear={!alerts.length && !financialQuery.isError} aria-labelledby="attention-title">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
-                  <h2 id="attention-title" className="text-lg font-semibold" style={{ color: 'var(--text)' }}>Attention required</h2>
-                  <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Operational and financial exceptions from the selected workspace and property.</p>
+                  <h2 id="attention-title" className="text-lg font-semibold" style={{ color: 'var(--text)' }}>{copyText('estateOverview.attentionRequired')}</h2>
+                  <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.operationalAndFinancialExceptionsFromTheSelectedWorkspaceAnd')}</p>
                 </div>
-                {alerts.length > 0 && <Pill label={`${alerts.length} items`} tone="warn" />}
+                {alerts.length > 0 && <Pill label={copyText('estateOverview.valueItems', { value: alerts.length })} tone="warn" />}
               </div>
-              {financialQuery.isError && <p className="mb-3 rounded-md bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">Financial alerts could not be loaded. Retry the financial report to refresh receivables and payment issues.</p>}
+              {financialQuery.isError && <p className="mb-3 rounded-md bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">{copyText('estateOverview.financialAlertsCouldNotBeLoadedRetryTheFinancial')}</p>}
               {alerts.length === 0 ? (
                 <div className="flex items-center gap-2 rounded-md bg-emerald-50/70 px-3 py-3 text-sm text-emerald-900 dark:bg-emerald-500/5 dark:text-emerald-200">
                   <CircleCheck className="h-4 w-4 shrink-0" />
                   {data.permissions.canViewFinance || data.permissions.canViewMaintenance || data.permissions.canViewInspections || data.permissions.canViewIncidents || data.permissions.canViewLeases
-                    ? 'No issues need your attention.'
-                    : 'Exception details are restricted for this workspace role.'}
+                    ? copyText('estateOverview.noIssuesNeedYourAttention')
+                    : copyText('estateOverview.exceptionDetailsAreRestrictedForThisWorkspaceRole')}
                 </div>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -1214,7 +1233,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                         <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${alert.urgency === 'high' ? 'text-destructive' : 'text-amber-700 dark:text-amber-300'}`} />
                         <span className="min-w-0">
                           <span className="block text-sm font-medium" style={{ color: 'var(--text)' }}>{alert.label}</span>
-                          <span className="mt-1 block text-xs" style={{ color: 'var(--muted-foreground)' }}>{alert.count} record{alert.count === 1 ? '' : 's'}{alert.amount !== null ? ` · ${ngn(alert.amount)}` : ''}</span>
+                          <span className="mt-1 block text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.recordCount', { count: alert.count })}{alert.amount !== null ? ` · ${ngn(alert.amount, locale)}` : ''}</span>
                         </span>
                       </span>
                       {alert.href && <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />}
@@ -1228,19 +1247,19 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
               )}
             </section>
 
-            <section className="grid gap-4 xl:grid-cols-12" aria-label="Portfolio and financial performance">
+            <section className="grid gap-4 xl:grid-cols-12" aria-label={copyText('estateOverview.portfolioAndFinancialPerformance')}>
               <div className={`${PANEL} p-5 xl:col-span-5`}>
                 <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{data.estates.length ? 'Occupancy by estate' : 'Unit occupancy'}</h2>
-                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Current unit status across the selected property scope.</p>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{data.estates.length ? copyText('estateOverview.occupancyByEstate') : copyText('overview.unitOccupancy')}</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.currentUnitStatusAcrossTheSelectedPropertyScope')}</p>
                   </div>
                   {data.permissions.canViewPortfolio && <Button asChild variant="ghost" size="sm" className="gap-1">
-                    <Link href="/dashboard/estate-manager/portfolio">Portfolio <ArrowRight className="h-3.5 w-3.5" /></Link>
+                    <Link href="/dashboard/estate-manager/portfolio">{copyText('navigation.portfolio')} <ArrowRight className="h-3.5 w-3.5" /></Link>
                   </Button>}
                 </div>
                 {!data.permissions.canViewOccupancy ? (
-                  <p className="rounded-md bg-surface-container-low p-3 text-sm" style={{ color: 'var(--muted-foreground)' }}>Occupancy details are restricted for this workspace role.</p>
+                  <p className="rounded-md bg-surface-container-low p-3 text-sm" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.occupancyDetailsAreRestrictedForThisWorkspaceRole')}</p>
                 ) : data.estates.length === 0 && (data.fleet.totalUnits ?? 0) > 0 ? (
                   <div className="em-occupancy">
                     <div>
@@ -1250,12 +1269,12 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                       </svg>
                       <strong>{occupancyRate === null ? '—' : `${occupancyRate}%`}</strong>
                     </div>
-                    <dl>{[['Occupied',data.fleet.occupiedUnits], ['Vacant',data.fleet.vacantUnits], ['Unavailable',data.fleet.unavailableUnits]].map(([label, count]) =>
+                    <dl>{[[copyText('common.occupied'),data.fleet.occupiedUnits], [copyText('common.vacant'),data.fleet.vacantUnits], [copyText('common.unavailable'),data.fleet.unavailableUnits]].map(([label, count]) =>
                       <div key={label}><dt>{label}</dt><dd>{count ?? '—'}</dd></div>
                     )}</dl>
                   </div>
                 ) : data.estates.length === 0 ? (
-                  <EmptyPanel icon={Building2} title="Your portfolio is not configured yet" description="Add properties and units to start tracking occupancy and tenancy." action={{ label: 'Add a property', href: '/dashboard/estate-manager/portfolio/buildings/new' }} />
+                  <EmptyPanel icon={Building2} title={copyText('estateOverview.yourPortfolioIsNotConfiguredYet')} description={copyText('estateOverview.addPropertiesAndUnitsToStartTrackingOccupancyAnd')} action={{ label: copyText('estateOverview.addAProperty'), href: '/dashboard/estate-manager/portfolio/buildings/new' }} />
                 ) : (
                   <div className="divide-y divide-border/70">
                     {data.estates.map((estate) => {
@@ -1265,14 +1284,14 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <p className="truncate text-sm font-semibold" style={{ color: 'var(--text)' }}>{estate.name}</p>
-                              <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--muted-foreground)' }}>{estate.address ?? 'Address not recorded'}</p>
+                              <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--muted-foreground)' }}>{estate.address ?? copyText('estateOverview.addressNotRecorded')}</p>
                             </div>
-                            <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{rate === null ? 'N/A' : `${rate}%`}</span>
+                            <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{rate === null ? copyText('estateOverview.notAvailable') : `${rate}%`}</span>
                           </div>
-                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-container-high" role="meter" aria-label={`${estate.name} occupancy`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={rate ?? 0}>
+                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-container-high" role="meter" aria-label={copyText('estateOverview.valueOccupancy', { value: estate.name })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={rate ?? 0}>
                             {rate !== null && <div className="h-full rounded-full bg-primary" style={{ width: `${rate}%` }} />}
                           </div>
-                          <p className="mt-1.5 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>{estate.occupiedCount} of {estate.unitCount} units occupied · {data.permissions.canViewMaintenance ? `${estate.openTickets ?? 0} open work orders` : 'Maintenance details restricted'}</p>
+                          <p className="mt-1.5 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.occupancy', { occupied: estate.occupiedCount, total: estate.unitCount })} · {data.permissions.canViewMaintenance ? copyText('estateOverview.valueOpenWorkOrders', { value: estate.openTickets ?? 0 }) : copyText('estateOverview.maintenanceDetailsRestricted')}</p>
                         </div>
                       );
                     })}
@@ -1283,17 +1302,17 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
               <div className={`${PANEL} p-5 xl:col-span-7`}>
                 <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Financial performance</h2>
-                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{period.label} · Billed income and collected payments from recorded invoices and transactions.</p>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{copyText('estateOverview.financialPerformance')}</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{period.label} {copyText('estateOverview.billedIncomeAndCollectedPaymentsFromRecordedInvoicesAnd')}</p>
                   </div>
                   <Button asChild variant="ghost" size="sm" className="gap-1">
-                    <Link href="/dashboard/estate-manager/financials">Open financial reports <ArrowRight className="h-3.5 w-3.5" /></Link>
+                    <Link href="/dashboard/estate-manager/financials">{copyText('estateOverview.openFinancialReports')} <ArrowRight className="h-3.5 w-3.5" /></Link>
                   </Button>
                 </div>
                 {!data.permissions.canViewFinance ? (
-                  <p className="rounded-md bg-surface-container-low p-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>Financial reporting is restricted for this workspace role. Ask the organization owner to grant financial visibility.</p>
+                  <p className="rounded-md bg-surface-container-low p-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.financialReportingIsRestrictedForThisWorkspaceRoleAsk')}</p>
                 ) : financialQuery.isError ? (
-                  <ErrorState message={financialQuery.error instanceof Error ? financialQuery.error.message : 'Could not load financial data.'} onRetry={() => financialQuery.refetch()} />
+                  <ErrorState message={financialQuery.error instanceof Error ? financialQuery.error.message : copyText('estateOverview.couldNotLoadFinancialData')} onRetry={() => financialQuery.refetch()} />
                 ) : financialQuery.isLoading || !financial ? (
                   <div className="space-y-4" aria-busy="true"><Skeleton className="h-4 w-36" /><Skeleton className="h-36 w-full" /></div>
                 ) : (
@@ -1301,40 +1320,40 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                     <FinancialTrendChart months={financial.monthlyTrend} />
                     <div className="mt-5 grid gap-2 sm:grid-cols-3">
                       {[
-                        { label: 'Rental income', row: rentRow },
-                        { label: 'Service charges', row: serviceChargeRow },
-                        { label: 'Utility recoveries', row: utilityRow },
+                        { label: copyText('estateOverview.rentalIncome'), row: rentRow },
+                        { label: copyText('common.serviceCharges'), row: serviceChargeRow },
+                        { label: copyText('estateOverview.utilityRecoveries'), row: utilityRow },
                       ].map(({ label, row }) => (
                         <div key={label} className="rounded-md bg-surface-container-low/70 p-3">
                           <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{label}</p>
-                          <p className="mt-1 text-sm font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{row ? compactNgn(row.collected) : financial.hasActivity ? '₦0' : 'N/A'}</p>
-                          <p className="mt-1 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>of {row ? compactNgn(row.billed) : financial.hasActivity ? '₦0 billed' : 'no records'}</p>
+                          <p className="mt-1 text-sm font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{row ? compactNgn(row.collected) : financial.hasActivity ? '₦0' : copyText('estateOverview.notAvailable')}</p>
+                          <p className="mt-1 text-[11px]" style={{ color: 'var(--muted-foreground)' }}>{row || financial.hasActivity ? copyText('estateOverview.ofBilled', { amount: compactNgn(row?.billed ?? 0) }) : copyText('estateOverview.noneRecorded')}</p>
                         </div>
                       ))}
                     </div>
                     <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-border/70 pt-3 text-xs">
-                      <span style={{ color: 'var(--muted-foreground)' }}>Outstanding receivables <strong className="ml-1 tabular-nums" style={{ color: 'var(--text)' }}>{financial.hasActivity ? compactNgn(financial.kpis.receivables) : 'N/A'}</strong></span>
-                      <span style={{ color: 'var(--muted-foreground)' }}>Operating expense detail is not available in this dashboard feed.</span>
+                      <span style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.outstandingReceivables')} <strong className="ml-1 tabular-nums" style={{ color: 'var(--text)' }}>{financial.hasActivity ? compactNgn(financial.kpis.receivables) : copyText('estateOverview.notAvailable')}</strong></span>
+                      <span style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.operatingExpenseDetailIsNotAvailableInThisDashboard')}</span>
                     </div>
                   </>
                 )}
               </div>
             </section>
 
-            <section className="grid gap-4 xl:grid-cols-12" aria-label="Estate operations">
+            <section className="grid gap-4 xl:grid-cols-12" aria-label={copyText('estateOverview.estateOperations')}>
               <div className="xl:col-span-5"><MaintenancePanel data={data} /></div>
               <div className={`${PANEL} p-5 xl:col-span-4`}>
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Safety and inspections</h2>
-                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Open incidents and recorded building inspections.</p>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{copyText('estateOverview.safetyAndInspections')}</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.openIncidentsAndRecordedBuildingInspections')}</p>
                   </div>
                   <ShieldCheck className="h-5 w-5 text-primary" />
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-md bg-surface-container-low p-3"><p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Open incidents</p><p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.permissions.canViewIncidents ? data.incidents.open : '—'}</p></div>
-                  <div className="rounded-md bg-surface-container-low p-3"><p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Inspections overdue</p><p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.permissions.canViewInspections ? data.inspections.overdue : '—'}</p></div>
-                  <div className="rounded-md bg-surface-container-low p-3"><p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Due in 30 days</p><p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.permissions.canViewInspections ? data.inspections.upcoming : '—'}</p></div>
+                  <div className="rounded-md bg-surface-container-low p-3"><p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.openIncidents')}</p><p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.permissions.canViewIncidents ? data.incidents.open : '—'}</p></div>
+                  <div className="rounded-md bg-surface-container-low p-3"><p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.inspectionsOverdue')}</p><p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.permissions.canViewInspections ? data.inspections.overdue : '—'}</p></div>
+                  <div className="rounded-md bg-surface-container-low p-3"><p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.dueIn30Days')}</p><p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.permissions.canViewInspections ? data.inspections.upcoming : '—'}</p></div>
                 </div>
                 {data.permissions.canViewIncidents && data.incidents.recent.length > 0 ? (
                   <ul className="mt-4 divide-y divide-border/70">
@@ -1346,56 +1365,56 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                     ))}
                   </ul>
                 ) : data.permissions.canViewIncidents ? (
-                  <p className="mt-4 rounded-md bg-surface-container-low p-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>No facility incident records are linked to this portfolio.</p>
+                  <p className="mt-4 rounded-md bg-surface-container-low p-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.noFacilityIncidentRecordsAreLinkedToThisPortfolio')}</p>
                 ) : (
-                  <p className="mt-4 rounded-md bg-surface-container-low p-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>Incident records are restricted for this workspace role.</p>
+                  <p className="mt-4 rounded-md bg-surface-container-low p-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.incidentRecordsAreRestrictedForThisWorkspaceRole')}</p>
                 )}
                 {data.permissions.canViewInspections && <Button asChild variant="outline" size="sm" className="mt-4 w-full gap-1">
-                  <Link href="/dashboard/estate-manager/portfolio?tab=buildings">Review inspections <ArrowRight className="h-3.5 w-3.5" /></Link>
+                  <Link href="/dashboard/estate-manager/portfolio?tab=buildings">{copyText('estateOverview.reviewInspections')} <ArrowRight className="h-3.5 w-3.5" /></Link>
                 </Button>}
               </div>
               <div className={`${PANEL} p-5 xl:col-span-3`}>
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Resident services</h2>
-                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Tenancy and resident records currently linked to units.</p>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{copyText('estateOverview.residentServices')}</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.tenancyAndResidentRecordsCurrentlyLinkedToUnits')}</p>
                   </div>
-                  {data.permissions.canViewTenants && <Button asChild variant="ghost" size="sm"><Link href="/dashboard/estate-manager/tenants" aria-label="View tenants"><ArrowRight className="h-4 w-4" /></Link></Button>}
+                  {data.permissions.canViewTenants && <Button asChild variant="ghost" size="sm"><Link href="/dashboard/estate-manager/tenants" aria-label={copyText('estateOverview.viewTenants')}><ArrowRight className="h-4 w-4" /></Link></Button>}
                 </div>
                 {data.permissions.canViewTenants ? <>
                   <p className="text-3xl font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{data.units.filter((unit) => unit.currentTenant).length}</p>
-                  <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Active tenant assignments</p>
-                </> : <p className="rounded-md bg-surface-container-low p-3 text-sm" style={{ color: 'var(--muted-foreground)' }}>Resident records are restricted for this workspace role.</p>}
+                  <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.activeTenantAssignments')}</p>
+                </> : <p className="rounded-md bg-surface-container-low p-3 text-sm" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.residentRecordsAreRestrictedForThisWorkspaceRole')}</p>}
                 {data.permissions.canViewLeases && <div className="mt-4 rounded-md bg-surface-container-low p-3">
-                  <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Leases ending in 60 days</p>
+                  <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.leasesEndingIn60Days')}</p>
                   <p className="mt-1 text-lg font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{expiringLeases.length}</p>
                 </div>}
-                {data.permissions.canViewTenants && <Button asChild variant="outline" size="sm" className="mt-4 w-full gap-1"><Link href="/dashboard/estate-manager/tenants">Open resident directory <ArrowRight className="h-3.5 w-3.5" /></Link></Button>}
+                {data.permissions.canViewTenants && <Button asChild variant="outline" size="sm" className="mt-4 w-full gap-1"><Link href="/dashboard/estate-manager/tenants">{copyText('estateOverview.openResidentDirectory')} <ArrowRight className="h-3.5 w-3.5" /></Link></Button>}
               </div>
             </section>
 
-            {data.permissions.canViewShortletOperations && data.shortlets && <section className={`${PANEL} p-5`} aria-label="Shortlet operations">
+            {data.permissions.canViewShortletOperations && data.shortlets && <section className={`${PANEL} p-5`} aria-label={copyText('operations.shortletOperations')}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent"><CalendarDays className="h-4 w-4" aria-hidden="true" /></span>
                   <div>
-                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Shortlet operations</h2>
-                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Guest reservations and turnovers stay separate from tenancy operations.</p>
+                    <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{copyText('operations.shortletOperations')}</h2>
+                    <p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.guestReservationsAndTurnoversStaySeparateFromTenancyOperations')}</p>
                   </div>
                 </div>
-                <Button asChild variant="ghost" size="sm" className="gap-1"><Link href="/dashboard/estate-manager/shortlets">Open shortlet workspace <ArrowRight className="h-3.5 w-3.5" /></Link></Button>
+                <Button asChild variant="ghost" size="sm" className="gap-1"><Link href="/dashboard/estate-manager/shortlets">{copyText('estateOverview.openShortletWorkspace')} <ArrowRight className="h-3.5 w-3.5" /></Link></Button>
               </div>
               {data.shortlets.propertyCount === 0 ? (
-                <EmptyPanel icon={CalendarDays} title="No shortlet properties linked" description="Shortlet activity will appear here when this workspace has assigned shortlet properties." action={{ label: 'Review shortlet properties', href: '/dashboard/estate-manager/shortlets/properties' }} />
+                <EmptyPanel icon={CalendarDays} title={copyText('estateOverview.noShortletPropertiesLinked')} description={copyText('estateOverview.shortletActivityWillAppearHereWhenThisWorkspaceHas')} action={{ label: copyText('estateOverview.reviewShortletProperties'), href: '/dashboard/estate-manager/shortlets/properties' }} />
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
                   {[
-                    { label: 'Properties', value: data.shortlets.propertyCount, detail: 'Assigned shortlet listings', href: '/dashboard/estate-manager/shortlets/properties' },
-                    { label: 'Upcoming stays', value: data.shortlets.upcomingReservations, detail: 'Check-in within 7 days', href: '/dashboard/estate-manager/shortlets/reservations' },
-                    { label: 'Pending reservations', value: data.shortlets.pendingReservations, detail: 'Awaiting review', href: '/dashboard/estate-manager/shortlets/reservations' },
-                    { label: 'Arrivals today', value: data.shortlets.arrivalsToday, detail: 'Guest check-ins', href: '/dashboard/estate-manager/shortlets/calendar' },
-                    { label: 'Departures today', value: data.shortlets.departuresToday, detail: 'Guest check-outs', href: '/dashboard/estate-manager/shortlets/calendar' },
-                    { label: 'Turnovers to finish', value: data.shortlets.openTurnovers, detail: 'Open housekeeping tasks', href: '/dashboard/estate-manager/shortlets/operations' },
+                    { label: copyText('navigation.properties'), value: data.shortlets.propertyCount, detail: copyText('estateOverview.assignedShortletListings'), href: '/dashboard/estate-manager/shortlets/properties' },
+                    { label: copyText('estateOverview.upcomingStays'), value: data.shortlets.upcomingReservations, detail: copyText('estateOverview.checkInWithin7Days'), href: '/dashboard/estate-manager/shortlets/reservations' },
+                    { label: copyText('estateOverview.pendingReservations'), value: data.shortlets.pendingReservations, detail: copyText('estateOverview.awaitingReview'), href: '/dashboard/estate-manager/shortlets/reservations' },
+                    { label: copyText('estateOverview.arrivalsToday'), value: data.shortlets.arrivalsToday, detail: copyText('estateOverview.guestCheckIns'), href: '/dashboard/estate-manager/shortlets/calendar' },
+                    { label: copyText('estateOverview.departuresToday'), value: data.shortlets.departuresToday, detail: copyText('estateOverview.guestCheckOuts'), href: '/dashboard/estate-manager/shortlets/calendar' },
+                    { label: copyText('estateOverview.turnoversToFinish'), value: data.shortlets.openTurnovers, detail: copyText('estateOverview.openHousekeepingTasks'), href: '/dashboard/estate-manager/shortlets/operations' },
                   ].map((metric) => (
                     <Link key={metric.label} href={metric.href} className="rounded-lg border border-border/70 bg-surface-container-low/50 p-4 transition-colors hover:border-primary/50 hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                       <p className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>{metric.label}</p>
@@ -1407,21 +1426,21 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
               )}
             </section>}
 
-            <section className="grid gap-4 lg:grid-cols-2" aria-label="Upcoming operations and activity">
+            <section className="grid gap-4 lg:grid-cols-2" aria-label={copyText('estateOverview.upcomingOperationsAndActivity')}>
               <div className={`${PANEL} p-5`}>
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <div><h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Upcoming operations</h2><p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Recorded inspections, maintenance dates and tenancy deadlines.</p></div>
+                  <div><h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{copyText('estateOverview.upcomingOperations')}</h2><p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.recordedInspectionsMaintenanceDatesAndTenancyDeadlines')}</p></div>
                   <CalendarDays className="h-5 w-5 text-primary" />
                 </div>
                 {upcomingItems.length === 0 ? (
-                  <EmptyPanel icon={CalendarDays} title={data.permissions.canViewInspections || data.permissions.canViewMaintenance || data.permissions.canViewLeases ? 'No scheduled operations' : 'Schedule details restricted'} description={data.permissions.canViewInspections || data.permissions.canViewMaintenance || data.permissions.canViewLeases ? 'Recorded inspection, maintenance and tenancy dates will appear here.' : 'Your workspace role does not include access to schedule records.'} />
+                  <EmptyPanel icon={CalendarDays} title={data.permissions.canViewInspections || data.permissions.canViewMaintenance || data.permissions.canViewLeases ? copyText('estateOverview.noScheduledOperations') : copyText('estateOverview.scheduleDetailsRestricted')} description={data.permissions.canViewInspections || data.permissions.canViewMaintenance || data.permissions.canViewLeases ? copyText('estateOverview.recordedInspectionMaintenanceAndTenancyDatesWillAppearHere') : copyText('estateOverview.yourWorkspaceRoleDoesNotIncludeAccessToSchedule')} />
                 ) : (
                   <ul className="divide-y divide-border/70">
                     {upcomingItems.map((item) => (
                       <li key={item.id}>
                         <Link href={item.href} className="flex items-center justify-between gap-3 py-3 transition-colors hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                           <span className="flex min-w-0 items-start gap-2.5"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span className="min-w-0"><span className="block truncate text-sm font-medium" style={{ color: 'var(--text)' }}>{item.title}</span><span className="mt-0.5 block truncate text-xs" style={{ color: 'var(--muted-foreground)' }}>{item.location}</span></span></span>
-                          <time className="shrink-0 text-xs tabular-nums" dateTime={item.date} style={{ color: 'var(--muted-foreground)' }}>{formatDate(item.date)}</time>
+                          <time className="shrink-0 text-xs tabular-nums" dateTime={item.date} style={{ color: 'var(--muted-foreground)' }}>{formatDate(item.date, locale)}</time>
                         </Link>
                       </li>
                     ))}
@@ -1430,13 +1449,13 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
               </div>
               <div className={`${PANEL} p-5`}>
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <div><h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Recent building activity</h2><p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Latest activity recorded against managed buildings.</p></div>
+                  <div><h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{copyText('estateOverview.recentBuildingActivity')}</h2><p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.latestActivityRecordedAgainstManagedBuildings')}</p></div>
                   <Activity className="h-5 w-5 text-primary" />
                 </div>
                 {!data.permissions.canViewActivity ? (
-                  <p className="rounded-md bg-surface-container-low p-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>Activity details are restricted for this workspace role.</p>
+                  <p className="rounded-md bg-surface-container-low p-4 text-sm" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.activityDetailsAreRestrictedForThisWorkspaceRole')}</p>
                 ) : data.activity.length === 0 ? (
-                  <EmptyPanel icon={Activity} title="No activity has been logged" description="Building updates recorded by the operations workflow will appear here." />
+                  <EmptyPanel icon={Activity} title={copyText('estateOverview.noActivityHasBeenLogged')} description={copyText('estateOverview.buildingUpdatesRecordedByTheOperationsWorkflowWillAppear')} />
                 ) : (
                   <ol className="divide-y divide-border/70">
                     {data.activity.slice(0, 8).map((event) => (
@@ -1444,7 +1463,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                         <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
                         <div className="min-w-0 flex-1">
                           <Link href={`/dashboard/estate-manager/portfolio/buildings/${event.building.id}`} className="text-sm font-medium hover:underline" style={{ color: 'var(--text)' }}>{event.summary}</Link>
-                          <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--muted-foreground)' }}>{event.building.name} · {event.actorName ?? 'Team member'} · {formatDate(event.createdAt)}</p>
+                          <p className="mt-0.5 truncate text-xs" style={{ color: 'var(--muted-foreground)' }}>{event.building.name} · {event.actorName ?? copyText('workspace.teamMember')} · {formatDate(event.createdAt, locale)}</p>
                         </div>
                       </li>
                     ))}
@@ -1467,23 +1486,23 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
 
             {data.permissions.canViewFinance && <section className={`${PANEL} p-5`}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div><h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>Latest service charge cycles</h2><p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>Recorded billing and payment status. These are service charges, not escrow balances.</p></div>
-                <Button asChild variant="ghost" size="sm" className="gap-1"><Link href="/dashboard/estate-manager/service-charges">Open service charges <ArrowRight className="h-3.5 w-3.5" /></Link></Button>
+                <div><h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>{copyText('estateOverview.latestServiceChargeCycles')}</h2><p className="mt-1 text-xs" style={{ color: 'var(--muted-foreground)' }}>{copyText('estateOverview.recordedBillingAndPaymentStatusTheseAreServiceCharges')}</p></div>
+                <Button asChild variant="ghost" size="sm" className="gap-1"><Link href="/dashboard/estate-manager/service-charges">{copyText('estateOverview.openServiceCharges')} <ArrowRight className="h-3.5 w-3.5" /></Link></Button>
               </div>
               {data.recentCharges.length === 0 ? (
-                <EmptyPanel icon={Receipt} title="No service charge records yet" description="Service charge cycles will appear once a billing record is created." action={{ label: 'Open service charges', href: '/dashboard/estate-manager/service-charges' }} />
+                <EmptyPanel icon={Receipt} title={copyText('estateOverview.noServiceChargeRecordsYet')} description={copyText('estateOverview.serviceChargeCyclesWillAppearOnceABillingRecord')} action={{ label: copyText('estateOverview.openServiceCharges'), href: '/dashboard/estate-manager/service-charges' }} />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="em-charges w-full text-left text-sm">
-                    <thead><tr className="border-b border-border bg-surface-container-low text-xs" style={{ color: 'var(--muted-foreground)' }}><th scope="col" className="px-3 py-3 font-medium">Cycle</th><th scope="col" className="px-3 py-3 font-medium">Property</th><th scope="col" className="px-3 py-3 font-medium">Amount</th><th scope="col" className="px-3 py-3 font-medium">Status</th><th scope="col" className="px-3 py-3 font-medium">Due date</th></tr></thead>
+                    <thead><tr className="border-b border-border bg-surface-container-low text-xs" style={{ color: 'var(--muted-foreground)' }}><th scope="col" className="px-3 py-3 font-medium">{copyText('estateOverview.cycle')}</th><th scope="col" className="px-3 py-3 font-medium">{copyText('common.property')}</th><th scope="col" className="px-3 py-3 font-medium">{copyText('common.amount')}</th><th scope="col" className="px-3 py-3 font-medium">{copyText('common.status')}</th><th scope="col" className="px-3 py-3 font-medium">{copyText('common.dueDate')}</th></tr></thead>
                     <tbody className="divide-y divide-border/70">
                       {data.recentCharges.map((charge) => (
                         <tr key={charge.id} className="hover:bg-surface-container-low/60">
                           <td className="whitespace-nowrap px-3 py-3 text-xs font-medium" style={{ color: 'var(--text)' }}>{charge.period}</td>
                           <td className="px-3 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{charge.listing?.title ?? '—'}</td>
-                          <td className="whitespace-nowrap px-3 py-3 text-xs font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{ngn(charge.amount)}</td>
+                          <td className="whitespace-nowrap px-3 py-3 text-xs font-semibold tabular-nums" style={{ color: 'var(--text)' }}>{ngn(charge.amount, locale)}</td>
                           <td className="px-3 py-3"><Pill label={titleize(charge.status)} tone={CHARGE_STATUS_TONE[charge.status] ?? 'muted'} /></td>
-                          <td className="whitespace-nowrap px-3 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{formatDate(charge.dueDate)}{charge.paidAt ? ` · Paid ${formatDate(charge.paidAt)}` : ''}</td>
+                          <td className="whitespace-nowrap px-3 py-3 text-xs" style={{ color: 'var(--muted-foreground)' }}>{formatDate(charge.dueDate, locale)}{charge.paidAt ? ' ' + copyText('estateOverview.paidValue', { value: formatDate(charge.paidAt, locale) }) : ''}</td>
                         </tr>
                       ))}
                     </tbody>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import {
   Activity,
@@ -61,6 +62,8 @@ export default function LandlordElectricity({
   requests,
   purchases,
 }: Props) {
+  const copyText = useTranslations();
+
   const register = (
     <button className={s.primary} onClick={open} disabled={loading || !summary}>
       <Plus size={16} />
@@ -70,13 +73,13 @@ export default function LandlordElectricity({
   return (
     <div className={s.workspace + ' ' + o.page}>
       <PageHead
-        title="Electricity"
+        title={copyText('navigation.electricity')}
         description="Manage meters, record readings and check provider access."
         actions={
           <>
             <button className={s.btn} onClick={reload} disabled={loading}>
               <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-              Refresh
+              {copyText('common.refresh')}
             </button>
             {register}
           </>
@@ -103,7 +106,7 @@ export default function LandlordElectricity({
           <>
             <section className={d.directory + ' ' + o.meters}>
               <div className={o.title}>
-                <h2>Meter register</h2>
+                <h2>{copyText('operations.meterRegister')}</h2>
                 <small>
                   {count(meters.length, 'meter')}
                   {limited ? ' · Latest 200 records' : ''}
@@ -164,14 +167,14 @@ export default function LandlordElectricity({
                   <Connection connected={services.monitoringAvailable} />
                 </div>
               </Panel>
-              <Panel title="Meter requests" icon={Inbox}>
+              <Panel title={copyText('operations.meterRequests')} icon={Inbox}>
                 <p className={s.copy}>
                   Review registration requests and corrections from your properties.
                 </p>
                 {requests}
               </Panel>
             </div>
-            <Panel title="Electricity purchases" icon={Receipt}>
+            <Panel title={copyText('operations.electricityPurchases')} icon={Receipt}>
               <p className={s.copy}>Payment, vending and token delivery are tracked separately.</p>
               {purchases}
             </Panel>
@@ -194,10 +197,12 @@ export default function LandlordElectricity({
 }
 
 function Connection({ connected }: { connected: boolean }) {
+  const copyText = useTranslations();
+
   return (
     <Status
       value={connected ? 'active' : 'unavailable'}
-      text={connected ? 'Connected' : 'Not connected'}
+      text={connected ? copyText('operations.connected') : copyText('workflow.disconnected')}
     />
   );
 }

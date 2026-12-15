@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import {
@@ -21,6 +22,8 @@ interface MFAStatus {
 }
 
 export default function MFASettingsPage() {
+  const copyText = useTranslations();
+
   const params = useParams();
   const role = typeof params.role === 'string' ? params.role : 'tenant';
 
@@ -160,7 +163,7 @@ export default function MFASettingsPage() {
       <div className="max-w-4xl mx-auto p-6">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">MFA Settings</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.mfaSettings')}</h1>
           <p className="text-zinc-600 dark:text-zinc-400">
             Manage multi-factor authentication for your account
           </p>
@@ -188,7 +191,7 @@ export default function MFASettingsPage() {
                 <div>
                   <p className="text-xs text-muted-foreground">TOTP Status</p>
                   <p className="font-semibold text-zinc-900 dark:text-white">
-                    {mfaStatus.totpEnabled ? 'Enabled' : 'Disabled'}
+                    {mfaStatus.totpEnabled ? copyText('workspace.enabled') : 'Disabled'}
                   </p>
                 </div>
               </div>
@@ -203,7 +206,7 @@ export default function MFASettingsPage() {
                   <Key className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Recovery Codes</p>
+                  <p className="text-xs text-muted-foreground">{copyText('operations.recoveryCodes')}</p>
                   <p className="font-semibold text-zinc-900 dark:text-white">
                     {mfaStatus.recoveryCodesCount} remaining
                   </p>
@@ -228,7 +231,7 @@ export default function MFASettingsPage() {
                 <div>
                   <p className="text-xs text-muted-foreground">SMS Backup</p>
                   <p className="font-semibold text-zinc-900 dark:text-white">
-                    {mfaStatus.smsBackupEnabled ? 'Active' : 'Inactive'}
+                    {mfaStatus.smsBackupEnabled ? copyText('common.active') : copyText('common.inactive')}
                   </p>
                 </div>
               </div>
@@ -308,7 +311,7 @@ export default function MFASettingsPage() {
                   </Button>
                 </div>
                 <Button onClick={() => setShowRecoveryCodes(false)} variant="outline">
-                  Done
+                  {copyText('workspace.done')}
                 </Button>
               </div>
             ) : totpUri ? (
@@ -353,7 +356,7 @@ export default function MFASettingsPage() {
                     {isVerifying ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        Verifying...
+                        {copyText('workspace.verifying')}
                       </>
                     ) : (
                       'Verify & Enable'
@@ -369,7 +372,7 @@ export default function MFASettingsPage() {
                     variant="ghost"
                     className="w-full mt-2"
                   >
-                    Cancel
+                    {copyText('common.cancel')}
                   </Button>
                 </div>
               </div>
@@ -395,7 +398,7 @@ export default function MFASettingsPage() {
                       Disabling...
                     </>
                   ) : (
-                    'Disable MFA'
+                    copyText('workflow.disableMfa')
                   )}
                 </Button>
               </div>
@@ -431,7 +434,7 @@ export default function MFASettingsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-zinc-900 dark:text-white">
               <Key className="w-5 h-5" />
-              Recovery Codes
+              {copyText('operations.recoveryCodes')}
             </CardTitle>
             <CardDescription>
               Recovery codes can be used to access your account if you lose your authenticator device
@@ -473,7 +476,7 @@ export default function MFASettingsPage() {
           </CardContent>
         </Card>
       </div>
-    <ConfirmDialog open={disableConfirmOpen} onOpenChange={setDisableConfirmOpen} title="Disable multi-factor authentication?" description="Your account will have less protection until MFA is enabled again. You can keep using recovery codes while it is disabled." confirmLabel="Disable MFA" confirmVariant="destructive" onConfirm={() => disableTOTP(true)} />
+    <ConfirmDialog open={disableConfirmOpen} onOpenChange={setDisableConfirmOpen} title="Disable multi-factor authentication?" description="Your account will have less protection until MFA is enabled again. You can keep using recovery codes while it is disabled." confirmLabel={copyText('workflow.disableMfa')} confirmVariant="destructive" onConfirm={() => disableTOTP(true)} />
     </DashboardShell>
   );
 }

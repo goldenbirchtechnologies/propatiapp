@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -35,6 +36,8 @@ const MANDATE_LABELS: Record<string, string> = {
 const ALL = 'all';
 
 function EstateCard({ estate }: { estate: PortfolioEstate }) {
+  const copyText = useTranslations();
+
   const base = `/dashboard/agent/properties/${estate.id}`;
   const location = Array.from(new Set([estate.address, estate.area, estate.state].filter(Boolean))).join(
     ', '
@@ -64,7 +67,7 @@ function EstateCard({ estate }: { estate: PortfolioEstate }) {
           <span>
             <strong>{estate.name}</strong>
             <small className="capitalize">
-              {estate.category.replaceAll('_', ' ')} · {location || 'Location not provided'}
+              {estate.category.replaceAll('_', ' ')} · {location || copyText('discovery.locationNotProvided')}
             </small>
           </span>
         </Link>
@@ -99,34 +102,36 @@ function EstateCard({ estate }: { estate: PortfolioEstate }) {
       >
         <dl>
           <div>
-            <dt>Units</dt>
+            <dt>{copyText('common.units')}</dt>
             <dd>{estate.unitCount}</dd>
           </div>
           <div>
-            <dt>Occupied</dt>
+            <dt>{copyText('common.occupied')}</dt>
             <dd>{estate.occupiedUnitCount}</dd>
           </div>
           <div>
-            <dt>Vacant</dt>
+            <dt>{copyText('common.vacant')}</dt>
             <dd>{estate.vacantUnitCount}</dd>
           </div>
           <div>
-            <dt>Listed</dt>
+            <dt>{copyText('common.listed')}</dt>
             <dd>{estate.listedUnitCount}</dd>
           </div>
         </dl>
       </Link>
       <div className={styles.rowButtons}>
         <Link className={styles.jump} href={links[0].href}>
-          Open <ArrowUpRight size={16} />
+          {copyText('common.open')} <ArrowUpRight size={16} />
         </Link>
-        <SectionMenu iconOnly items={links} label={`Actions for ${estate.name}`} />
+        <SectionMenu iconOnly items={links} label={copyText('workflow.actions', { value: estate.name })} />
       </div>
     </article>
   );
 }
 
 export default function AgentPropertiesClient({ estates }: { estates: PortfolioEstate[] }) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [mandateType, setMandateType] = useState(ALL);
   const [mandateStatus, setMandateStatus] = useState(ALL);
@@ -258,7 +263,7 @@ export default function AgentPropertiesClient({ estates }: { estates: PortfolioE
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <h1>Assigned properties</h1>
+          <h1>{copyText('navigation.assignedProperties')}</h1>
           <p className={styles.meta}>Review your mandates, unit availability and listings.</p>
         </div>
         <button className={styles.primary} onClick={exportPortfolio} disabled={!estates.length}>
@@ -291,8 +296,8 @@ export default function AgentPropertiesClient({ estates }: { estates: PortfolioE
                 <button
                   key={mode}
                   className={styles.option}
-                  aria-label={mode === 'list' ? 'List view' : 'Grid view'}
-                  title={mode === 'list' ? 'List view' : 'Grid view'}
+                  aria-label={mode === 'list' ? copyText('workspace.listView') : copyText('workspace.gridView')}
+                  title={mode === 'list' ? copyText('workspace.listView') : copyText('workspace.gridView')}
                   aria-pressed={mode === view}
                   onClick={() => setView(mode)}
                 >
@@ -332,7 +337,7 @@ export default function AgentPropertiesClient({ estates }: { estates: PortfolioE
             ]}
           />
           <FilterSelect
-            label="Verification"
+            label={copyText('navigation.verification')}
             value={verification}
             onChange={(value) => {
               setVerification(value);
@@ -348,7 +353,7 @@ export default function AgentPropertiesClient({ estates }: { estates: PortfolioE
             ]}
           />
           <FilterSelect
-            label="Occupancy"
+            label={copyText('common.occupancy')}
             value={occupancy}
             onChange={(value) => {
               setOccupancy(value);
@@ -362,7 +367,7 @@ export default function AgentPropertiesClient({ estates }: { estates: PortfolioE
             ]}
           />
           <FilterSelect
-            label="Listing status"
+            label={copyText('common.listingStatus')}
             value={listingStatus}
             onChange={(value) => {
               setListingStatus(value);
@@ -375,7 +380,7 @@ export default function AgentPropertiesClient({ estates }: { estates: PortfolioE
             ]}
           />
           <FilterSelect
-            label="Jurisdiction"
+            label={copyText('workflow.jurisdiction')}
             value={jurisdiction}
             onChange={(value) => {
               setJurisdiction(value);
@@ -399,9 +404,9 @@ export default function AgentPropertiesClient({ estates }: { estates: PortfolioE
         ) : !visible.length ? (
           <div className={styles.empty}>
             <Search />
-            <strong>No matching properties</strong>
+            <strong>{copyText('workspace.noMatchingProperties')}</strong>
             <button className={styles.jump} onClick={clearFilters}>
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           </div>
         ) : (
@@ -440,7 +445,7 @@ export default function AgentPropertiesClient({ estates }: { estates: PortfolioE
                       className={styles.icon}
                       disabled={currentPage <= 1}
                       onClick={() => setPage(currentPage - 1)}
-                      aria-label="Previous page"
+                      aria-label={copyText('common.previousPage')}
                     >
                       <ChevronLeft size={16} />
                     </button>
@@ -451,7 +456,7 @@ export default function AgentPropertiesClient({ estates }: { estates: PortfolioE
                       className={styles.icon}
                       disabled={currentPage >= pageCount}
                       onClick={() => setPage(currentPage + 1)}
-                      aria-label="Next page"
+                      aria-label={copyText('common.nextPage')}
                     >
                       <ChevronRight size={16} />
                     </button>

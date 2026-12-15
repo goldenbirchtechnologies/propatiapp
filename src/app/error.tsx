@@ -1,11 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 
 export default function GlobalError({ error, reset }: { error?: Error & { digest?: string }; reset?: () => void }) {
+  const copyText = useTranslations();
+
   useEffect(() => {
     console.error('Global error boundary caught an issue:', error);
   }, [error]);
@@ -29,17 +32,17 @@ export default function GlobalError({ error, reset }: { error?: Error & { digest
           </svg>
         </div>
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-white">Something went wrong</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-white">{copyText('common.somethingWentWrong')}</h1>
           <p className="mx-auto max-w-md text-sm leading-6 text-zinc-400">
             This page hit an unexpected error. Try again or return to the dashboard to continue safely.
           </p>
         </div>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Button onClick={reset} className="gap-2">
-            Try again
+            {copyText('common.tryAgain')}
           </Button>
           <Button asChild variant="secondary">
-            <Link href="/dashboard">Back to Dashboard</Link>
+            <Link href="/dashboard">{copyText('workflow.dashboard')}</Link>
           </Button>
         </div>
       </div>

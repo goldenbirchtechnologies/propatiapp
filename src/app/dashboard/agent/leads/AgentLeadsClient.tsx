@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Skyline } from '@/components/agent/workspace/property-art';
 import biz from '@/components/agent/workspace/business.module.css';
@@ -35,6 +36,9 @@ export default function AgentLeadsClient({
   initialLeads: Lead[];
   properties: Property[];
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [leads, setLeads] = useState(initialLeads);
   const params = useSearchParams();
   const [open, setOpen] = useState(properties.length > 0 && params.get('new') === '1');
@@ -91,7 +95,7 @@ export default function AgentLeadsClient({
   return (
     <div className="space-y-6">
       <AgentPageHeader
-        title="Leads & enquiries"
+        title={copyText('navigation.leadsAndEnquiries')}
         description="Track prospects and arrange property viewings."
         actions={
           properties.length > 0 && (
@@ -100,7 +104,7 @@ export default function AgentLeadsClient({
               disabled={properties.length === 0}
               icon={open ? undefined : <Plus className="h-4 w-4" />}
             >
-              {open ? 'Close form' : 'Add lead'}
+              {open ? copyText('workspace.closeForm') : 'Add lead'}
             </PrimaryAction>
           )
         }
@@ -112,7 +116,7 @@ export default function AgentLeadsClient({
         >
           <div className="grid gap-4 md:grid-cols-2">
             <label className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-              Property
+              {copyText('common.property')}
               <select
                 required
                 value={form.listingId}
@@ -127,7 +131,7 @@ export default function AgentLeadsClient({
               </select>
             </label>
             <label className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-              Name
+              {copyText('common.name')}
               <input
                 required
                 value={form.name}
@@ -136,7 +140,7 @@ export default function AgentLeadsClient({
               />
             </label>
             <label className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-              Email
+              {copyText('common.email')}
               <input
                 type="email"
                 value={form.email}
@@ -145,7 +149,7 @@ export default function AgentLeadsClient({
               />
             </label>
             <label className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-              Phone
+              {copyText('common.phone')}
               <input
                 value={form.phone}
                 onChange={(event) => setForm({ ...form, phone: event.target.value })}
@@ -154,7 +158,7 @@ export default function AgentLeadsClient({
             </label>
           </div>
           <label className="mt-4 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
-            Notes
+            {copyText('workspace.notes')}
             <textarea
               rows={3}
               value={form.notes}
@@ -190,7 +194,7 @@ export default function AgentLeadsClient({
               Ask the landlord to enable lead management on an active assignment before you add prospects.
             </p>
             <Link className="btn btn-primary" href="/dashboard/agent/properties">
-              View assignments
+              {copyText('workspace.viewAssignments')}
             </Link>
           </div>
           <Skyline />
@@ -235,7 +239,7 @@ export default function AgentLeadsClient({
                   }}
                   className="text-sm font-semibold text-primary"
                 >
-                  Clear filters
+                  {copyText('common.clearFilters')}
                 </button>
               }
             />
@@ -246,11 +250,11 @@ export default function AgentLeadsClient({
                   <thead className="border-b border-zinc-200 text-xs text-zinc-500 dark:border-zinc-800">
                     <tr>
                       <th className="px-5 py-3">Prospect</th>
-                      <th className="px-5 py-3">Property</th>
-                      <th className="px-5 py-3">Stage</th>
-                      <th className="px-5 py-3">Source</th>
-                      <th className="px-5 py-3">Added</th>
-                      <th className="px-5 py-3 text-right">Next</th>
+                      <th className="px-5 py-3">{copyText('common.property')}</th>
+                      <th className="px-5 py-3">{copyText('common.stage')}</th>
+                      <th className="px-5 py-3">{copyText('operations.source')}</th>
+                      <th className="px-5 py-3">{copyText('workspace.added')}</th>
+                      <th className="px-5 py-3 text-right">{copyText('common.next')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -259,7 +263,7 @@ export default function AgentLeadsClient({
                         <td className="px-5 py-4">
                           <p className="font-medium text-zinc-900 dark:text-white">{lead.name}</p>
                           <p className="text-xs text-zinc-500">
-                            {lead.email || lead.phone || 'No contact detail'}
+                            {lead.email || lead.phone || copyText('operations.noContactDetail')}
                           </p>
                         </td>
                         <td className="px-5 py-4 text-zinc-700 dark:text-zinc-300">
@@ -274,7 +278,7 @@ export default function AgentLeadsClient({
                           {lead.source}
                         </td>
                         <td className="px-5 py-4 text-zinc-600 dark:text-zinc-400">
-                          {new Date(lead.createdAt).toLocaleDateString('en-NG', {
+                          {new Date(lead.createdAt).toLocaleDateString(regionTag, {
                             day: '2-digit',
                             month: 'short',
                           })}
@@ -285,7 +289,7 @@ export default function AgentLeadsClient({
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400"
                           >
                             <CalendarPlus className="h-4 w-4" />
-                            Schedule
+                            {copyText('workspace.schedule')}
                           </Link>
                         </td>
                       </tr>
@@ -308,14 +312,14 @@ export default function AgentLeadsClient({
                       </span>
                     </div>
                     <p className="text-xs text-zinc-500">
-                      {lead.email || lead.phone || 'No contact detail'}
+                      {lead.email || lead.phone || copyText('operations.noContactDetail')}
                     </p>
                     <Link
                       href={`/dashboard/agent/schedule?leadId=${lead.id}`}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400"
                     >
                       <CalendarPlus className="h-4 w-4" />
-                      Schedule viewing
+                      {copyText('discovery.scheduleViewing')}
                     </Link>
                   </article>
                 ))}

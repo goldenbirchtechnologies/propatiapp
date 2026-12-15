@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import { useState, useEffect } from 'react';
@@ -28,6 +29,8 @@ interface PaymentInitiationClientProps {
 }
 
 export default function PaymentInitiationClient({ user }: PaymentInitiationClientProps) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
@@ -139,7 +142,7 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
           {/* Payment Type Selection */}
           <div className="glass-card">
             <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Payment Type</h3>
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{copyText('operations.paymentType')}</h3>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">Select the type of payment you want to make</p>
             </div>
             <div className="p-6">
@@ -149,9 +152,9 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="rent">Rent Payment</SelectItem>
-                  <SelectItem value="caution">Caution Deposit</SelectItem>
-                  <SelectItem value="service_charge">Service Charge</SelectItem>
-                  <SelectItem value="short_let">Short Let</SelectItem>
+                  <SelectItem value="caution">{copyText('common.cautionDeposit')}</SelectItem>
+                  <SelectItem value="service_charge">{copyText('common.serviceCharge')}</SelectItem>
+                  <SelectItem value="short_let">{copyText('discovery.shortLet')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -160,7 +163,7 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
           {/* Agreement Selection */}
           <div className="glass-card">
             <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Agreement</h3>
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{copyText('common.agreement')}</h3>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
                 Select the agreement this payment is for (optional for direct payments)
               </p>
@@ -187,7 +190,7 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
                   <p className="text-sm font-semibold">{selectedAgreement.listing?.title}</p>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">{selectedAgreement.listing?.area}</p>
                   <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                    Agreement: {selectedAgreement.id.slice(-8).toUpperCase()}
+                    {copyText('operations.agreement')} {selectedAgreement.id.slice(-8).toUpperCase()}
                   </p>
                 </div>
               )}
@@ -197,12 +200,12 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
           {/* Amount */}
           <div className="glass-card">
             <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Payment Amount</h3>
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{copyText('workspace.paymentAmount')}</h3>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">Enter the amount to pay (in Naira)</p>
             </div>
             <div className="p-6 space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="amount">Amount (₦)</Label>
+                <Label htmlFor="amount">{copyText('workspace.amountNaira')}</Label>
                 <Input
                   id="amount"
                   type="number"
@@ -236,7 +239,7 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
               <div className="p-6">
                 <div className="space-y-3">
                   <div className="flex justify-between">
-                    <span className="text-zinc-600 dark:text-zinc-400">Payment Amount</span>
+                    <span className="text-zinc-600 dark:text-zinc-400">{copyText('workspace.paymentAmount')}</span>
                     <span className="font-semibold">{formatAmountFromKobo(breakdown.amount)}</span>
                   </div>
                   {breakdown.platformFee > 0 && (
@@ -249,7 +252,7 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
                   )}
                   {breakdown.agentCommission > 0 && (
                     <div className="flex justify-between text-sm">
-                      <span className="text-zinc-600 dark:text-zinc-400">Agent Commission</span>
+                      <span className="text-zinc-600 dark:text-zinc-400">{copyText('workspace.agentCommission')}</span>
                       <span>{formatAmountFromKobo(breakdown.agentCommission)}</span>
                     </div>
                   )}
@@ -263,7 +266,7 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
                   <div className="flex gap-2">
                     <AlertCircle className="h-5 w-5 text-zinc-900 dark:text-white flex-shrink-0 mt-0.5" />
                     <div className="text-sm text-zinc-900 dark:text-white">
-                      <p className="font-semibold">Secure Payment</p>
+                      <p className="font-semibold">{copyText('operations.securePayment')}</p>
                       <p>
                         Your payment will be held securely until the transaction is completed.
                         Landlord receives {formatAmountFromKobo(breakdown.payeeAmount)}.
@@ -287,7 +290,7 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
                 {initiatePayment.isPending ? (
                   <>
                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Processing...
+                    {copyText('operations.processing')}
                   </>
                 ) : (
                   <>

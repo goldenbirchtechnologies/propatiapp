@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useCallback } from 'react';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -19,6 +20,8 @@ const FURNISHING_OPTIONS = [
 ];
 
 export default function Step5RoomDetails({ bedroomFurnishings = [], spaceImages = [], onChange }: Step5Props) {
+  const copyText = useTranslations();
+
   const [selected, setSelected] = useState<string[]>(bedroomFurnishings);
   const [images, setImages] = useState<PhotoItem[]>(spaceImages);
   const [dragOver, setDragOver] = useState(false);
@@ -145,7 +148,7 @@ export default function Step5RoomDetails({ bedroomFurnishings = [], spaceImages 
           <input type="file" multiple accept="image/*" className="hidden" onChange={(e) => processFiles(e.target.files)} />
         </div>
         {uploading && (
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">Uploading... {Object.values(uploadProgress).length ? '' : ''}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('workspace.uploading')} {Object.values(uploadProgress).length ? '' : ''}</p>
         )}
       </div>
 

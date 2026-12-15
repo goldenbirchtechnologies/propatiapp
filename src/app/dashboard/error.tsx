@@ -1,11 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { InteractiveHoverButton } from '@/components/ui';
 
 export default function DashboardError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const copyText = useTranslations();
+
   useEffect(() => {
     console.error('Dashboard route error:', error);
   }, [error]);
@@ -16,7 +19,7 @@ export default function DashboardError({ error, reset }: { error: Error & { dige
         <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-6">
           <AlertTriangle size={28} className="text-red-400" />
         </div>
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Something went wrong</h1>
+        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('common.somethingWentWrong')}</h1>
         <p className="text-zinc-600 dark:text-zinc-400 text-sm mb-6">
           An error occurred while loading this page. Please try again or contact the administrator.
         </p>
@@ -31,14 +34,14 @@ export default function DashboardError({ error, reset }: { error: Error & { dige
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary text-zinc-900 dark:text-white text-sm font-medium rounded-lg transition-colors"
           >
             <RefreshCw size={14} />
-            Try again
+            {copyText('common.tryAgain')}
           </InteractiveHoverButton>
           <Link
             href="/dashboard"
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 border border-zinc-200 dark:border-white/[0.08] text-zinc-600 dark:text-zinc-400 text-sm rounded-lg hover:text-zinc-900 dark:text-white hover:border-zinc-600 transition-colors"
           >
             <Home size={14} />
-            Back to Dashboard
+            {copyText('workflow.dashboard')}
           </Link>
         </div>
 

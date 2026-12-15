@@ -1,5 +1,8 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
+import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
@@ -25,6 +28,8 @@ function MenuItem({ item, activeHref, compact, close, includeParent }: {
   compact: boolean;
   close?: () => void;
 }) {
+  const localLabel = useStaticLabel();
+
   const childActive = item.children?.some((child) => child.href === activeHref);
   const [open, setOpen] = useState(false);
   const active = activeHref === item.href;
@@ -35,26 +40,26 @@ function MenuItem({ item, activeHref, compact, close, includeParent }: {
   if (!item.href) return null;
   const link = (
     <Link href={item.href} onClick={close} className={styles.navLink}
-      aria-label={item.label} aria-current={active ? 'page' : undefined}>
+      aria-label={localLabel(item.label)} aria-current={active ? 'page' : undefined}>
       {item.icon}
-      {!compact && <span>{item.label}</span>}
+      {!compact && <span>{localLabel(item.label)}</span>}
     </Link>
   );
 
   if (compact && item.children?.length && (includeParent || item.children.some(child => !child.icon))) {
     return (
       <Dropdown.Root>
-        <Dropdown.Trigger aria-label={item.label} title={item.label} className={styles.navLink}
+        <Dropdown.Trigger aria-label={localLabel(item.label)} title={localLabel(item.label)} className={styles.navLink}
           data-active={active || childActive}>
           {item.icon}
         </Dropdown.Trigger>
         <Dropdown.Portal>
           <Dropdown.Content side="right" sideOffset={10} className={styles.flyout} collisionPadding={8}>
-            <Dropdown.Label>{item.label}</Dropdown.Label>
+            <Dropdown.Label>{localLabel(item.label)}</Dropdown.Label>
             {(includeParent ? [item, ...item.children] : item.children).map((child) => (
               <Dropdown.Item key={child.href} asChild>
                 <Link href={child.href!} aria-current={child.href === activeHref ? 'page' : undefined}>
-                  {child.label}
+                  {localLabel(child.label)}
                 </Link>
               </Dropdown.Item>
             ))}
@@ -70,7 +75,7 @@ function MenuItem({ item, activeHref, compact, close, includeParent }: {
         <Tooltip.Trigger asChild>{link}</Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content side="right" sideOffset={12} className={styles.tip}>
-            {item.label}
+            {localLabel(item.label)}
           </Tooltip.Content>
         </Tooltip.Portal>
       </Tooltip.Root>
@@ -93,7 +98,7 @@ function MenuItem({ item, activeHref, compact, close, includeParent }: {
           {item.children.map((child) => (
             <Link key={child.href} href={child.href!} onClick={close}
               aria-current={child.href === activeHref ? 'page' : undefined}>
-              {child.label}
+              {localLabel(child.label)}
             </Link>
           ))}
         </div>
@@ -105,28 +110,32 @@ function MenuItem({ item, activeHref, compact, close, includeParent }: {
 function SidebarContent({ role, navigation, activeHref, compact = false, toggle, close }:
   Pick<Props, 'role' | 'navigation' | 'activeHref'> & { compact?: boolean; toggle?: () => void; close?: () => void }
 ) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const toggleLabel = compact ? 'Expand sidebar' : 'Collapse sidebar';
   return (
     <>
       <div className={styles.brandRow}>
-        <Link href="/" aria-label="PropatiBox home" className={styles.brand} onClick={close}>
+        <Link href="/" aria-label={copyText('navigation.propatiboxHome')} className={styles.brand} onClick={close}>
           <PropatiBoxLogo href={null} variant="iconOnly" size="md" />
           {!compact && <span>PropatiBox</span>}
         </Link>
         {toggle && (
-          <button type="button" onClick={toggle} aria-label={toggleLabel} title={toggleLabel} aria-expanded={!compact}>
+          <button type="button" onClick={toggle} aria-label={localLabel(toggleLabel)} title={localLabel(toggleLabel)} aria-expanded={!compact}>
             {compact ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </button>
         )}
-        {close && <Dialog.Close aria-label="Close menu"><X size={20} /></Dialog.Close>}
+        {close && <Dialog.Close aria-label={copyText('navigation.closeMenu')}><X size={20} /></Dialog.Close>}
       </div>
-      <nav aria-label="Workspace navigation" className={styles.menu} data-role={role}>
+      {close && <div className="px-4"><LocaleSwitcher /></div>}
+      <nav aria-label={copyText('navigation.workspaceNavigation')} className={styles.menu} data-role={role}>
         {navigation.map((section) => {
           const group = 'items' in section ? section : { title: '', items: [section] };
           const items = group.items;
           return (
             <div className={styles.group} key={group.title || group.items[0].label}>
-              {!compact && group.title && <p>{group.title}</p>}
+              {!compact && group.title && <p>{localLabel(group.title)}</p>}
               {items.map((item) => (
                 <MenuItem includeParent={role !== 'agent'} key={item.href} item={item} activeHref={activeHref} compact={compact} close={close} />
               ))}
@@ -139,6 +148,8 @@ function SidebarContent({ role, navigation, activeHref, compact = false, toggle,
 }
 
 export default function TenantWorkspaceSidebar({ role = 'tenant', navigation, activeHref, mobileOpen, onMobileChange }: Props) {
+  const localLabel = useStaticLabel();
+
   const label = {
     landlord: 'Landlord navigation',
     agent: 'Agent navigation',
@@ -174,7 +185,7 @@ export default function TenantWorkspaceSidebar({ role = 'tenant', navigation, ac
 
   return (
     <>
-      <aside className={styles.rail} aria-label={label} data-compact={compact}>
+      <aside className={styles.rail} aria-label={localLabel(label)} data-compact={compact}>
         <Tooltip.Provider delayDuration={200}>
           <SidebarContent role={role} navigation={navigation} activeHref={activeHref} compact={compact} toggle={toggle} />
         </Tooltip.Provider>
@@ -183,7 +194,7 @@ export default function TenantWorkspaceSidebar({ role = 'tenant', navigation, ac
         <Dialog.Portal>
           <Dialog.Overlay className={styles.scrim} />
           <Dialog.Content className={styles.drawer} aria-describedby={undefined}>
-            <Dialog.Title className="sr-only">{label}</Dialog.Title>
+            <Dialog.Title className="sr-only">{localLabel(label)}</Dialog.Title>
             <SidebarContent role={role} navigation={navigation} activeHref={activeHref} close={() => onMobileChange(false)} />
           </Dialog.Content>
         </Dialog.Portal>

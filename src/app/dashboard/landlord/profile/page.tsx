@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { loadLandlordWorkspace } from '@/lib/landlord-profile/data';
 import { DashboardShell } from '@/components/layout/DashboardShell';
+import { LanguageSetting } from '@/components/features/localization/locale-switcher';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { LANDLORD_NAVIGATION } from '@/lib/navigation';
 import LandlordProfileClient from './LandlordProfileClient';
@@ -28,6 +29,7 @@ export default async function LandlordProfilePage() {
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
+        <LanguageSetting />
         <LandlordProfileClient data={workspace} />
       </ErrorBoundary>
     </DashboardShell>

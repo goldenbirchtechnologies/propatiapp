@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -28,6 +29,8 @@ function Avatar({ name, url }: { name: string; url: string | null }) {
 }
 
 function LandlordPreview({ data: { account, preferences } }: ProfileProps) {
+  const copyText = useTranslations();
+
   const { preferredState, preferredBedrooms, maxMonthlyBudget, preferredMoveInDate } = preferences;
   const bedrooms = preferredBedrooms === '0' ? 'Studio' : preferredBedrooms;
   const budget = maxMonthlyBudget && Number(maxMonthlyBudget).toLocaleString('en-NG', {
@@ -52,10 +55,10 @@ function LandlordPreview({ data: { account, preferences } }: ProfileProps) {
           <strong>{account.fullName}</strong>
         </div>
         <dl className={styles.facts}>
-          <div><dt>Preferred area</dt><dd>{preferredState || 'Not provided'}</dd></div>
-          <div><dt>Bedrooms</dt><dd>{bedrooms || 'Not provided'}</dd></div>
-          <div><dt>Monthly budget</dt><dd>{budget || 'Not provided'}</dd></div>
-          <div><dt>Move-in date</dt><dd>{moveIn || 'Not provided'}</dd></div>
+          <div><dt>Preferred area</dt><dd>{preferredState || copyText('common.notProvided')}</dd></div>
+          <div><dt>{copyText('common.bedrooms')}</dt><dd>{bedrooms || copyText('common.notProvided')}</dd></div>
+          <div><dt>Monthly budget</dt><dd>{budget || copyText('common.notProvided')}</dd></div>
+          <div><dt>Move-in date</dt><dd>{moveIn || copyText('common.notProvided')}</dd></div>
         </dl>
         <div className={styles.privacy}>
           <LockKeyhole size={16} aria-hidden />
@@ -92,6 +95,8 @@ function ProfileBanner({ data: { account, personal, address } }: ProfileProps) {
 }
 
 function ProfileRow({ item }: { item: TenantSectionResult }) {
+  const copyText = useTranslations();
+
   const { label, description, icon: Icon } = sectionInfo[item.sectionId];
   return (
     <li>
@@ -103,7 +108,7 @@ function ProfileRow({ item }: { item: TenantSectionResult }) {
         </span>
         <span className={item.done ? styles.done : styles.pending}>
           {item.done ? <CircleCheck size={15} aria-hidden /> : <CircleAlert size={15} aria-hidden />}
-          {item.done ? 'Complete' : 'Incomplete'}
+          {item.done ? copyText('common.complete') : 'Incomplete'}
         </span>
         <ChevronRight className={styles.chevron} size={17} aria-hidden />
       </Link>
@@ -112,6 +117,8 @@ function ProfileRow({ item }: { item: TenantSectionResult }) {
 }
 
 function Completion({ data: { completion } }: ProfileProps) {
+  const copyText = useTranslations();
+
   const { sections, completedCount, percent } = completion;
   const next = sections.find((item) => !item.done);
   return (
@@ -127,7 +134,7 @@ function Completion({ data: { completion } }: ProfileProps) {
           {percent}%
         </div>
         <div>
-          <h2 id="progress-title">Profile completion</h2>
+          <h2 id="progress-title">{copyText('workspace.profileCompletion')}</h2>
           <p>{completedCount} of {sections.length} sections complete</p>
         </div>
       </div>
@@ -142,6 +149,8 @@ function Completion({ data: { completion } }: ProfileProps) {
 }
 
 function AccountDetails({ data: { account, verification } }: ProfileProps) {
+  const copyText = useTranslations();
+
   const [feedback, setFeedback] = useState('');
   useEffect(() => {
     if (!feedback) return;
@@ -172,23 +181,25 @@ function AccountDetails({ data: { account, verification } }: ProfileProps) {
           </dd>
         </div>
         <div>
-          <dt><Phone size={16} aria-hidden />Phone</dt>
+          <dt><Phone size={16} aria-hidden />{copyText('common.phone')}</dt>
           <dd>{account.phone || <Link href={editPath('verification')}>Add phone</Link>}</dd>
         </div>
         <div>
-          <dt><ShieldCheck size={16} aria-hidden />Identity</dt>
-          <dd>{verification.idVerified ? 'Verified' : 'Not verified'}</dd>
+          <dt><ShieldCheck size={16} aria-hidden />{copyText('common.identity')}</dt>
+          <dd>{verification.idVerified ? copyText('common.verified') : copyText('common.notVerified')}</dd>
         </div>
       </dl>
       <p role="status" className={styles.feedback}>{feedback}</p>
       <Link className={styles.verify} href={VERIFICATION_PATH}>
-        Verification centre <ArrowRight size={15} aria-hidden />
+        {copyText('navigation.verificationCentre')} <ArrowRight size={15} aria-hidden />
       </Link>
     </section>
   );
 }
 
 export default function TenantProfileOverview({ data }: ProfileProps) {
+  const copyText = useTranslations();
+
   const [showIncomplete, setShowIncomplete] = useState(false);
   const { sections } = data.completion;
   const incomplete = sections.filter((section) => !section.done);
@@ -198,13 +209,13 @@ export default function TenantProfileOverview({ data }: ProfileProps) {
     <div className={styles.page}>
       <header className={styles.heading}>
         <div>
-          <h1>My profile</h1>
+          <h1>{copyText('navigation.myProfile')}</h1>
           <p>Manage the details you use for rental applications.</p>
         </div>
         <div className={styles.actions}>
           <LandlordPreview data={data} />
           <Link href={editPath('personal')} className={styles.primary}>
-            <PencilLine size={16} aria-hidden /> Edit profile
+            <PencilLine size={16} aria-hidden /> {copyText('navigation.editProfile')}
           </Link>
         </div>
       </header>
@@ -215,7 +226,7 @@ export default function TenantProfileOverview({ data }: ProfileProps) {
             <h2 id="sections-title">Profile information</h2>
             {incomplete.length > 0 && (
               <div className={styles.filter} role="group" aria-label="Filter sections">
-                <button type="button" aria-pressed={!filtered} onClick={() => setShowIncomplete(false)}>All</button>
+                <button type="button" aria-pressed={!filtered} onClick={() => setShowIncomplete(false)}>{copyText('common.all')}</button>
                 <button type="button" aria-pressed={filtered} onClick={() => setShowIncomplete(true)}>
                   Incomplete <span>{incomplete.length}</span>
                 </button>

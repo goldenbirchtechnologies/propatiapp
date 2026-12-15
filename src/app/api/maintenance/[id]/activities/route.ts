@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -102,11 +103,11 @@ export async function POST(request: NextRequest, { params }: Params) {
       }
       if (!isTenant && body.kind === 'comment' && ticket.tenantId) await tx.notification.create({ data: {
         userId: ticket.tenantId, type: 'maintenance', title: 'Maintenance request update',
-        body: `There is a new update on ${ticket.reference ?? ticket.id}.`, data: { ticketId: id },
+        body: `There is a new update on ${ticket.reference ?? ticket.id}.`, data: { ticketId: id, reference: ticket.reference ?? ticket.id, messageKey: 'repairUpdate' },
       } });
       if (staffIds.length) await tx.notification.createMany({ data: staffIds.map((userId) => ({
         userId, type: 'maintenance', title: 'Tenant maintenance update',
-        body: `${ticket.reference ?? ticket.id} has a new tenant action.`, data: { ticketId: id, kind: body.kind },
+        body: `${ticket.reference ?? ticket.id} has a new tenant action.`, data: { alert: alertData('tenantAction', { reference: ticket.reference ?? ticket.id }), ticketId: id, kind: body.kind },
       })) });
       return event;
     });

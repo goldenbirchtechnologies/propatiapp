@@ -1,10 +1,13 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 
 export function CookieConsent() {
+  const copyText = useTranslations();
+
   const [isVisible, setIsVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -35,14 +38,13 @@ export function CookieConsent() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex-1">
             <p className="text-sm text-zinc-300">
-              We use cookies to improve your experience on PropatiBox and for marketing. 
-              By clicking "Accept all", you agree to our{' '}
+              {copyText('public.cookieNotice')}{' '}
               <Link href="/terms-of-agreement" className="text-[#4edea3] hover:underline">
-                Terms &amp; Conditions
+                {copyText('authentication.termsAndConditions')}
               </Link>
-              {' '}and{' '}
+              {' '}{copyText('authentication.and')}{' '}
               <Link href="/cookies" className="text-[#4edea3] hover:underline">
-                Cookies Policy
+                {copyText('public.cookiesPolicy')}
               </Link>
               .
             </p>
@@ -52,18 +54,18 @@ export function CookieConsent() {
               onClick={decline}
               className="px-5 py-2 text-sm font-medium text-zinc-400 hover:text-white transition-colors border border-zinc-800 rounded-lg hover:bg-zinc-800"
             >
-              Decline
+              {copyText('public.decline')}
             </button>
             <button
               onClick={acceptAll}
               className="px-5 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary rounded-lg transition-colors"
             >
-              Accept all
+              {copyText('public.acceptAll')}
             </button>
             <button
               onClick={() => setIsVisible(false)}
               className="p-1 text-zinc-500 hover:text-zinc-400 transition-colors"
-              aria-label="Close"
+              aria-label={copyText('common.close')}
             >
               <X size={16} />
             </button>

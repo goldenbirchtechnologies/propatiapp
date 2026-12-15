@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -25,6 +26,9 @@ type Report = {
 };
 
 export default function MaintenanceReportsWorkspace() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [period, setPeriod] = useState('90');
   const [breakdown, setBreakdown] = useState<'Category' | 'Status' | 'Priority'>('Category');
   const query = useQuery({
@@ -58,7 +62,7 @@ export default function MaintenanceReportsWorkspace() {
   const orders = report?.workOrders;
   return (
     <MaintenanceSectionFrame
-      title="Reports"
+      title={copyText('navigation.reports')}
       description="Review requests and work orders created during the selected period."
       actions={<Period value={period} onChange={setPeriod} />}
     >
@@ -67,7 +71,7 @@ export default function MaintenanceReportsWorkspace() {
           {query.error.message}
           <Button size="sm" variant="outline" onClick={() => query.refetch()}>
             <RefreshCw aria-hidden />
-            Retry
+            {copyText('common.retry')}
           </Button>
         </div>
       ) : query.isLoading ? (
@@ -75,7 +79,7 @@ export default function MaintenanceReportsWorkspace() {
       ) : report && orders ? (
         <>
           <section className="mm-stats" aria-label="Maintenance activity">
-            <Metric icon={Wrench} label="Requests" value={report.requestVolume} />
+            <Metric icon={Wrench} label={copyText('navigation.requests')} value={report.requestVolume} />
             <Metric
               icon={Clock3}
               label="Avg. resolution"
@@ -84,7 +88,7 @@ export default function MaintenanceReportsWorkspace() {
             >
               {report.averageResolutionHours == null ? 'No resolved requests' : 'Per resolved request'}
             </Metric>
-            <Metric icon={TimerOff} label="Overdue" tone="red" value={report.overdueRequests} />
+            <Metric icon={TimerOff} label={copyText('common.overdue')} tone="red" value={report.overdueRequests} />
             <Metric icon={ClipboardList} label="Work orders" value={orders.total}>
               {orders.completed} completed · {orders.active} active
             </Metric>
@@ -126,11 +130,11 @@ export default function MaintenanceReportsWorkspace() {
               <dl className="mm-costs">
                 <div>
                   <dt>Estimated costs</dt>
-                  <dd>₦{orders.estimatedTotal.toLocaleString('en-NG')}</dd>
+                  <dd>₦{orders.estimatedTotal.toLocaleString(regionTag)}</dd>
                 </div>
                 <div>
                   <dt>Recorded final costs</dt>
-                  <dd>₦{orders.finalCostTotal.toLocaleString('en-NG')}</dd>
+                  <dd>₦{orders.finalCostTotal.toLocaleString(regionTag)}</dd>
                 </div>
               </dl>
               <footer className="mm-note">

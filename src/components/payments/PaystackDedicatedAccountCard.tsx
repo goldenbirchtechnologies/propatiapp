@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Copy, Landmark, RefreshCw, ShieldCheck } from 'lucide-react';
 import { DCallout } from '@/components/onboarding/dossier/primitives';
@@ -13,6 +14,8 @@ type AccountState = {
 };
 
 export default function PaystackDedicatedAccountCard() {
+  const copyText = useTranslations();
+
   const [account, setAccount] = useState<AccountState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +58,7 @@ export default function PaystackDedicatedAccountCard() {
       <div className="flex items-center justify-between gap-3 text-xs text-amber-700 dark:text-amber-300">
         <span>{error}</span>
         <button type="button" onClick={() => void loadAccount()} className="inline-flex items-center gap-1 font-semibold">
-          <RefreshCw className="h-3.5 w-3.5" /> Retry
+          <RefreshCw className="h-3.5 w-3.5" /> {copyText('common.retry')}
         </button>
       </div>
     );
@@ -89,7 +92,7 @@ export default function PaystackDedicatedAccountCard() {
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <p className="font-mono text-xl font-semibold tracking-wide text-zinc-950 dark:text-white">{account.accountNumber}</p>
             <button type="button" onClick={copyAccountNumber} className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-              <Copy className="h-3.5 w-3.5" /> {copied ? 'Copied' : 'Copy'}
+              <Copy className="h-3.5 w-3.5" /> {copied ? copyText('workspace.copied') : copyText('workflow.copy')}
             </button>
           </div>
           <p className="mt-1 text-xs text-zinc-500">{account.bankName || 'Paystack bank'} · {account.accountName || 'PropatiBox customer'}</p>

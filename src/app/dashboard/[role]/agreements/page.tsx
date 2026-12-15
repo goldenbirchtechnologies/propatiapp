@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { format } from 'date-fns';
@@ -13,6 +14,8 @@ import { AgreementStatusBadge } from '@/components/agreements/agreement-status-b
 type AgreementStatus = 'all' | 'draft' | 'pending' | 'active' | 'expired';
 
 export default function AgreementsPage() {
+  const copyText = useTranslations();
+
   const params = useParams();
   const router = useRouter();
   const role = params.role as 'landlord' | 'tenant';
@@ -69,7 +72,7 @@ export default function AgreementsPage() {
     <div className="container mx-auto py-8 px-4">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Agreements</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{copyText('navigation.agreements')}</h1>
           <p className="text-zinc-600 dark:text-zinc-400">
             {role === 'landlord'
               ? 'Manage your rental agreements and track signatures'
@@ -79,18 +82,18 @@ export default function AgreementsPage() {
         {role === 'landlord' && (
           <Button onClick={() => router.push(`/dashboard/landlord/agreements/new`)}>
             <Plus className="h-4 w-4 mr-2" />
-            Create Agreement
+            {copyText('workspace.createAgreement')}
           </Button>
         )}
       </div>
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as AgreementStatus)}>
         <TabsList className="grid w-full grid-cols-5 mb-6">
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="draft">Draft</TabsTrigger>
+          <TabsTrigger value="all">{copyText('common.all')}</TabsTrigger>
+          <TabsTrigger value="draft">{copyText('common.draft')}</TabsTrigger>
           <TabsTrigger value="pending">Pending Signature</TabsTrigger>
-          <TabsTrigger value="active">Active</TabsTrigger>
-          <TabsTrigger value="expired">Expired</TabsTrigger>
+          <TabsTrigger value="active">{copyText('common.active')}</TabsTrigger>
+          <TabsTrigger value="expired">{copyText('common.expired')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value={activeTab}>
@@ -117,7 +120,7 @@ export default function AgreementsPage() {
                 {role === 'landlord' && (
                   <Button onClick={() => router.push(`/dashboard/landlord/agreements/new`)}>
                     <Plus className="h-4 w-4 mr-2" />
-                    Create Agreement
+                    {copyText('workspace.createAgreement')}
                   </Button>
                 )}
               </div>
@@ -138,7 +141,7 @@ export default function AgreementsPage() {
                       )}
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold truncate">
-                          {agreement.listing?.title || 'Property'}
+                          {agreement.listing?.title || copyText('common.property')}
                         </h3>
                         <p className="text-sm text-zinc-600 dark:text-zinc-400 truncate">
                           {agreement.listing?.address}
@@ -154,18 +157,18 @@ export default function AgreementsPage() {
                     {/* Other Party */}
                     <div>
                       <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                        {role === 'landlord' ? 'Tenant' : 'Landlord'}
+                        {role === 'landlord' ? copyText('navigation.tenant') : copyText('navigation.landlord')}
                       </p>
                       <p className="font-medium">
                         {role === 'landlord'
-                          ? agreement.tenant?.fullName || 'Unknown'
-                          : agreement.landlord?.fullName || 'Unknown'}
+                          ? agreement.tenant?.fullName || copyText('common.unknown')
+                          : agreement.landlord?.fullName || copyText('common.unknown')}
                       </p>
                     </div>
 
                     {/* Rent Amount */}
                     <div>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">Rent Amount</p>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('operations.rentAmount')}</p>
                       <p className="text-lg font-bold text-zinc-900 dark:text-white">
                         {formatCurrency(agreement.rentAmount || 0)}
                         <span className="text-sm font-normal text-zinc-600 dark:text-zinc-400">
@@ -177,7 +180,7 @@ export default function AgreementsPage() {
                     {/* Dates */}
                     <div className="flex justify-between text-xs text-zinc-600 dark:text-zinc-400">
                       <div>
-                        <p>Start</p>
+                        <p>{copyText('common.start')}</p>
                         <p className="font-medium text-zinc-900 dark:text-white">
                           {agreement.startDate
                             ? format(new Date(agreement.startDate), 'MMM dd, yyyy')
@@ -203,7 +206,7 @@ export default function AgreementsPage() {
                         onClick={() => handleViewAgreement(agreement.id)}
                       >
                         <Eye className="h-4 w-4 mr-1" />
-                        View
+                        {copyText('common.view')}
                       </Button>
                       {agreement.status === 'fully_signed' && (
                         <Button

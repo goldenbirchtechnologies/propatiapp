@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Megaphone } from 'lucide-react';
 import { Panel, Status, s } from '../_portfolio/Workspace';
@@ -21,6 +22,8 @@ export default function MarketingApprovalPanel({
 }: {
   initialListings: ApprovalListing[];
 }) {
+  const copyText = useTranslations();
+
   const [listings, setListings] = useState(initialListings);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -94,14 +97,14 @@ export default function MarketingApprovalPanel({
                   setRejecting(l);
                 }}
               >
-                Reject
+                {copyText('common.reject')}
               </button>
               <button
                 className={s.primary}
                 disabled={!!busyId}
                 onClick={() => decide(l.id, 'approve')}
               >
-                Approve
+                {copyText('common.approve')}
               </button>
             </div>
           ) : (

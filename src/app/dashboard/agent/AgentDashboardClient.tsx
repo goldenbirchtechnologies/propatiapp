@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -89,29 +90,32 @@ interface AgentDashboardClientProps {
 }
 
 const base = '/dashboard/agent';
-const filters = [
-  { label: 'All statuses', statuses: [] },
-  { label: 'Under review', statuses: ['pending_landlord', 'pending_tenant', 'draft'] },
-  { label: 'Awaiting payment', statuses: ['landlord_signed', 'tenant_signed'] },
-  { label: 'Signed or closed', statuses: ['fully_signed', 'terminated', 'expired'] },
-];
+
 
 function RecentAgreements({ deals, total }: { deals: AgentDealRow[]; total: number }) {
+  const copyText = useTranslations();
+  const filters = [
+    { label: copyText('common.allStatuses'), statuses: [] },
+    { label: copyText('common.underReview'), statuses: ['pending_landlord', 'pending_tenant', 'draft'] },
+    { label: copyText('overview.awaitingPayment'), statuses: ['landlord_signed', 'tenant_signed'] },
+    { label: copyText('overview.signedOrClosed'), statuses: ['fully_signed', 'terminated', 'expired'] },
+  ];
+
   const [filter, setFilter] = useState(0);
   const visible = deals.filter((deal) => !filter || filters[filter].statuses.includes(deal.status));
   return (
     <section className={styles.panel}>
       <header className={styles.sectionTitle}>
-        <h2>Recent agreements</h2>
+        <h2>{copyText('overview.recentAgreements')}</h2>
         {total > 0 && (
           <select
             className={styles.select}
             value={filter}
-            aria-label="Filter recent agreements"
+            aria-label={copyText('overview.filterRecentAgreements')}
             onChange={(event) => setFilter(Number(event.target.value))}
           >
             {filters.map(({ label }, index) => (
-              <option key={label} value={index}>
+              <option key={index} value={index}>
                 {label}
               </option>
             ))}
@@ -153,14 +157,14 @@ function RecentAgreements({ deals, total }: { deals: AgentDealRow[]; total: numb
       ) : (
         <div className={styles.empty}>
           <FileSignature size={26} />
-          <strong>{total ? 'No recent agreements match' : 'No agreements yet'}</strong>
+          <strong>{total ? copyText('overview.noRecentAgreementsMatch') : copyText('operations.noAgreementsYet')}</strong>
           {total ? (
             <button className={styles.jump} onClick={() => setFilter(0)}>
-              Clear filter
+              {copyText('overview.clearFilter')}
             </button>
           ) : (
             <Link href={base + '/agreements/new'} className={styles.jump}>
-              Create an agreement <ArrowRight size={14} />
+              {copyText('overview.createAnAgreement')} <ArrowRight size={14} />
             </Link>
           )}
         </div>
@@ -170,7 +174,7 @@ function RecentAgreements({ deals, total }: { deals: AgentDealRow[]; total: numb
           {visible.length} of {total} agreements
         </span>
         <Link className={styles.jump} href={base + '/agreements'}>
-          All agreements <ArrowRight size={14} />
+          {copyText('operations.allAgreements')} <ArrowRight size={14} />
         </Link>
       </footer>
     </section>
@@ -178,12 +182,14 @@ function RecentAgreements({ deals, total }: { deals: AgentDealRow[]; total: numb
 }
 
 function PropertyPreview({ properties }: { properties: AssignedProperty[] }) {
+  const copyText = useTranslations();
+
   return (
     <section className={styles.panel}>
       <header className={styles.sectionTitle}>
-        <h2>Assigned properties</h2>
+        <h2>{copyText('navigation.assignedProperties')}</h2>
         <Link href={base + '/properties'} className={styles.jump}>
-          View all <ArrowRight size={15} />
+          {copyText('common.viewAll')} <ArrowRight size={15} />
         </Link>
       </header>
       {properties.length ? (
@@ -222,10 +228,10 @@ function PropertyPreview({ properties }: { properties: AssignedProperty[] }) {
       ) : (
         <div className={styles.empty}>
           <Building2 size={26} />
-          <strong>No assignments yet</strong>
-          <p>When you accept a property invitation, its units and mandate will appear here.</p>
+          <strong>{copyText('overview.noAssignmentsYet')}</strong>
+          <p>{copyText('overview.whenYouAcceptAPropertyInvitationItsUnitsAnd')}</p>
           <Link href={base + '/invites'} className={styles.jump}>
-            View invitations <ArrowRight size={14} />
+            {copyText('overview.viewInvitations')} <ArrowRight size={14} />
           </Link>
         </div>
       )}
@@ -234,14 +240,17 @@ function PropertyPreview({ properties }: { properties: AssignedProperty[] }) {
 }
 
 function Schedule({ items, today }: { items: AgentScheduleItem[]; today: string }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const zone = { timeZone: 'Africa/Lagos' };
   const date = new Date(today);
   return (
     <section className={`${styles.panel} ${home.schedule}`}>
       <header className={styles.sectionTitle}>
-        <h2>Upcoming visits</h2>
+        <h2>{copyText('overview.upcomingVisits')}</h2>
         <Link href={base + '/schedule'} className={styles.jump}>
-          Calendar <ArrowUpRight size={15} />
+          {copyText('navigation.calendar')} <ArrowUpRight size={15} />
         </Link>
       </header>
       {items.length ? (
@@ -252,14 +261,14 @@ function Schedule({ items, today }: { items: AgentScheduleItem[]; today: string 
               <li key={item.id}>
                 <Link className={styles.identity} href={base + '/schedule'}>
                   <time className={home.date} dateTime={item.scheduledAt}>
-                    {when.toLocaleDateString('en-GB', { ...zone, month: 'short' })}
-                    <strong>{when.toLocaleDateString('en-GB', { ...zone, day: 'numeric' })}</strong>
+                    {when.toLocaleDateString(regionTag, { ...zone, month: 'short' })}
+                    <strong>{when.toLocaleDateString(regionTag, { ...zone, day: 'numeric' })}</strong>
                   </time>
                   <span>
                     <strong>{item.listingTitle}</strong>
                     <small>
                       {item.kind} ·{' '}
-                      {when.toLocaleTimeString('en-GB', { ...zone, hour: '2-digit', minute: '2-digit' })}{' '}
+                      {when.toLocaleTimeString(regionTag, { ...zone, hour: '2-digit', minute: '2-digit' })}{' '}
                       WAT
                     </small>
                   </span>
@@ -271,14 +280,14 @@ function Schedule({ items, today }: { items: AgentScheduleItem[]; today: string 
       ) : (
         <div className={styles.empty}>
           <time className={home.date} dateTime={today}>
-            {date.toLocaleDateString('en-GB', { ...zone, month: 'short' })}
-            <strong>{date.toLocaleDateString('en-GB', { ...zone, day: 'numeric' })}</strong>
+            {date.toLocaleDateString(regionTag, { ...zone, month: 'short' })}
+            <strong>{date.toLocaleDateString(regionTag, { ...zone, day: 'numeric' })}</strong>
           </time>
-          <strong>No upcoming visits</strong>
-          <p>Scheduled viewings and site inspections will appear here.</p>
+          <strong>{copyText('overview.noUpcomingVisits')}</strong>
+          <p>{copyText('overview.scheduledViewingsAndSiteInspectionsWillAppearHere')}</p>
           <Link className={styles.jump} href={base + '/schedule?new=inspection'}>
             <Plus size={15} />
-            Schedule inspection
+            {copyText('common.scheduleInspection')}
           </Link>
         </div>
       )}
@@ -314,31 +323,33 @@ export default function AgentDashboardClient({
   upcomingViewings,
   today,
 }: AgentDashboardClientProps) {
+  const copyText = useTranslations();
+
   const tier =
     agentTier === 'senior' ? 'Senior' : agentTier === 'probation' ? 'Probationary' : 'Standard';
   const pipeline = pipelineSegments.reduce((sum, item) => sum + item.value, 0);
   const change = previousMonthEarnings > 0 ? (monthEarnings / previousMonthEarnings - 1) * 100 : null;
   const metrics = [
     {
-      label: 'Published listings',
+      label: copyText('overview.publishedListings'),
       value: activeMarketingListings,
       route: '/listings',
       icon: LayoutGrid,
     },
-    { label: 'Leads this month', value: newLeads, route: '/leads', icon: UserPlus },
-    { label: 'Upcoming viewings', value: upcomingViewings, route: '/schedule', icon: CalendarClock },
-    { label: 'Active deals', value: activeDeals, route: '/deals', icon: Handshake },
+    { label: copyText('overview.leadsThisMonth'), value: newLeads, route: '/leads', icon: UserPlus },
+    { label: copyText('overview.upcomingViewings'), value: upcomingViewings, route: '/schedule', icon: CalendarClock },
+    { label: copyText('overview.activeDeals'), value: activeDeals, route: '/deals', icon: Handshake },
   ];
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <h1>Welcome back, {userName.trim().split(' ')[0]}</h1>
+          <h1>{copyText('dashboard.welcomeBack')} {userName.trim().split(' ')[0]}</h1>
           <div className={styles.meta}>
             <Link href={base + '/verifications'}>
               {agentApproved ? <BadgeCheck size={16} /> : <ShieldCheck size={16} />}
-              {agentApproved ? `Verified ${tier.toLowerCase()} agent` : 'Approval pending'}
+              {agentApproved ? copyText('overview.verifiedValueAgent', { value: tier.toLowerCase() }) : copyText('overview.approvalPending')}
             </Link>
             {agentAreas.length > 0 && <span>{agentAreas.join(', ')}</span>}
           </div>
@@ -346,11 +357,11 @@ export default function AgentDashboardClient({
         <div className={styles.actions}>
           <Link className={styles.secondary} href={base + '/schedule?new=inspection'}>
             <CalendarPlus size={16} />
-            Schedule inspection
+            {copyText('common.scheduleInspection')}
           </Link>
           <Link className={styles.primary} href={base + '/agreements/new'}>
             <Plus size={17} />
-            New agreement
+            {copyText('workspace.newAgreement')}
           </Link>
         </div>
       </header>
@@ -361,7 +372,7 @@ export default function AgentDashboardClient({
           <div>
             <span className={home.kicker}>
               <Building2 size={17} />
-              Property portfolio <ArrowUpRight size={16} />
+              {copyText('overview.propertyPortfolio')} <ArrowUpRight size={16} />
             </span>
             <div className={home.counts}>
               <strong>{managedProperties}</strong> {managedProperties === 1 ? 'property' : 'properties'}
@@ -374,12 +385,12 @@ export default function AgentDashboardClient({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={occupancyRate}
-              aria-label="Occupancy"
+              aria-label={copyText('common.occupancy')}
             >
               <span style={{ width: occupancyRate + '%' }} />
             </div>
             <p>
-              {occupiedUnits} occupied · {vacantUnits} vacant
+              {copyText('overview.occupiedOccupiedVacantVacant', { occupied: occupiedUnits, vacant: vacantUnits })}
             </p>
           </div>
         </Link>
@@ -387,32 +398,32 @@ export default function AgentDashboardClient({
           <header className={styles.sectionTitle}>
             <h2>
               <Wallet size={18} />
-              Commissions
+              {copyText('operations.commissions')}
             </h2>
             <Link href={base + '/commissions'} className={styles.jump}>
-              Details <ArrowUpRight size={15} />
+              {copyText('common.details')} <ArrowUpRight size={15} />
             </Link>
           </header>
           <div>
-            <small>Cleared this month</small>
+            <small>{copyText('overview.clearedThisMonth')}</small>
             <div className={styles.title}>
               <strong title={naira(monthEarnings)}>{nairaCompact(monthEarnings)}</strong>
               {change !== null && (
                 <small>
                   {change >= 0 ? '+' : ''}
-                  {change.toFixed(1)}% vs last month
+                  {copyText('overview.changeVsLastMonth', { change: change.toFixed(1) })}
                 </small>
               )}
             </div>
           </div>
           <footer className={styles.panelFoot}>
-            <span>Pending release ({pendingCommissionCount})</span>
+            <span>{copyText('overview.pendingReleaseCount', { count: pendingCommissionCount })}</span>
             <b title={naira(pendingCommissionAmount)}>{nairaCompact(pendingCommissionAmount)}</b>
           </footer>
         </section>
       </div>
 
-      <section aria-label="Business activity" className={`${styles.panel} ${home.metrics}`}>
+      <section aria-label={copyText('overview.businessActivity')} className={`${styles.panel} ${home.metrics}`}>
         {metrics.map(({ label, value, route, icon: Icon }) => (
           <Link key={route} href={base + route}>
             <span>
@@ -432,10 +443,10 @@ export default function AgentDashboardClient({
         <Schedule items={schedule} today={today} />
         <RecentAgreements deals={recentDeals} total={totalDeals} />
         <SectionCard
-          title="Deal pipeline"
+          title={copyText('overview.dealPipeline')}
           action={
             <Link className={styles.jump} href={base + '/deals'}>
-              All deals <ArrowUpRight size={15} />
+              {copyText('navigation.allDeals')} <ArrowUpRight size={15} />
             </Link>
           }
         >
@@ -464,7 +475,7 @@ export default function AgentDashboardClient({
           ) : (
             <div className={styles.empty}>
               <ChartNoAxesCombined size={26} />
-              <p>Active agreements will show here by deal type and value.</p>
+              <p>{copyText('overview.activeAgreementsWillShowHereByDealTypeAnd')}</p>
             </div>
           )}
         </SectionCard>
@@ -472,19 +483,19 @@ export default function AgentDashboardClient({
       <div className={home.shortcuts}>
         <Link href={base + '/messages'}>
           <MessageCircle size={16} />
-          Enquiries <b>{enquiryCount}</b>
+          {copyText('workflow.enquiries')} <b>{enquiryCount}</b>
         </Link>
         <Link href={base + '/clients'}>
           <Users size={16} />
-          Clients <b>{clientCount}</b>
+          {copyText('navigation.clients')} <b>{clientCount}</b>
         </Link>
         <Link href={base + '/invites'}>
           <Mail size={16} />
-          Invitations <b>{pendingInvites}</b>
+          {copyText('navigation.invitations')} <b>{pendingInvites}</b>
         </Link>
         <Link href={base + '/verifications'}>
           <ShieldCheck size={16} />
-          Verification & compliance <ArrowUpRight size={14} />
+          {copyText('overview.verificationCompliance')} <ArrowUpRight size={14} />
         </Link>
       </div>
     </div>

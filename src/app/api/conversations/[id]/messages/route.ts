@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -132,7 +133,7 @@ export async function POST(
             type: 'message',
             title: 'New Message',
             body: `${user.fullName}: ${content.substring(0, 100)}${content.length > 100 ? '...' : ''}`,
-            data: { conversationId: id, messageId: '', listingId: (conversation.listing as any)?.id, listingTitle: (conversation.listing as any)?.title },
+            data: { alert: alertData('chat', {}), conversationId: id, messageId: '', listingId: (conversation.listing as any)?.id, listingTitle: (conversation.listing as any)?.title },
           },
         })
       )

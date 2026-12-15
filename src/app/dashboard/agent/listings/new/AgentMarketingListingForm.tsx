@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { PropertyArt } from '@/components/agent/workspace/property-art';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -106,6 +107,8 @@ function StatusChip({
 }
 
 function PropertyCard({ property, onCreate }: { property: EligibleProperty; onCreate: () => void }) {
+  const copyText = useTranslations();
+
   const existingLabel = property.existingListing ? humanise(property.existingListing.status) : null;
   const unitSummary =
     property.scopedUnitCount === 0
@@ -178,7 +181,7 @@ function PropertyCard({ property, onCreate }: { property: EligibleProperty; onCr
                 onClick={onCreate}
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
               >
-                Create listing
+                {copyText('common.createListing')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             ) : property.existingListing?.isActive ? (
@@ -186,7 +189,7 @@ function PropertyCard({ property, onCreate }: { property: EligibleProperty; onCr
                 href="/dashboard/agent/listings"
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
-                View listing
+                {copyText('common.viewListing')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
@@ -242,6 +245,8 @@ export default function AgentMarketingListingForm({
   initialSourceListingId?: string;
   emptyContext: string | null;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const initialProperty = properties.find(
     (property) => property.id === initialSourceListingId && property.canCreateListing
@@ -506,7 +511,7 @@ export default function AgentMarketingListingForm({
           </label>
 
           <label className="mt-4 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
-            Description
+            {copyText('common.description')}
             <textarea
               value={description}
               onChange={(event) => setDescription(event.target.value)}
@@ -531,13 +536,13 @@ export default function AgentMarketingListingForm({
                 />
               </label>
               <label className="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                Billing period
+                {copyText('workspace.billingPeriod')}
                 <select
                   value={pricePeriod}
                   onChange={(event) => setPricePeriod(event.target.value)}
                   className="mt-1.5 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
                 >
-                  <option value="month">Per month</option>
+                  <option value="month">{copyText('discovery.perMonth')}</option>
                   <option value="year">Per year</option>
                   <option value="night">Per night</option>
                   <option value="total">Total price</option>
@@ -591,7 +596,7 @@ export default function AgentMarketingListingForm({
               className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-zinc-600 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back
+              {copyText('common.back')}
             </button>
             <button
               type="submit"
@@ -599,7 +604,7 @@ export default function AgentMarketingListingForm({
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-zinc-900"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-              {saving ? 'Creating listing…' : 'Create listing'}
+              {saving ? 'Creating listing…' : copyText('common.createListing')}
             </button>
           </div>
         </section>
@@ -625,7 +630,7 @@ export default function AgentMarketingListingForm({
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-zinc-500 dark:text-zinc-400">Listing type</dt>
+              <dt className="text-xs text-zinc-500 dark:text-zinc-400">{copyText('workflow.listingType')}</dt>
               <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{property.listingType}</dd>
             </div>
           </dl>

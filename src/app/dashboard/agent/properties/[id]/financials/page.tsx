@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import {
   estateListingIds,
@@ -22,6 +23,8 @@ export default async function EstateFinancialsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -77,14 +80,14 @@ export default async function EstateFinancialsPage({
           description="Property-level transaction information available through your mandate."
         >
           <div className="space-y-1">
-            <StatLine label="Collected" value={formatNaira(settled / 100)} />
+            <StatLine label={copyText('common.collected')} value={formatNaira(settled / 100)} />
             <StatLine label="Pending or held" value={formatNaira(pending / 100)} />
-            <StatLine label="Agent commission" value={formatNaira(agentCommission / 100)} />
-            <StatLine label="Transactions" value={transactions.length} />
+            <StatLine label={copyText('workspace.agentCommission')} value={formatNaira(agentCommission / 100)} />
+            <StatLine label={copyText('workspace.transactions')} value={transactions.length} />
           </div>
         </SectionCard>
 
-        <SectionCard title="Recent transactions">
+        <SectionCard title={copyText('workspace.recentTransactions')}>
           {transactions.length === 0 ? (
             <p className="text-sm text-zinc-500">
               No financial transactions have been recorded for this property.
@@ -121,8 +124,8 @@ export default async function EstateFinancialsPage({
 
       <SectionCard title="Access scope">
         <div className="space-y-1">
-          <StatLine label="Estate" value={estate.name} />
-          <StatLine label="Owner" value={estate.owner?.fullName || 'Not provided'} />
+          <StatLine label={copyText('common.estate')} value={estate.name} />
+          <StatLine label={copyText('common.owner')} value={estate.owner?.fullName || 'Not provided'} />
           <StatLine
             label="Financial scope"
             value={<StatusPill tone="success">Granted</StatusPill>}

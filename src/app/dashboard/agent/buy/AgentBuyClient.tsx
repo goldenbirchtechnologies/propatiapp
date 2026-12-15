@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -62,6 +63,8 @@ export default function AgentBuyClient({
   stats: DealStats;
   agentRef: string;
 }) {
+  const copyText = useTranslations();
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -145,7 +148,7 @@ export default function AgentBuyClient({
         actions={
           <>
             <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportLedger}>
-              Export CSV
+              {copyText('common.exportCsv')}
             </SecondaryAction>
             <Link
               href="/dashboard/agent/agreements/new?type=sale"
@@ -172,7 +175,7 @@ export default function AgentBuyClient({
           }
         />
         <AgentStatCard
-          label="Pipeline value"
+          label={copyText('operations.pipelineValue')}
           value={formatNairaCompact(stats.grossValue)}
           icon={<Wallet className="h-5 w-5" />}
           sublabel={
@@ -196,7 +199,7 @@ export default function AgentBuyClient({
           }
         />
         <AgentStatCard
-          label="Completed"
+          label={copyText('common.completed')}
           value={String(stats.closed)}
           icon={<BadgeCheck className="h-5 w-5" />}
           sublabel={
@@ -268,7 +271,7 @@ export default function AgentBuyClient({
             onClick={() => setStatusFilter('all')}
             count={initialDeals.length}
           >
-            All Statuses
+            {copyText('common.allStatuses')}
           </FilterPill>
           {STATUS_PILL_ORDER.map((s) => (
             <FilterPill
@@ -318,7 +321,7 @@ export default function AgentBuyClient({
                   setTypeFilter('all');
                 }}
               >
-                Clear filters
+                {copyText('common.clearFilters')}
               </SecondaryAction>
             }
           />
@@ -331,8 +334,8 @@ export default function AgentBuyClient({
                 <AgentTh>Acquisition Tenure</AgentTh>
                 <AgentTh>Conveyancing Status</AgentTh>
                 <AgentTh className="text-right">Consideration &amp; Fee</AgentTh>
-                <AgentTh>Timeline</AgentTh>
-                <AgentTh className="text-center">Actions</AgentTh>
+                <AgentTh>{copyText('workflow.timeline')}</AgentTh>
+                <AgentTh className="text-center">{copyText('common.actions')}</AgentTh>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
@@ -364,7 +367,7 @@ export default function AgentBuyClient({
                             href={`/dashboard/agent/deals/${d.id}`}
                             className="truncate font-semibold text-zinc-900 hover:text-[var(--sovereign-hover)] dark:text-white dark:hover:text-[#4edea3]"
                           >
-                            {d.property?.title ?? 'Untitled listing'}
+                            {d.property?.title ?? copyText('workspace.untitledListing')}
                           </Link>
                           <span className="truncate text-xs text-zinc-500">
                             {d.property?.address ?? '—'}
@@ -476,7 +479,7 @@ export default function AgentBuyClient({
                           href={`/dashboard/agent/deals/${d.id}`}
                           className="inline-flex h-8 items-center gap-1 rounded bg-zinc-100 px-2.5 text-[13px] font-medium text-zinc-900 transition-colors hover:bg-primary hover:text-white dark:bg-zinc-800 dark:text-white dark:hover:bg-primary dark:hover:text-zinc-900"
                         >
-                          File
+                          {copyText('common.file')}
                           <ChevronRight className="h-4 w-4" />
                         </Link>
                         {d.pdfUrl ? (

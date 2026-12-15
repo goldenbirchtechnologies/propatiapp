@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { uploadVideo } from '@/lib/cloudinary';
@@ -141,13 +142,15 @@ export async function POST(request: NextRequest) {
     });
 
     if (admins.length > 0) {
+      const property = verification.listing;
       await prisma.notification.createMany({
         data: admins.map((admin) => ({
           userId: admin.id,
           type: 'verification',
           title: 'New Video Verification Submitted',
-          body: `${verification.listing.title} - Layer 3 video uploaded`,
+          body: `${property.title} - Layer 3 video uploaded`,
           data: {
+            alert: alertData('video', { property: property.title }),
             verificationId,
             listingId,
             layer: 3,

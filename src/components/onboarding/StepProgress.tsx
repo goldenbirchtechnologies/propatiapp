@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 interface StepProgressProps {
@@ -9,10 +10,12 @@ interface StepProgressProps {
 }
 
 export default function StepProgress({ steps, currentStep, className }: StepProgressProps) {
+  const copyText = useTranslations();
+
   return (
     <nav
       className={cn('flex items-center gap-4 mb-8', className)}
-      aria-label="Onboarding progress"
+      aria-label={copyText('setup.onboardingProgress')}
     >
       <ol className="flex items-center gap-2">
         {steps.map((step, i) => {

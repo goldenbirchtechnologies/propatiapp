@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import styles from './agent.module.css';
@@ -46,6 +47,8 @@ export function FilterTools({
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const copyText = useTranslations();
+
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -67,11 +70,11 @@ export function FilterTools({
             onClick={() => setOpen(!open)}
             aria-expanded={open}
           >
-            <SlidersHorizontal size={16} /> Filters{count > 0 && ` (${count})`}
+            <SlidersHorizontal size={16} /> {copyText('common.filters')}{count > 0 && ` (${count})`}
           </button>
           {(query || count > 0) && (
             <button type="button" className={styles.jump} onClick={onClear}>
-              <X size={14} /> Reset
+              <X size={14} /> {copyText('common.reset')}
             </button>
           )}
           {actions}

@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup } from './render-localized';
 import { describe, it, expect } from 'vitest';
 import Documents from '@/app/dashboard/landlord/agreements/LandlordAgreementsClient';
 import type { AgreementRow } from '@/app/dashboard/landlord/agreements/AgreementPage';

@@ -1,37 +1,43 @@
+import { getTranslations } from 'next-intl/server';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ArrowDown, ArrowUpRight, Mail } from 'lucide-react';
 import e from '../_components/editorial.module.css';
 import s from './careers.module.css';
 import { OpenRoles } from './open-roles';
 
-export const metadata = {
-  title: 'Careers',
-  description: 'Explore open roles at PropatiBox in Lagos and Abuja and apply to join our team.',
-  alternates: { canonical: '/careers' },
-};
+export async function generateMetadata() {
+  const copyText = await getTranslations();
+  return {
+    title: copyText('navigation.careers'),
+    description: copyText('discovery.exploreOpenRolesAtPropatiBoxInLagosAndAbuja'),
+    alternates: { canonical: '/careers' },
+  };
+}
 
 export default function CareersPage() {
+  const copyText = useTranslations();
+
   return (
     <div className={e.page}>
       <section className={e.hero}>
         <div className={e.wrap}>
           <div className={s.copy}>
-            <p className={e.kicker}>Careers at PropatiBox</p>
+            <p className={e.kicker}>{copyText('discovery.careersAtPropatiBox')}</p>
             <h1>
-              Help Nigeria
+              {copyText('discovery.helpNigeria')}
               <br />
-              <em>feel at home.</em>
+              <em>{copyText('marketing.home')}</em>
             </h1>
             <p className={e.intro}>
-              Join a small team making it easier to find a real home, check who’s behind a listing
-              and sign a lease with confidence.
+              {copyText('marketing.careers')}
             </p>
             <div className={e.actions}>
               <a className={e.button} href="#open-roles">
-                View open roles <ArrowDown size={17} />
+                {copyText('discovery.viewOpenRoles')} <ArrowDown size={17} />
               </a>
               <Link className={e.link} href="/about-us">
-                About PropatiBox <ArrowUpRight size={17} />
+                {copyText('navigation.aboutPropatibox')} <ArrowUpRight size={17} />
               </Link>
             </div>
           </div>
@@ -42,14 +48,13 @@ export default function CareersPage() {
         <OpenRoles />
         <div className={s.general}>
           <div>
-            <h2>Don’t see your role?</h2>
+            <h2>{copyText('discovery.dontSeeYourRole')}</h2>
             <p>
-              Email your CV to <a href="mailto:careers@propati.ng">careers@propati.ng</a> and tell
-              us what you’d like to work on.
+              {copyText('discovery.emailYourCVTo')} <a href="mailto:careers@propati.ng">careers@propati.ng</a> {copyText('discovery.andTellUsWhatYoudLikeToWorkOn')}
             </p>
           </div>
           <a className={e.button} href="mailto:careers@propati.ng?subject=General%20application">
-            <Mail size={17} /> Send your CV
+            <Mail size={17} /> {copyText('discovery.sendYourCV')}
           </a>
         </div>
       </section>

@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 export function OwnerReview({
@@ -10,6 +11,8 @@ export function OwnerReview({
   ownership?: boolean;
   started?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -63,7 +66,7 @@ export function OwnerReview({
         className="rounded-md bg-emerald-800 px-3 py-2 text-white"
         onClick={() => decide(ownership ? 'approved' : 'verified')}
       >
-        Approve
+        {copyText('common.approve')}
       </button>
       {error && <span role="alert">{error}</span>}
     </fieldset>

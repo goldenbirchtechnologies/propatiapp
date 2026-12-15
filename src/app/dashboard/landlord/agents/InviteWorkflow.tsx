@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Check, ChevronRight, Send } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
@@ -59,6 +60,8 @@ export function PropertyChoices({
   selected: string[];
   onChange: (ids: string[]) => void;
 }) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const matching = properties.filter((p) =>
     [p.title, p.address, p.area, p.state]
@@ -69,7 +72,7 @@ export function PropertyChoices({
   return (
     <div className={d.form}>
       <label>
-        Search properties
+        {copyText('navigation.searchProperties')}
         <input
           value={query}
           placeholder="Name or address"
@@ -95,7 +98,7 @@ export function PropertyChoices({
         {!matching.length && (
           <p className={s.copy}>
             {properties.length
-              ? 'No properties match your search.'
+              ? copyText('discovery.noPropertiesMatchYourSearch')
               : 'Add a property to assign it to an agent.'}
           </p>
         )}
@@ -114,6 +117,8 @@ export default function InviteWorkflow({
   onClose: () => void;
   onSent: () => void;
 }) {
+  const copyText = useTranslations();
+
   const [step, setStep] = useState(0);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -244,7 +249,7 @@ export default function InviteWorkflow({
               ))}
             </div>
             <div className={s.inline}>
-              <strong>Permissions</strong>
+              <strong>{copyText('operations.permissions')}</strong>
               <small>{permissions.length} selected</small>
             </div>
             <div className={d.scroll}>
@@ -283,7 +288,7 @@ export default function InviteWorkflow({
                 aria-pressed={scope === 'specific'}
                 onClick={() => setScope('specific')}
               >
-                Selected properties
+                {copyText('discovery.selectedProperties')}
               </button>
             </div>
             {scope === 'specific' ? (
@@ -339,17 +344,17 @@ export default function InviteWorkflow({
             disabled={sending}
             onClick={() => (step ? go(step - 1) : onClose())}
           >
-            {step ? 'Back' : 'Cancel'}
+            {step ? copyText('common.back') : copyText('common.cancel')}
           </button>
           <button type="submit" className={s.primary} disabled={sending}>
             {step < 3 ? (
               <>
-                Continue <ChevronRight size={16} />
+                {copyText('common.continue')} <ChevronRight size={16} />
               </>
             ) : (
               <>
                 <Send size={16} />
-                {sending ? 'Sending…' : 'Send invitation'}
+                {sending ? copyText('common.sending') : 'Send invitation'}
               </>
             )}
           </button>

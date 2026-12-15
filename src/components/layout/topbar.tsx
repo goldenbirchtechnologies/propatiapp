@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -77,6 +78,8 @@ function PurposeSwitcher({ userRole }: { userRole?: string }) {
 }
 
 function ThemeToggle() {
+  const copyText = useTranslations();
+
   const { theme, resolvedTheme, setTheme } = useTheme();
 
   if (typeof document === 'undefined') return null;
@@ -88,7 +91,7 @@ function ThemeToggle() {
           variant="ghost"
           size="icon"
           className="p-2 rounded-lg bg-surface-elevated text-foreground"
-          aria-label="Theme"
+          aria-label={copyText('navigation.theme')}
         >
           {resolvedTheme === 'dark' ? (
             <Moon className="h-5 w-5" />
@@ -100,19 +103,19 @@ function ThemeToggle() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+        <DropdownMenuLabel>{copyText('navigation.appearance')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem checked={theme === 'light'} onCheckedChange={() => setTheme('light')}>
           <Sun className="mr-2 h-4 w-4" />
-          Light
+          {copyText('navigation.light')}
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem checked={theme === 'dark'} onCheckedChange={() => setTheme('dark')}>
           <Moon className="mr-2 h-4 w-4" />
-          Dark
+          {copyText('navigation.dark')}
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem checked={theme === 'system'} onCheckedChange={() => setTheme('system')}>
           <Monitor className="mr-2 h-4 w-4" />
-          System
+          {copyText('navigation.system')}
         </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -120,11 +123,13 @@ function ThemeToggle() {
 }
 
 function UserMenu({ userRole }: { userRole?: string }) {
+  const copyText = useTranslations();
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-2.5 p-1.5 pl-2.5 rounded-full bg-surface-elevated border border-border hover:bg-muted/50 transition-colors outline-none">
         <span className="text-sm font-medium text-foreground max-w-[140px] truncate hidden sm:inline">
-          Workspace
+          {copyText('navigation.workspace')}
         </span>
         <div className="h-7 w-7 rounded-full flex items-center justify-center text-xs font-semibold ring-1 ring-border bg-primary text-primary-foreground">
           {(userRole || 'U').charAt(0).toUpperCase()}
@@ -134,19 +139,19 @@ function UserMenu({ userRole }: { userRole?: string }) {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="flex items-center gap-2">
           <div>
-            <p className="font-semibold text-sm truncate">Workspace</p>
-            <p className="text-xs text-muted-foreground truncate">Account menu</p>
+            <p className="font-semibold text-sm truncate">{copyText('navigation.workspace')}</p>
+            <p className="text-xs text-muted-foreground truncate">{copyText('navigation.accountMenu')}</p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href={userRole === 'estate_manager' ? '/dashboard/estate-manager/profile' : `/dashboard/${userRole || 'tenant'}/profile`} className="cursor-pointer">
-            My Profile
+            {copyText('navigation.myProfile')}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <a href="/api/auth/sign-out" className="cursor-pointer text-destructive">
-            Sign Out
+            {copyText('navigation.signOut')}
           </a>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -163,6 +168,8 @@ export function Topbar({
   userRole,
   className,
 }: TopbarProps) {
+  const copyText = useTranslations();
+
   const pathname = usePathname();
 
   return (
@@ -172,7 +179,7 @@ export function Topbar({
           <Button
             className="md:hidden p-2 rounded-lg bg-surface-elevated text-foreground"
             onClick={onMenuClick}
-            aria-label="Open menu"
+            aria-label={copyText('navigation.openMenu')}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="3" y1="12" x2="21" y2="12" />
@@ -185,7 +192,7 @@ export function Topbar({
           <button
             className="hidden md:flex p-2 rounded-lg bg-surface-elevated text-foreground"
             onClick={onSidebarCollapse}
-            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? copyText('navigation.expandSidebar') : copyText('navigation.collapseSidebar')}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               {sidebarCollapsed ? (
@@ -237,6 +244,8 @@ export function TopbarMobile({
   onBack?: () => void;
   actions?: React.ReactNode;
 }) {
+  const copyText = useTranslations();
+
   return (
     <header className="topbar md:hidden">
       <div className="flex items-center gap-2">
@@ -244,7 +253,7 @@ export function TopbarMobile({
           <button
             className="p-2 rounded-lg bg-surface-elevated text-foreground"
             onClick={onBack}
-            aria-label="Go back"
+            aria-label={copyText('navigation.goBack')}
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -252,7 +261,7 @@ export function TopbarMobile({
           <button
             className="p-2 rounded-lg bg-surface-elevated text-foreground"
             onClick={onMenuClick}
-            aria-label="Open menu"
+            aria-label={copyText('navigation.openMenu')}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="3" y1="12" x2="21" y2="12" />

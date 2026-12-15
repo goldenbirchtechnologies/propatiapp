@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -112,6 +113,8 @@ export function Blank({
 }
 
 export function Unavailable() {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
@@ -122,7 +125,7 @@ export function Unavailable() {
         detail="We couldn’t load your transactions. Please try again."
       >
         <button className={s.btn} disabled={pending} onClick={() => start(() => router.refresh())}>
-          {pending ? 'Trying again…' : 'Retry'}
+          {pending ? 'Trying again…' : copyText('common.retry')}
         </button>
       </Blank>
     </div>
@@ -163,6 +166,8 @@ export function Pager({
   page: number;
   setPage: (page: number) => void;
 }) {
+  const copyText = useTranslations();
+
   if (total <= pageSize) return null;
   return (
     <div className={r.pager}>
@@ -171,7 +176,7 @@ export function Pager({
       </span>
       <button
         className={s.btn}
-        aria-label="Previous page"
+        aria-label={copyText('common.previousPage')}
         disabled={page <= 1}
         onClick={() => setPage(page - 1)}
       >
@@ -179,7 +184,7 @@ export function Pager({
       </button>
       <button
         className={s.btn}
-        aria-label="Next page"
+        aria-label={copyText('common.nextPage')}
         disabled={page * pageSize >= total}
         onClick={() => setPage(page + 1)}
       >

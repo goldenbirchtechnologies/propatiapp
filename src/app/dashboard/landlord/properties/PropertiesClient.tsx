@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -86,10 +87,12 @@ function PropertyCard({
   toggle: () => void;
   remove: () => void;
 }) {
+  const copyText = useTranslations();
+
   const href = propertyPath(item.id);
   return (
     <article className={s.asset} data-selected={selected}>
-      <Link className={s.photo} href={href} aria-label={`View ${item.name}`}>
+      <Link className={s.photo} href={href} aria-label={copyText('workflow.view', { value: item.name })}>
         <Cover src={item.cover} category={item.category} name={item.name} />
         {!item.cover && (
           <span>
@@ -119,7 +122,7 @@ function PropertyCard({
               <Link href={href}>Manage property</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href={href + '/units/new'}>Add unit</Link>
+              <Link href={href + '/units/new'}>{copyText('common.addUnit')}</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={remove}>
@@ -134,7 +137,7 @@ function PropertyCard({
           {label(item.category)}
           <span title={'Verification · ' + label(item.verificationStatus)}>
             <ShieldCheck size={13} />{' '}
-            {verified(item.verificationStatus) ? 'Verified' : label(item.verificationStatus)}
+            {verified(item.verificationStatus) ? copyText('common.verified') : label(item.verificationStatus)}
           </span>
         </div>
         <h2>
@@ -147,22 +150,22 @@ function PropertyCard({
       </div>
       <dl className={s.numbers}>
         <div>
-          <dt>Units</dt>
+          <dt>{copyText('common.units')}</dt>
           <dd>{item.units}</dd>
         </div>
         <div>
-          <dt>Live listings</dt>
+          <dt>{copyText('common.liveListings')}</dt>
           <dd>{item.live}</dd>
         </div>
         <div>
-          <dt>Occupied</dt>
+          <dt>{copyText('common.occupied')}</dt>
           <dd>{percent(item.occupied, item.units)}</dd>
         </div>
       </dl>
       <footer className={s.cardFoot}>
-        <Status value={item.live ? 'active' : 'not_listed'} text={item.live ? 'Live' : 'Not listed'} />
+        <Status value={item.live ? 'active' : 'not_listed'} text={item.live ? 'Live' : copyText('common.notListed')} />
         <Link className={s.link} href={href} title={'Ref ' + reference(item.id)}>
-          Manage <ArrowRight size={14} />
+          {copyText('common.manage')} <ArrowRight size={14} />
         </Link>
       </footer>
     </article>
@@ -170,6 +173,8 @@ function PropertyCard({
 }
 
 export default function PropertiesClient({ assets }: { assets: Asset[] }) {
+  const copyText = useTranslations();
+
   const params = useSearchParams();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState(params.get('status') === 'live' ? 'live' : 'all');
@@ -220,17 +225,17 @@ export default function PropertiesClient({ assets }: { assets: Asset[] }) {
   return (
     <div className={s.workspace}>
       <PageHead
-        title="My properties"
+        title={copyText('navigation.myProperties')}
         description="Manage units, availability and marketplace listings."
         actions={
           <>
             <Link className={s.btn} href={newListing}>
               <Megaphone size={16} />
-              Create listing
+              {copyText('common.createListing')}
             </Link>
             <Link className={s.primary} href={propertiesPath + '/new'}>
               <Plus size={17} />
-              Add property
+              {copyText('common.addProperty')}
             </Link>
           </>
         }
@@ -253,11 +258,11 @@ export default function PropertiesClient({ assets }: { assets: Asset[] }) {
           <SearchBox placeholder="Search name, address or reference" query={query} setQuery={setQuery} />
           <button className={s.btn} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             <SlidersHorizontal size={15} />
-            Filters{filters ? ` (${filters})` : ''}
+            {copyText('common.filters')}{filters ? ` (${filters})` : ''}
           </button>
           <Select
             sort
-            title="Sort properties"
+            title={copyText('discovery.sortProperties')}
             value={sort}
             onChange={setSort}
             options={[
@@ -268,10 +273,10 @@ export default function PropertiesClient({ assets }: { assets: Asset[] }) {
             ]}
           />
           <div className={s.switcher}>
-            <button aria-label="Grid view" aria-pressed={!list} onClick={() => setList(false)}>
+            <button aria-label={copyText('workspace.gridView')} aria-pressed={!list} onClick={() => setList(false)}>
               <Grid2X2 size={17} />
             </button>
-            <button aria-label="List view" aria-pressed={list} onClick={() => setList(true)}>
+            <button aria-label={copyText('workspace.listView')} aria-pressed={list} onClick={() => setList(true)}>
               <List size={18} />
             </button>
           </div>
@@ -279,7 +284,7 @@ export default function PropertiesClient({ assets }: { assets: Asset[] }) {
         {expanded && (
           <div className={s.bar}>
             <Select
-              title="Filter by status"
+              title={copyText('workspace.filterByStatus')}
               options={[
                 ['all', 'All statuses'],
                 ['live', 'Live listings'],
@@ -291,7 +296,7 @@ export default function PropertiesClient({ assets }: { assets: Asset[] }) {
               onChange={setStatus}
             />
             <Select
-              title="Filter by type"
+              title={copyText('operations.filterByType')}
               options={[['all', 'All types'], ...categories.map((v): [string, string] => [v, label(v)])]}
               value={category}
               onChange={setCategory}
@@ -312,12 +317,12 @@ export default function PropertiesClient({ assets }: { assets: Asset[] }) {
           {filtered.length > 0 && !!(query || filters) && (
             <button className={s.link} onClick={clear}>
               <X size={14} />
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           )}
           {!!filtered.length && (
             <button className={s.link} onClick={() => setSelected(all ? [] : filtered.map((p) => p.id))}>
-              {all ? 'Clear selection' : 'Select all'}
+              {all ? copyText('account.clearSelection') : 'Select all'}
             </button>
           )}
           {!!checked.length && (
@@ -346,11 +351,11 @@ export default function PropertiesClient({ assets }: { assets: Asset[] }) {
         </div>
       ) : assets.length ? (
         <Empty
-          title="No matching properties"
+          title={copyText('workspace.noMatchingProperties')}
           icon={Building2}
           action={
             <button className={s.btn} onClick={clear}>
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           }
         />
@@ -361,7 +366,7 @@ export default function PropertiesClient({ assets }: { assets: Asset[] }) {
           detail="Register a building or site, then add the units you manage."
           action={
             <Link className={s.primary} href={propertiesPath + '/new'}>
-              Add property
+              {copyText('common.addProperty')}
             </Link>
           }
         />

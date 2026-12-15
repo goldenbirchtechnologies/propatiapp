@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ChevronRight, DoorOpen, MapPin, ShieldCheck, Users } from 'lucide-react';
@@ -24,6 +25,8 @@ export default async function EstateWorkspaceLayout({
   children: React.ReactNode;
   params: Promise<{ id: string }>;
 }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -80,8 +83,8 @@ export default async function EstateWorkspaceLayout({
       <ErrorBoundary>
         <div className={styles.page}>
           <PropertyHeader>
-            <nav className={styles.crumbs} aria-label="Breadcrumb">
-              <Link href="/dashboard/agent/properties">Assigned properties</Link>
+            <nav className={styles.crumbs} aria-label={copyText('workspace.breadcrumb')}>
+              <Link href="/dashboard/agent/properties">{copyText('navigation.assignedProperties')}</Link>
               <ChevronRight size={14} />
               {estate.name}
             </nav>
@@ -121,7 +124,7 @@ export default async function EstateWorkspaceLayout({
                 <div className={styles.actions}>
                   <SectionAction className={styles.primary} href={`${base}/units`}>
                     <DoorOpen size={17} />
-                    {estate.permissions.can('manage_units') ? 'Manage units' : 'View units'}
+                    {estate.permissions.can('manage_units') ? copyText('workflow.units') : copyText('workspace.viewUnits')}
                   </SectionAction>
                 </div>
               </div>

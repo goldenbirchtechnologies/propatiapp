@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Calculator, Check, House, RotateCcw, Share2 } from 'lucide-react';
@@ -7,11 +8,14 @@ import { formatNaira } from '@/lib/utils';
 import { calculateMortgage, defaultLoan, limits, readSharedLoan, type Loan } from './mortgage';
 import styles from './mortgage.module.css';
 
-function percent(value: number) {
-  return value.toLocaleString('en-NG', { style: 'percent', maximumFractionDigits: 1 });
+function percent(value: number, locale: string) {
+  return value.toLocaleString(locale, { style: 'percent', maximumFractionDigits: 1 });
 }
 
 export function MortgageCalculator() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [loan, setLoan] = useState(defaultLoan);
   const { price, rate, years } = loan;
   const estimate = calculateMortgage(loan);
@@ -40,60 +44,60 @@ export function MortgageCalculator() {
             className="flex items-center gap-2.5 text-xl font-semibold tracking-tight"
           >
             <Calculator className="size-[21px] text-primary" aria-hidden="true" />
-            Loan details
+            {copyText('discovery.loanDetails')}
           </h2>
           <button type="button" className={styles.reset} onClick={() => setLoan(defaultLoan)}>
-            <RotateCcw size={15} aria-hidden="true" /> Reset
+            <RotateCcw size={15} aria-hidden="true" /> {copyText('common.reset')}
           </button>
         </div>
         <LoanField
           id="price"
-          label="Property price"
+          label={copyText('discovery.propertyPrice')}
           value={price}
           onChange={(value) => update('price', value)}
         />
         <LoanField
           id="down"
-          label="Down payment"
+          label={copyText('discovery.downPayment')}
           value={deposit}
           max={price}
           onChange={(value) => update('down', value)}
         />
         <LoanField
           id="rate"
-          label="Annual interest rate"
+          label={copyText('propertyTools.annualInterestRate')}
           value={rate}
           onChange={(value) => update('rate', value)}
         />
         <LoanField
           id="years"
-          label="Loan term"
+          label={copyText('discovery.loanTerm')}
           value={years}
           onChange={(value) => update('years', value)}
         />
       </section>
 
       <div className={styles.payment}>
-        <h2 id="monthly-label">Estimated monthly payment</h2>
+        <h2 id="monthly-label">{copyText('discovery.estimatedMonthlyPayment')}</h2>
         <output aria-labelledby="monthly-label" className={styles.amount}>
           {formatNaira(monthly)}
         </output>
         <p className="text-[13px]">
-          {payments} payments{' '}
+          {copyText('propertyTools.payments', { count: payments })}{' '}
           <span className="mx-1.5" aria-hidden="true">
             ·
           </span>{' '}
-          {percent(principal / price)} loan to value
+          {percent(principal / price, regionTag)} {copyText('discovery.loanToValue')}
         </p>
       </div>
 
       <section className={styles.summary} aria-labelledby="breakdown-heading">
         <h2 id="breakdown-heading" className="sr-only">
-          Cost breakdown
+          {copyText('discovery.costBreakdown')}
         </h2>
         <Breakdown estimate={estimate} />
         <div className={styles.total}>
-          <span>Total cost</span>
+          <span>{copyText('discovery.totalCost')}</span>
           <strong className="text-xl font-semibold tracking-tight">
             {formatNaira(estimate.total)}
           </strong>
@@ -105,7 +109,7 @@ export function MortgageCalculator() {
             prefetch={false}
             className={styles.browse}
           >
-            Browse homes <ArrowRight size={17} aria-hidden="true" />
+            {copyText('discovery.browseHomes')} <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
       </section>
@@ -126,6 +130,10 @@ function LoanField({
   max?: number;
   onChange: (value: number) => void;
 }) {
+  const copyText = useTranslations();
+
+  const regionTag = useLocale() + '-NG';
+
   const { min, step } = limits[id];
   const currency = id === 'price' || id === 'down';
   const [draft, setDraft] = useState<string | null>(null);
@@ -134,7 +142,7 @@ function LoanField({
   const format = (amount: number) => {
     if (currency) return formatNaira(amount);
     if (id === 'rate') return `${amount}%`;
-    return amount === 1 ? '1 year' : `${amount} years`;
+    return copyText('propertyTools.years', { count: amount });
   };
 
   function edit(text: string) {
@@ -156,10 +164,10 @@ function LoanField({
         <label htmlFor={id} className={styles.label}>
           {label}
           {id === 'down' && (
-            <span aria-hidden="true" className={styles.percentage}>{percent(value / max)}</span>
+            <span aria-hidden="true" className={styles.percentage}>{percent(value / max, regionTag)}</span>
           )}
           <span className="sr-only">
-            {currency ? ' in naira' : id === 'rate' ? ' in percent' : ' in years'}
+            {currency ? copyText('discovery.inNaira') : id === 'rate' ? copyText('discovery.inPercent') : copyText('discovery.inYears')}
           </span>
         </label>
         <div className={styles.inputBox}>
@@ -169,7 +177,7 @@ function LoanField({
             type="text"
             inputMode={id === 'rate' ? 'decimal' : 'numeric'}
             autoComplete="off"
-            value={draft ?? value.toLocaleString('en-NG')}
+            value={draft ?? value.toLocaleString(regionTag)}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${id}-error` : undefined}
             onFocus={(event) => {
@@ -187,13 +195,13 @@ function LoanField({
             }}
           />
           {!currency && (
-            <span aria-hidden="true">{id === 'rate' ? '%' : value === 1 ? 'year' : 'years'}</span>
+            <span aria-hidden="true">{id === 'rate' ? '%' : value === 1 ? copyText('comparisonFields.year') : copyText('comparisonFields.years')}</span>
           )}
         </div>
       </div>
       {invalid && (
         <p className="mt-1 text-right text-xs text-rose-700 dark:text-rose-300" id={`${id}-error`}>
-          Enter {format(min)} to {format(max)}.
+          {copyText('propertyTools.enterMinToMax', { min: format(min), max: format(max) })}
         </p>
       )}
       <input
@@ -227,11 +235,12 @@ function LoanField({
 }
 
 function Breakdown({ estimate }: { estimate: ReturnType<typeof calculateMortgage> }) {
+  const copyText = useTranslations();
   const { total, deposit, interest, principal } = estimate;
   const parts = [
-    { label: 'Loan amount', value: principal, color: '#65e4b0', start: 0 },
-    { label: 'Total interest', value: interest, color: '#54aca8', start: principal },
-    { label: 'Down payment', value: deposit, color: '#f5ce8a', start: principal + interest },
+    { label: copyText('discovery.loanAmount'), value: principal, color: '#65e4b0', start: 0 },
+    { label: copyText('discovery.totalInterest'), value: interest, color: '#54aca8', start: principal },
+    { label: copyText('discovery.downPayment'), value: deposit, color: '#f5ce8a', start: principal + interest },
   ];
 
   return (
@@ -275,6 +284,8 @@ function Breakdown({ estimate }: { estimate: ReturnType<typeof calculateMortgage
 }
 
 function ShareEstimate({ loan, monthly }: { loan: Loan; monthly: number }) {
+  const copyText = useTranslations();
+
   const [status, setStatus] = useState<'copied' | 'error' | null>(null);
   const { price, down, rate, years } = loan;
   useEffect(() => {
@@ -291,10 +302,10 @@ function ShareEstimate({ loan, monthly }: { loan: Loan; monthly: number }) {
       rate: String(rate),
       years: String(years),
     }).toString();
-    const text = `Mortgage estimate: ${formatNaira(monthly)}/month for a ${formatNaira(price)} home with ${formatNaira(down)} down at ${rate}% over ${years} ${years === 1 ? 'year' : 'years'}.`;
+    const text = copyText('comparisonFields.estimate', { monthly: formatNaira(monthly), price: formatNaira(price), deposit: formatNaira(down), rate, years: copyText('propertyTools.years', { count: years }) });
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'PropatiBox mortgage estimate', text, url: url.href });
+        await navigator.share({ title: copyText('discovery.propatiboxMortgageEstimate'), text, url: url.href });
       } else {
         await navigator.clipboard.writeText(`${text} ${url.href}`);
         setStatus('copied');
@@ -309,7 +320,7 @@ function ShareEstimate({ loan, monthly }: { loan: Loan; monthly: number }) {
   return (
     <button type="button" className={styles.share} onClick={share} aria-live="polite">
       <Icon size={16} aria-hidden="true" />
-      {status === 'copied' ? 'Copied' : status === 'error' ? 'Retry sharing' : 'Share estimate'}
+      {status === 'copied' ? copyText('workspace.copied') : status === 'error' ? copyText('discovery.retrySharing') : copyText('discovery.shareEstimate')}
     </button>
   );
 }

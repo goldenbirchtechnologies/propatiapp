@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { useRouter } from 'next/navigation';
@@ -32,6 +33,8 @@ type ListingData = {
 };
 
 export default function PublishClient({ listing }: { listing: ListingData }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [publishing, setPublishing] = useState(false);
 
@@ -103,7 +106,7 @@ export default function PublishClient({ listing }: { listing: ListingData }) {
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">The name and details renters will see</p>
                 </div>
               </div>
-              <span className="text-xs font-mono text-primary dark:text-[#4edea3] bg-[var(--sovereign-container-bg)] dark:bg-primary/10 px-2 py-0.5 rounded">REQUIRED</span>
+              <span className="text-xs font-mono text-primary dark:text-[#4edea3] bg-[var(--sovereign-container-bg)] dark:bg-primary/10 px-2 py-0.5 rounded">{copyText('workspace.required')}</span>
             </div>
             <div className="space-y-3">
               <div>
@@ -116,15 +119,15 @@ export default function PublishClient({ listing }: { listing: ListingData }) {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Type</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('common.type')}</div>
                   <div className="text-sm text-zinc-900 dark:text-white mt-1">{listing.listingType}</div>
                 </div>
                 <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Property Type</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('common.propertyType')}</div>
                   <div className="text-sm text-zinc-900 dark:text-white mt-1">{listing.propertyType?.replace(/_/g, ' ') || '—'}</div>
                 </div>
                 <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Status</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('common.status')}</div>
                   <div className="text-sm text-zinc-900 dark:text-white mt-1">{listing.status}</div>
                 </div>
               </div>
@@ -152,11 +155,11 @@ export default function PublishClient({ listing }: { listing: ListingData }) {
                 <div className="text-xs text-zinc-600 dark:text-zinc-400">{listing.pricePeriod || 'per year'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-4">
-                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Caution Deposit</div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('common.cautionDeposit')}</div>
                 <div className="text-lg font-bold text-zinc-900 dark:text-white mt-1">{listing.cautionDeposit ? `₦${listing.cautionDeposit.toLocaleString()}` : '—'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-4">
-                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Service Charge</div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('common.serviceCharge')}</div>
                 <div className="text-lg font-bold text-zinc-900 dark:text-white mt-1">{listing.serviceCharge ? `₦${listing.serviceCharge.toLocaleString()}` : '—'}</div>
               </div>
             </div>
@@ -183,10 +186,10 @@ export default function PublishClient({ listing }: { listing: ListingData }) {
               ))}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3"><div className="text-xs text-zinc-600 dark:text-zinc-400">Bedrooms</div><div className="text-lg font-bold text-zinc-900 dark:text-white">{listing.bedrooms ?? '—'}</div></div>
-              <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3"><div className="text-xs text-zinc-600 dark:text-zinc-400">Bathrooms</div><div className="text-lg font-bold text-zinc-900 dark:text-white">{listing.bathrooms ?? '—'}</div></div>
-              <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3"><div className="text-xs text-zinc-600 dark:text-zinc-400">Floors</div><div className="text-lg font-bold text-zinc-900 dark:text-white">{listing.floors ?? '—'}</div></div>
-              <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3"><div className="text-xs text-zinc-600 dark:text-zinc-400">Parking</div><div className="text-lg font-bold text-zinc-900 dark:text-white">{listing.parkingSpaces}</div></div>
+              <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3"><div className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.bedrooms')}</div><div className="text-lg font-bold text-zinc-900 dark:text-white">{listing.bedrooms ?? '—'}</div></div>
+              <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3"><div className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.bathrooms')}</div><div className="text-lg font-bold text-zinc-900 dark:text-white">{listing.bathrooms ?? '—'}</div></div>
+              <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3"><div className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('operations.floors')}</div><div className="text-lg font-bold text-zinc-900 dark:text-white">{listing.floors ?? '—'}</div></div>
+              <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3"><div className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.parking')}</div><div className="text-lg font-bold text-zinc-900 dark:text-white">{listing.parkingSpaces}</div></div>
             </div>
           </section>
 

@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { estateListingIds, getCachedAgentEstate, loadEstateAgreements, unitById, formatDate, formatNaira } from '@/lib/agent-workspace';
@@ -6,6 +7,8 @@ import { InfoGrid, RestrictedNotice, SectionCard, StatLine, StatusPill, statusTo
 export const dynamic = 'force-dynamic';
 
 export default async function UnitTenancyPage({ params }: { params: Promise<{ id: string; unitId: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -52,11 +55,11 @@ export default async function UnitTenancyPage({ params }: { params: Promise<{ id
               <table className="w-full min-w-[640px] text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 text-left text-[11px] text-zinc-500 dark:border-[#27272a]">
-                    <th className="px-2 py-2 font-medium">Tenant</th>
-                    <th className="px-2 py-2 font-medium">Type</th>
+                    <th className="px-2 py-2 font-medium">{copyText('navigation.tenant')}</th>
+                    <th className="px-2 py-2 font-medium">{copyText('common.type')}</th>
                     <th className="px-2 py-2 font-medium">Term</th>
-                    <th className="px-2 py-2 font-medium">Rent</th>
-                    <th className="px-2 py-2 font-medium">Status</th>
+                    <th className="px-2 py-2 font-medium">{copyText('navigation.rent')}</th>
+                    <th className="px-2 py-2 font-medium">{copyText('common.status')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -79,10 +82,10 @@ export default async function UnitTenancyPage({ params }: { params: Promise<{ id
       <div className="space-y-4">
         <SectionCard title="Lease summary">
           <div className="space-y-1">
-            <StatLine label="Status" value={activeAgreement ? <StatusPill tone={statusTone(activeAgreement.status)}>{activeAgreement.status}</StatusPill> : 'No agreement'} />
-            <StatLine label="Agreement" value={activeAgreement ? activeAgreement.id : 'Not provided'} />
+            <StatLine label={copyText('common.status')} value={activeAgreement ? <StatusPill tone={statusTone(activeAgreement.status)}>{activeAgreement.status}</StatusPill> : 'No agreement'} />
+            <StatLine label={copyText('common.agreement')} value={activeAgreement ? activeAgreement.id : 'Not provided'} />
             <StatLine label="PDF" value={activeAgreement?.pdfUrl ? <a className="text-emerald-700 hover:underline dark:text-emerald-300" href={activeAgreement.pdfUrl} target="_blank" rel="noreferrer">Open document</a> : 'Not provided'} />
-            <StatLine label="Started" value={formatDate(activeAgreement?.startDate?.toISOString())} />
+            <StatLine label={copyText('workflow.started')} value={formatDate(activeAgreement?.startDate?.toISOString())} />
             <StatLine label="Ends" value={formatDate(activeAgreement?.endDate?.toISOString())} />
           </div>
         </SectionCard>

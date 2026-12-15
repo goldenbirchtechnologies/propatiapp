@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -14,6 +15,8 @@ export interface AmenitiesPickerProps {
 }
 
 export default function AmenitiesPicker({ categories, selected, onChange }: AmenitiesPickerProps) {
+  const copyText = useTranslations();
+
   const toggle = (value: string) => {
     const next = selected.includes(value) ? selected.filter((x) => x !== value) : [...selected, value];
     onChange(next);
@@ -22,7 +25,7 @@ export default function AmenitiesPicker({ categories, selected, onChange }: Amen
   return (
     <div className="flex flex-col gap-6 p-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl">
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold tracking-wider uppercase text-primary dark:text-[#4edea3]">Amenities</span>
+        <span className="text-xs font-bold tracking-wider uppercase text-primary dark:text-[#4edea3]">{copyText('common.amenities')}</span>
         <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">Property Amenities</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Select all amenities that apply to this property.</p>
       </div>

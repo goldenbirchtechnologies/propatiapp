@@ -1,9 +1,10 @@
 'use client';
 
+import { supportStatuses, departmentLabel, supportPriority, supportFailure } from '@/i18n/support';
+import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, ArrowRight, Clock3, LifeBuoy, Search, ShieldCheck } from 'lucide-react';
-import { getDepartmentLabel } from '@/lib/support';
 import { cn } from '@/lib/utils';
 
 type SupportTicket = {
@@ -20,7 +21,6 @@ type SupportTicket = {
 };
 
 const STATUSES = ['open', 'awaiting_support', 'awaiting_user', 'in_progress', 'escalated', 'resolved', 'closed'];
-const STATUS_LABELS: Record<string, string> = { open: 'Open', awaiting_support: 'Awaiting support', awaiting_user: 'Awaiting user', in_progress: 'In progress', escalated: 'Escalated', resolved: 'Resolved', closed: 'Closed' };
 const STATUS_TONES: Record<string, string> = {
   open: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
   awaiting_support: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
@@ -38,6 +38,10 @@ const PRIORITY_TONES: Record<string, string> = {
 };
 
 export default function SupportOperationsClient({ initialTickets }: { initialTickets: SupportTicket[] }) {
+  const copyText = useTranslations();
+  const STATUS_LABELS = supportStatuses(copyText, true);
+  const regionTag = useLocale() + '-NG';
+
   const [tickets, setTickets] = useState(initialTickets);
   const [statusFilter, setStatusFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
@@ -73,10 +77,10 @@ export default function SupportOperationsClient({ initialTickets }: { initialTic
         body: JSON.stringify({ status }),
       });
       const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(payload?.error || 'The support request could not be updated.');
+      if (!response.ok) throw new Error(supportFailure(copyText, payload?.error, copyText('support.theSupportRequestCouldNotBeUpdated')));
       setTickets((current) => current.map((ticket) => ticket.id === id ? { ...ticket, status } : ticket));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The support request could not be updated.');
+      setError(cause instanceof Error ? cause.message : copyText('support.theSupportRequestCouldNotBeUpdated'));
     } finally {
       setUpdatingId(null);
     }
@@ -87,28 +91,28 @@ export default function SupportOperationsClient({ initialTickets }: { initialTic
 
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-primary">Admin / Support</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Support inbox</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Triage customer requests, review their authorised records, and keep internal case notes inside the support workflow.</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-primary">{copyText('support.adminSupport')}</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{copyText('support.supportInbox')}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{copyText('support.triageCustomerRequestsReviewTheirAuthorisedRecordsAndKeep')}</p>
         </div>
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-primary" /> Support access is limited to support tickets</div>
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-primary" /> {copyText('support.supportAccessIsLimitedToSupportTickets')}</div>
       </header>
 
-      <section aria-label="Support queue overview" className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-4">
-        <Metric label="Open cases" value={counts.open} icon={<LifeBuoy className="h-4 w-4" />} />
-        <Metric label="Awaiting support" value={counts.awaiting} icon={<Clock3 className="h-4 w-4" />} />
-        <Metric label="Escalated" value={counts.escalated} icon={<AlertTriangle className="h-4 w-4" />} />
-        <Metric label="High priority" value={counts.urgent} icon={<ShieldCheck className="h-4 w-4" />} />
+      <section aria-label={copyText('support.supportQueueOverview')} className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-4">
+        <Metric label={copyText('support.openCases')} value={counts.open} icon={<LifeBuoy className="h-4 w-4" />} />
+        <Metric label={copyText('support.awaitingSupport')} value={counts.awaiting} icon={<Clock3 className="h-4 w-4" />} />
+        <Metric label={copyText('support.escalated')} value={counts.escalated} icon={<AlertTriangle className="h-4 w-4" />} />
+        <Metric label={copyText('support.highPriority')} value={counts.urgent} icon={<ShieldCheck className="h-4 w-4" />} />
       </section>
 
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative w-full lg:max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search ticket, person, or reference" className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10" /></div>
+          <div className="relative w-full lg:max-w-sm"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copyText('support.searchTicketPersonOrReference')} className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10" /></div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <label className="sr-only" htmlFor="support-status-filter">Filter by status</label>
-            <select id="support-status-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary"><option value="all">All statuses</option>{STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}</select>
-            <label className="sr-only" htmlFor="support-department-filter">Filter by category</label>
-            <select id="support-department-filter" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary"><option value="all">All categories</option>{departments.map((department) => <option key={department} value={department}>{getDepartmentLabel(department)}</option>)}</select>
+            <label className="sr-only" htmlFor="support-status-filter">{copyText('workspace.filterByStatus')}</label>
+            <select id="support-status-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary"><option value="all">{copyText('common.allStatuses')}</option>{STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}</select>
+            <label className="sr-only" htmlFor="support-department-filter">{copyText('support.filterByCategory')}</label>
+            <select id="support-department-filter" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)} className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:border-primary"><option value="all">{copyText('common.allCategories')}</option>{departments.map((department) => <option key={department} value={department}>{departmentLabel(copyText, department)}</option>)}</select>
           </div>
         </div>
 
@@ -116,16 +120,16 @@ export default function SupportOperationsClient({ initialTickets }: { initialTic
 
         <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-sm">
-            <thead className="bg-muted/35 text-xs text-muted-foreground"><tr><th className="px-5 py-3 font-medium">Request</th><th className="px-5 py-3 font-medium">Requester</th><th className="px-5 py-3 font-medium">Category</th><th className="px-5 py-3 font-medium">Priority</th><th className="px-5 py-3 font-medium">Status</th><th className="px-5 py-3 font-medium">Updated</th><th className="px-4 py-3" /></tr></thead>
+            <thead className="bg-muted/35 text-xs text-muted-foreground"><tr><th className="px-5 py-3 font-medium">{copyText('support.request')}</th><th className="px-5 py-3 font-medium">{copyText('support.requester')}</th><th className="px-5 py-3 font-medium">{copyText('common.category')}</th><th className="px-5 py-3 font-medium">{copyText('common.priority')}</th><th className="px-5 py-3 font-medium">{copyText('common.status')}</th><th className="px-5 py-3 font-medium">{copyText('common.updated')}</th><th className="px-4 py-3" /></tr></thead>
             <tbody className="divide-y divide-border">
               {filtered.map((ticket) => <tr key={ticket.id} className="transition-colors hover:bg-muted/20">
-                <td className="max-w-[360px] px-5 py-4"><Link href={`/support/tickets/${ticket.id}`} className="block truncate font-semibold hover:text-primary">{ticket.subject}</Link><p className="mt-1 text-xs text-muted-foreground">{ticket.reference} <span className="mx-1">·</span> {ticket.messageCount} messages</p></td>
-                <td className="px-5 py-4"><p className="font-medium">{ticket.requester.fullName || 'Requester'}</p><p className="text-xs capitalize text-muted-foreground">{ticket.requester.role}{ticket.assignedTo ? ` · Assigned to ${ticket.assignedTo}` : ''}</p></td>
-                <td className="px-5 py-4 text-muted-foreground">{getDepartmentLabel(ticket.department)}</td>
-                <td className="px-5 py-4"><span className={cn('text-xs font-semibold capitalize', PRIORITY_TONES[ticket.priority])}>{ticket.priority}</span></td>
+                <td className="max-w-[360px] px-5 py-4"><Link href={`/support/tickets/${ticket.id}`} className="block truncate font-semibold hover:text-primary">{ticket.subject}</Link><p className="mt-1 text-xs text-muted-foreground">{ticket.reference} <span className="mx-1">·</span> {copyText('support.messageCount', { count: ticket.messageCount })}</p></td>
+                <td className="px-5 py-4"><p className="font-medium">{ticket.requester.fullName || copyText('support.requester')}</p><p className="text-xs capitalize text-muted-foreground">{ticket.requester.role}{ticket.assignedTo ? copyText('support.assignedToValue', { value: ticket.assignedTo }) : ''}</p></td>
+                <td className="px-5 py-4 text-muted-foreground">{departmentLabel(copyText, ticket.department)}</td>
+                <td className="px-5 py-4"><span className={cn('text-xs font-semibold capitalize', PRIORITY_TONES[ticket.priority])}>{supportPriority(copyText, ticket.priority)}</span></td>
                 <td className="px-5 py-4"><StatusSelect ticket={ticket} disabled={updatingId === ticket.id} onChange={(status) => void updateStatus(ticket.id, status)} /></td>
-                <td className="px-5 py-4 text-xs tabular-nums text-muted-foreground">{new Date(ticket.updatedAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</td>
-                <td className="px-4 py-4 text-right"><Link href={`/support/tickets/${ticket.id}`} aria-label={`Open ${ticket.reference}`}><ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link></td>
+                <td className="px-5 py-4 text-xs tabular-nums text-muted-foreground">{new Date(ticket.updatedAt).toLocaleDateString(regionTag, { day: 'numeric', month: 'short' })}</td>
+                <td className="px-4 py-4 text-right"><Link href={`/support/tickets/${ticket.id}`} aria-label={copyText('support.openValue', { value: ticket.reference })}><ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link></td>
               </tr>)}
             </tbody>
           </table>
@@ -133,13 +137,13 @@ export default function SupportOperationsClient({ initialTickets }: { initialTic
 
         <div className="divide-y divide-border lg:hidden">
           {filtered.map((ticket) => <article key={ticket.id} className="space-y-3 p-4">
-            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><Link href={`/support/tickets/${ticket.id}`} className="line-clamp-2 text-sm font-semibold hover:text-primary">{ticket.subject}</Link><p className="mt-1 truncate text-xs text-muted-foreground">{ticket.reference} · {ticket.requester.fullName || 'Requester'}</p></div><span className={cn('shrink-0 rounded-md px-2 py-1 text-[10px] font-medium', STATUS_TONES[ticket.status] ?? STATUS_TONES.closed)}>{STATUS_LABELS[ticket.status] ?? ticket.status}</span></div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>{getDepartmentLabel(ticket.department)}</span><span className={cn('font-semibold capitalize', PRIORITY_TONES[ticket.priority])}>{ticket.priority} priority</span><span>{ticket.messageCount} messages</span></div>
+            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><Link href={`/support/tickets/${ticket.id}`} className="line-clamp-2 text-sm font-semibold hover:text-primary">{ticket.subject}</Link><p className="mt-1 truncate text-xs text-muted-foreground">{ticket.reference} · {ticket.requester.fullName || copyText('support.requester')}</p></div><span className={cn('shrink-0 rounded-md px-2 py-1 text-[10px] font-medium', STATUS_TONES[ticket.status] ?? STATUS_TONES.closed)}>{STATUS_LABELS[ticket.status] ?? ticket.status}</span></div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>{departmentLabel(copyText, ticket.department)}</span><span className={cn('font-semibold capitalize', PRIORITY_TONES[ticket.priority])}>{copyText('common.priority')} · {supportPriority(copyText, ticket.priority)}</span><span>{copyText('support.messageCount', { count: ticket.messageCount })}</span></div>
             <StatusSelect ticket={ticket} disabled={updatingId === ticket.id} onChange={(status) => void updateStatus(ticket.id, status)} fullWidth />
           </article>)}
         </div>
 
-        {!filtered.length && <div className="px-6 py-16 text-center"><LifeBuoy className="mx-auto h-6 w-6 text-muted-foreground/60" /><p className="mt-3 text-sm font-medium">No support cases match these filters</p><p className="mt-1 text-xs text-muted-foreground">Try a different status, category, or search phrase.</p></div>}
+        {!filtered.length && <div className="px-6 py-16 text-center"><LifeBuoy className="mx-auto h-6 w-6 text-muted-foreground/60" /><p className="mt-3 text-sm font-medium">{copyText('support.noSupportCasesMatchTheseFilters')}</p><p className="mt-1 text-xs text-muted-foreground">{copyText('support.tryADifferentStatusCategoryOrSearchPhrase')}</p></div>}
       </section>
     </main>
   );
@@ -150,7 +154,10 @@ function Metric({ label, value, icon }: { label: string; value: number; icon: Re
 }
 
 function StatusSelect({ ticket, disabled, onChange, fullWidth }: { ticket: SupportTicket; disabled: boolean; onChange: (status: string) => void; fullWidth?: boolean }) {
-  return <select aria-label={`Update status for ${ticket.reference}`} disabled={disabled} value={ticket.status} onChange={(event) => onChange(event.target.value)} className={cn('rounded-md border-0 px-2.5 py-1.5 text-xs font-medium outline-none ring-1 ring-inset ring-border disabled:opacity-60', STATUS_TONES[ticket.status] ?? STATUS_TONES.closed, fullWidth && 'h-10 w-full border border-input bg-background px-3 text-sm')}>
+  const copyText = useTranslations();
+  const STATUS_LABELS = supportStatuses(copyText, true);
+
+  return <select aria-label={copyText('support.updateStatusForValue', { value: ticket.reference })} disabled={disabled} value={ticket.status} onChange={(event) => onChange(event.target.value)} className={cn('rounded-md border-0 px-2.5 py-1.5 text-xs font-medium outline-none ring-1 ring-inset ring-border disabled:opacity-60', STATUS_TONES[ticket.status] ?? STATUS_TONES.closed, fullWidth && 'h-10 w-full border border-input bg-background px-3 text-sm')}>
     {STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
   </select>;
 }

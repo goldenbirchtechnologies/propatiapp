@@ -2,6 +2,7 @@
 
 
 
+import { useTranslations, useLocale } from 'next-intl';
 function VerificationOfficerClient({
   users,
   counts,
@@ -18,6 +19,9 @@ function VerificationOfficerClient({
   }[];
   counts: { pendingCount: number; inProgressCount: number; certifiedCount: number };
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const initials = (name: string) =>
     name
       .split(' ')
@@ -78,9 +82,9 @@ function VerificationOfficerClient({
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
-                  <th className="px-6 py-3 text-xs text-label-sm ">User</th>
-                  <th className="px-6 py-3 text-xs text-label-sm ">Role</th>
-                  <th className="px-6 py-3 text-xs text-label-sm ">Status</th>
+                  <th className="px-6 py-3 text-xs text-label-sm ">{copyText('common.user')}</th>
+                  <th className="px-6 py-3 text-xs text-label-sm ">{copyText('common.role')}</th>
+                  <th className="px-6 py-3 text-xs text-label-sm ">{copyText('common.status')}</th>
                   <th className="px-6 py-3 text-xs text-label-sm ">Last Login</th>
                 </tr>
               </thead>
@@ -109,12 +113,12 @@ function VerificationOfficerClient({
                               : 'bg-outline-variant/30 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400'
                         }`}
                       >
-                        {u.isBanned ? 'Banned' : u.isActive ? 'Active' : 'Inactive'}
+                        {u.isBanned ? 'Banned' : u.isActive ? copyText('common.active') : copyText('common.inactive')}
                       </span>
                     </td>
                     <td className="px-6 py-3 text-body-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">
                       {u.lastLogin
-                        ? u.lastLogin.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' })
+                        ? u.lastLogin.toLocaleDateString(regionTag, { month: 'short', day: 'numeric', year: 'numeric' })
                         : 'Never'}
                     </td>
                   </tr>

@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { canAccessConversation, parseConversationParticipants } from '@/lib/conversation-access';
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest, { params }: RouteProps) {
           type: 'message',
           title: 'New Message',
           body: `${user.fullName} shared a ${fileType.attachmentType}${content ? `: ${content.substring(0, 80)}` : ''}`,
-          data: { conversationId: id, messageId: created.id, listingId: conversation.listingId, bookingId: conversation.bookingId },
+          data: { alert: alertData('attachment', { name: user.fullName, file: fileType.attachmentType, excerpt: content ? ': ' + content.substring(0, 80) : '' }), conversationId: id, messageId: created.id, listingId: conversation.listingId, bookingId: conversation.bookingId },
         },
       })));
       return created;

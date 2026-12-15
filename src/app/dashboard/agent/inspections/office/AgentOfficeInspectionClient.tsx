@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import { useState } from 'react';
@@ -51,6 +52,8 @@ const requirements = [
 ];
 
 export default function AgentOfficeInspectionClient() {
+  const copyText = useTranslations();
+
   const [selectedDate, setSelectedDate] = useState(9);
   const [selectedSlot, setSelectedSlot] = useState<'morning' | 'afternoon'>('morning');
 
@@ -70,9 +73,9 @@ export default function AgentOfficeInspectionClient() {
           <div className="p-6 p-4">
             <div className="flex justify-between mb-4 px-2">
               <span className="text-xs font-label-sm flex items-center gap-1 text-[#006c49]">
-                <CheckCircle className="h-3 w-3" /> Submitted
+                <CheckCircle className="h-3 w-3" /> {copyText('common.submitted')}
               </span>
-              <span className="text-xs font-label-sm text-zinc-900 dark:text-white">Scheduled</span>
+              <span className="text-xs font-label-sm text-zinc-900 dark:text-white">{copyText('common.scheduled')}</span>
               <span className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">Visit</span>
               <span className="text-xs font-label-sm text-zinc-600 dark:text-zinc-400">Report</span>
             </div>
@@ -186,7 +189,7 @@ export default function AgentOfficeInspectionClient() {
                 <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
                   <h3 className="text-lg font-semibold text-zinc-900 dark:text-white flex items-center gap-2 text-zinc-900 dark:text-white">
                     <AppIcon name="fact_check" className="lucide" />
-                    Requirements
+                    {copyText('discovery.requirements')}
                   </h3>
                 </div>
                 <div className="p-6">
@@ -244,7 +247,7 @@ export default function AgentOfficeInspectionClient() {
                       <AppIcon name="calendar_month" className="lucide" />
                     </div>
                     <div>
-                      <p className="text-xs font-label-sm font-bold text-zinc-600 dark:text-zinc-400">Date</p>
+                      <p className="text-xs font-label-sm font-bold text-zinc-600 dark:text-zinc-400">{copyText('common.date')}</p>
                       <p className="font-headline-sm font-bold">Wednesday, Oct 9th, 2024</p>
                     </div>
                   </div>

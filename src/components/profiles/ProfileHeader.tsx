@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { ReactNode } from 'react';
 import { Camera } from 'lucide-react';
 
@@ -13,6 +14,8 @@ interface ProfileHeaderProps {
 }
 
 export default function ProfileHeader({ avatarUrl, fullName, role, joinDate, verifyBadge, onEdit }: ProfileHeaderProps) {
+  const copyText = useTranslations();
+
   return (
     <div className="flex flex-col items-center text-center">
       <div className="relative">
@@ -41,7 +44,7 @@ export default function ProfileHeader({ avatarUrl, fullName, role, joinDate, ver
       )}
       {onEdit && (
         <button className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-[var(--primary)] text-[var(--on-primary)] text-sm font-medium hover:opacity-90 transition-opacity">
-          Save Changes
+          {copyText('common.saveChanges')}
         </button>
       )}
     </div>

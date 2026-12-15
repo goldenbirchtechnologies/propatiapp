@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ExternalLink, LayoutGrid } from 'lucide-react';
@@ -8,6 +9,8 @@ import { ReadOnlyNotice, SectionCard, StatusPill, statusTone } from '@/component
 export const dynamic = 'force-dynamic';
 
 export default async function EstateListingsPage({ params }: { params: Promise<{ id: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -46,13 +49,13 @@ export default async function EstateListingsPage({ params }: { params: Promise<{
             <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-[11px] text-zinc-500 dark:border-[#27272a]">
-                  <th className="px-2 py-2 font-medium">Listing</th>
-                  <th className="px-2 py-2 font-medium">Type</th>
-                  <th className="px-2 py-2 font-medium">Price</th>
-                  <th className="px-2 py-2 font-medium">Status</th>
-                  <th className="px-2 py-2 font-medium">Views</th>
-                  <th className="px-2 py-2 font-medium">Created</th>
-                  <th className="px-2 py-2 text-right font-medium">Open</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.listing')}</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.type')}</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.price')}</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.status')}</th>
+                  <th className="px-2 py-2 font-medium">{copyText('discovery.views')}</th>
+                  <th className="px-2 py-2 font-medium">{copyText('common.created')}</th>
+                  <th className="px-2 py-2 text-right font-medium">{copyText('common.open')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -70,7 +73,7 @@ export default async function EstateListingsPage({ params }: { params: Promise<{
                     <td className="px-2 py-3 text-right">
                       {listing.status === 'active' ? (
                         <a href={`/listings/${listing.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">
-                          View listing <ExternalLink className="h-3.5 w-3.5" />
+                          {copyText('common.viewListing')} <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       ) : (
                         <span className="text-xs text-zinc-400">Not public</span>
@@ -99,7 +102,7 @@ export default async function EstateListingsPage({ params }: { params: Promise<{
                 </div>
                 <p className="mt-1 text-xs capitalize text-zinc-500">{unit.occupancy.toLowerCase()} · {unit.type.replaceAll('_', ' ')}</p>
                 <Link href={`/dashboard/agent/properties/${estate.id}/units/${unit.id}/listing`} className="mt-2 inline-flex text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-300">
-                  Manage listing {canPublish ? '' : '(view only)'}
+                  {copyText('workflow.listing')} {canPublish ? '' : '(view only)'}
                 </Link>
               </div>
             ))}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import {
   ArrowUpRight,
@@ -16,57 +17,63 @@ import s from './careers.module.css';
 const roles = [
   {
     title: 'Senior Frontend Engineer',
+    titleKey: 'discovery.seniorFrontendEngineer',
     city: 'Lagos',
-    mode: 'Hybrid',
-    type: 'Full-time',
-    team: 'Engineering',
+    modeKey: 'publicInfo.hybrid',
+    typeKey: 'publicInfo.fullTime',
+    teamKey: 'publicInfo.engineering',
     icon: CodeXml,
-    desc: 'Build accessible, fast ways to browse homes, verify a listing and sign an agreement in Next.js.',
+    descKey: 'publicInfo.frontend',
   },
   {
     title: 'Product Designer',
+    titleKey: 'discovery.productDesigner',
     city: 'Lagos',
-    mode: 'Remote',
-    type: 'Full-time',
-    team: 'Design',
+    modeKey: 'publicInfo.remote',
+    typeKey: 'publicInfo.fullTime',
+    teamKey: 'publicInfo.design',
     icon: PenTool,
-    desc: 'Design the steps renters, landlords and agents take to verify a property, pay a deposit and start a tenancy.',
+    descKey: 'publicInfo.product',
   },
   {
     title: 'Operations Associate — Verification',
+    titleKey: 'discovery.operationsAssociateVerification',
     city: 'Abuja',
-    mode: 'On-site',
-    type: 'Full-time',
-    team: 'Operations',
+    modeKey: 'publicInfo.office',
+    typeKey: 'publicInfo.fullTime',
+    teamKey: 'publicInfo.operations',
     icon: ClipboardCheck,
-    desc: 'Review documents, check identities and arrange property inspections with agents and landlords.',
+    descKey: 'publicInfo.associate',
   },
   {
     title: 'Growth & Partnerships Lead',
+    titleKey: 'discovery.growthPartnershipsLead',
     city: 'Lagos',
-    mode: 'Hybrid',
-    type: 'Full-time',
-    team: 'Growth',
+    modeKey: 'publicInfo.hybrid',
+    typeKey: 'publicInfo.fullTime',
+    teamKey: 'publicInfo.growth',
     icon: Handshake,
-    desc: 'Work with landlords, agents and estate managers to bring more verified properties to the marketplace.',
+    descKey: 'publicInfo.lead',
   },
-];
+] as const;
 
-const cities = ['All locations', ...new Set(roles.map((role) => role.city))];
+const cities: string[] = ['All locations', ...new Set(roles.map((role) => role.city))];
 
 export function OpenRoles() {
+  const copyText = useTranslations();
+
   const [city, setCity] = useState(cities[0]);
   const visible = roles.filter((role) => city === cities[0] || role.city === city);
   return (
     <>
       <div className={s.top}>
         <h2 aria-live="polite">
-          Open roles <sup>{visible.length}</sup>
+          {copyText('discovery.openRoles')} <sup>{visible.length}</sup>
         </h2>
-        <div className={s.filters} role="group" aria-label="Filter roles by location">
+        <div className={s.filters} role="group" aria-label={copyText('discovery.filterRolesByLocation')}>
           {cities.map((option) => (
             <button key={option} aria-pressed={city === option} onClick={() => setCity(option)}>
-              {option}
+              {option === cities[0] ? copyText('discovery.allLocations') : option}
             </button>
           ))}
         </div>
@@ -77,26 +84,26 @@ export function OpenRoles() {
             <Icon size={23} strokeWidth={1.65} />
           </span>
           <div>
-            <span className={s.teamName}>{role.team}</span>
-            <h3>{role.title}</h3>
-            <p>{role.desc}</p>
+            <span className={s.teamName}>{copyText(role.teamKey)}</span>
+            <h3>{copyText(role.titleKey)}</h3>
+            <p>{copyText(role.descKey)}</p>
           </div>
           <div className={s.meta}>
             <span>
               <MapPin size={16} />
-              {role.city} · {role.mode}
+              {role.city} · {copyText(role.modeKey)}
             </span>
             <span>
               <Clock size={16} />
-              {role.type}
+              {copyText(role.typeKey)}
             </span>
           </div>
           <a
             className={e.outline}
-            aria-label={`Apply for ${role.title}`}
+            aria-label={copyText('publicInfo.applyFor', { role: copyText(role.titleKey) })}
             href={`mailto:careers@propati.ng?subject=Application:%20${encodeURIComponent(role.title)}`}
           >
-            Apply <ArrowUpRight size={16} />
+            {copyText('discovery.apply')} <ArrowUpRight size={16} />
           </a>
         </article>
       ))}

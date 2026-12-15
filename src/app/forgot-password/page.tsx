@@ -1,10 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import { useState } from 'react';
 import { useSignIn } from '@clerk/nextjs';
 import { ArrowLeft, CheckCircle, Mail } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
+  const copyText = useTranslations();
+
   const { isLoaded, signIn } = useSignIn();
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -22,14 +26,14 @@ export default function ForgotPasswordPage() {
       const result = await (signIn as any).createPasswordReset?.({ email });
 
       if (result?.status === 'missing_address') {
-        setError('Email address is required.');
+        setError(copyText('authentication.emailAddressIsRequired'));
       } else if (result?.status === 'not_found') {
-        setError('No account found with that email address.');
+        setError(copyText('authentication.noAccountFoundWithThatEmailAddress'));
       } else {
         setIsSuccess(true);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send reset link. Please try again.');
+    } catch {
+      setError(copyText('formErrors.link'));
     } finally {
       setIsLoading(false);
     }
@@ -38,13 +42,14 @@ export default function ForgotPasswordPage() {
   return (
     <div className="min-h-screen bg-[#09090b] text-white flex items-center justify-center p-4">
       <div className="w-full max-w-md">
+        <div className="flex justify-end"><LocaleSwitcher /></div>
         {/* Back */}
         <a
           href="/sign-in"
           className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-white transition-colors mb-8"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Sign In
+          {copyText('authentication.backToSignIn')}
         </a>
 
         <div className="flex items-center gap-3 mb-8">
@@ -52,9 +57,9 @@ export default function ForgotPasswordPage() {
             <Mail className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Reset your password</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{copyText('authentication.resetYourPassword')}</h1>
             <p className="text-zinc-400 text-sm mt-1">
-              Enter your email and we&apos;ll send you a reset link.
+              {copyText('authentication.enterYourEmailAndWeLlSendYouAResetLink')}
             </p>
           </div>
         </div>
@@ -62,9 +67,9 @@ export default function ForgotPasswordPage() {
         {isSuccess ? (
           <div className="rounded-xl bg-[#006c49]/10 border border-[#006c49]/20 p-6 text-center">
             <CheckCircle className="h-10 w-10 text-[#006c49] mx-auto mb-3" />
-            <h2 className="text-lg font-semibold mb-2">Check your email</h2>
+            <h2 className="text-lg font-semibold mb-2">{copyText('authentication.checkYourEmail')}</h2>
             <p className="text-zinc-400 text-sm">
-              If an account exists for <strong className="text-white">{email}</strong>, we&apos;ve sent a password reset link.
+              {copyText('authentication.ifAnAccountExistsFor')} <strong className="text-white">{email}</strong>{copyText('authentication.weVeSentAPasswordResetLink')}
             </p>
           </div>
         ) : (
@@ -77,7 +82,7 @@ export default function ForgotPasswordPage() {
 
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-zinc-400 mb-2">
-                Email address
+                {copyText('authentication.emailAddress')}
               </label>
               <input
                 id="email"
@@ -99,7 +104,7 @@ export default function ForgotPasswordPage() {
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  Send Reset Link
+                  {copyText('authentication.sendResetLink')}
                 </>
               )}
             </button>

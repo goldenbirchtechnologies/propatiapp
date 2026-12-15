@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
 import biz from '@/components/agent/workspace/business.module.css';
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -174,6 +176,8 @@ function TabRow({
   active: string;
   sub?: boolean;
 }) {
+  const localLabel = useStaticLabel();
+
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const row = ref.current;
@@ -189,13 +193,13 @@ function TabRow({
     return () => observer.disconnect();
   }, [active]);
   return (
-    <nav ref={ref} aria-label={label} className={sub ? biz.subnav : biz.tabs}>
+    <nav ref={ref} aria-label={localLabel(label)} className={sub ? biz.subnav : biz.tabs}>
       {tabs.map(({ href, label }) => {
         const Icon = icons[href.split('/').pop() as keyof typeof icons];
         return (
           <Link key={href} href={href} aria-current={active === href ? 'page' : undefined}>
             {!sub && Icon && <Icon size={16} aria-hidden />}
-            {label}
+            {localLabel(label)}
           </Link>
         );
       })}
@@ -204,6 +208,10 @@ function TabRow({
 }
 
 export default function AgentWorkspaceNavigation({ userRole }: { userRole?: string }) {
+  const copyText = useTranslations();
+
+  const localLabel = useStaticLabel();
+
   const pathname = usePathname();
   const params = useSearchParams();
   if (userRole !== 'agent') return null;
@@ -251,7 +259,7 @@ export default function AgentWorkspaceNavigation({ userRole }: { userRole?: stri
       <div className="mx-auto flex max-w-7xl items-center gap-3">
         <nav
           className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-2"
-          aria-label={`${group.title} navigation`}
+          aria-label={copyText('workflow.navigation', { value: group.title })}
         >
           {group.tabs.map((tab) => (
             <Link
@@ -264,7 +272,7 @@ export default function AgentWorkspaceNavigation({ userRole }: { userRole?: stri
                   : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
               )}
             >
-              {tab.label}
+              {localLabel(tab.label)}
             </Link>
           ))}
         </nav>

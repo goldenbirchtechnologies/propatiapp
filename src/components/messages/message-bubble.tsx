@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -26,6 +27,8 @@ interface MessageBubbleProps {
 }
 
 export function MessageBubble({ message, isOwn, showAvatar = true }: MessageBubbleProps) {
+  const copyText = useTranslations();
+
   const getInitials = (name: string) => {
     const parts = name.split(' ');
     if (parts.length >= 2) {
@@ -81,7 +84,7 @@ export function MessageBubble({ message, isOwn, showAvatar = true }: MessageBubb
               {message.attachmentType?.startsWith('image/') ? (
                 <img
                   src={message.attachmentUrl}
-                  alt="Attachment"
+                  alt={copyText('support.attachment')}
                   className="max-w-full rounded-lg"
                 />
               ) : (

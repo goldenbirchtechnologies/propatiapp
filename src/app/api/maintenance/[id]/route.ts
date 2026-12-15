@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -115,7 +116,7 @@ export async function PATCH(
           type: 'maintenance',
           title: assignmentMessage ? 'Maintenance assignment updated' : 'Maintenance visit scheduled',
           body: `${ticket.reference ?? ticket.id}: ${[assignmentMessage, appointmentMessage].filter(Boolean).join('. ')}.`,
-          data: { ticketId: id, assignedTo: body.assignedTo },
+          data: { alert: alertData(assignmentMessage ? 'assignment' : 'appointment', { reference: ticket.reference ?? ticket.id, assignee: body.assignedTo === undefined ? -1 : body.assignedTo ? assignee?.fullName ?? '' : 0, time: appointmentAt === undefined ? -1 : appointmentAt?.toISOString() ?? 0 }), ticketId: id, assignedTo: body.assignedTo },
         })),
       });
       return tx.maintenanceTicket.findUniqueOrThrow({

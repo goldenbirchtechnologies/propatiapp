@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,6 +20,8 @@ const money = (kobo: number) =>
   `₦ ${Math.round(kobo / 100).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
 
 export default function Step12Pricing({ value, onChange }: Step12Props) {
+  const copyText = useTranslations();
+
   const [currency, setCurrency] = useState(value?.currency ?? 'NGN');
   const [basePrice, setBasePrice] = useState(value?.base_price?.toString() ?? '');
   const [weekend, setWeekend] = useState(value?.weekend_pricing?.toString() ?? '');
@@ -98,7 +101,7 @@ export default function Step12Pricing({ value, onChange }: Step12Props) {
             <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-zinc-900 dark:text-white">Weekend / Peak Uplift</span>
-                <span className="text-xs font-semibold text-primary">OPTIONAL</span>
+                <span className="text-xs font-semibold text-primary">{copyText('common.optional')}</span>
               </div>
               <div className="relative flex items-center">
                 <span className="absolute left-3 font-mono font-bold text-zinc-900 dark:text-white">₦</span>
@@ -128,7 +131,7 @@ export default function Step12Pricing({ value, onChange }: Step12Props) {
           </div>
 
           <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl space-y-3">
-            <Label htmlFor="currency" className="text-sm font-medium text-zinc-900 dark:text-white">Currency</Label>
+            <Label htmlFor="currency" className="text-sm font-medium text-zinc-900 dark:text-white">{copyText('operations.currency')}</Label>
             <Select value={currency} onValueChange={(v) => { setCurrency(v); sync({ currency: v }); }}>
               <SelectTrigger id="currency" className="bg-zinc-50 dark:bg-white/[0.04] border-zinc-200 dark:border-white/[0.08]">
                 <SelectValue placeholder="Select currency" />
@@ -158,12 +161,12 @@ export default function Step12Pricing({ value, onChange }: Step12Props) {
                 <span className="font-mono font-medium text-zinc-900 dark:text-white">{money(fees.escrowHoldAmount)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-600 dark:text-zinc-400">Agency Fee</span>
-                <span className="font-mono text-zinc-400">Not applicable</span>
+                <span className="text-zinc-600 dark:text-zinc-400">{copyText('workflow.agency')}</span>
+                <span className="font-mono text-zinc-400">{copyText('common.notApplicable')}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-600 dark:text-zinc-400">Agreement / Legal Fee</span>
-                <span className="font-mono text-zinc-400">Not applicable</span>
+                <span className="font-mono text-zinc-400">{copyText('common.notApplicable')}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-600 dark:text-zinc-400">Gateway fee (local card, est.)</span>

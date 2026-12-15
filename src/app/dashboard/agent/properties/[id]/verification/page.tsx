@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { FileCheck2, FileText } from 'lucide-react';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
@@ -8,6 +9,8 @@ import { UploadEstateDocument } from '../documents/UploadEstateDocument';
 export const dynamic = 'force-dynamic';
 
 export default async function EstateVerificationPage({ params }: { params: Promise<{ id: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -32,7 +35,7 @@ export default async function EstateVerificationPage({ params }: { params: Promi
   return (
     <div className="space-y-4">
       <SectionCard
-        title="Verification status"
+        title={copyText('workflow.verification')}
         description="The verification state of the source property and marketplace advert."
       >
         <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -77,7 +80,7 @@ export default async function EstateVerificationPage({ params }: { params: Promi
                     {document.type.replaceAll('_', ' ')} · {formatDate(document.createdAt.toISOString())}
                   </span>
                 </span>
-                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Open</span>
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{copyText('common.open')}</span>
               </a>
             ))}
           </div>

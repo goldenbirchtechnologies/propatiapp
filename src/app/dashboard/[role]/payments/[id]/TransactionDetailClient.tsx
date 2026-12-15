@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import { useRouter } from 'next/navigation';
@@ -35,6 +36,8 @@ interface TransactionDetailClientProps {
 }
 
 export default function TransactionDetailClient({ transactionId, user }: TransactionDetailClientProps) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { data: transaction, isLoading } = useTransaction(transactionId);
 
@@ -71,20 +74,20 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" aria-label="Back" onClick={() => router.back()}>
+          <Button variant="ghost" size="icon" aria-label={copyText('common.back')} onClick={() => router.back()}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Transaction</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{copyText('common.transaction')}</h1>
             <p className="text-zinc-600 dark:text-zinc-400">
-              Reference: {formatTransactionReference(transaction.reference)}
+              {copyText('workspace.referenceCaption')} {formatTransactionReference(transaction.reference)}
             </p>
           </div>
         </div>
         {(transaction.status === 'released' || transaction.status === 'completed') && (
           <Button onClick={handleDownloadReceipt}>
             <Download className="mr-2 h-4 w-4" />
-            Download Receipt
+            {copyText('workspace.downloadReceipt')}
           </Button>
         )}
       </div>
@@ -94,7 +97,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
         <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Payment Status</h3>
+              <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{copyText('common.paymentStatus')}</h3>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">Current status of this transaction</p>
             </div>
             <TransactionStatusBadge status={transaction.status} />
@@ -139,7 +142,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">
                     {transaction.releasedAt
                       ? format(new Date(transaction.releasedAt), 'PPpp')
-                      : 'Completed'}
+                      : copyText('common.completed')}
                   </p>
                 </div>
               </div>
@@ -151,7 +154,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
                   <AlertCircle className="h-4 w-4 text-red-500" />
                 </div>
                 <div className="flex-1">
-                  <p className="font-semibold">Payment Failed</p>
+                  <p className="font-semibold">{copyText('dashboard.paymentFailed')}</p>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">
                     The payment could not be processed
                   </p>
@@ -173,7 +176,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
         <div className="p-6">
           <div className="space-y-3">
             <div className="flex justify-between text-lg">
-              <span className="text-zinc-600 dark:text-zinc-400">Payment Amount</span>
+              <span className="text-zinc-600 dark:text-zinc-400">{copyText('workspace.paymentAmount')}</span>
               <span className="font-bold">{formatAmountFromKobo(transaction.amount)}</span>
             </div>
 
@@ -188,7 +191,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
 
             {transaction.agentCommission > 0 && (
               <div className="flex justify-between">
-                <span className="text-zinc-600 dark:text-zinc-400">Agent Commission</span>
+                <span className="text-zinc-600 dark:text-zinc-400">{copyText('workspace.agentCommission')}</span>
                 <span>{formatAmountFromKobo(transaction.agentCommission)}</span>
               </div>
             )}
@@ -213,7 +216,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 mb-2">
                 <CreditCard className="h-4 w-4" />
-                <span className="text-sm font-semibold">Payment Type</span>
+                <span className="text-sm font-semibold">{copyText('operations.paymentType')}</span>
               </div>
               <Badge variant="outline" className="capitalize">
                 {transaction.type.replace('_', ' ')}
@@ -223,7 +226,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 mb-2">
                 <FileText className="h-4 w-4" />
-                <span className="text-sm font-semibold">Reference</span>
+                <span className="text-sm font-semibold">{copyText('common.reference')}</span>
               </div>
               <p className="font-mono text-sm">{transaction.reference}</p>
             </div>
@@ -231,7 +234,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 mb-2">
                 <User className="h-4 w-4" />
-                <span className="text-sm font-semibold">Payer</span>
+                <span className="text-sm font-semibold">{copyText('common.payer')}</span>
               </div>
               <p className="font-medium">{transaction.payer?.fullName || 'N/A'}</p>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">{transaction.payer?.email || ''}</p>
@@ -240,7 +243,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 mb-2">
                 <User className="h-4 w-4" />
-                <span className="text-sm font-semibold">Payee</span>
+                <span className="text-sm font-semibold">{copyText('operations.payee')}</span>
               </div>
               <p className="font-medium">{transaction.payee?.fullName || 'N/A'}</p>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">{transaction.payee?.email || ''}</p>
@@ -266,7 +269,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
                 {transaction.agreements?.[0] && (
                   <div className="mt-2">
                     <Badge variant="secondary">
-                      Agreement: {transaction.agreements[0].id.slice(-8).toUpperCase()}
+                      {copyText('operations.agreement')} {transaction.agreements[0].id.slice(-8).toUpperCase()}
                     </Badge>
                   </div>
                 )}
@@ -280,7 +283,7 @@ export default function TransactionDetailClient({ transactionId, user }: Transac
       {transaction.status === 'in_escrow' && (
         <div className="glass-card border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50">
           <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white text-zinc-900 dark:text-white">Secure Payment</h3>
+            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white text-zinc-900 dark:text-white">{copyText('operations.securePayment')}</h3>
           </div>
           <div className="p-6">
             <p className="text-sm text-zinc-900 dark:text-white">

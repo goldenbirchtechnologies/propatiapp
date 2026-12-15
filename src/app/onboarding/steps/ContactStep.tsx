@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Loader2, MessageSquare, Phone, ShieldCheck } from 'lucide-react';
 import { onboardingContactSchema, onboardingPhoneVerifySchema } from '@/lib/validators';
@@ -22,6 +23,8 @@ import type { StepProps } from './types';
  * `NODE_ENV !== 'production'`.
  */
 export default function ContactStep({ facts, onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [phase, setPhase] = useState<'request' | 'verify' | 'done'>(
     facts.phoneVerified ? 'done' : 'request'
   );
@@ -50,11 +53,11 @@ export default function ContactStep({ facts, onSaved }: StepProps) {
         body: JSON.stringify(parsed.data),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.message || json.error || 'Could not send the code.');
+      if (!res.ok) throw new Error(json.message || json.error || copyText('workflow.codeFailed'));
       setDevCode(json.data?.devCode ?? null);
       setPhase('verify');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send the code.');
+      setError(e instanceof Error ? e.message : copyText('workflow.codeFailed'));
     } finally {
       setSaving(false);
     }
@@ -78,11 +81,11 @@ export default function ContactStep({ facts, onSaved }: StepProps) {
         body: JSON.stringify(parsed.data),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.message || json.error || 'That code did not work.');
+      if (!res.ok) throw new Error(json.message || json.error || copyText('workflow.badCode'));
       setPhase('done');
       await onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'That code did not work.');
+      setError(e instanceof Error ? e.message : copyText('workflow.badCode'));
     } finally {
       setSaving(false);
     }
@@ -95,7 +98,7 @@ export default function ContactStep({ facts, onSaved }: StepProps) {
           {maskPhone(phone || facts.phone)} can now receive agreements, rent notices and payment
           receipts from Propati.
         </DCallout>
-        <DPill tone="mint">Verified</DPill>
+        <DPill tone="mint">{copyText('common.verified')}</DPill>
         <button
           type="button"
           onClick={() => {
@@ -189,7 +192,7 @@ export default function ContactStep({ facts, onSaved }: StepProps) {
             }}
             className="text-[12px] font-semibold text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]"
           >
-            Resend code
+            {copyText('authentication.resendCode')}
           </button>
           {error ? <p className="text-[12px] font-medium text-[#ba1a1a]">{error}</p> : null}
         </div>

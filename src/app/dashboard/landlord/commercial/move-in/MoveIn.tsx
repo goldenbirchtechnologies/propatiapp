@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
@@ -38,6 +39,8 @@ const checks = [
 ];
 
 function Checklist({ booking: b }: { booking: Booking }) {
+  const copyText = useTranslations();
+
   const key = 'propati:commercial-handover:' + b.id;
   const [done, setDone] = useState<number[]>([]);
   const [saved, setSaved] = useState(true);
@@ -62,7 +65,7 @@ function Checklist({ booking: b }: { booking: Booking }) {
   return (
     <div className={r.split}>
       <Panel
-        title="Handover checklist"
+        title={copyText('operations.handoverChecklist')}
         icon={ClipboardList}
         action={
           <span
@@ -112,7 +115,7 @@ function Checklist({ booking: b }: { booking: Booking }) {
         </div>
       </Panel>
       <div>
-        <Panel title="Tenant details" icon={UserRound}>
+        <Panel title={copyText('sections.tenantDetails')} icon={UserRound}>
           <strong>{b.tenant}</strong>
           <small>{b.email}</small>
           <small>{b.phone}</small>
@@ -120,26 +123,26 @@ function Checklist({ booking: b }: { booking: Booking }) {
             {b.email && (
               <a className={s.btn} href={'mailto:' + b.email}>
                 <Mail size={15} />
-                Email
+                {copyText('common.email')}
               </a>
             )}
             {b.phone && (
               <a className={s.btn} href={'tel:' + b.phone}>
                 <Phone size={15} />
-                Call
+                {copyText('operations.call')}
               </a>
             )}
           </div>
           <div className={s.row}>
-            <span className={s.grow}>Check-in</span>
+            <span className={s.grow}>{copyText('common.checkIn')}</span>
             <strong>{date(b.checkIn)}</strong>
           </div>
           <div className={s.row}>
-            <span className={s.grow}>Booking</span>
+            <span className={s.grow}>{copyText('support.booking')}</span>
             <Status value={b.status} />
           </div>
           <div className={s.row}>
-            <span className={s.grow}>Payment</span>
+            <span className={s.grow}>{copyText('common.payment')}</span>
             <strong>{label(b.payment)}</strong>
           </div>
         </Panel>
@@ -149,17 +152,19 @@ function Checklist({ booking: b }: { booking: Booking }) {
 }
 
 export default function MoveIn({ bookings }: { bookings: Booking[] }) {
+  const copyText = useTranslations();
+
   const [selected, setSelected] = useState('');
   const active = bookings.find((b) => b.id === selected) ?? bookings[0];
   return (
     <div className={`${s.workspace} ${r.workspace}`}>
       <PageHead
-        title="Commercial move-in"
+        title={copyText('sections.commercialMoveIn')}
         description="Prepare the property and coordinate the handover with your tenant."
         actions={
           <Link className={s.btn} href={root + '/inspections'}>
             <CalendarDays size={16} />
-            Inspections
+            {copyText('navigation.inspections')}
           </Link>
         }
       />

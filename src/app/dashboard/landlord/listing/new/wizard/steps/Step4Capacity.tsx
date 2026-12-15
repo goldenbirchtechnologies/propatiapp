@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,8 @@ const DEFAULTS: FloorPlan = {
 };
 
 export default function Step4Capacity({ value, onChange }: Step4Props) {
+  const copyText = useTranslations();
+
   const [guests, setGuests] = useState(value?.guests_count ?? DEFAULTS.guests_count);
   const [bedrooms, setBedrooms] = useState(value?.bedrooms_count ?? DEFAULTS.bedrooms_count);
   const [beds, setBeds] = useState(value?.beds_count ?? DEFAULTS.beds_count);
@@ -96,10 +99,10 @@ export default function Step4Capacity({ value, onChange }: Step4Props) {
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Add the size, rooms, parking, and other basic property details.</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Stepper label="Guests" value={guests} setValue={setGuests} min={1} max={50} icon={<Users className="size-5" />} />
-        <Stepper label="Bedrooms" value={bedrooms} setValue={setBedrooms} min={0} max={50} icon={<Bed className="size-5" />} />
-        <Stepper label="Beds" value={beds} setValue={setBeds} min={1} max={100} icon={<Bed className="size-5" />} />
-        <Stepper label="Bathrooms" value={bathrooms} setValue={setBathrooms} min={0.5} max={50} step={0.5} icon={<Bath className="size-5" />} />
+        <Stepper label={copyText('navigation.guests')} value={guests} setValue={setGuests} min={1} max={50} icon={<Users className="size-5" />} />
+        <Stepper label={copyText('common.bedrooms')} value={bedrooms} setValue={setBedrooms} min={0} max={50} icon={<Bed className="size-5" />} />
+        <Stepper label={copyText('common.beds')} value={beds} setValue={setBeds} min={1} max={100} icon={<Bed className="size-5" />} />
+        <Stepper label={copyText('common.bathrooms')} value={bathrooms} setValue={setBathrooms} min={0.5} max={50} step={0.5} icon={<Bath className="size-5" />} />
       </div>
       <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl">
         <div className="flex items-center justify-between mb-2">

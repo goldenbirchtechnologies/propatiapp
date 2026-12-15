@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -65,6 +66,8 @@ type ApiSection =
   | 'emergencyContacts';
 
 export default function TenantProfileClient({ data: initial }: { data: TenantProfileData }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const params = useSearchParams();
   const activeId = selectedSection(params.get('section'));
@@ -150,7 +153,7 @@ export default function TenantProfileClient({ data: initial }: { data: TenantPro
       <Link className={styles.back} href={PROFILE_PATH}><ArrowLeft size={16} aria-hidden /> Back to my profile</Link>
       <header className={styles.heading}>
         <div>
-          <h1>Edit profile</h1>
+          <h1>{copyText('navigation.editProfile')}</h1>
           <p>Save each section before leaving the editor.</p>
         </div>
       </header>

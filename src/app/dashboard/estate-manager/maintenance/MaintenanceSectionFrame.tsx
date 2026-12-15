@@ -1,3 +1,4 @@
+import { useTranslations, useLocale } from 'next-intl';
 import type { ReactNode } from 'react';
 import { ArrowUpRight, Search, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -50,6 +51,8 @@ export function Metric({
   onClick?: () => void;
   selected?: boolean;
 }) {
+  const regionTag = useLocale() + '-NG';
+
   const body = (
     <>
       <span>
@@ -57,7 +60,7 @@ export function Metric({
         {label}
         {href && <ArrowUpRight size={14} aria-hidden />}
       </span>
-      <strong>{value.toLocaleString('en-NG')}</strong>
+      <strong>{value.toLocaleString(regionTag)}</strong>
     </>
   );
   return (
@@ -87,6 +90,8 @@ export function Period({
   allowAll?: boolean;
   label?: string;
 }) {
+  const copyText = useTranslations();
+
   return (
     <select
       className="mm-period"
@@ -94,7 +99,7 @@ export function Period({
       value={value}
       onChange={(event) => onChange(event.target.value)}
     >
-      <option value="30">Last 30 days</option>
+      <option value="30">{copyText('common.last30Days')}</option>
       <option value="90">Last 90 days</option>
       <option value="365">Last 12 months</option>
       {allowAll && <option value="all">All records</option>}
@@ -115,6 +120,8 @@ export function Empty({
   children?: ReactNode;
   reset?: () => void;
 }) {
+  const copyText = useTranslations();
+
   const Symbol = reset ? Search : Icon;
   return (
     <div className="mm-empty">
@@ -132,7 +139,7 @@ export function Empty({
       <p>{reset ? 'Try a different search or clear your filters.' : description}</p>
       {reset ? (
         <Button variant="outline" onClick={reset}>
-          Clear filters
+          {copyText('common.clearFilters')}
         </Button>
       ) : (
         children

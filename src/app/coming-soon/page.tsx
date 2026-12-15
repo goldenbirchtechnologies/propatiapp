@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from 'next-intl';
 import { Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -9,6 +10,8 @@ import { SectionLabel, InteractiveHoverButton } from "@/components/ui";
 import PropatiBoxLogo from "@/components/brand/PropatiBoxLogo";
 
 function ComingSoonContent() {
+  const copyText = useTranslations();
+
   const searchParams = useSearchParams();
   const router = useRouter();
   const countryCode = searchParams.get("country") as CountryCode | null;
@@ -69,7 +72,7 @@ function ComingSoonContent() {
           )}
         </div>
         <button onClick={() => router.back()} className="mt-6 inline-flex items-center gap-2 text-sm text-zinc-500 hover:text-white transition-colors">
-          <ArrowLeft className="h-4 w-4" /> Go back
+          <ArrowLeft className="h-4 w-4" /> {copyText('navigation.goBack')}
         </button>
       </div>
     </div>
@@ -77,8 +80,10 @@ function ComingSoonContent() {
 }
 
 export default function ComingSoonPage() {
+  const copyText = useTranslations();
+
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">{copyText('common.loading')}</div>}>
       <ComingSoonContent />
     </Suspense>
   );

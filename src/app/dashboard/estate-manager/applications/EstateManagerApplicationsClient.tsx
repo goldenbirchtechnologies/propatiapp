@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -102,6 +103,9 @@ export default function EstateManagerApplicationsClient({
   applications: Application[];
   unit?: { id: string; unitNumber: string };
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [stageFilter, setStageFilter] = useState<string>('all');
@@ -175,7 +179,7 @@ export default function EstateManagerApplicationsClient({
         <Button variant="outline" asChild>
           <Link href={base + '/portfolio?tab=listings'}>
             <Building2 />
-            View listings
+            {copyText('discovery.viewListings')}
           </Link>
         </Button>
       }
@@ -209,27 +213,27 @@ export default function EstateManagerApplicationsClient({
         ]}
       />
       <Panel
-        title="Applications"
+        title={copyText('navigation.applications')}
         count={filtered.length}
         tools={
           <>
             <Filter label="Application status" value={statusFilter} onChange={setStatusFilter}>
-              <option value="all">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="under_review">Under review</option>
-              <option value="accepted">Accepted</option>
-              <option value="rejected">Rejected</option>
-              <option value="withdrawn">Withdrawn</option>
+              <option value="all">{copyText('common.allStatuses')}</option>
+              <option value="pending">{copyText('common.pending')}</option>
+              <option value="under_review">{copyText('common.underReview')}</option>
+              <option value="accepted">{copyText('common.accepted')}</option>
+              <option value="rejected">{copyText('common.rejected')}</option>
+              <option value="withdrawn">{copyText('common.withdrawn')}</option>
             </Filter>
             <Filter label="Application stage" value={stageFilter} onChange={setStageFilter}>
               <option value="all">All stages</option>
-              <option value="submitted">Submitted</option>
-              <option value="screening">Screening</option>
+              <option value="submitted">{copyText('common.submitted')}</option>
+              <option value="screening">{copyText('navigation.screening')}</option>
               <option value="guarantor_pending">Awaiting guarantor</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
+              <option value="approved">{copyText('common.approved')}</option>
+              <option value="rejected">{copyText('common.rejected')}</option>
             </Filter>
-            <Filter label="Listing" value={listingFilter} onChange={setListingFilter}>
+            <Filter label={copyText('common.listing')} value={listingFilter} onChange={setListingFilter}>
               <option value="all">All listings</option>
               {uniqueListings.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -246,7 +250,7 @@ export default function EstateManagerApplicationsClient({
           ) : (
             <Empty
               icon={ClipboardList}
-              title="No applications yet"
+              title={copyText('workflow.emptyApplications')}
               description={
                 unit
                   ? 'Publish this unit’s listing so prospective tenants can apply.'
@@ -257,7 +261,7 @@ export default function EstateManagerApplicationsClient({
                 <Button asChild>
                   <Link href={base + '/portfolio?tab=units&addUnit=1'}>
                     <Plus />
-                    Add unit
+                    {copyText('common.addUnit')}
                   </Link>
                 </Button>
               )}
@@ -273,12 +277,12 @@ export default function EstateManagerApplicationsClient({
           <table className="em-table">
             <thead>
               <tr>
-                <th>Applicant</th>
-                <th>Listing</th>
-                <th>Stage</th>
-                <th>Status</th>
-                <th>Submitted</th>
-                <th>Actions</th>
+                <th>{copyText('common.applicant')}</th>
+                <th>{copyText('common.listing')}</th>
+                <th>{copyText('common.stage')}</th>
+                <th>{copyText('common.status')}</th>
+                <th>{copyText('common.submitted')}</th>
+                <th>{copyText('common.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -313,7 +317,7 @@ export default function EstateManagerApplicationsClient({
                     />
                   </td>
                   <td data-label="Submitted">
-                    {new Date(app.createdAt).toLocaleDateString('en-NG', {
+                    {new Date(app.createdAt).toLocaleDateString(regionTag, {
                       day: 'numeric',
                       month: 'short',
                       year: 'numeric',
@@ -321,7 +325,7 @@ export default function EstateManagerApplicationsClient({
                   </td>
                   <td data-label="Actions">
                     <Button variant="outline" size="sm" onClick={() => setSelectedApp(app)}>
-                      {['pending', 'under_review'].includes(app.status) ? 'Review' : 'View'}
+                      {['pending', 'under_review'].includes(app.status) ? copyText('common.review') : copyText('common.view')}
                     </Button>
                   </td>
                 </tr>
@@ -338,7 +342,7 @@ export default function EstateManagerApplicationsClient({
               <DialogHeader>
                 <DialogTitle>Application Review</DialogTitle>
                 <DialogDescription>
-                  {selectedApp.listing?.title || 'Listing'} ·{' '}
+                  {selectedApp.listing?.title || copyText('common.listing')} ·{' '}
                   {[selectedApp.listing?.area, selectedApp.listing?.state].filter(Boolean).join(', ')}
                 </DialogDescription>
               </DialogHeader>
@@ -353,7 +357,7 @@ export default function EstateManagerApplicationsClient({
                   <div className="flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-semibold text-zinc-900 dark:text-white">
-                        {selectedApp.tenant?.fullName || 'Tenant'}
+                        {selectedApp.tenant?.fullName || copyText('navigation.tenant')}
                       </p>
                       {selectedApp.tenant?.idVerified && (
                         <span className="inline-flex items-center gap-1 text-xs text-primary bg-primary/10 border border-primary/20 rounded-full px-2 py-0.5">
@@ -381,10 +385,10 @@ export default function EstateManagerApplicationsClient({
                   selectedApp.tenant?.employerName ||
                   selectedApp.tenant?.yearlyIncome) && (
                   <div className="p-3 rounded-lg space-y-1 text-sm border border-zinc-200 dark:border-white/[0.08]">
-                    <p className="font-medium mb-2 text-zinc-900 dark:text-white">Employment</p>
+                    <p className="font-medium mb-2 text-zinc-900 dark:text-white">{copyText('operations.employment')}</p>
                     {selectedApp.tenant?.employmentStatus && (
                       <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">
-                        Status:{' '}
+                        {copyText('workspace.statusCaption')}{' '}
                         <span className="font-medium">
                           {String(selectedApp.tenant.employmentStatus).replace('_', ' ')}
                         </span>
@@ -419,7 +423,7 @@ export default function EstateManagerApplicationsClient({
 
                 {selectedApp.tenant?.profileBio && (
                   <div>
-                    <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">About</p>
+                    <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">{copyText('navigation.about')}</p>
                     <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">
                       {selectedApp.tenant.profileBio}
                     </p>
@@ -427,7 +431,7 @@ export default function EstateManagerApplicationsClient({
                 )}
 
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-zinc-900 dark:text-white">Screening</p>
+                  <p className="text-xs font-medium text-zinc-900 dark:text-white">{copyText('navigation.screening')}</p>
                   <div className="flex flex-wrap gap-2">
                     {Object.keys(selectedApp.screeningStatus || {}).length === 0 && (
                       <span className="text-xs text-zinc-600 dark:text-zinc-400">
@@ -449,7 +453,7 @@ export default function EstateManagerApplicationsClient({
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-zinc-900 dark:text-white">Documents</p>
+                  <p className="text-xs font-medium text-zinc-900 dark:text-white">{copyText('navigation.documents')}</p>
                   {(selectedApp.applicantDocuments || []).length === 0 && (
                     <p className="text-xs text-zinc-600 dark:text-zinc-400">No documents uploaded.</p>
                   )}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import { useEffect, useState } from 'react';
@@ -31,6 +32,8 @@ const licenseTypes = [
 ];
 
 export default function AgentVerificationLicenseClient() {
+  const copyText = useTranslations();
+
   const [licenseType, setLicenseType] = useState(licenseTypes[0]);
   const [licenseNumber, setLicenseNumber] = useState('');
   const [issuingAuthority, setIssuingAuthority] = useState('');
@@ -81,19 +84,19 @@ export default function AgentVerificationLicenseClient() {
       case 'verified':
         return (
           <span className="px-3 py-1 rounded-full bg-[#006c49]/10 text-[#006c49] text-xs font-bold border border-success/20">
-            Verified
+            {copyText('common.verified')}
           </span>
         );
       case 'under-review':
         return (
           <span className="px-3 py-1 rounded-full bg-zinc-50 dark:bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-white/[0.08] text-xs font-bold">
-            Under Review
+            {copyText('common.underReview')}
           </span>
           );
           default:
           return (
             <span className="px-3 py-1 rounded-full bg-red-500/10 text-red-500 border border-red-500/20 text-xs font-bold">
-              Rejected
+              {copyText('common.rejected')}
             </span>
           );
           }
@@ -176,7 +179,7 @@ export default function AgentVerificationLicenseClient() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Expiry Date</label>
+                  <label className="text-sm font-medium">{copyText('workspace.expiryDate')}</label>
                   <input
                     type="date"
                     value={expiryDate}
@@ -216,9 +219,9 @@ export default function AgentVerificationLicenseClient() {
               </label>
 
               <div className="flex justify-end gap-4">
-                <Button variant="outline">Save Draft</Button>
+                <Button variant="outline">{copyText('common.saveDraft')}</Button>
                 <Button onClick={submitLicense} disabled={submitting} className="shadow-none hover:-translate-y-1 transition-transform">
-                  {submitting ? 'Submitting…' : 'Submit for Verification'}
+                  {submitting ? copyText('common.submitting') : 'Submit for Verification'}
                 </Button>
               </div>
             </div>
@@ -304,10 +307,10 @@ export default function AgentVerificationLicenseClient() {
             <thead>
               <tr className="bg-[#171717]/50 text-zinc-600 dark:text-zinc-400">
                 <th className="px-4 py-3 text-xs ">License Type</th>
-                <th className="px-4 py-3 text-xs ">Submitted</th>
+                <th className="px-4 py-3 text-xs ">{copyText('common.submitted')}</th>
                 <th className="px-4 py-3 text-xs ">Reference ID</th>
-                <th className="px-4 py-3 text-xs ">Status</th>
-                <th className="px-4 py-3 text-xs ">Action</th>
+                <th className="px-4 py-3 text-xs ">{copyText('common.status')}</th>
+                <th className="px-4 py-3 text-xs ">{copyText('common.action')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/30">

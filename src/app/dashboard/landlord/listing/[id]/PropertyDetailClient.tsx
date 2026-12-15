@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Building2, MapPin, BadgeCheck, Images, ShieldCheck, Home, Bath, Bed, Car, Ruler, Zap, Wifi, Waves, Dumbbell, Lock, Building, Sun, Layers, FileText, ChevronRight } from 'lucide-react';
 import ImageGallery from './ImageGallery';
 import PropertyHeader from './PropertyHeader';
@@ -33,6 +34,8 @@ type ListingData = {
 };
 
 export default function PropertyDetailClient({ listing }: { listing: ListingData }) {
+  const copyText = useTranslations();
+
   const attributes: string[] = [];
   if (listing.bedrooms) attributes.push(`${listing.bedrooms} bed(s)`);
   if (listing.bathrooms) attributes.push(`${listing.bathrooms} bath(s)`);
@@ -79,21 +82,21 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
               <div className="flex items-start gap-3">
                 <MapPin size={16} className="mt-0.5 text-zinc-600 dark:text-zinc-400" />
                 <div>
-                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Address</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('common.address')}</div>
                   <div className="text-sm text-zinc-900 dark:text-white">{listing.address}, {listing.area}, {listing.state}</div>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <BadgeCheck size={16} className="mt-0.5 text-zinc-600 dark:text-zinc-400" />
                 <div>
-                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Verification</div>
-                  <div className="text-sm text-zinc-900 dark:text-white">{listing.verification?.overallStatus || 'Pending'}</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('navigation.verification')}</div>
+                  <div className="text-sm text-zinc-900 dark:text-white">{listing.verification?.overallStatus || copyText('common.pending')}</div>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <Home size={16} className="mt-0.5 text-zinc-600 dark:text-zinc-400" />
                 <div>
-                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Property Type</div>
+                  <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('common.propertyType')}</div>
                   <div className="text-sm text-zinc-900 dark:text-white">{listing.propertyType?.replace(/_/g, ' ') || '—'}</div>
                 </div>
               </div>
@@ -123,19 +126,19 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Bed size={14} /> Bedrooms</div>
+                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Bed size={14} /> {copyText('common.bedrooms')}</div>
                 <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1">{listing.bedrooms ?? '—'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Bath size={14} /> Bathrooms</div>
+                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Bath size={14} /> {copyText('common.bathrooms')}</div>
                 <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1">{listing.bathrooms ?? '—'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Layers size={14} /> Floors</div>
+                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Layers size={14} /> {copyText('operations.floors')}</div>
                 <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1">{listing.floors ?? '—'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-3">
-                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Car size={14} /> Parking</div>
+                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400 text-xs font-semibold"><Car size={14} /> {copyText('common.parking')}</div>
                 <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1">{listing.parkingSpaces}</div>
               </div>
             </div>
@@ -173,16 +176,16 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
                 <div className="text-xs text-zinc-600 dark:text-zinc-400">{listing.pricePeriod || 'per year'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-4">
-                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Caution Deposit</div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('common.cautionDeposit')}</div>
                 <div className="text-lg font-bold text-zinc-900 dark:text-white mt-1">{listing.cautionDeposit ? `₦${listing.cautionDeposit.toLocaleString()}` : '—'}</div>
               </div>
               <div className="bg-zinc-50 dark:bg-white/[0.04] rounded-lg p-4">
-                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Service Charge</div>
+                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('common.serviceCharge')}</div>
                 <div className="text-lg font-bold text-zinc-900 dark:text-white mt-1">{listing.serviceCharge ? `₦${listing.serviceCharge.toLocaleString()}` : '—'}</div>
               </div>
             </div>
             {listing.availableFrom && (
-              <div className="text-sm text-zinc-600 dark:text-zinc-400">Available from: {listing.availableFrom}</div>
+              <div className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('discovery.availableFrom')} {listing.availableFrom}</div>
             )}
           </section>
 
@@ -204,9 +207,9 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs text-zinc-600 dark:text-zinc-400 border-b border-zinc-200 dark:border-white/[0.08]">
-                      <th className="py-2 pr-4">Unit</th>
-                      <th className="py-2 pr-4">Price</th>
-                      <th className="py-2 pr-4">Status</th>
+                      <th className="py-2 pr-4">{copyText('common.unit')}</th>
+                      <th className="py-2 pr-4">{copyText('common.price')}</th>
+                      <th className="py-2 pr-4">{copyText('common.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -216,7 +219,7 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
                         <td className="py-2 pr-4 text-zinc-900 dark:text-white">₦{u.price.toLocaleString()}</td>
                         <td className="py-2 pr-4">
                           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${u.available ? 'bg-[var(--sovereign-container-bg)] dark:bg-primary/10 text-[var(--sovereign-hover)] dark:text-[#4edea3]' : 'bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-400'}`}>
-                            {u.available ? 'Available' : 'Occupied'}
+                            {u.available ? copyText('common.available') : copyText('common.occupied')}
                           </span>
                         </td>
                       </tr>
@@ -230,12 +233,12 @@ export default function PropertyDetailClient({ listing }: { listing: ListingData
 
         <aside className="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-white/[0.08] rounded-xl shadow-sm p-6 space-y-3">
-            <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">Quick Actions</div>
+            <div className="text-xs text-zinc-600 dark:text-zinc-400 font-semibold">{copyText('dashboard.quickActions')}</div>
             <a href={`/dashboard/landlord/properties/${listing.id}/edit`} className="flex items-center justify-between w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] hover:bg-zinc-100 dark:hover:bg-white/[0.08] text-zinc-900 dark:text-white text-sm font-medium">
               <span className="flex items-center gap-2"><ChevronRight size={16} /> Edit Property</span>
             </a>
             <a href={`/dashboard/landlord/properties/${listing.id}/publish`} className="flex items-center justify-between w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-white/[0.04] hover:bg-zinc-100 dark:hover:bg-white/[0.08] text-zinc-900 dark:text-white text-sm font-medium">
-              <span className="flex items-center gap-2"><ChevronRight size={16} /> Publish Listing</span>
+              <span className="flex items-center gap-2"><ChevronRight size={16} /> {copyText('operations.publishListing')}</span>
             </a>
           </div>
         </aside>

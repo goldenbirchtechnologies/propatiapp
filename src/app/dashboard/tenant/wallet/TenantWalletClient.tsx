@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
@@ -27,6 +28,8 @@ function BalanceLines() {
 }
 
 function Overview({ data, onComplete }: { data: TenantWalletData; onComplete: (result: WalletResult) => void }) {
+  const copyText = useTranslations();
+
   const [hidden, setHidden] = useState(false);
   const [recent, setRecent] = useState(false);
   const { summary } = data;
@@ -40,10 +43,10 @@ function Overview({ data, onComplete }: { data: TenantWalletData; onComplete: (r
   return (
     <>
       <div className={styles.overview}>
-        <section className={styles.balance} aria-label="Wallet balance">
+        <section className={styles.balance} aria-label={copyText('workflow.wallet')}>
           <BalanceLines />
           <div className={styles.balanceTop}>
-            <h2>Available balance</h2>
+            <h2>{copyText('workflow.available')}</h2>
             <button
               type="button"
               className={styles.eye}
@@ -71,7 +74,7 @@ function Overview({ data, onComplete }: { data: TenantWalletData; onComplete: (r
               <select aria-label="Summary period" value={recent ? 'month' : 'all'}
                 onChange={event => setRecent(event.target.value === 'month')}>
                 <option value="all">All time</option>
-                <option value="month">This month</option>
+                <option value="month">{copyText('workspace.thisMonth')}</option>
               </select>
               <ChevronDown size={15} aria-hidden />
             </label>
@@ -89,7 +92,7 @@ function Overview({ data, onComplete }: { data: TenantWalletData; onComplete: (r
       {(summary.locked || summary.currency !== 'NGN') && (
         <p className={styles.notice} role="status">
           {summary.locked ? 'This wallet is locked. Deposits and withdrawals are unavailable.' : 'Deposits and withdrawals are available for NGN wallets only.'}
-          <Link href="/support">Contact support</Link>
+          <Link href="/support">{copyText('common.contactSupport')}</Link>
         </p>
       )}
     </>
@@ -99,6 +102,8 @@ function Overview({ data, onComplete }: { data: TenantWalletData; onComplete: (r
 type Notice = { text: string; error?: boolean };
 
 export default function TenantWalletClient({ data }: { data: TenantWalletData | null }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [refreshing, startTransition] = useTransition();
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -147,16 +152,16 @@ export default function TenantWalletClient({ data }: { data: TenantWalletData | 
   return (
     <div className={styles.page}>
       <header className={styles.heading}>
-        <h1>Wallet</h1>
+        <h1>{copyText('navigation.wallet')}</h1>
         <Link href="/dashboard/tenant/payments" className={styles.secondary}>
-          <Landmark size={17} /> Rent &amp; payments <ArrowUpRight size={16} />
+          <Landmark size={17} /> {copyText('navigation.rentAndPayments')} <ArrowUpRight size={16} />
         </Link>
       </header>
       {checking ? <p className={styles.notice} role="status">Checking with Paystack…</p> : notice && (
         <div className={styles.notice} data-error={notice.error} role="status">
           {notice.error ? <CircleAlert size={18} /> : <CheckCircle2 size={18} />}
           {notice.text}
-          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message"><X size={17} /></button>
+          <button type="button" onClick={() => setNotice(null)} aria-label={copyText('workspace.dismissMessage')}><X size={17} /></button>
         </div>
       )}
       {data ? (
@@ -169,9 +174,9 @@ export default function TenantWalletClient({ data }: { data: TenantWalletData | 
         <section className={styles.empty} role="alert">
           <CircleAlert size={28} />
           <h2>We couldn’t load your wallet</h2>
-          <p>Check your connection and try again.</p>
+          <p>{copyText('discovery.checkYourConnectionAndTryAgain')}</p>
           <button type="button" className={styles.secondary} disabled={refreshing} onClick={refresh}>
-            <RefreshCw size={16} /> {refreshing ? 'Retrying…' : 'Try again'}
+            <RefreshCw size={16} /> {refreshing ? 'Retrying…' : copyText('common.tryAgain')}
           </button>
         </section>
       )}

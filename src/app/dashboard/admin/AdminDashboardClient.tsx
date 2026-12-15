@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 import { useState, useEffect } from 'react';
 import { DashboardShell } from '@/components/layout/DashboardShell';
@@ -77,6 +78,9 @@ const AlertBanner = ({ type, message, count }: AlertBannerProps) => {
 };
 
 export default function AdminDashboardClient({ userName, userAvatar }: { userName: string; userAvatar?: string }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalProperties: 0,
@@ -143,27 +147,27 @@ export default function AdminDashboardClient({ userName, userAvatar }: { userNam
   }, []);
 
   const transactionColumns = [
-    { key: 'id', label: 'Ref' },
-    { key: 'type', label: 'Type' },
-    { key: 'amount', label: 'Amount' },
-    { key: 'from', label: 'From' },
-    { key: 'to', label: 'To' },
-    { key: 'date', label: 'Date' },
-    { key: 'status', label: 'Status', render: (row: Record<string, unknown>) => <StatusBadge status={String(row.status ?? '')} /> },
+    { key: 'id', label: copyText('overview.ref') },
+    { key: 'type', label: copyText('common.type') },
+    { key: 'amount', label: copyText('common.amount') },
+    { key: 'from', label: copyText('common.from') },
+    { key: 'to', label: copyText('common.to') },
+    { key: 'date', label: copyText('common.date') },
+    { key: 'status', label: copyText('common.status'), render: (row: Record<string, unknown>) => <StatusBadge status={String(row.status ?? '')} /> },
   ];
 
   return (
     <div className="p-6 space-y-6">
       <PageHeader
-        title="Admin Dashboard"
-        description={`Platform overview · ${new Date().toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}`}
+        title={copyText('dashboard.adminDashboard')}
+        description={copyText('overview.platformOverviewValue', { value: new Date().toLocaleDateString(regionTag, { day: 'numeric', month: 'long', year: 'numeric' }) })}
         actions={
           <div className="flex gap-2">
             <a href="/dashboard/admin/reports" className="inline-flex items-center px-4 py-2 text-sm border border-zinc-200 dark:border-white/[0.08] text-zinc-600 dark:text-zinc-400 rounded-lg hover:text-zinc-900 dark:text-white hover:border-zinc-600 transition-colors">
-              Export Report
+              {copyText('workflow.exportReport')}
             </a>
             <a href="/dashboard/admin/settings" className="inline-flex items-center px-4 py-2 text-sm bg-primary text-zinc-900 dark:text-white rounded-lg hover:bg-primary transition-colors">
-              Settings
+              {copyText('navigation.settings')}
             </a>
           </div>
         }
@@ -172,10 +176,10 @@ export default function AdminDashboardClient({ userName, userAvatar }: { userNam
       {/* KPIs — every figure is fetched from /api/admin/stats; no trend deltas
           are shown because month-over-month history is not tracked yet. */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Users" value={stats.totalUsers.toLocaleString()} icon={Users} />
-        <StatCard label="Active Listings" value={stats.activeListings.toLocaleString()} icon={Building2} />
-        <StatCard label="Verification Queue" value={String(stats.pendingVerifications)} sub="Pending review" icon={Shield} />
-        <StatCard label="Platform Revenue" value={formatCurrency(stats.monthlyRevenue)} sub="This month" icon={DollarSign} />
+        <StatCard label={copyText('workflow.users')} value={stats.totalUsers.toLocaleString(regionTag)} icon={Users} />
+        <StatCard label={copyText('common.activeListings')} value={stats.activeListings.toLocaleString(regionTag)} icon={Building2} />
+        <StatCard label={copyText('overview.verificationQueue')} value={String(stats.pendingVerifications)} sub={copyText('common.pendingReview')} icon={Shield} />
+        <StatCard label={copyText('overview.platformRevenue')} value={formatCurrency(stats.monthlyRevenue)} sub={copyText('workspace.thisMonth')} icon={DollarSign} />
       </div>
 
       {/* Charts */}
@@ -184,18 +188,18 @@ export default function AdminDashboardClient({ userName, userAvatar }: { userNam
         <div className="lg:col-span-2 glass-card p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-zinc-900 dark:text-white font-semibold text-sm">User Growth</h3>
-              <p className="text-zinc-600 dark:text-zinc-400 text-xs mt-0.5">Platform revenue · last 12 months</p>
+              <h3 className="text-zinc-900 dark:text-white font-semibold text-sm">{copyText('overview.userGrowth')}</h3>
+              <p className="text-zinc-600 dark:text-zinc-400 text-xs mt-0.5">{copyText('overview.platformRevenueLast12Months')}</p>
             </div>
             <a href="/dashboard/admin/users" className="text-xs text-[#4edea3] flex items-center gap-1">
-              View users <ArrowRight size={11} />
+              {copyText('overview.viewUsers')} <ArrowRight size={11} />
             </a>
           </div>
           {revenueByMonth.length === 0 || revenueByMonth.every((m) => !m.amount) ? (
             <div className="h-32 flex flex-col items-center justify-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-200 dark:border-white/[0.06] bg-white/[0.02]">
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">No revenue recorded yet</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('overview.noRevenueRecordedYet')}</p>
               <p className="text-xs text-muted-foreground">
-                {loadError ? 'Could not load platform stats.' : 'Completed transactions will appear here.'}
+                {loadError ? copyText('overview.couldNotLoadPlatformStats') : copyText('overview.completedTransactionsWillAppearHere')}
               </p>
             </div>
           ) : (
@@ -230,7 +234,7 @@ export default function AdminDashboardClient({ userName, userAvatar }: { userNam
 
         {/* Alerts */}
         <div className="glass-card p-5">
-          <h3 className="text-zinc-900 dark:text-white font-semibold text-sm mb-4">System Alerts</h3>
+          <h3 className="text-zinc-900 dark:text-white font-semibold text-sm mb-4">{copyText('overview.systemAlerts')}</h3>
           <div className="space-y-2.5">
             {/* Derived from real counts only. The previous list included
                 infrastructure telemetry (backups, API latency) that this app
@@ -238,17 +242,17 @@ export default function AdminDashboardClient({ userName, userAvatar }: { userNam
             {[
               stats.pendingVerifications > 0 && {
                 severity: 'warning',
-                msg: `${stats.pendingVerifications} verification${stats.pendingVerifications === 1 ? '' : 's'} pending review`,
+                msg: copyText('overview.reviews', { count: stats.pendingVerifications }),
                 path: '/dashboard/admin/verification',
               },
               stats.disputesCases > 0 && {
                 severity: 'critical',
-                msg: `${stats.disputesCases} open dispute${stats.disputesCases === 1 ? '' : 's'}`,
+                msg: copyText('overview.disputes', { count: stats.disputesCases }),
                 path: '/dashboard/admin/disputes',
               },
               stats.totalUsers === 0 && {
                 severity: 'info',
-                msg: 'No users registered yet',
+                msg: copyText('overview.noUsersYet'),
                 path: '/dashboard/admin/users',
               },
             ]
@@ -265,7 +269,7 @@ export default function AdminDashboardClient({ userName, userAvatar }: { userNam
                 );
               })}
             {stats.pendingVerifications === 0 && stats.disputesCases === 0 && stats.totalUsers > 0 && (
-              <p className="text-xs text-zinc-600 dark:text-zinc-400 text-center py-4">No alerts. Platform is healthy.</p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 text-center py-4">{copyText('overview.noAlertsPlatformIsHealthy')}</p>
             )}
           </div>
         </div>
@@ -276,14 +280,14 @@ export default function AdminDashboardClient({ userName, userAvatar }: { userNam
         {/* Recent users */}
         <div className="glass-card p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-zinc-900 dark:text-white font-semibold text-sm">Recent Users</h3>
+            <h3 className="text-zinc-900 dark:text-white font-semibold text-sm">{copyText('overview.recentUsers')}</h3>
             <a href="/dashboard/admin/users" className="text-xs text-[#4edea3] flex items-center gap-1">
-              All users <ArrowRight size={11} />
+              {copyText('overview.allUsers')} <ArrowRight size={11} />
             </a>
           </div>
           <div className="space-y-2">
             {recentUsers.length === 0 ? (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400 text-center py-4">No users yet</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 text-center py-4">{copyText('overview.noUsersYet')}</p>
             ) : (
               recentUsers.map((u) => (
                 <UserActivityRow key={u.id} user={u} />
@@ -297,18 +301,18 @@ export default function AdminDashboardClient({ userName, userAvatar }: { userNam
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-zinc-900 dark:text-white font-semibold text-sm flex items-center gap-2">
               <Shield size={14} className="text-[#4edea3]" />
-              Verification Queue
+              {copyText('overview.verificationQueue')}
               <span className="px-1.5 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-400 rounded-full">
                 {stats.pendingVerifications}
               </span>
             </h3>
             <a href="/dashboard/admin/verification" className="text-xs text-[#4edea3] flex items-center gap-1">
-              View all <ArrowRight size={11} />
+              {copyText('common.viewAll')} <ArrowRight size={11} />
             </a>
           </div>
           <div className="space-y-2">
             {verificationQueue.length === 0 ? (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400 text-center py-4">Nothing awaiting review.</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 text-center py-4">{copyText('overview.nothingAwaitingReview')}</p>
             ) : (
               verificationQueue.map((v) => (
                 <div key={v.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-white dark:bg-zinc-950/60">
@@ -330,13 +334,13 @@ export default function AdminDashboardClient({ userName, userAvatar }: { userNam
       {/* Transactions */}
       <div className="glass-card p-5">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-zinc-900 dark:text-white font-semibold text-sm">Recent Transactions</h3>
+          <h3 className="text-zinc-900 dark:text-white font-semibold text-sm">{copyText('workspace.recentTransactions')}</h3>
           <a href="/dashboard/admin/transactions" className="text-xs text-[#4edea3] flex items-center gap-1">
-            All transactions <ArrowRight size={11} />
+            {copyText('overview.allTransactions')} <ArrowRight size={11} />
           </a>
         </div>
         {recentTransactions.length === 0 ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400 text-center py-4">No transactions recorded yet.</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400 text-center py-4">{copyText('overview.noTransactionsRecordedYet')}</p>
         ) : (
           <DataTable columns={transactionColumns} data={recentTransactions} />
         )}

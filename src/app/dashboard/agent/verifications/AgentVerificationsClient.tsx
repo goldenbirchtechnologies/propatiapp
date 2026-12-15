@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -89,6 +90,8 @@ export default function AgentVerificationsClient({
   licenses: LicenseSummary[];
   identityAttempt: IdentitySummary;
 }) {
+  const copyText = useTranslations();
+
   const latestLicense = licenses[0];
   const identityStatus: StageStatus =
     identityAttempt?.status === 'verified' ||
@@ -179,7 +182,7 @@ export default function AgentVerificationsClient({
   return (
     <div className={ui.page}>
       <AgentPageHeader
-        title="Verifications"
+        title={copyText('navigation.verifications')}
         description="Check your verification status and see which documents to submit."
       />
       <div className={ui.columns}>
@@ -187,9 +190,9 @@ export default function AgentVerificationsClient({
           <section className={ui.panel}>
             <header>
               <div className="flex items-center gap-4">
-                <Completion label="Verification progress" value={progress} />
+                <Completion label={copyText('workflow.progress')} value={progress} />
                 <div>
-                  <h2>Verification progress</h2>
+                  <h2>{copyText('workflow.progress')}</h2>
                   <p className={ui.muted}>
                     {completed} of {stages.length} stages complete
                   </p>
@@ -230,7 +233,7 @@ export default function AgentVerificationsClient({
                             ? 'Resolve issue'
                             : stage.id === 'identity'
                               ? 'View verification'
-                              : 'View submission'}{' '}
+                              : copyText('onboarding.viewSubmission')}{' '}
                         <ArrowRight />
                       </Link>
                     )}
@@ -258,7 +261,7 @@ export default function AgentVerificationsClient({
                   {next.status === 'action_required'
                     ? 'Resolve issue'
                     : next.id === 'identity'
-                      ? 'Verify identity'
+                      ? copyText('operations.verifyIdentity')
                       : 'Submit license'}
                   <ArrowRight />
                 </Link>
@@ -266,7 +269,7 @@ export default function AgentVerificationsClient({
             </section>
             <section className={ui.panel}>
               <header>
-                <h2>Recent activity</h2>
+                <h2>{copyText('workspace.recentActivity')}</h2>
                 <History size={18} aria-hidden />
               </header>
               {activity.length === 0 ? (

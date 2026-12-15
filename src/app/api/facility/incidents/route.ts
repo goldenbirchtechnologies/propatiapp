@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
       await tx.notification.create({ data: {
         userId: auth.user.id, type: 'maintenance', title: 'Incident report saved',
         body: `${reference} was recorded. Call public emergency services directly if danger continues.`,
-        data: { incidentId: saved.id, reference },
+        data: { alert: alertData('incident', { reference }), incidentId: saved.id, reference },
       } });
       return saved;
     });

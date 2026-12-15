@@ -3,6 +3,7 @@ import { getCurrentUserWithProfile } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getSettlementSummary } from '@/lib/settlement';
 import { DashboardShell } from '@/components/layout/DashboardShell';
+import { LanguageSetting } from '@/components/features/localization/locale-switcher';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { normalizeAgentOnboardingDetails } from '@/lib/onboarding/agent-details';
@@ -110,6 +111,7 @@ export default async function Page() {
     >
 
       <ErrorBoundary>
+        <LanguageSetting />
 
       <AgentProfileClient user={profileWithBvn} settlement={settlement} />
 

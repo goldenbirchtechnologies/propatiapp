@@ -1,16 +1,19 @@
+import { useTranslations } from 'next-intl';
 import e from "../_components/editorial.module.css";
 import s from "./directory.module.css";
 
 export default function FindAgentLoading() {
+  const copyText = useTranslations();
+
   return (
     <div className={e.page} role="status">
-      <span className="sr-only">Loading agent directory</span>
+      <span className="sr-only">{copyText('discovery.loadingAgentDirectory')}</span>
       <section className={e.hero}>
         <div className={e.wrap}>
           <div className={s.copy}>
-            <p className={e.kicker}>Agent directory</p>
+            <p className={e.kicker}>{copyText('workspace.agentDirectory')}</p>
             <h1>
-              Find a <em>local agent.</em>
+              {copyText('discovery.findA')} <em>{copyText('discovery.localAgent')}</em>
             </h1>
             <div className="h-32" />
           </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,6 +30,9 @@ type Props = {
 };
 
 function Step4InspectionClient(props: Props) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [preferredDate, setPreferredDate] = useState('');
   const [preferredTime, setPreferredTime] = useState<'morning' | 'afternoon' | 'evening'>('morning');
   const [notes, setNotes] = useState('');
@@ -70,7 +74,7 @@ function Step4InspectionClient(props: Props) {
 
       toast.success('Inspection requested successfully');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Request failed');
+      toast.error(err instanceof Error ? err.message : copyText('workflow.failed'));
     } finally {
       setRequesting(false);
     }
@@ -113,7 +117,7 @@ function Step4InspectionClient(props: Props) {
             )}
             {props.inspection.l4CompletedAt && (
               <div className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">
-                Completed on {new Date(props.inspection.l4CompletedAt).toLocaleDateString('en-NG')}
+                Completed on {new Date(props.inspection.l4CompletedAt).toLocaleDateString(regionTag)}
               </div>
             )}
           </div>
@@ -127,7 +131,7 @@ function Step4InspectionClient(props: Props) {
             </div>
             {props.inspection.l4ScheduledAt && (
               <div className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">
-                Scheduled for {new Date(props.inspection.l4ScheduledAt).toLocaleDateString('en-NG')} at {preferredTime}
+                Scheduled for {new Date(props.inspection.l4ScheduledAt).toLocaleDateString(regionTag)} at {preferredTime}
               </div>
             )}
             {props.inspection.l4Agent && (
@@ -142,7 +146,7 @@ function Step4InspectionClient(props: Props) {
           <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
             <h3 className="text-lg font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
               <Calendar className="h-5 w-5" />
-              Schedule Inspection
+              {copyText('common.scheduleInspection')}
             </h3>
           </div>
           <div className="p-6 space-y-4">
@@ -170,7 +174,7 @@ function Step4InspectionClient(props: Props) {
               </select>
             </div>
             <div className="space-y-2">
-              <Label>Notes (optional)</Label>
+              <Label>{copyText('operations.notesOptional')}</Label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}

@@ -3,6 +3,7 @@ import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
+import { organisationInvitation, invitationLanguage } from '@/i18n/communication';
 import { sendEmail } from '@/lib/email';
 import { getAppUrl } from '@/lib/urls';
 import { normalizeInvitationPermissions } from '@/lib/estate-invitation-permissions';
@@ -166,16 +167,10 @@ export async function POST(
     try {
       await sendEmail({
         to: validated.email,
-        subject: `Property ownership invitation from ${user.fullName} on PropatiBox`,
-        html: `<div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h1 style="color: #1e3a5f;">Property Ownership Invitation</h1>
-          <p>${user.fullName} has invited you to claim ownership of property "${orgListing.listing.title}" on PropatiBox.</p>
-          ${validated.message ? `<blockquote style="margin:20px 0;padding:12px 16px;border-left:3px solid #10b981;color:#475569">${validated.message.replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character] || character)}</blockquote>` : ''}
-          <p>Click the button below to review the invitation and continue:</p>
-          <a href="${acceptUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Accept Ownership</a>
-          <p style="margin-top: 16px; color: #666;">If the button doesn't work, copy and paste this URL into your browser:<br/>${acceptUrl}</p>
-        </div>`,
-        text: `Property Ownership Invitation\n\n${user.fullName} has invited you to claim ownership of property "${orgListing.listing.title}" on PropatiBox.${validated.message ? `\n\nMessage:\n${validated.message}` : ''}\n\nAccept your invitation by visiting:\n${acceptUrl}\n\nIf you did not expect this invitation, you can ignore this email.`,
+        ...await organisationInvitation(await invitationLanguage(validated.email), {
+          kind: 'ownership', property: orgListing.listing.title, message: validated.message,
+          name: user.fullName, url: acceptUrl,
+        }),
       });
     } catch (emailError) {
       console.error('Failed to send owner invite email:', emailError);

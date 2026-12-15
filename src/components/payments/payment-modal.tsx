@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import { useState } from 'react';
@@ -37,6 +38,8 @@ export function PaymentModal({
   description,
   hasAgent = false,
 }: PaymentModalProps) {
+  const copyText = useTranslations();
+
   const [termsAccepted, setTermsAccepted] = useState(false);
   const initiatePayment = useInitiatePayment();
   const { toast } = useToast();
@@ -84,7 +87,7 @@ export function PaymentModal({
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Payment Confirmation</DialogTitle>
+          <DialogTitle>{copyText('sections.paymentConfirmation')}</DialogTitle>
           <DialogDescription>
             Review the payment details before proceeding to checkout
           </DialogDescription>
@@ -94,7 +97,7 @@ export function PaymentModal({
           {/* Amount Breakdown */}
           <div className="bg-muted/50 rounded-lg p-4 space-y-3">
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Payment Amount</span>
+              <span className="text-muted-foreground">{copyText('workspace.paymentAmount')}</span>
               <span className="font-semibold">{formatAmountFromKobo(breakdown.amount)}</span>
             </div>
 
@@ -107,7 +110,7 @@ export function PaymentModal({
 
             {breakdown.agentCommission > 0 && (
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Agent Commission</span>
+                <span className="text-muted-foreground">{copyText('workspace.agentCommission')}</span>
                 <span className="font-semibold">{formatAmountFromKobo(breakdown.agentCommission)}</span>
               </div>
             )}
@@ -137,7 +140,7 @@ export function PaymentModal({
               htmlFor="terms"
               className="text-sm leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
             >
-              I agree to the{' '}
+              {copyText('authentication.iAgreeToThe')}{' '}
               <a href="/terms-of-agreement" target="_blank" className="text-primary underline">
                 terms and conditions
               </a>{' '}
@@ -148,7 +151,7 @@ export function PaymentModal({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={initiatePayment.isPending}>
-            Cancel
+            {copyText('common.cancel')}
           </Button>
           <Button
             onClick={handleProceed}
@@ -157,7 +160,7 @@ export function PaymentModal({
             {initiatePayment.isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Processing...
+                {copyText('operations.processing')}
               </>
             ) : (
               <>

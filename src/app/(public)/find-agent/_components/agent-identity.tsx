@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { BadgeCheck, Clock3, CircleDashed } from "lucide-react";
 import type { PublicAgent } from "@/lib/agents/public-directory";
 import { Portrait } from "./portrait";
@@ -22,13 +23,15 @@ export function AgentAvatar({ agent, large = false }: { agent: PublicAgent; larg
 }
 
 export function CredentialStatus({ status }: { status: PublicAgent["credentialStatus"] }) {
+  const copyText = useTranslations();
+
   const verified = status === "verified";
   const pending = status === "pending";
   const Icon = verified ? BadgeCheck : pending ? Clock3 : CircleDashed;
   return (
     <span className={s.status} data-status={status}>
       <Icon size={15} aria-hidden />
-      {verified ? "Verified credential" : pending ? "Credential in review" : "Not verified"}
+      {verified ? copyText('discovery.verifiedCredential') : pending ? copyText('discovery.credentialInReview') : copyText('common.notVerified')}
     </span>
   );
 }

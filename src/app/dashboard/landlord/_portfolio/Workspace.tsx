@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import * as Tabs from '@radix-ui/react-tabs';
@@ -61,12 +62,14 @@ export function PageHead({
   actions: ReactNode;
   parent?: { id: string; name: string };
 }) {
+  const copyText = useTranslations();
+
   return (
     <header className={s.pageHead}>
       <div className="min-w-0">
         {status && (
-          <nav aria-label="Breadcrumb" className={s.breadcrumb}>
-            <Link href={propertiesPath}>My properties</Link>
+          <nav aria-label={copyText('workspace.breadcrumb')} className={s.breadcrumb}>
+            <Link href={propertiesPath}>{copyText('navigation.myProperties')}</Link>
             <ChevronRight size={13} />
             {parent && (
               <>
@@ -74,7 +77,7 @@ export function PageHead({
                 <ChevronRight size={13} />
               </>
             )}
-            <span>{parent ? 'Unit details' : 'Property details'}</span>
+            <span>{parent ? copyText('sections.unitDetails') : copyText('common.propertyDetails')}</span>
           </nav>
         )}
         <div className={s.inline}>
@@ -237,9 +240,11 @@ export function Sections({
   tab: string;
   onChange: (value: string) => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <Tabs.Root value={tab} onValueChange={onChange} activationMode="manual">
-      <Tabs.List aria-label="Details" className={s.tabs}>
+      <Tabs.List aria-label={copyText('common.details')} className={s.tabs}>
         {Object.keys(items).map((name) => (
           <Tabs.Trigger key={name} value={name}>
             {name}
@@ -289,15 +294,17 @@ export function Activity({ items, limit = 20 }: { items: EventItem[]; limit?: nu
 }
 
 export function Payments({ rows }: { rows: Payment[] }) {
+  const copyText = useTranslations();
+
   const released = rows.filter((p) => p.status === 'released');
   const total = released.reduce((sum, p) => sum + p.amount, 0);
   return (
     <Panel
-      title="Payment history"
+      title={copyText('workspace.paymentHistory')}
       icon={Landmark}
       action={
         <Link className={s.link} href={root + '/financials'}>
-          Financials <ArrowUpRight size={15} />
+          {copyText('navigation.financials')} <ArrowUpRight size={15} />
         </Link>
       }
     >

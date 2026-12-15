@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -82,6 +83,8 @@ export default function AgentClientsClient({
   initialClients: ClientRecord[];
   stats: ClientStats;
 }) {
+  const copyText = useTranslations();
+
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [dealFilter, setDealFilter] = useState('all');
@@ -153,13 +156,13 @@ export default function AgentClientsClient({
     <div className="space-y-5">
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <AgentPageHeader
-        title="Clients"
+        title={copyText('navigation.clients')}
         description="Contacts from your assignments, conversations and agreements."
 
         actions={
           <>
             <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportClientBook}>
-              Export
+              {copyText('common.export')}
             </SecondaryAction>
             <Link
               href="/dashboard/agent/leads?new=1"
@@ -244,7 +247,7 @@ export default function AgentClientsClient({
             onClick={() => setTypeFilter('all')}
             count={initialClients.length}
           >
-            All types
+            {copyText('common.allTypes')}
           </FilterPill>
           {Array.from(typeCounts).map(([type, count]) => (
             <FilterPill
@@ -273,7 +276,7 @@ export default function AgentClientsClient({
               }}
               className="ml-auto text-[11px] font-semibold text-red-600 hover:underline dark:text-red-400"
             >
-              Reset filters
+              {copyText('common.resetFilters')}
             </button>
           )}
         </div>
@@ -314,7 +317,7 @@ export default function AgentClientsClient({
                   setDealFilter('all');
                 }}
               >
-                Clear filters
+                {copyText('common.clearFilters')}
               </SecondaryAction>
             }
           />
@@ -342,7 +345,7 @@ export default function AgentClientsClient({
                         <BadgeCheck
                           size={15}
                           className="shrink-0 text-primary"
-                          aria-label="Identity verified"
+                          aria-label={copyText('common.identityVerified')}
                         />
                       )}
                     </div>
@@ -358,7 +361,7 @@ export default function AgentClientsClient({
                     </a>
                     <button
                       type="button"
-                      aria-label="Copy email"
+                      aria-label={copyText('workflow.copyEmail')}
                       className="shrink-0 p-1 text-muted-foreground hover:text-primary"
                       onClick={() => navigator.clipboard?.writeText(client.email)}
                     >
@@ -399,7 +402,7 @@ export default function AgentClientsClient({
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
-                        aria-label={`Actions for ${client.name}`}
+                        aria-label={copyText('workflow.actions', { value: client.name })}
                         className="rounded-lg p-2 hover:bg-muted"
                       >
                         <MoreVertical size={17} />
@@ -416,14 +419,14 @@ export default function AgentClientsClient({
                         <DropdownMenuItem asChild>
                           <a href={`tel:${client.phone}`}>
                             <Phone size={16} />
-                            Call
+                            {copyText('operations.call')}
                           </a>
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuItem asChild>
                         <a href={`mailto:${client.email}`}>
                           <Mail size={16} />
-                          Email
+                          {copyText('common.email')}
                         </a>
                       </DropdownMenuItem>
                     </DropdownMenuContent>

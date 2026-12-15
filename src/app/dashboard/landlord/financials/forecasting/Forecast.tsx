@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -35,6 +36,8 @@ type Saved = {
 };
 const builder = finance + '/scenario-builder';
 export default function Forecast() {
+  const copyText = useTranslations();
+
   const rent = useRecords<Schedule[]>(
     '/api/dashboard/landlord/rent',
     [],
@@ -64,7 +67,7 @@ export default function Forecast() {
   });
   return (
     <Finance
-      title="Financial forecasting"
+      title={copyText('sections.financialForecasting')}
       description="Plan around upcoming rent and compare your saved scenarios."
       actions={
         <>
@@ -119,7 +122,7 @@ export default function Forecast() {
             </small>
             <div>
               <Link className={s.btn + ' ' + f.light} href={root + '/revenue-forecast'}>
-                Revenue forecast <ArrowRight size={15} />
+                {copyText('sections.revenueForecast')} <ArrowRight size={15} />
               </Link>
             </div>
           </section>
@@ -149,7 +152,7 @@ export default function Forecast() {
               due.slice(0, 6).map((t) => (
                 <div key={t.id} className={s.row}>
                   <div className={s.grow}>
-                    <strong>{t.agreement?.listing?.title || 'Rent'}</strong>
+                    <strong>{t.agreement?.listing?.title || copyText('navigation.rent')}</strong>
                     <small>
                       {t.agreement?.tenant?.fullName} · {date(t.dueDate)}
                     </small>

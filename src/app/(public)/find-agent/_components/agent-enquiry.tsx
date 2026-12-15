@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from 'next-intl';
 import * as React from "react";
 import { AlertCircle, CheckCircle2, Loader2, MessageSquare } from "lucide-react";
 
@@ -40,6 +41,8 @@ function EnquiryForm({
   idPrefix: string;
   onSuccess?: (message: string) => void;
 }) {
+  const copyText = useTranslations();
+
   const [state, setState] = React.useState<SubmissionState>({ status: "idle" });
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -62,7 +65,7 @@ function EnquiryForm({
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(payload.error || "Your enquiry could not be sent. Please try again.");
+        throw new Error(payload.error || copyText('propertyTools.yourEnquiryCouldNotBeSentPleaseTryAgain'));
       }
 
       const message = `Your enquiry was sent to ${agent.name}.`;
@@ -72,7 +75,7 @@ function EnquiryForm({
     } catch (error) {
       setState({
         status: "error",
-        message: error instanceof Error ? error.message : "Your enquiry could not be sent.",
+        message: error instanceof Error ? error.message : copyText('discovery.yourEnquiryCouldNotBeSent'),
       });
     }
   }
@@ -83,9 +86,9 @@ function EnquiryForm({
         <span className="mx-auto grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
           <CheckCircle2 className="size-5" aria-hidden />
         </span>
-        <p className="mt-4 text-base font-semibold text-foreground">Enquiry sent</p>
+        <p className="mt-4 text-base font-semibold text-foreground">{copyText('discovery.enquirySent')}</p>
         <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
-          {state.message} The agent can reply directly to the contact details you supplied.
+          {state.message} {copyText('propertyTools.theAgentCanReplyDirectlyToTheContactDetails')}
         </p>
       </div>
     );
@@ -96,7 +99,7 @@ function EnquiryForm({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         <div>
           <label htmlFor={`${idPrefix}-name`} className="text-sm font-medium text-foreground">
-            Full name
+            {copyText('common.fullName')}
           </label>
           <Input
             id={`${idPrefix}-name`}
@@ -105,13 +108,13 @@ function EnquiryForm({
             minLength={2}
             maxLength={120}
             autoComplete="name"
-            placeholder="Your full name"
+            placeholder={copyText('workflow.name')}
             className="mt-1.5 h-11 border-border bg-background px-3 text-foreground placeholder:text-muted-foreground focus-visible:bg-background"
           />
         </div>
         <div>
           <label htmlFor={`${idPrefix}-phone`} className="text-sm font-medium text-foreground">
-            Phone <span className="font-normal text-muted-foreground">(optional)</span>
+            {copyText('common.phone')} <span className="font-normal text-muted-foreground">{copyText('workspace.optional')}</span>
           </label>
           <Input
             id={`${idPrefix}-phone`}
@@ -126,7 +129,7 @@ function EnquiryForm({
 
       <div>
         <label htmlFor={`${idPrefix}-email`} className="text-sm font-medium text-foreground">
-          Email
+          {copyText('common.email')}
         </label>
         <Input
           id={`${idPrefix}-email`}
@@ -141,7 +144,7 @@ function EnquiryForm({
 
       <div>
         <label htmlFor={`${idPrefix}-interest`} className="text-sm font-medium text-foreground">
-          What can {agent.name.split(" ")[0]} help with?
+          {copyText('listingActions.whatCanNameHelpWith', { name: agent.name.split(' ')[0] })}
         </label>
         <select
           id={`${idPrefix}-interest`}
@@ -149,7 +152,7 @@ function EnquiryForm({
           defaultValue=""
           className="mt-1.5 h-11 w-full rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value="">General property enquiry</option>
+          <option value="">{copyText('discovery.generalPropertyEnquiry')}</option>
           {agent.services.map((service) => (
             <option key={service} value={service}>
               {service}
@@ -160,7 +163,7 @@ function EnquiryForm({
 
       <div>
         <label htmlFor={`${idPrefix}-message`} className="text-sm font-medium text-foreground">
-          Enquiry
+          {copyText('discovery.enquiry')}
         </label>
         <Textarea
           id={`${idPrefix}-message`}
@@ -169,7 +172,7 @@ function EnquiryForm({
           minLength={20}
           maxLength={2000}
           rows={4}
-          placeholder="Describe the property, location, budget and timeline you have in mind."
+          placeholder={copyText('discovery.describeThePropertyLocationBudgetAndTimelineYouHave')}
           className="mt-1.5 min-h-28 border-border bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus-visible:bg-background"
         />
       </div>
@@ -190,10 +193,10 @@ function EnquiryForm({
         ) : (
           <MessageSquare className="size-4" aria-hidden />
         )}
-        {state.status === "sending" ? "Sending enquiry" : "Send enquiry"}
+        {state.status === "sending" ? copyText('discovery.sendingEnquiry') : copyText('discovery.sendEnquiry')}
       </Button>
       <p className="text-center text-xs leading-5 text-muted-foreground">
-        Your contact details are used only to reply to this enquiry.
+        {copyText('propertyTools.yourContactDetailsAreUsedOnlyToReplyTo')}
       </p>
     </form>
   );
@@ -208,6 +211,8 @@ export function AgentEnquiryDialog({
   className?: string;
   triggerLabel?: string;
 }) {
+  const copyText = useTranslations();
+
   const [completed, setCompleted] = React.useState<string | null>(null);
 
   return (
@@ -227,9 +232,9 @@ export function AgentEnquiryDialog({
       </DialogTrigger>
       <DialogContent className="max-h-[min(92dvh,44rem)] max-w-xl rounded-[14px] border-border bg-popover p-5 sm:p-6 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[18px]">
         <DialogHeader className="-mx-5 -mt-5 px-5 py-4 pr-14 sm:-mx-6 sm:-mt-6 sm:px-6">
-          <DialogTitle>Enquire with {agent.name}</DialogTitle>
+          <DialogTitle>{copyText('discovery.enquireWith')} {agent.name}</DialogTitle>
           <DialogDescription>
-            {agent.professionalTitle}. The enquiry is routed through PropatiBox.
+            {copyText('listingActions.titleTheEnquiryIsRoutedThroughPropatiBox', { title: agent.professionalTitle })}
           </DialogDescription>
         </DialogHeader>
         {completed ? (
@@ -237,13 +242,13 @@ export function AgentEnquiryDialog({
             <span className="mx-auto grid size-11 place-items-center rounded-full bg-primary/12 text-primary">
               <CheckCircle2 className="size-5" aria-hidden />
             </span>
-            <p className="mt-4 text-base font-semibold text-foreground">Enquiry sent</p>
+            <p className="mt-4 text-base font-semibold text-foreground">{copyText('discovery.enquirySent')}</p>
             <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
-              {completed} The agent can reply to the contact details you supplied.
+              {completed} {copyText('propertyTools.theAgentCanReplyToTheContactDetailsYou')}
             </p>
             <DialogClose asChild>
               <Button type="button" className="mt-5">
-                Close
+                {copyText('common.close')}
               </Button>
             </DialogClose>
           </div>
@@ -260,11 +265,13 @@ export function AgentEnquiryDialog({
 }
 
 export function AgentEnquiryPanel({ agent }: { agent: EnquiryAgent }) {
+  const copyText = useTranslations();
+
   return (
     <section id="enquire" aria-labelledby="enquire-heading" className={e.panel}>
-      <h2 id="enquire-heading">Send an enquiry</h2>
+      <h2 id="enquire-heading">{copyText('discovery.sendAnEnquiry')}</h2>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        Tell {agent.name.split(" ")[0]} what you’re looking for.
+        {copyText('listingActions.tellNameWhatYouReLookingFor', { name: agent.name.split(' ')[0] })}
       </p>
       <div className="mt-5">
         <EnquiryForm agent={agent} idPrefix={`profile-enquiry-${agent.id}`} />

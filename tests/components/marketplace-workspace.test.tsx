@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup } from './render-localized';
 import { describe, expect, it, vi } from 'vitest';
 import { eventMeta, eventHref } from '@/components/notifications/events';
 import { NotificationsDropdown } from '@/components/notifications/notifications-dropdown';

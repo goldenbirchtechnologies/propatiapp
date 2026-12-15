@@ -1,5 +1,7 @@
 'use client';
 
+import { useStaticLabel } from '@/i18n/labels';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useClerk, useUser } from '@clerk/nextjs';
@@ -86,6 +88,9 @@ export default function AccountMenu({
   userName,
   userAvatar,
 }: AccountMenuProps) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const [localOpen, setLocalOpen] = useState(false);
   const { user } = useUser();
   const { signOut } = useClerk();
@@ -195,9 +200,9 @@ export default function AccountMenu({
         <div className="relative z-10 px-3 pb-3 pt-2">
           <div className="mb-2 flex items-center gap-2">
             <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary dark:text-[#4edea3]">
-              {roleLabel}
+              {localLabel(roleLabel)}
             </span>
-            <span className="text-[11px] text-muted-foreground">Workspace</span>
+            <span className="text-[11px] text-muted-foreground">{copyText('navigation.workspace')}</span>
           </div>
           <p className="truncate text-sm font-semibold">{displayName}</p>
           {user?.primaryEmailAddress?.emailAddress && (
@@ -212,7 +217,7 @@ export default function AccountMenu({
           <DropdownMenuItem key={item.href} asChild className="my-0.5 cursor-pointer px-3 py-2.5">
             <Link href={item.href} onClick={close}>
               <MenuIcon>{item.icon}</MenuIcon>
-              {item.label}
+              {localLabel(item.label)}
             </Link>
           </DropdownMenuItem>
         ))}
@@ -228,7 +233,7 @@ export default function AccountMenu({
               >
                 <Link href={item.href} onClick={close}>
                   <MenuIcon>{item.icon}</MenuIcon>
-                  {item.label}
+                  {localLabel(item.label)}
                 </Link>
               </DropdownMenuItem>
             ))}
@@ -240,7 +245,7 @@ export default function AccountMenu({
           <DropdownMenuItem asChild className="my-0.5 cursor-pointer px-3 py-2.5">
             <Link href={links.onboarding.href} onClick={close}>
               <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
-              Finish onboarding
+              {copyText('dashboard.finishOnboarding')}
             </Link>
           </DropdownMenuItem>
         )}
@@ -249,7 +254,7 @@ export default function AccountMenu({
           className="my-0.5 cursor-pointer px-3 py-2.5 text-muted-foreground"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
-          Sign out
+          {copyText('navigation.signOut')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

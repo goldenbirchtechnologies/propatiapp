@@ -1,11 +1,15 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSignIn } from '@clerk/nextjs';
 import { ArrowLeft, CheckCircle, Eye, EyeOff } from 'lucide-react';
 
 function ResetPasswordForm() {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
@@ -23,7 +27,7 @@ function ResetPasswordForm() {
     if (!isLoaded) return;
     if (!token) {
       setIsValidating(false);
-      setError('Invalid or missing reset token.');
+      setError(copyText('authentication.invalidOrMissingResetToken'));
       return;
     }
     setIsValidating(false);
@@ -36,13 +40,13 @@ function ResetPasswordForm() {
     setError(null);
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(copyText('authentication.passwordsDoNotMatch'));
       setIsLoading(false);
       return;
     }
 
     if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError(copyText('authentication.passwordMustBeAtLeast8Characters'));
       setIsLoading(false);
       return;
     }
@@ -55,15 +59,14 @@ function ResetPasswordForm() {
       });
 
       if (result?.status === 'needs_first_factor') {
-        setError('Please verify your email before resetting your password.');
+        setError(copyText('authentication.pleaseVerifyYourEmailBeforeResettingYourPassword'));
       } else if (result?.status === 'success' || !result) {
         setIsSuccess(true);
       } else {
-        setError('Invalid or expired reset token. Please request a new one.');
+        setError(copyText('authentication.invalidOrExpiredResetTokenPleaseRequestANewOne'));
       }
-    } catch (err) {
-      // Clerk may throw for invalid tokens — show a friendly message
-      setError(err instanceof Error ? err.message : 'Failed to reset password.');
+    } catch {
+      setError(copyText('formErrors.password'));
     } finally {
       setIsLoading(false);
     }
@@ -81,16 +84,17 @@ function ResetPasswordForm() {
     return (
       <div className="min-h-screen bg-[#09090b] text-white flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-xl bg-[#006c49]/10 border border-[#006c49]/20 p-8 text-center">
+        <div className="flex justify-end"><LocaleSwitcher /></div>
           <CheckCircle className="h-12 w-12 text-[#006c49] mx-auto mb-4" />
-          <h2 className="text-2xl font-bold mb-2">Password reset successful</h2>
+          <h2 className="text-2xl font-bold mb-2">{copyText('authentication.passwordResetSuccessful')}</h2>
           <p className="text-zinc-400 mb-6">
-            Your password has been updated. You can now sign in with your new password.
+            {copyText('authentication.yourPasswordHasBeenUpdatedYouCanNowSignInWithYourNew')}
           </p>
           <button
             onClick={() => router.push('/sign-in')}
             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#006c49] hover:bg-[#006c49] text-white font-medium transition-colors"
           >
-            Go to Sign In
+            {copyText('authentication.goToSignIn')}
             <ArrowLeft className="h-4 w-4 rotate-180" />
           </button>
         </div>
@@ -101,12 +105,13 @@ function ResetPasswordForm() {
   return (
     <div className="min-h-screen bg-[#09090b] text-white flex items-center justify-center p-4">
       <div className="w-full max-w-md">
+        <div className="flex justify-end"><LocaleSwitcher /></div>
         <button
           onClick={() => router.push('/sign-in')}
           className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-white transition-colors mb-8"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Sign In
+          {copyText('authentication.backToSignIn')}
         </button>
 
         <div className="flex items-center gap-3 mb-8">
@@ -116,8 +121,8 @@ function ResetPasswordForm() {
             </svg>
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Set new password</h1>
-            <p className="text-zinc-400 text-sm mt-1">Enter your new password below.</p>
+            <h1 className="text-2xl font-bold tracking-tight">{copyText('authentication.setNewPassword')}</h1>
+            <p className="text-zinc-400 text-sm mt-1">{copyText('authentication.enterYourNewPasswordBelow')}</p>
           </div>
         </div>
 
@@ -130,7 +135,7 @@ function ResetPasswordForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-zinc-400 mb-2">
-              New password
+              {copyText('authentication.newPassword')}
             </label>
             <div className="relative">
               <input
@@ -138,13 +143,14 @@ function ResetPasswordForm() {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min. 8 characters"
+                placeholder={copyText('authentication.min8Characters')}
                 required
                 minLength={8}
                 className="w-full px-4 py-3 rounded-xl bg-[#18181b] border border-white/[0.07] text-white placeholder-zinc-600 focus:outline-none focus:border-[#006c49]/50 focus:ring-1 focus:ring-[#006c49]/50 transition-colors pr-12"
               />
               <button
                 type="button"
+                aria-label={showPassword ? copyText("authentication.hidePassword") : copyText("authentication.showPassword")}
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
               >
@@ -155,14 +161,14 @@ function ResetPasswordForm() {
 
           <div>
             <label htmlFor="confirmPassword" className="block text-sm font-medium text-zinc-400 mb-2">
-              Confirm new password
+              {copyText('authentication.confirmNewPassword')}
             </label>
             <input
               id="confirmPassword"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm your password"
+              placeholder={copyText('authentication.confirmYourPassword')}
               required
               className="w-full px-4 py-3 rounded-xl bg-[#18181b] border border-white/[0.07] text-white placeholder-zinc-600 focus:outline-none focus:border-[#006c49]/50 focus:ring-1 focus:ring-[#006c49]/50 transition-colors"
             />
@@ -176,7 +182,7 @@ function ResetPasswordForm() {
             {isLoading ? (
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
-              'Reset Password'
+              copyText('authentication.resetPassword')
             )}
           </button>
         </form>

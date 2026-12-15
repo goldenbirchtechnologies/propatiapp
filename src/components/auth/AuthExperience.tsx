@@ -1,5 +1,8 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
+import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import type { KeyboardEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -73,22 +76,26 @@ export function getAuthClerkAppearance(isDark: boolean) {
 }
 
 export function AuthLoading() {
+  const copyText = useTranslations();
+
   return (
     <div role="status" className={styles.loading}>
-      <span className="sr-only">Loading account form…</span>
+      <span className="sr-only">{copyText('authentication.loadingAccountForm')}</span>
     </div>
   );
 }
 
 function AuthShowcase() {
+  const copyText = useTranslations();
+
   return (
     <aside className={styles.showcase}>
       <div className={styles.scene} />
       <p className={styles.marketplace}>
         <SealCheckIcon weight="fill" size={22} aria-hidden />
-        Nigeria&apos;s verified property marketplace
+        {copyText('authentication.nigeriaSVerifiedPropertyMarketplace')}
       </p>
-      <h2>Your property,<br /><em>in one place.</em></h2>
+      <h2>{copyText('authentication.yourProperty')}<br /><em>{copyText('authentication.inOnePlace')}</em></h2>
     </aside>
   );
 }
@@ -104,19 +111,22 @@ export function AuthFrame({
   signInHref?: string;
   signUpHref?: string;
 }) {
+  const copyText = useTranslations();
+
   const { resolvedTheme, toggleTheme } = useTheme();
 
   return (
     <div className={styles.frame}>
       <div className={styles.workspace}>
         <header className={styles.header}>
-          <Link href="/" aria-label="PropatiBox home">
+          <Link href="/" aria-label={copyText('navigation.propatiboxHome')}>
             <Image src="/brand/propatibox-logo.svg" alt="PropatiBox" width={166} height={35} priority />
           </Link>
+          <div className="ml-auto"><LocaleSwitcher /></div>
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
+            aria-label={resolvedTheme === 'dark' ? copyText('navigation.lightMode') : copyText('navigation.darkMode')}
             className={styles.theme}
           >
             {resolvedTheme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
@@ -126,19 +136,19 @@ export function AuthFrame({
         <div id="auth-content" className={styles.content}>
           {children}
           <p className={styles.switchAccount}>
-            {signUp ? 'Already have an account?' : "Don’t have an account?"}{' '}
+            {signUp ? copyText('authentication.alreadyHaveAnAccount') : copyText('authentication.donTHaveAnAccount')}{' '}
             <Link href={signUp ? signInHref : signUpHref} className={styles.link}>
-              {signUp ? 'Sign in' : 'Sign up'}
+              {signUp ? copyText('navigation.signIn') : copyText('authentication.signUp')}
             </Link>
           </p>
         </div>
 
         <footer className={styles.footer}>
           <span>© 2026 PropatiBox</span>
-          <nav aria-label="Legal">
-            <Link href="/terms-of-agreement">Terms</Link>
-            <Link href="/privacy-policy">Privacy</Link>
-            <Link href="/cookies">Cookies</Link>
+          <nav aria-label={copyText('navigation.legal')}>
+            <Link href="/terms-of-agreement">{copyText('authentication.terms')}</Link>
+            <Link href="/privacy-policy">{copyText('authentication.privacy')}</Link>
+            <Link href="/cookies">{copyText('navigation.cookies')}</Link>
           </nav>
         </footer>
       </div>
@@ -148,8 +158,10 @@ export function AuthFrame({
 }
 
 export function AuthProgress({ step, onStepOne }: { step: 1 | 2; onStepOne: () => void }) {
+  const copyText = useTranslations();
+
   return (
-    <nav aria-label="Registration progress" className={styles.progress}>
+    <nav aria-label={copyText('authentication.registrationProgress')} className={styles.progress}>
       <button
         type="button"
         onClick={onStepOne}
@@ -157,11 +169,11 @@ export function AuthProgress({ step, onStepOne }: { step: 1 | 2; onStepOne: () =
         aria-current={step === 1 ? 'step' : undefined}
       >
         <span>{step === 1 ? '1' : <Check size={14} aria-hidden />}</span>
-        Account type
+        {copyText('authentication.accountType')}
       </button>
       <span aria-current={step === 2 ? 'step' : undefined}>
         <span>2</span>
-        Your details
+        {copyText('authentication.yourDetails')}
       </span>
     </nav>
   );
@@ -180,6 +192,8 @@ export function RoleCard({
   onSelect: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
+  const localLabel = useStaticLabel();
+
   const Icon = role.icon;
   return (
     <button
@@ -193,16 +207,18 @@ export function RoleCard({
       className={styles.role}
     >
       <span className={styles.icon}><Icon size={23} weight="duotone" aria-hidden /></span>
-      <span><strong>{role.title}</strong>{role.description}</span>
+      <span><strong>{localLabel(role.title)}</strong>{localLabel(role.description)}</span>
       <span className={styles.radio}>{selected && <Check size={13} strokeWidth={3} aria-hidden />}</span>
     </button>
   );
 }
 
 export function ContinueButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <button type="button" onClick={onClick} disabled={disabled} className={styles.primary}>
-      Continue <ArrowRight size={17} aria-hidden />
+      {copyText('common.continue')} <ArrowRight size={17} aria-hidden />
     </button>
   );
 }

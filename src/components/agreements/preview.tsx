@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -108,6 +109,8 @@ const typeLabels = {
 };
 
 function AgreementHeader({ agreement, currentUserRole }: { agreement: AgreementData; currentUserRole: string }) {
+  const copyText = useTranslations();
+
   const config = statusConfig[agreement.status];
 
   return (
@@ -133,21 +136,21 @@ function AgreementHeader({ agreement, currentUserRole }: { agreement: AgreementD
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted/30 rounded-lg">
         <div>
-          <p className="text-xs font-medium" style={{ color: 'var(--muted)' }}>Created</p>
+          <p className="text-xs font-medium" style={{ color: 'var(--muted)' }}>{copyText('common.created')}</p>
           <p className="font-medium" style={{ color: 'var(--text)' }}>{formatDate(agreement.createdAt)}</p>
         </div>
         <div>
-          <p className="text-xs font-medium" style={{ color: 'var(--muted)' }}>Updated</p>
+          <p className="text-xs font-medium" style={{ color: 'var(--muted)' }}>{copyText('common.updated')}</p>
           <p className="font-medium" style={{ color: 'var(--text)' }}>{formatDate(agreement.updatedAt)}</p>
         </div>
         {agreement.expiresAt && (
           <div>
-            <p className="text-xs font-medium" style={{ color: 'var(--muted)' }}>Expires</p>
+            <p className="text-xs font-medium" style={{ color: 'var(--muted)' }}>{copyText('common.expires')}</p>
             <p className="font-medium text-amber-600 dark:text-amber-400">{formatDate(agreement.expiresAt)}</p>
           </div>
         )}
         <div>
-          <p className="text-xs font-medium" style={{ color: 'var(--muted)' }}>Status</p>
+          <p className="text-xs font-medium" style={{ color: 'var(--muted)' }}>{copyText('common.status')}</p>
           <p className="font-medium" style={{ color: 'var(--text)' }}>{config.label}</p>
         </div>
       </div>
@@ -162,11 +165,13 @@ function PartyCard({ title, party, icon: Icon, isCurrentUser, role }: {
   isCurrentUser: boolean;
   role: 'landlord' | 'tenant';
 }) {
+  const copyText = useTranslations();
+
   return (
     <Card className={cn('relative', isCurrentUser && 'ring-2 ring-accent')}>
       {isCurrentUser && (
         <div className="absolute -top-2 -right-2 bg-accent text-white text-xs px-2 py-0.5 rounded-full font-medium">
-          You
+          {copyText('workflow.you')}
         </div>
       )}
       <CardHeader className="pb-3">
@@ -198,22 +203,24 @@ function PartyCard({ title, party, icon: Icon, isCurrentUser, role }: {
 import { Mail, Phone } from 'lucide-react';
 
 function PartiesSection({ agreement, currentUserRole, currentUserId }: { agreement: AgreementData; currentUserRole: string; currentUserId: string }) {
+  const copyText = useTranslations();
+
   const isLandlord = currentUserRole === 'landlord' && agreement.landlord.id === currentUserId;
   const isTenant = currentUserRole === 'tenant' && agreement.tenant.id === currentUserId;
 
   return (
     <div className="space-y-4">
-      <h3 className="font-heading font-semibold" style={{ color: 'var(--text)' }}>Parties</h3>
+      <h3 className="font-heading font-semibold" style={{ color: 'var(--text)' }}>{copyText('operations.parties')}</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <PartyCard
-          title="Landlord"
+          title={copyText('navigation.landlord')}
           party={agreement.landlord}
           icon={<Building className="h-5 w-5" />}
           isCurrentUser={isLandlord}
           role="landlord"
         />
         <PartyCard
-          title="Tenant"
+          title={copyText('navigation.tenant')}
           party={agreement.tenant}
           icon={<User className="h-5 w-5" />}
           isCurrentUser={isTenant}
@@ -244,12 +251,14 @@ function PartiesSection({ agreement, currentUserRole, currentUserId }: { agreeme
 }
 
 function PropertySection({ agreement }: { agreement: AgreementData }) {
+  const copyText = useTranslations();
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Home className="h-5 w-5" />
-          Property Details
+          {copyText('common.propertyDetails')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -274,7 +283,7 @@ function PropertySection({ agreement }: { agreement: AgreementData }) {
               <span>{agreement.property.address}, {agreement.property.city}, {agreement.property.state}</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Badge variant="outline">{agreement.type === 'rent' ? 'Rental' : agreement.type === 'sale' ? 'Sale' : 'Short Let'}</Badge>
+              <Badge variant="outline">{agreement.type === 'rent' ? 'Rental' : agreement.type === 'sale' ? copyText('workflow.sale') : copyText('discovery.shortLet')}</Badge>
             </div>
           </div>
         </div>
@@ -286,6 +295,8 @@ function PropertySection({ agreement }: { agreement: AgreementData }) {
 import { Home, MapPin } from 'lucide-react';
 
 function TermsSection({ agreement, currentUserRole }: { agreement: AgreementData; currentUserRole: string }) {
+  const copyText = useTranslations();
+
   const terms = agreement.terms;
   const isRent = agreement.type === 'rent' || agreement.type === 'short_let';
 
@@ -303,7 +314,7 @@ function TermsSection({ agreement, currentUserRole }: { agreement: AgreementData
             <TermItem label="Monthly Rent" value={formatCurrency(terms.rentAmount)} icon={<DollarSign className="h-4 w-4" />} />
           )}
           {isRent && terms.depositAmount && (
-            <TermItem label="Security Deposit" value={formatCurrency(terms.depositAmount)} icon={<Key className="h-4 w-4" />} />
+            <TermItem label={copyText('workflow.deposit')} value={formatCurrency(terms.depositAmount)} icon={<Key className="h-4 w-4" />} />
           )}
           {agreement.type === 'sale' && terms.salePrice && (
             <TermItem label="Sale Price" value={formatCurrency(terms.salePrice)} icon={<DollarSign className="h-4 w-4" />} />
@@ -320,13 +331,13 @@ function TermsSection({ agreement, currentUserRole }: { agreement: AgreementData
           )}
 
           {isRent && terms.paymentFrequency && (
-            <TermItem label="Payment Frequency" value={terms.paymentFrequency.replace('_', ' ')} icon={<Calendar className="h-4 w-4" />} />
+            <TermItem label={copyText('operations.paymentFrequency')} value={terms.paymentFrequency.replace('_', ' ')} icon={<Calendar className="h-4 w-4" />} />
           )}
           {isRent && terms.dueDay && (
-            <TermItem label="Due Date" value={`Day ${terms.dueDay} of each period`} icon={<Calendar className="h-4 w-4" />} />
+            <TermItem label={copyText('common.dueDate')} value={`Day ${terms.dueDay} of each period`} icon={<Calendar className="h-4 w-4" />} />
           )}
           {terms.maintenanceResponsibility && (
-            <TermItem label="Maintenance" value={terms.maintenanceResponsibility} icon={<Shield className="h-4 w-4" />} />
+            <TermItem label={copyText('navigation.maintenance')} value={terms.maintenanceResponsibility} icon={<Shield className="h-4 w-4" />} />
           )}
         </div>
 
@@ -384,6 +395,8 @@ function SignaturesSection({ agreement, currentUserRole, currentUserId, onSign }
   currentUserId: string;
   onSign?: (agreementId: string, role: 'landlord' | 'tenant') => Promise<void>;
 }) {
+  const copyText = useTranslations();
+
   const isLandlord = currentUserRole === 'landlord' && agreement.landlord.id === currentUserId;
   const isTenant = currentUserRole === 'tenant' && agreement.tenant.id === currentUserId;
   const canSignLandlord = isLandlord && !agreement.signatures.landlord && (agreement.status === 'pending_landlord' || agreement.status === 'tenant_signed');
@@ -405,7 +418,7 @@ function SignaturesSection({ agreement, currentUserRole, currentUserId, onSign }
               </div>
               <div>
                 <p className="font-semibold" style={{ color: 'var(--text)' }}>{party.name}</p>
-                <p className="text-xs" style={{ color: 'var(--muted)' }}>{role === 'landlord' ? 'Landlord' : 'Tenant'}</p>
+                <p className="text-xs" style={{ color: 'var(--muted)' }}>{role === 'landlord' ? copyText('navigation.landlord') : copyText('navigation.tenant')}</p>
               </div>
             </div>
             {signature ? (
@@ -419,7 +432,7 @@ function SignaturesSection({ agreement, currentUserRole, currentUserId, onSign }
                 Sign Now
               </Button>
             ) : (
-              <Badge variant="secondary">Pending</Badge>
+              <Badge variant="secondary">{copyText('common.pending')}</Badge>
             )}
           </div>
         </CardHeader>
@@ -447,7 +460,7 @@ function SignaturesSection({ agreement, currentUserRole, currentUserId, onSign }
 
   return (
     <div className="space-y-4">
-      <h3 className="font-heading font-semibold" style={{ color: 'var(--text)' }}>Signatures</h3>
+      <h3 className="font-heading font-semibold" style={{ color: 'var(--text)' }}>{copyText('workflow.signatures')}</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {renderSignature('landlord', agreement.signatures.landlord)}
         {renderSignature('tenant', agreement.signatures.tenant)}
@@ -519,6 +532,8 @@ export function AgreementPreview({
   className,
   showActions = true,
 }: AgreementPreviewProps) {
+  const copyText = useTranslations();
+
   const [activeTab, setActiveTab] = React.useState<'preview' | 'terms' | 'signatures' | 'audit'>('preview');
 
   const isLandlord = currentUserRole === 'landlord' && agreement.landlord.id === currentUserId;
@@ -532,9 +547,9 @@ export function AgreementPreview({
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'preview' | 'terms' | 'signatures' | 'audit')} className="w-full">
         <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="preview">Overview</TabsTrigger>
-          <TabsTrigger value="terms">Terms</TabsTrigger>
-          <TabsTrigger value="signatures">Signatures</TabsTrigger>
+          <TabsTrigger value="preview">{copyText('navigation.overview')}</TabsTrigger>
+          <TabsTrigger value="terms">{copyText('authentication.terms')}</TabsTrigger>
+          <TabsTrigger value="signatures">{copyText('workflow.signatures')}</TabsTrigger>
           <TabsTrigger value="audit">Audit Trail</TabsTrigger>
         </TabsList>
 
@@ -565,7 +580,7 @@ export function AgreementPreview({
                   <TooltipTrigger asChild>
                     <Button variant="outline" onClick={() => onDownload?.(agreement.id)}>
                       <Download className="mr-2 h-4 w-4" />
-                      Download PDF
+                      {copyText('common.downloadPdf')}
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>Download signed PDF</TooltipContent>
@@ -574,12 +589,12 @@ export function AgreementPreview({
             )}
             <Button variant="outline" onClick={() => onPrint?.(agreement.id)}>
               <Printer className="mr-2 h-4 w-4" />
-              Print
+              {copyText('workflow.print')}
             </Button>
             {!isFullySigned && (canSign || currentUserRole === 'admin') && (
               <Button variant="outline" onClick={() => onReject?.(agreement.id, '')}>
                 <X className="mr-2 h-4 w-4" />
-                Reject
+                {copyText('common.reject')}
               </Button>
             )}
           </div>
@@ -609,6 +624,8 @@ export function AgreementPreviewModal({
   isOpen: boolean;
   onClose: () => void;
 }) {
+  const copyText = useTranslations();
+
   if (!isOpen) return null;
 
   return (
@@ -634,11 +651,11 @@ export function AgreementPreviewModal({
           />
         </ScrollArea>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Close</Button>
+          <Button variant="outline" onClick={onClose}>{copyText('common.close')}</Button>
           {agreement.pdfUrl && (
             <Button onClick={() => onDownload?.(agreement.id)}>
               <Download className="mr-2 h-4 w-4" />
-              Download PDF
+              {copyText('common.downloadPdf')}
             </Button>
           )}
         </DialogFooter>
@@ -654,6 +671,8 @@ export function AgreementListItem({
   agreement: AgreementData;
   onClick?: () => void;
 }) {
+  const copyText = useTranslations();
+
   const config = statusConfig[agreement.status];
 
   return (
@@ -673,7 +692,7 @@ export function AgreementListItem({
             <div className="flex flex-wrap items-center gap-4 text-sm" style={{ color: 'var(--muted)' }}>
               <span className="truncate">{agreement.property.address}, {agreement.property.city}</span>
               <AppIcon name={typeLabels[agreement.type]} className="lucide" />
-              <span>Ref: <code className="font-mono">{agreement.reference}</code></span>
+              <span>{copyText('workflow.ref')} <code className="font-mono">{agreement.reference}</code></span>
             </div>
           </div>
           <div className="flex flex-col items-end gap-2 flex-shrink-0">
@@ -712,7 +731,7 @@ export function AgreementListItem({
             </div>
             {onClick && (
               <Button variant="ghost" size="sm" onClick={onClick}>
-                View Details
+                {copyText('dashboard.viewDetails')}
               </Button>
             )}
           </div>

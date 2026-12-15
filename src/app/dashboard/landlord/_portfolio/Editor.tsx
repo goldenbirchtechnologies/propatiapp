@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Check, ChevronRight, LockKeyhole } from 'lucide-react';
@@ -42,6 +43,8 @@ export function Editor({
   sidebar?: ReactNode;
   back?: string;
 }) {
+  const copyText = useTranslations();
+
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(step);
   useEffect(() => {
@@ -54,8 +57,8 @@ export function Editor({
     <div className={s.workspace}>
       <header className={s.pageHead}>
         <div>
-          <nav className={s.breadcrumb} aria-label="Breadcrumb">
-            <Link href={back}>My properties</Link>
+          <nav className={s.breadcrumb} aria-label={copyText('workspace.breadcrumb')}>
+            <Link href={back}>{copyText('navigation.myProperties')}</Link>
             <ChevronRight size={14} />
             {title}
           </nav>
@@ -109,7 +112,7 @@ export function Editor({
             </div>
           )}
           <div className={styles.caption}>
-            Step {step + 1} of {steps.length} <span>·</span> {steps[step]}
+            {copyText('common.step')} {step + 1} of {steps.length} <span>·</span> {steps[step]}
           </div>
           {children}
           <footer className={styles.footer}>{footer}</footer>

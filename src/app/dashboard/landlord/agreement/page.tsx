@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
@@ -14,6 +15,8 @@ export const metadata = {
 };
 
 export default async function LandlordAgreementPage() {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'landlord') redirect('/dashboard');
 
@@ -48,7 +51,7 @@ export default async function LandlordAgreementPage() {
 
         <div className="glass-card">
           <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">All Agreements</h3>
+            <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{copyText('operations.allAgreements')}</h3>
           </div>
           <div className="p-6">
             {agreements.length === 0 ? (
@@ -60,12 +63,12 @@ export default async function LandlordAgreementPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="text-zinc-600 dark:text-zinc-400 border-b">
                     <tr>
-                      <th className="py-3 font-medium">Property</th>
-                      <th className="py-3 font-medium">Tenant</th>
-                      <th className="py-3 font-medium">Type</th>
-                      <th className="py-3 font-medium">Rent</th>
-                      <th className="py-3 font-medium">Period</th>
-                      <th className="py-3 font-medium">Status</th>
+                      <th className="py-3 font-medium">{copyText('common.property')}</th>
+                      <th className="py-3 font-medium">{copyText('navigation.tenant')}</th>
+                      <th className="py-3 font-medium">{copyText('common.type')}</th>
+                      <th className="py-3 font-medium">{copyText('navigation.rent')}</th>
+                      <th className="py-3 font-medium">{copyText('common.period')}</th>
+                      <th className="py-3 font-medium">{copyText('common.status')}</th>
                     </tr>
                   </thead>
                   <tbody>

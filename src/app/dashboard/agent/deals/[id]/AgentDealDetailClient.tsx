@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -82,6 +83,8 @@ export default function AgentDealDetailClient({
   deal: DetailDeal;
   signatures: Signature[];
 }) {
+  const copyText = useTranslations();
+
   const [tab, setTab] = useState<Tab>('overview');
 
   const status = statusMeta(deal.status);
@@ -115,7 +118,7 @@ export default function AgentDealDetailClient({
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
               >
                 <Share2 className="h-4 w-4 text-zinc-500" />
-                Share
+                {copyText('common.share')}
               </a>
             ) : null}
             <button
@@ -124,7 +127,7 @@ export default function AgentDealDetailClient({
               className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-900 transition-colors hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
             >
               <FileDown className="h-4 w-4 text-zinc-500" />
-              Export PDF
+              {copyText('discovery.exportPDF')}
             </button>
             <button
               type="button"
@@ -200,7 +203,7 @@ export default function AgentDealDetailClient({
           <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
             <span>Transaction Progress</span>
             <span className="font-mono-numeric text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-              Stage {stageIndex + 1} of {STEPS.length} ({Math.round((progress / 100) * 100)}% Complete)
+              {copyText('common.stage')} {stageIndex + 1} of {STEPS.length} ({Math.round((progress / 100) * 100)}% Complete)
             </span>
           </div>
           <div className="relative h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
@@ -274,21 +277,21 @@ export default function AgentDealDetailClient({
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-[var(--sovereign-hover)] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
           >
             <CheckSquare className="h-4 w-4" />
-            View agreements
+            {copyText('common.viewAgreements')}
           </Link>
           <Link
             href="/dashboard/agent/commission-ledger"
             className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-[13px] font-medium text-zinc-900 shadow-sm transition-colors hover:bg-zinc-50 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
           >
             <CircleDollarSign className="h-5 w-5 text-primary dark:text-[#4edea3]" />
-            Commission ledger
+            {copyText('navigation.commissionLedger')}
           </Link>
           <Link
             href="/dashboard/agent/payments"
             className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-[13px] font-medium text-zinc-900 shadow-sm transition-colors hover:bg-zinc-50 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
           >
             <Receipt className="h-5 w-5 text-zinc-500" />
-            Payment records
+            {copyText('navigation.paymentRecords')}
           </Link>
           <div className="ml-auto flex items-center gap-2">
             <Link
@@ -296,7 +299,7 @@ export default function AgentDealDetailClient({
               className="inline-flex items-center gap-1.5 rounded-lg bg-red-500/10 px-3.5 py-2.5 text-[13px] font-medium text-red-700 transition-colors hover:bg-red-500/20 dark:text-red-400"
             >
               <Scale className="h-4 w-4" />
-              Open messages
+              {copyText('navigation.openMessages')}
             </Link>
           </div>
         </div>
@@ -381,6 +384,8 @@ function OverviewTab({
   commission: number;
   stampDuty: number;
 }) {
+  const copyText = useTranslations();
+
   const legalFee = Math.round(consideration * 0.05);
   const agencyFee = Math.round(consideration * 0.05);
 
@@ -390,14 +395,14 @@ function OverviewTab({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <ActionCard
           icon={<Building2 className="h-5 w-5" />}
-          title="View Listing"
+          title={copyText('common.viewListing')}
           description="Inspect property specifications, floor plans, and vacant possession schedule."
           href="/dashboard/agent/listings"
           meta={deal.property?.id ?? '—'}
         />
         <ActionCard
           icon={<Calendar className="h-5 w-5" />}
-          title="Schedule Inspection"
+          title={copyText('common.scheduleInspection')}
           description="Book land re-verification or move-in inventory check with an authorised surveyor."
           href="/dashboard/agent/inspections/new"
           meta="Book Site Visit"
@@ -437,8 +442,8 @@ function OverviewTab({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <InfoTile
               icon={<Home className="h-4 w-4" />}
-              label="Registered Property"
-              title={deal.property?.title ?? 'Untitled listing'}
+              label={copyText('workflow.property')}
+              title={deal.property?.title ?? copyText('workspace.untitledListing')}
               body={
                 deal.property?.area
                   ? `${deal.property.area}${deal.property.city ? ` · ${deal.property.city}` : ''}`
@@ -449,7 +454,7 @@ function OverviewTab({
             <InfoTile
               icon={<Handshake className="h-4 w-4" />}
               label="Counterparty / Payer"
-              title={deal.tenant?.fullName ?? deal.landlord?.fullName ?? 'Unassigned'}
+              title={deal.tenant?.fullName ?? deal.landlord?.fullName ?? copyText('common.unassigned')}
               body={deal.tenant?.email ?? deal.landlord?.email ?? undefined}
               verified={deal.headTenantVerified}
               badge={deal.tenant?.fullName ?? 'KYC'}
@@ -548,7 +553,7 @@ function OverviewTab({
               value={agencyFee}
             />
             {stampDuty > 0 ? (
-              <LedgerRow icon={<Percent className="h-4 w-4" />} label="Stamp duty" value={stampDuty} />
+              <LedgerRow icon={<Percent className="h-4 w-4" />} label={copyText('common.stampDuty')} value={stampDuty} />
             ) : null}
           </div>
 
@@ -558,7 +563,7 @@ function OverviewTab({
               <span className="font-mono-numeric">NGN Breakdown</span>
             </div>
             <div className="flex items-baseline justify-between">
-              <span className="text-sm font-semibold text-zinc-900 dark:text-white">Estimated total</span>
+              <span className="text-sm font-semibold text-zinc-900 dark:text-white">{copyText('discovery.estimatedTotal')}</span>
               <span className="font-mono-numeric text-xl font-bold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                 {formatNairaValue(escrowTotalValue(consideration, deal.cautionDeposit, stampDuty))}
               </span>
@@ -823,6 +828,8 @@ function UsersIcon() {
 // ─── Documents ───────────────────────────────────────────────────────────────
 
 function DocumentsTab({ deal }: { deal: DetailDeal }) {
+  const copyText = useTranslations();
+
   const docs: {
     id: string;
     name: string;
@@ -858,7 +865,7 @@ function DocumentsTab({ deal }: { deal: DetailDeal }) {
           </p>
         </div>
         <span className="self-start rounded-full bg-primary/10 px-3 py-1 font-mono-numeric text-xs font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3] sm:self-auto">
-          {available.length} Document{available.length === 1 ? '' : 's'} Available
+          {available.length} {copyText('common.document')}{available.length === 1 ? '' : 's'} {copyText('common.available')}
         </span>
       </div>
 
@@ -874,16 +881,16 @@ function DocumentsTab({ deal }: { deal: DetailDeal }) {
             <thead className="border-b border-zinc-200 bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-800/50">
               <tr>
                 <th className="px-4 py-3 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-                  Name
+                  {copyText('common.name')}
                 </th>
                 <th className="px-4 py-3 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-                  Type
+                  {copyText('common.type')}
                 </th>
                 <th className="px-4 py-3 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-                  Issued
+                  {copyText('common.issued')}
                 </th>
                 <th className="px-4 py-3 text-right text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-                  Action
+                  {copyText('common.action')}
                 </th>
               </tr>
             </thead>
@@ -908,7 +915,7 @@ function DocumentsTab({ deal }: { deal: DetailDeal }) {
                       className="inline-flex items-center gap-1 rounded bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      Download
+                      {copyText('common.download')}
                     </a>
                   </td>
                 </tr>
@@ -942,6 +949,8 @@ function InfoTile({
   badge?: string;
   figures?: { label: string; value: number; note: string }[];
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="space-y-2 rounded-xl bg-zinc-50 p-3.5 dark:bg-zinc-800/60">
       <div className="flex items-center gap-2 text-[11px] text-zinc-600 dark:text-zinc-400">
@@ -975,7 +984,7 @@ function InfoTile({
             {badge}
           </span>
           <span className="shrink-0 rounded bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-            Verified
+            {copyText('common.verified')}
           </span>
         </div>
       ) : null}

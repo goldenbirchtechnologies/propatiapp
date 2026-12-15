@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHead, s } from '../../_portfolio/Workspace';
 import ui from '../../_workspace.module.css';
@@ -118,6 +119,8 @@ function toIso(value: string) {
 }
 
 export default function NewAgreementPage() {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const createAgreement = useCreateAgreement();
@@ -238,7 +241,7 @@ export default function NewAgreementPage() {
       const response = await fetch('/api/documents', { method: 'POST', body });
       const result = await response.json();
       if (!response.ok || !result.document?.id || !result.document?.url)
-        throw new Error(result.error || 'Upload failed');
+        throw new Error(result.error || copyText('workflow.uploadFailed'));
       setUploaded({
         name: file.name,
         size: file.size,
@@ -304,7 +307,7 @@ export default function NewAgreementPage() {
           actions={
             <button className={s.btn} onClick={() => router.push('/dashboard/landlord/agreements')}>
               <ArrowLeft size={16} />
-              All agreements
+              {copyText('operations.allAgreements')}
             </button>
           }
         />
@@ -312,14 +315,14 @@ export default function NewAgreementPage() {
           <p role="alert">
             Could not load properties or templates.{' '}
             <button className={s.link} onClick={() => window.location.reload()}>
-              Try again
+              {copyText('common.tryAgain')}
             </button>
           </p>
         )}
         <nav
           ref={stepRef}
           style={{ scrollMarginTop: '5rem' }}
-          aria-label="Agreement creation steps"
+          aria-label={copyText('operations.agreementCreationSteps')}
           className={ui.stepper}
         >
           {steps.map((item, index) => (
@@ -380,7 +383,7 @@ export default function NewAgreementPage() {
                   >
                     <UploadCloud className="mb-3 h-5 w-5 text-emerald-600" />
                     <span className="block text-sm font-semibold text-zinc-900 dark:text-white">
-                      Upload existing agreement
+                      {copyText('operations.uploadExistingAgreement')}
                     </span>
                     <span className="mt-1 block text-xs text-zinc-500">
                       PDF or DOCX, up to 10 MB. Enter the terms in the next step.
@@ -442,7 +445,7 @@ export default function NewAgreementPage() {
                           </span>
                           <span className="block text-xs text-zinc-500">
                             {(uploaded.size / 1024 / 1024).toFixed(1)} MB ·{' '}
-                            {uploaded.status === 'uploading' ? 'Uploading…' : 'Stored for review'}
+                            {uploaded.status === 'uploading' ? copyText('workspace.uploading') : 'Stored for review'}
                           </span>
                         </span>
                         <button
@@ -469,7 +472,7 @@ export default function NewAgreementPage() {
                 )}
                 <div className="grid gap-5 md:grid-cols-2">
                   <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor="listingId">Managed property</Label>
+                    <Label htmlFor="listingId">{copyText('operations.managedProperty')}</Label>
                     <select
                       id="listingId"
                       value={form.listingId}
@@ -490,7 +493,7 @@ export default function NewAgreementPage() {
                       className="h-10 w-full rounded-md border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
                     >
                       <option value="">
-                        {loading ? 'Loading properties…' : 'Select a property'}
+                        {loading ? copyText('discovery.loadingProperties') : copyText('workspace.selectAProperty')}
                       </option>
                       {listings.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -530,7 +533,7 @@ export default function NewAgreementPage() {
                           : 'Standard residential tenancy'}
                       </option>
                       {selectedListing?.listingType === 'sale' && (
-                        <option value="sale">Sale</option>
+                        <option value="sale">{copyText('workflow.sale')}</option>
                       )}
                       <option value="short_let">Serviced or short-let accommodation</option>
                       <option value="share">Shared accommodation</option>
@@ -551,7 +554,7 @@ export default function NewAgreementPage() {
                 </div>
                 <div className="grid gap-5 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="startDate">Commencement date</Label>
+                    <Label htmlFor="startDate">{copyText('operations.commencementDate')}</Label>
                     <Input
                       id="startDate"
                       type="date"
@@ -560,7 +563,7 @@ export default function NewAgreementPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="endDate">Expiry date</Label>
+                    <Label htmlFor="endDate">{copyText('workspace.expiryDate')}</Label>
                     <Input
                       id="endDate"
                       type="date"
@@ -589,9 +592,9 @@ export default function NewAgreementPage() {
                       }
                       className="h-10 w-full rounded-md border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-white"
                     >
-                      <option value="monthly">Monthly</option>
-                      <option value="quarterly">Quarterly</option>
-                      <option value="annually">Annually</option>
+                      <option value="monthly">{copyText('common.monthly')}</option>
+                      <option value="quarterly">{copyText('operations.quarterly')}</option>
+                      <option value="annually">{copyText('operations.annually')}</option>
                     </select>
                   </div>
                   <div className="space-y-2">
@@ -602,7 +605,7 @@ export default function NewAgreementPage() {
                       min="0"
                       value={form.cautionDeposit}
                       onChange={(event) => set('cautionDeposit', event.target.value)}
-                      placeholder="Optional"
+                      placeholder={copyText('common.optional')}
                     />
                   </div>
                   <div className="space-y-2">
@@ -613,7 +616,7 @@ export default function NewAgreementPage() {
                       min="0"
                       value={form.serviceCharge}
                       onChange={(event) => set('serviceCharge', event.target.value)}
-                      placeholder="Optional"
+                      placeholder={copyText('common.optional')}
                     />
                   </div>
                   <div className="space-y-2">
@@ -627,16 +630,16 @@ export default function NewAgreementPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="jurisdictionState">Jurisdiction</Label>
+                    <Label htmlFor="jurisdictionState">{copyText('workflow.jurisdiction')}</Label>
                     <Input
                       id="jurisdictionState"
                       value={form.jurisdictionState}
                       onChange={(event) => set('jurisdictionState', event.target.value)}
-                      placeholder={selectedListing?.state || 'State'}
+                      placeholder={selectedListing?.state || copyText('common.state')}
                     />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor="specialClauses">Special clauses</Label>
+                    <Label htmlFor="specialClauses">{copyText('workflow.clauses')}</Label>
                     <Textarea
                       id="specialClauses"
                       rows={5}
@@ -669,17 +672,17 @@ export default function NewAgreementPage() {
                     }
                   />
                   <ReviewItem
-                    label="Property"
+                    label={copyText('common.property')}
                     value={selectedListing?.title ?? 'Property not selected'}
                   />
-                  <ReviewItem label="Tenant" value={form.tenantId || 'Tenant not provided'} />
+                  <ReviewItem label={copyText('navigation.tenant')} value={form.tenantId || 'Tenant not provided'} />
                   <ReviewItem
                     label="Agreement period"
                     value={`${dateLabel(form.startDate)} → ${dateLabel(form.endDate)}`}
                   />
                   <ReviewItem label="Financial commitment" value={money(total)} />
                   <ReviewItem
-                    label="Verification"
+                    label={copyText('navigation.verification')}
                     value="Not verified — confirmation required before signing"
                     warning
                   />
@@ -710,7 +713,7 @@ export default function NewAgreementPage() {
                 }
               >
                 <ArrowLeft size={16} />
-                {step === 1 ? 'Cancel' : 'Previous'}
+                {step === 1 ? copyText('common.cancel') : copyText('common.previous')}
               </Button>
               {!canContinue && (
                 <p role="status">
@@ -727,7 +730,7 @@ export default function NewAgreementPage() {
                   onClick={() => setStep(step + 1)}
                   disabled={!canContinue}
                 >
-                  Continue <ArrowRight size={16} />
+                  {copyText('common.continue')} <ArrowRight size={16} />
                 </Button>
               ) : (
                 <Button
@@ -751,16 +754,16 @@ export default function NewAgreementPage() {
                 <FilePenLine size={18} />
                 Draft summary
               </h2>
-              <small>Step {step} of 3</small>
+              <small>{copyText('common.step')} {step} of 3</small>
             </div>
             <InfoRow
               icon={<Building2 className="h-4 w-4" />}
-              label="Property"
+              label={copyText('common.property')}
               value={selectedListing?.title ?? 'Not selected'}
             />
             <InfoRow
               icon={<Users className="h-4 w-4" />}
-              label="Tenant"
+              label={copyText('navigation.tenant')}
               value={form.tenantId || 'Not provided'}
             />
             <InfoRow
@@ -774,7 +777,7 @@ export default function NewAgreementPage() {
             />
             <InfoRow
               icon={<FileText className="h-4 w-4" />}
-              label="Source"
+              label={copyText('operations.source')}
               value={
                 form.source === 'template'
                   ? (selectedTemplate?.name ?? 'Template pending')
@@ -807,8 +810,8 @@ export default function NewAgreementPage() {
                   className="pl-9"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  aria-label="Search templates"
-                  placeholder="Search templates"
+                  aria-label={copyText('operations.searchTemplates')}
+                  placeholder={copyText('operations.searchTemplates')}
                 />
               </div>
             </div>
@@ -841,7 +844,7 @@ export default function NewAgreementPage() {
                         </span>
                       </span>
                       <span className="rounded bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-                        Active
+                        {copyText('common.active')}
                       </span>
                     </div>
                   </button>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SectionPanel, SaveBar, TextField, TextAreaField, type SaveState, Field } from '../_components/parts';
 import { ChoiceField } from '../_components/ChoiceField';
@@ -34,6 +35,8 @@ export function SectionPreferences({
   error?: string;
   onSave: (values: PreferencesValues) => void;
 }) {
+  const copyText = useTranslations();
+
   const [values, setValues] = useState<PreferencesValues>(initial);
   const set = <K extends keyof PreferencesValues>(key: K, value: PreferencesValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
@@ -63,7 +66,7 @@ export function SectionPreferences({
         />
         <TextField
           id="preferredBedrooms"
-          label="Bedrooms"
+          label={copyText('common.bedrooms')}
           type="number"
           min={0}
           max={20}

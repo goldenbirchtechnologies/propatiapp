@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { BottomSheet } from '@/lib/mobile-utils';
 import SearchFilters, { SearchFilters as SearchFiltersType } from './SearchFilters';
@@ -19,6 +20,8 @@ export default function MobileFilterSheet({
   initialFilters,
   onApplyFilters,
 }: MobileFilterSheetProps) {
+  const copyText = useTranslations();
+
   const [tempFilters, setTempFilters] = useState<SearchFiltersType>(initialFilters);
 
   const handleFilterChange = (filters: SearchFiltersType) => {
@@ -46,7 +49,7 @@ export default function MobileFilterSheet({
     <BottomSheet
       isOpen={isOpen}
       onClose={handleClose}
-      title="Filter Properties"
+      title={copyText('discovery.filterProperties')}
       snapPoints={[90]}
       showHandle={true}
       className="flex flex-col"
@@ -65,13 +68,13 @@ export default function MobileFilterSheet({
           onClick={handleReset}
           className="flex-1 px-6 py-3 border border-border text-foreground font-medium rounded-lg hover:bg-muted active:bg-muted/80 transition-colors"
         >
-          Reset
+          {copyText('common.reset')}
         </button>
         <button
           onClick={handleApply}
           className="flex-1 px-6 py-3 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary/90 active:bg-primary/80 transition-colors"
         >
-          Apply Filters
+          {copyText('discovery.applyFilters')}
         </button>
       </div>
     </BottomSheet>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { HeartHandshake, Home, Loader2, MessageSquare, Phone, ShieldCheck, UserRound } from 'lucide-react';
 import {
@@ -45,6 +46,8 @@ const EMPTY: ProfileDraft = {
 };
 
 export default function TenantProfileStep({ onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [draft, setDraft] = useState<ProfileDraft>(EMPTY);
   const [phone, setPhone] = useState('');
   const [phonePhase, setPhonePhase] = useState<'request' | 'verify' | 'done'>(
@@ -118,10 +121,10 @@ export default function TenantProfileStep({ onSaved }: StepProps) {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(parsed.data),
       });
       const json = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(json?.message ?? json?.error ?? 'Could not send the code.');
+      if (!response.ok) throw new Error(json?.message ?? json?.error ?? copyText('workflow.codeFailed'));
       setDevCode(json?.data?.devCode ?? null);
       setPhonePhase('verify');
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not send the code.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : copyText('workflow.codeFailed')); }
     finally { setSaving(false); }
   }
 
@@ -135,9 +138,9 @@ export default function TenantProfileStep({ onSaved }: StepProps) {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(parsed.data),
       });
       const json = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(json?.message ?? json?.error ?? 'That code did not work.');
+      if (!response.ok) throw new Error(json?.message ?? json?.error ?? copyText('workflow.badCode'));
       setPhonePhase('done'); setCode('');
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'That code did not work.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : copyText('workflow.badCode')); }
     finally { setSaving(false); }
   }
 
@@ -209,10 +212,10 @@ export default function TenantProfileStep({ onSaved }: StepProps) {
         These details help us tailor property matches and applications. Optional fields can be left blank and completed later from your profile.
       </DCallout>
 
-      <p className="dossier-eyebrow mb-3 flex items-center gap-1.5 text-[var(--on-surface-variant)]"><UserRound className="h-3.5 w-3.5" /> Personal details</p>
+      <p className="dossier-eyebrow mb-3 flex items-center gap-1.5 text-[var(--on-surface-variant)]"><UserRound className="h-3.5 w-3.5" /> {copyText('onboarding.personalDetails')}</p>
       <DGrid cols={2}>
         <DField label="Date of birth" note="Optional"><DInput type="date" value={draft.dateOfBirth} onChange={(e) => update('dateOfBirth', e.target.value)} /></DField>
-        <DField label="Gender" note="Optional"><DSelect value={draft.gender} onChange={(e) => update('gender', e.target.value)} placeholder="Choose an option"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></DSelect></DField>
+        <DField label="Gender" note="Optional"><DSelect value={draft.gender} onChange={(e) => update('gender', e.target.value)} placeholder="Choose an option"><option value="male">Male</option><option value="female">Female</option><option value="other">{copyText('common.other')}</option><option value="prefer_not_to_say">Prefer not to say</option></DSelect></DField>
         <DField label="Nationality" required hint="Use the two-letter country code, for example NG."><DInput value={draft.nationality} onChange={(e) => update('nationality', e.target.value.toUpperCase().slice(0, 2))} placeholder="NG" /></DField>
         <DField label="State of residence" required><DInput value={draft.stateOfResidence} onChange={(e) => update('stateOfResidence', e.target.value)} placeholder="Lagos" /></DField>
         <DField label="Marital status" required><DSelect value={draft.maritalStatus} onChange={(e) => update('maritalStatus', e.target.value)} placeholder="Choose an option"><option value="single">Single</option><option value="married">Married</option><option value="divorced">Divorced</option><option value="widowed">Widowed</option></DSelect></DField>
@@ -221,16 +224,16 @@ export default function TenantProfileStep({ onSaved }: StepProps) {
       <div className="my-6 h-px w-full bg-[var(--surface-container-high)]" />
       <p className="dossier-eyebrow mb-3 flex items-center gap-1.5 text-[var(--on-surface-variant)]"><HeartHandshake className="h-3.5 w-3.5" /> Next of kin</p>
       <DGrid cols={2}>
-        <DField label="Full name" required><DInput value={draft.nokName} onChange={(e) => update('nokName', e.target.value)} placeholder="Ada Okafor" /></DField>
-        <DField label="Phone number" required><DInput value={draft.nokPhone} onChange={(e) => update('nokPhone', e.target.value)} placeholder="+234 801 234 5678" inputMode="tel" mono /></DField>
-        <DField label="Relationship" required><DInput value={draft.nokRelationship} onChange={(e) => update('nokRelationship', e.target.value)} placeholder="Sister" /></DField>
+        <DField label={copyText('common.fullName')} required><DInput value={draft.nokName} onChange={(e) => update('nokName', e.target.value)} placeholder="Ada Okafor" /></DField>
+        <DField label={copyText('common.phoneNumber')} required><DInput value={draft.nokPhone} onChange={(e) => update('nokPhone', e.target.value)} placeholder="+234 801 234 5678" inputMode="tel" mono /></DField>
+        <DField label={copyText('common.relationship')} required><DInput value={draft.nokRelationship} onChange={(e) => update('nokRelationship', e.target.value)} placeholder="Sister" /></DField>
       </DGrid>
 
       <div className="my-6 h-px w-full bg-[var(--surface-container-high)]" />
       <p className="dossier-eyebrow mb-3 flex items-center gap-1.5 text-[var(--on-surface-variant)]"><Home className="h-3.5 w-3.5" /> Rental preferences</p>
       <DGrid cols={2}>
         <DField label="Preferred state" required><DInput value={draft.preferredState} onChange={(e) => update('preferredState', e.target.value)} placeholder="Lagos" /></DField>
-        <DField label="Bedrooms" required><DInput type="number" min="0" max="20" value={draft.preferredBedrooms} onChange={(e) => update('preferredBedrooms', e.target.value)} placeholder="2" inputMode="numeric" /></DField>
+        <DField label={copyText('common.bedrooms')} required><DInput type="number" min="0" max="20" value={draft.preferredBedrooms} onChange={(e) => update('preferredBedrooms', e.target.value)} placeholder="2" inputMode="numeric" /></DField>
         <DField label="Maximum monthly budget" required><DCurrency value={draft.maxMonthlyBudget} onChange={(e) => update('maxMonthlyBudget', e.target.value)} placeholder="450000" inputMode="numeric" /></DField>
         <DField label="Other income sources" note="Optional"><DInput value={draft.otherIncomeSources} onChange={(e) => update('otherIncomeSources', e.target.value)} placeholder="Investments, freelance work, or none" /></DField>
       </DGrid>

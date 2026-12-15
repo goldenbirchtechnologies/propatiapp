@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import ProfileShell from '@/components/profiles/ProfileShell';
 import ProfileHeader from '@/components/profiles/ProfileHeader';
@@ -12,6 +13,8 @@ import { toast } from 'sonner';
 import { useCurrentUser, useUpdateProfile } from '@/hooks/useUsers';
 
 export default function AccountantProfilePage() {
+  const copyText = useTranslations();
+
   const { data: user } = useCurrentUser();
   const updateProfile = useUpdateProfile();
 
@@ -63,7 +66,7 @@ export default function AccountantProfilePage() {
     <ProfileShell navigation={ACCOUNTANT_NAVIGATION} userRole="accountant" userName={form.fullName}>
       <div className="space-y-6">
         <div>
-          <h1 className="font-display font-semibold text-2xl text-[var(--text-zinc-900 dark:text-white)] tracking-tight">My Profile</h1>
+          <h1 className="font-display font-semibold text-2xl text-[var(--text-zinc-900 dark:text-white)] tracking-tight">{copyText('navigation.myProfile')}</h1>
           <p className="text-sm text-[var(--text-muted)] mt-1">Manage your accountant account settings</p>
         </div>
 
@@ -77,14 +80,14 @@ export default function AccountantProfilePage() {
               onSubmit={handleProfileSubmit}
             />
             <ProfileSecurity
-              title="Verification"
+              title={copyText('navigation.verification')}
               description=""
               tier="tier_2"
               status="pending"
               nextAction="Submit professional certification documents to complete verification."
             />
             <ProfileNotifications
-              title="Notifications"
+              title={copyText('navigation.notifications')}
               description=""
               items={[
                 { id: 'paymentPosted', ...notifications.paymentPosted, onToggle: toggleNotification },

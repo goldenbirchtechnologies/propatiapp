@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -31,6 +32,9 @@ type Expense = {
 };
 
 export default function ExpensesWorkspace() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [period, setPeriod] = useState('90');
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get('period');
@@ -54,7 +58,7 @@ export default function ExpensesWorkspace() {
   const data = dataQuery.data;
   return (
     <MaintenanceSectionFrame
-      title="Expenses"
+      title={copyText('common.expenses')}
       description="Review repair costs and invoices by the date each work order was updated."
       actions={<Period value={period} onChange={setPeriod} allowAll />}
     >
@@ -63,7 +67,7 @@ export default function ExpensesWorkspace() {
           <Metric
             icon={Coins}
             label="Recorded final costs"
-            value={'₦' + data.summary.finalCostTotal.toLocaleString('en-NG')}
+            value={'₦' + data.summary.finalCostTotal.toLocaleString(regionTag)}
           />
           <Metric
             icon={ClipboardList}
@@ -86,7 +90,7 @@ export default function ExpensesWorkspace() {
             {dataQuery.error.message}
             <Button size="sm" variant="outline" className="ml-2" onClick={() => dataQuery.refetch()}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
+              {copyText('common.retry')}
             </Button>
           </div>
         ) : dataQuery.isLoading ? (
@@ -97,7 +101,7 @@ export default function ExpensesWorkspace() {
               <thead className="bg-zinc-50 text-[10px] uppercase tracking-wide text-muted-foreground dark:bg-zinc-950/50">
                 <tr>
                   <th className="px-4 py-3">Repair</th>
-                  <th className="px-4 py-3">Property</th>
+                  <th className="px-4 py-3">{copyText('common.property')}</th>
                   <th className="px-4 py-3">Estimated</th>
                   <th className="px-4 py-3">Labour</th>
                   <th className="px-4 py-3">Materials</th>
@@ -118,33 +122,33 @@ export default function ExpensesWorkspace() {
                       <p className="font-mono text-[10px] text-muted-foreground">{item.reference}</p>
                     </td>
                     <td data-label="Property" className="px-4 py-3 text-xs">
-                      {item.ticket.space?.property.name ?? item.ticket.listing?.title ?? 'Property'}
+                      {item.ticket.space?.property.name ?? item.ticket.listing?.title ?? copyText('common.property')}
                       {item.ticket.unit?.unitNumber ? ` · ${item.ticket.unit.unitNumber}` : ''}
                     </td>
                     <td data-label="Estimated" className="px-4 py-3 text-xs">
                       {item.estimatedCost == null
                         ? '—'
-                        : `₦${Number(item.estimatedCost).toLocaleString('en-NG')}`}
+                        : `₦${Number(item.estimatedCost).toLocaleString(regionTag)}`}
                     </td>
                     <td data-label="Labour" className="px-4 py-3 text-xs">
                       {item.actualLabourCost == null
                         ? '—'
-                        : `₦${Number(item.actualLabourCost).toLocaleString('en-NG')}`}
+                        : `₦${Number(item.actualLabourCost).toLocaleString(regionTag)}`}
                     </td>
                     <td data-label="Materials" className="px-4 py-3 text-xs">
                       {item.materialCost == null
                         ? '—'
-                        : `₦${Number(item.materialCost).toLocaleString('en-NG')}`}
+                        : `₦${Number(item.materialCost).toLocaleString(regionTag)}`}
                     </td>
                     <td data-label="Additional" className="px-4 py-3 text-xs">
                       {item.additionalCosts == null
                         ? '—'
-                        : `₦${Number(item.additionalCosts).toLocaleString('en-NG')}`}
+                        : `₦${Number(item.additionalCosts).toLocaleString(regionTag)}`}
                     </td>
                     <td data-label="Final / invoice" className="px-4 py-3 text-xs font-medium">
                       {item.finalCost == null
-                        ? 'Not recorded'
-                        : `₦${Number(item.finalCost).toLocaleString('en-NG')}`}
+                        ? copyText('common.notRecorded')
+                        : `₦${Number(item.finalCost).toLocaleString(regionTag)}`}
                       {item.invoiceReference && (
                         <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-normal text-muted-foreground">
                           <FileText className="h-3 w-3" aria-hidden="true" />

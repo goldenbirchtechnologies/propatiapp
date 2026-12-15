@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -74,6 +75,8 @@ function StarRating({ rating }: { rating: number }) {
 }
 
 export function AgentCard({ agent, className }: AgentCardProps) {
+  const copyText = useTranslations();
+
   const initials = agent.name
     .split(' ')
     .map((n) => n[0])
@@ -157,7 +160,7 @@ export function AgentCard({ agent, className }: AgentCardProps) {
             </div>
             <div className="text-center">
               <p className="text-sm font-semibold text-white">{agent.clientsServed}</p>
-              <p className="text-xs text-zinc-400">Clients</p>
+              <p className="text-xs text-zinc-400">{copyText('navigation.clients')}</p>
             </div>
           </div>
         </div>

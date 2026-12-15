@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +42,8 @@ function statusColor(status: string) {
 }
 
 function VerificationChecklistClient(props: Props) {
+  const copyText = useTranslations();
+
   const approvedCount = props.layers.filter((l) => l.status === 'approved').length;
   const progress = Math.round((approvedCount / props.layers.length) * 100);
 
@@ -82,7 +85,7 @@ function VerificationChecklistClient(props: Props) {
                   <div className="flex items-center gap-2">
                     {statusIcon(layer.status)}
                     <Badge className={statusColor(layer.status)}>
-                      {layer.status === 'pending' ? 'Pending Review' : layer.status.charAt(0).toUpperCase() + layer.status.slice(1)}
+                      {layer.status === 'pending' ? copyText('common.pendingReview') : layer.status.charAt(0).toUpperCase() + layer.status.slice(1)}
                     </Badge>
                   </div>
                 </div>

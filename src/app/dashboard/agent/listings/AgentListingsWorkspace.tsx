@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { AgentSummary, AgentStatCard, AgentPageHeader } from '../_lib/agent-ui';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -140,6 +141,8 @@ function filterByTab(row: AgentListingWorkspaceRow, tab: ListingTab): boolean {
 }
 
 function VerificationBadge({ status }: { status: string }) {
+  const copyText = useTranslations();
+
   const normalized = status.toLowerCase();
   const verified = ['verified', 'inspected', 'certified', 'approved'].includes(normalized);
   const warning = ['pending', 'submitted', 'basic', 'draft', 'not_started', 'documents_required'].includes(normalized);
@@ -157,7 +160,7 @@ function VerificationBadge({ status }: { status: string }) {
       )}
     >
       <Icon className="h-3.5 w-3.5" />
-      {verified ? 'Verified' : humanise(status)}
+      {verified ? copyText('common.verified') : humanise(status)}
     </span>
   );
 }
@@ -317,6 +320,8 @@ export default function AgentListingsWorkspace({
   attentionItems: AgentAttentionItem[];
   agentName: string;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const [rows, setRows] = useState(initialRows);
@@ -515,7 +520,7 @@ export default function AgentListingsWorkspace({
         icon: Building2,
         title: 'No assigned properties',
         description: 'Properties appear here after a landlord assigns them to you. You can review invitations from the assignments page.',
-        action: <Button asChild variant="outline"><Link href="/dashboard/agent/invites">View assignments</Link></Button>,
+        action: <Button asChild variant="outline"><Link href="/dashboard/agent/invites">{copyText('workspace.viewAssignments')}</Link></Button>,
       };
     }
     if (hasDataFilters) {
@@ -523,7 +528,7 @@ export default function AgentListingsWorkspace({
         icon: Search,
         title: 'No matching listings',
         description: 'No property or advert matches this search and filter combination.',
-        action: <Button variant="outline" onClick={clearFilters}>Clear filters</Button>,
+        action: <Button variant="outline" onClick={clearFilters}>{copyText('common.clearFilters')}</Button>,
       };
     }
     if (tab === 'active') {
@@ -531,7 +536,7 @@ export default function AgentListingsWorkspace({
         icon: Megaphone,
         title: 'No active listings',
         description: 'Publish a marketplace advert from an assigned property to make it visible to tenants and buyers.',
-        action: <Button asChild><Link href="/dashboard/agent/listings/new"><Plus className="mr-2 h-4 w-4" />Create listing</Link></Button>,
+        action: <Button asChild><Link href="/dashboard/agent/listings/new"><Plus className="mr-2 h-4 w-4" />{copyText('common.createListing')}</Link></Button>,
       };
     }
     if (tab === 'pending') {
@@ -562,7 +567,7 @@ export default function AgentListingsWorkspace({
       icon: Megaphone,
       title: 'No marketplace listings yet',
       description: 'Your assigned properties are ready. Create an advert for one of them to start marketing it.',
-      action: <Button asChild><Link href="/dashboard/agent/listings/new"><Plus className="mr-2 h-4 w-4" />Create listing</Link></Button>,
+      action: <Button asChild><Link href="/dashboard/agent/listings/new"><Plus className="mr-2 h-4 w-4" />{copyText('common.createListing')}</Link></Button>,
     };
   };
   const emptyContent = getEmptyContent();
@@ -570,38 +575,38 @@ export default function AgentListingsWorkspace({
   return (
     <div className="space-y-5">
       <AgentPageHeader
-        title="My listings"
+        title={copyText('navigation.myListings')}
         description="Publish and manage adverts for properties with listing permission."
         actions={
           <>
             <Button type="button" variant="outline" onClick={exportListings}>
               <Download size={16} />
-              Export
+              {copyText('common.export')}
             </Button>
             <Link
               href="/dashboard/agent/listings/new"
               className="inline-flex h-10 items-center gap-2 bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
             >
               <Plus size={16} />
-              Create listing
+              {copyText('common.createListing')}
             </Link>
           </>
         }
       />
       <AgentSummary label="Listing summary">
         <AgentStatCard
-          label="Assigned properties"
+          label={copyText('navigation.assignedProperties')}
           value={stats.assigned}
           icon={<Building2 />}
           onClick={() => router.push('/dashboard/agent/properties')}
           sublabel={
             <span className="inline-flex items-center gap-1 text-primary">
-              View assignments <ArrowRight size={14} />
+              {copyText('workspace.viewAssignments')} <ArrowRight size={14} />
             </span>
           }
         />
         <AgentStatCard
-          label="Live listings"
+          label={copyText('common.liveListings')}
           value={stats.live}
           icon={<Megaphone />}
           sublabel="On the marketplace"
@@ -612,7 +617,7 @@ export default function AgentListingsWorkspace({
           }}
         />
         <AgentStatCard
-          label="Pending review"
+          label={copyText('common.pendingReview')}
           value={stats.pending}
           icon={<Clock />}
           accent="amber"
@@ -624,7 +629,7 @@ export default function AgentListingsWorkspace({
           }}
         />
         <AgentStatCard
-          label="Needs attention"
+          label={copyText('common.needsAttention')}
           value={stats.attention}
           icon={<AlertTriangle />}
           accent="red"
@@ -641,7 +646,7 @@ export default function AgentListingsWorkspace({
       </AgentSummary>
 
       <section className="space-y-3">
-        <div className="flex gap-5 overflow-x-auto border-b border-zinc-200 dark:border-zinc-800" role="tablist" aria-label="Listing status">
+        <div className="flex gap-5 overflow-x-auto border-b border-zinc-200 dark:border-zinc-800" role="tablist" aria-label={copyText('common.listingStatus')}>
           {(Object.keys(TAB_LABELS) as ListingTab[]).map((item) => (
             <button
               key={item}
@@ -676,7 +681,7 @@ export default function AgentListingsWorkspace({
         <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
           <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
             <label className="relative min-w-0 flex-1">
-              <span className="sr-only">Search properties</span>
+              <span className="sr-only">{copyText('navigation.searchProperties')}</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input
                 type="search"
@@ -691,7 +696,7 @@ export default function AgentListingsWorkspace({
             </label>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap [&>label]:min-w-0 lg:[&>label]:flex-1">
               <FilterSelect
-                label="Property type"
+                label={copyText('common.propertyType')}
                 value={propertyType}
                 onChange={(value) => { setPropertyType(value); resetPage(); }}
                 options={[
@@ -710,7 +715,7 @@ export default function AgentListingsWorkspace({
                 ]}
               />
               <FilterSelect
-                label="Verification status"
+                label={copyText('workflow.verification')}
                 value={verification}
                 onChange={(value) => { setVerification(value); resetPage(); }}
                 options={[
@@ -722,7 +727,7 @@ export default function AgentListingsWorkspace({
                 ]}
               />
               <FilterSelect
-                label="Listing status"
+                label={copyText('common.listingStatus')}
                 value={listingStatus}
                 onChange={(value) => { setListingStatus(value); setTab('all'); resetPage(); }}
                 options={[
@@ -760,7 +765,7 @@ export default function AgentListingsWorkspace({
                     </div>
                     <div className="space-y-3">
                       <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                        State
+                        {copyText('common.state')}
                         <select
                           value={stateFilter}
                           onChange={(event) => { setStateFilter(event.target.value); resetPage(); }}
@@ -783,17 +788,17 @@ export default function AgentListingsWorkspace({
                         </select>
                       </label>
                       <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                        Sort by
+                        {copyText('discovery.sortBy')}
                         <select
                           value={sort}
                           onChange={(event) => { setSort(event.target.value); resetPage(); }}
                           className={cn(SELECT, 'mt-1.5 w-full')}
                         >
                           <option value="recent">Recently updated</option>
-                          <option value="price_desc">Highest price</option>
-                          <option value="price_asc">Lowest price</option>
+                          <option value="price_desc">{copyText('discovery.highestPrice')}</option>
+                          <option value="price_asc">{copyText('discovery.lowestPrice')}</option>
                           <option value="inquiries">Most inquiries</option>
-                          <option value="name">Property name</option>
+                          <option value="name">{copyText('operations.propertyName')}</option>
                         </select>
                       </label>
                     </div>
@@ -806,7 +811,7 @@ export default function AgentListingsWorkspace({
                 disabled={!hasFilters}
                 className="h-10 whitespace-nowrap px-2 text-xs font-semibold text-emerald-800 underline-offset-4 hover:underline disabled:cursor-default disabled:opacity-40 dark:text-emerald-300"
               >
-                Clear filters
+                {copyText('common.clearFilters')}
               </button>
             </div>
           </div>
@@ -828,13 +833,13 @@ export default function AgentListingsWorkspace({
         <>
           <div className={cn(CARD, 'hidden overflow-hidden lg:block')}>
             <div className="grid grid-cols-[minmax(190px,2fr)_1.2fr_1.05fr_1fr_0.8fr_1fr_6.75rem] items-center gap-3 bg-zinc-50/80 px-4 py-2.5 text-xs font-semibold text-zinc-500 dark:bg-zinc-900/60 dark:text-zinc-400">
-              <span>Property</span>
+              <span>{copyText('common.property')}</span>
               <span>Assignment</span>
-              <span>Listing status</span>
-              <span>Price</span>
-              <span>Enquiries</span>
-              <span>Verification</span>
-              <span className="text-right">Actions</span>
+              <span>{copyText('common.listingStatus')}</span>
+              <span>{copyText('common.price')}</span>
+              <span>{copyText('workflow.enquiries')}</span>
+              <span>{copyText('navigation.verification')}</span>
+              <span className="text-right">{copyText('common.actions')}</span>
             </div>
             <div className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
               {visibleRows.map((row) => {
@@ -848,7 +853,7 @@ export default function AgentListingsWorkspace({
                       <Link
                         href={row.workspaceHref}
                         className="h-14 w-[74px] shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
-                        aria-label={`Open ${row.title}`}
+                        aria-label={copyText('support.openValue', { value: row.title })}
                       >
                         {row.coverImage ? (
                           <img src={row.coverImage} alt="" className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]" />
@@ -910,7 +915,7 @@ export default function AgentListingsWorkspace({
             </div>
             <div className="flex items-center justify-between gap-4 border-t border-zinc-200 bg-zinc-50/60 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/50">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Showing {(currentPage - 1) * perPage + 1}-{Math.min(currentPage * perPage, filtered.length)} of {filtered.length}
+                {copyText('common.showing')} {(currentPage - 1) * perPage + 1}-{Math.min(currentPage * perPage, filtered.length)} of {filtered.length}
               </p>
               <div className="flex items-center gap-3">
                 <label className="flex items-center gap-2 text-xs text-zinc-500">
@@ -924,9 +929,9 @@ export default function AgentListingsWorkspace({
                   </select>
                 </label>
                 <div className="flex items-center gap-1">
-                  <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</Button>
+                  <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>{copyText('common.previous')}</Button>
                   <span className="px-2 text-xs text-zinc-500">{currentPage} / {pageCount}</span>
-                  <Button variant="outline" size="sm" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next</Button>
+                  <Button variant="outline" size="sm" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>{copyText('common.next')}</Button>
                 </div>
               </div>
             </div>
@@ -963,7 +968,7 @@ export default function AgentListingsWorkspace({
                   </div>
                   <div className="mt-4 grid grid-cols-3 gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                     <div>
-                      <p className="text-[10px] text-zinc-400">Price</p>
+                      <p className="text-[10px] text-zinc-400">{copyText('common.price')}</p>
                       <p className="mt-0.5 truncate text-xs font-semibold text-zinc-900 dark:text-white">{naira(row.price)}</p>
                     </div>
                     <div>
@@ -971,7 +976,7 @@ export default function AgentListingsWorkspace({
                       <p className="mt-0.5 text-xs font-semibold text-zinc-900 dark:text-white">{row.inquiryCount}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-zinc-400">Verification</p>
+                      <p className="text-[10px] text-zinc-400">{copyText('navigation.verification')}</p>
                       <div className="mt-1"><VerificationBadge status={row.verificationStatus} /></div>
                     </div>
                   </div>
@@ -981,9 +986,9 @@ export default function AgentListingsWorkspace({
             <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-950">
               <p className="text-xs text-zinc-500">{filtered.length} results</p>
               <div className="flex items-center gap-1">
-                <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</Button>
+                <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>{copyText('common.previous')}</Button>
                 <span className="px-2 text-xs text-zinc-500">{currentPage} / {pageCount}</span>
-                <Button variant="outline" size="sm" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next</Button>
+                <Button variant="outline" size="sm" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>{copyText('common.next')}</Button>
               </div>
             </div>
           </div>
@@ -1050,10 +1055,10 @@ export default function AgentListingsWorkspace({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={Boolean(busyRowId)}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={Boolean(busyRowId)}>{copyText('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={(event) => { event.preventDefault(); void updateListingStatus(); }} disabled={Boolean(busyRowId)}>
               {busyRowId && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {confirmAction ? DIALOG_COPY[confirmAction.action].action : 'Confirm'}
+              {confirmAction ? DIALOG_COPY[confirmAction.action].action : copyText('workspace.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

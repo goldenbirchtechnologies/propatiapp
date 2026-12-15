@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import { useState, useCallback, useMemo } from 'react';
@@ -110,6 +111,8 @@ export default function SearchFilters({
   onFilterChange,
   filters,
 }: SearchFiltersProps) {
+  const copyText = useTranslations();
+
   const [locationInput, setLocationInput] = useState(filters.location || '');
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
@@ -201,18 +204,18 @@ export default function SearchFilters({
   return (
     <div className="bg-surface-elevated rounded-lg shadow-sm border border-zinc-800 p-6 space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-foreground">Filters</h3>
+        <h3 className="text-lg font-semibold text-foreground">{copyText('common.filters')}</h3>
         <button
           onClick={handleClearFilters}
           className="text-sm text-blue-600 hover:text-blue-700 font-medium"
         >
-          Clear All
+          {copyText('workspace.clearAll')}
         </button>
       </div>
 
       {/* Location Input with Autocomplete */}
       <div className="space-y-2">
-        <label className="block text-sm font-medium text-muted-foreground">Location</label>
+        <label className="block text-sm font-medium text-muted-foreground">{copyText('common.location')}</label>
         <div className="relative">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -279,7 +282,7 @@ export default function SearchFilters({
       {/* Bedrooms Selector */}
       {category === 'residential' && (
         <div className="space-y-3">
-          <label className="block text-sm font-medium text-muted-foreground">Bedrooms</label>
+          <label className="block text-sm font-medium text-muted-foreground">{copyText('common.bedrooms')}</label>
           <div className="flex flex-wrap gap-2">
             {BEDROOM_OPTIONS.map((bedroom) => (
               <button
@@ -300,7 +303,7 @@ export default function SearchFilters({
 
       {/* Property Type Checkboxes */}
       <div className="space-y-3">
-        <label className="block text-sm font-medium text-muted-foreground">Property Type</label>
+        <label className="block text-sm font-medium text-muted-foreground">{copyText('common.propertyType')}</label>
         <div className="space-y-2">
           {propertyTypes.map((type) => (
             <label key={type.value} className="flex items-center space-x-3 cursor-pointer">
@@ -340,7 +343,7 @@ export default function SearchFilters({
 
       {/* Amenities Checkboxes with Show More */}
       <div className="space-y-3">
-        <label className="block text-sm font-medium text-muted-foreground">Amenities</label>
+        <label className="block text-sm font-medium text-muted-foreground">{copyText('common.amenities')}</label>
         <div className="space-y-2">
           {displayedAmenities.map((amenity) => (
             <label key={amenity} className="flex items-center space-x-3 cursor-pointer">

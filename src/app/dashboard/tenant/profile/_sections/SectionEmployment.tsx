@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SectionPanel, SaveBar, TextField, type SaveState } from '../_components/parts';
 import { ChoiceField } from '../_components/ChoiceField';
@@ -52,6 +53,8 @@ export function SectionEmployment({
   error?: string;
   onSave: (values: EmploymentValues) => void;
 }) {
+  const copyText = useTranslations();
+
   const [values, setValues] = useState<EmploymentValues>(initial);
   const set = <K extends keyof EmploymentValues>(key: K, value: EmploymentValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
@@ -61,7 +64,7 @@ export function SectionEmployment({
   return (
     <SectionPanel
       index={3}
-      title="Employment"
+      title={copyText('operations.employment')}
       description="Add your work details and annual income for rental applications."
       footer={<SaveBar state={state} error={error} onSave={() => onSave(values)} />}
     >

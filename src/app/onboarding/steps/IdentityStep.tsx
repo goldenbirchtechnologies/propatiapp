@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Lock, ShieldCheck } from 'lucide-react';
 import DojahWidgetClient from '@/components/verification/DojahWidgetClient';
@@ -17,13 +18,15 @@ const ROLE_WIDGET_IDS: Record<string, string | undefined> = {
 };
 
 export default function IdentityStep({ role, facts, onSaved }: Pick<StepProps, 'role' | 'onSaved'> & { facts: Pick<StepProps['facts'], 'idVerified'>; stepId?: string }) {
+  const copyText = useTranslations();
+
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (facts.idVerified) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <DCallout icon={<ShieldCheck className="h-4 w-4" />} title="Identity verified">
+        <DCallout icon={<ShieldCheck className="h-4 w-4" />} title={copyText('common.identityVerified')}>
           Your identity has cleared the Dojah KYC check. Listings, agreements and rent collections
           are unlocked according to your role.
         </DCallout>

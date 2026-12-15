@@ -133,7 +133,7 @@ export async function confirmPaystackPayment(raw: Record<string, unknown>) {
           type: 'payment' as const,
           title: 'Payment confirmed',
           body: `Payment ${charge.reference} has been confirmed and recorded.`,
-          data: { transactionId: payment.id, reference: charge.reference },
+          data: { transactionId: payment.id, reference: charge.reference, messageKey: "paymentConfirmed" },
         })),
       });
       return { id: payment.id, status };

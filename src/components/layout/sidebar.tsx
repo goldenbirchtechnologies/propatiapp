@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -284,6 +285,8 @@ export function NavItemComponent({
 
 // ─── Skeleton overview: aria-busy replaces content so screen readers announce ──
 function LoadingSidebarSkeleton({ collapsed }: { collapsed: boolean }) {
+  const copyText = useTranslations();
+
   // Placeholder nav items matching the role-navigation count (average ~7)
   const placeholderItems: NavItem[] = [
     { label: '', href: '#', icon: <LayoutDashboard className="h-5 w-5" /> },
@@ -299,7 +302,7 @@ function LoadingSidebarSkeleton({ collapsed }: { collapsed: boolean }) {
     <aside
       className="sidebar"
       role="navigation"
-      aria-label="Main navigation"
+      aria-label={copyText('navigation.mainNavigation')}
       aria-busy="true"
       style={{
         width: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
@@ -358,6 +361,8 @@ export function Sidebar({
   className,
   isLoading = false,
 }: SidebarProps) {
+  const copyText = useTranslations();
+
   // While loading, show skeleton so layout is stable; guard against SSR window
   if (typeof window === 'undefined' || isLoading) {
     return <LoadingSidebarSkeleton collapsed={collapsed} />;
@@ -418,7 +423,7 @@ export function Sidebar({
         className
       )}
       role="navigation"
-      aria-label="Main navigation"
+      aria-label={copyText('navigation.mainNavigation')}
       style={{
         width: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
         background: 'var(--surface)',
@@ -436,7 +441,7 @@ export function Sidebar({
           </span>
           {!collapsed && (
             <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Dashboard
+              {copyText('navigation.dashboard')}
             </span>
           )}
         </Link>
@@ -445,8 +450,8 @@ export function Sidebar({
       <Link
         href={userRole === 'estate_manager' ? '/dashboard/estate-manager/profile' : `/dashboard/${userRole}/profile`}
         className="block transition-colors hover:bg-muted/40 p-4 border-b border-border"
-        aria-label="View Profile"
-        title="View Profile"
+        aria-label={copyText('navigation.viewProfile')}
+        title={copyText('navigation.viewProfile')}
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
@@ -470,7 +475,7 @@ export function Sidebar({
         </div>
       </Link>
 
-      <nav className="sb-nav p-3" aria-label="Dashboard navigation">
+      <nav className="sb-nav p-3" aria-label={copyText('navigation.dashboardNavigation')}>
         <ul className="space-y-1" role="list">
           {navItems.map((item, idx) => {
             if (isSection(item)) {
@@ -517,8 +522,8 @@ export function Sidebar({
           <button
             onClick={handleToggle}
             className="hidden md:flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-zinc-900 px-3 py-2.5 text-zinc-700 dark:text-zinc-300 transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? copyText('navigation.expandSidebar') : copyText('navigation.collapseSidebar')}
+            title={collapsed ? copyText('navigation.expandSidebar') : copyText('navigation.collapseSidebar')}
           >
             <svg
               width="18"
@@ -556,7 +561,7 @@ export function Sidebar({
             onClick={onSignOut}
           >
             {!collapsed && <LogOut className="h-4 w-4" />}
-            {!collapsed && 'Sign Out'}
+            {!collapsed && copyText('navigation.signOut')}
           </Button>
         </div>
       </div>
@@ -572,12 +577,14 @@ export function SidebarMobileTrigger({
   mobileOpen: boolean;
   onToggle: () => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <button
       className="md:hidden p-2 rounded-lg"
       style={{ background: 'var(--surface-elevated)', color: 'var(--text)' }}
       onClick={onToggle}
-      aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+      aria-label={mobileOpen ? copyText('navigation.closeMenu') : copyText('navigation.openMenu')}
       aria-expanded={mobileOpen}
     >
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

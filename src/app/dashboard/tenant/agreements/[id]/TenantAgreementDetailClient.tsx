@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { FileText, Home, User, ShieldCheck, Scale, Download, Printer, Gavel, Building2, Fingerprint, Lock, Receipt, Folder, CheckCircle2, Clock, Pen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,8 @@ function initials(name: string | null | undefined) { return (name ?? '—').spli
 const STATUS_LABEL: Record<string,string> = { draft:'Draft', pending_landlord:'Awaiting landlord signature', pending_tenant:'Awaiting your signature', tenant_signed:'Tenant signed', landlord_signed:'Landlord signed', fully_signed:'Fully signed', terminated:'Terminated', expired:'Expired' };
 
 export default function TenantAgreementDetailClient({ agreement }: { agreement: Agreement }) {
+  const copyText = useTranslations();
+
   const cover = agreement.listing?.images.find(i=>i.isCover) ?? agreement.listing?.images[0];
   const hasTenantSigned = agreement.signatures.some(s=>s.role==='tenant');
   const hasLandlordSigned = agreement.signatures.some(s=>s.role==='landlord');
@@ -74,7 +77,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
               <StatusBadge status={agreement.status}>{label}</StatusBadge>
             </div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
-              <Home className="h-4 w-4 text-primary" /> {agreement.listing?.address ?? '—'}{agreement.listing?.state ? `, ${agreement.listing.state}` : ''} • <span className="font-mono font-medium text-zinc-900 dark:text-white">Reference: {deedRef(agreement.id)}</span>
+              <Home className="h-4 w-4 text-primary" /> {agreement.listing?.address ?? '—'}{agreement.listing?.state ? `, ${agreement.listing.state}` : ''} • <span className="font-mono font-medium text-zinc-900 dark:text-white">{copyText('workspace.referenceCaption')} {deedRef(agreement.id)}</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -82,7 +85,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
               <Button asChild variant="outline" size="sm"><a href={agreement.pdfUrl} target="_blank" rel="noopener noreferrer"><Download className="mr-1 h-4 w-4" /> Open agreement PDF</a></Button>
             ) : <Button variant="outline" size="sm" disabled><Download className="mr-1 h-4 w-4" /> PDF not available</Button>}
             <Button variant="outline" size="sm" onClick={()=>window.print()}><Printer className="mr-1 h-4 w-4" /> Print details</Button>
-            {isSignable ? <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={`/dashboard/tenant/agreements/${agreement.id}/sign`}><Pen className="mr-1 h-4 w-4" /> Signing details</Link></Button> : null}
+            {isSignable ? <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={`/dashboard/tenant/agreements/${agreement.id}/sign`}><Pen className="mr-1 h-4 w-4" /> {copyText('sections.signingDetails')}</Link></Button> : null}
           </div>
         </div>
 
@@ -109,12 +112,12 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList aria-label="Agreement sections">
-          <TabsTrigger value="overview"><FileText className="mr-1 h-4 w-4" /> Overview</TabsTrigger>
-          <TabsTrigger value="terms"><Scale className="mr-1 h-4 w-4" /> Terms</TabsTrigger>
-          <TabsTrigger value="signatures"><Fingerprint className="mr-1 h-4 w-4" /> Signatures</TabsTrigger>
-          <TabsTrigger value="ledger"><Receipt className="mr-1 h-4 w-4" /> Payments</TabsTrigger>
-          <TabsTrigger value="documents"><Folder className="mr-1 h-4 w-4" /> Documents</TabsTrigger>
-          <TabsTrigger value="activity"><Clock className="mr-1 h-4 w-4" /> Activity</TabsTrigger>
+          <TabsTrigger value="overview"><FileText className="mr-1 h-4 w-4" /> {copyText('navigation.overview')}</TabsTrigger>
+          <TabsTrigger value="terms"><Scale className="mr-1 h-4 w-4" /> {copyText('authentication.terms')}</TabsTrigger>
+          <TabsTrigger value="signatures"><Fingerprint className="mr-1 h-4 w-4" /> {copyText('workflow.signatures')}</TabsTrigger>
+          <TabsTrigger value="ledger"><Receipt className="mr-1 h-4 w-4" /> {copyText('navigation.payments')}</TabsTrigger>
+          <TabsTrigger value="documents"><Folder className="mr-1 h-4 w-4" /> {copyText('navigation.documents')}</TabsTrigger>
+          <TabsTrigger value="activity"><Clock className="mr-1 h-4 w-4" /> {copyText('workspace.activity')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-6">
@@ -180,22 +183,22 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
                 </div>
                 <div className="mt-4 grid gap-3 rounded-xl bg-zinc-50 dark:bg-white/[0.03] p-3 md:grid-cols-2">
                   <div className="rounded-lg bg-white dark:bg-zinc-900 p-4 shadow-sm">
-                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>RENT AMOUNT</span><span className="rounded bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300">{agreement.rentPeriod ?? 'Period not set'}</span></div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>{copyText('operations.rentAmount')}</span><span className="rounded bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300">{agreement.rentPeriod ?? 'Period not set'}</span></div>
                     <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">{formatNairaFull(agreement.rentAmount)}</p>
                     <p className="mt-2 flex justify-between border-t border-zinc-100 dark:border-white/[0.06] pt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400"><span>Period:</span><span className="font-semibold text-zinc-900 dark:text-white">{agreement.rentPeriod ?? '—'}</span></p>
                   </div>
                   <div className="rounded-lg bg-white dark:bg-zinc-900 p-4 shadow-sm">
-                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>CAUTION DEPOSIT</span><span className="rounded bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300">Amount on record</span></div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>{copyText('common.cautionDeposit')}</span><span className="rounded bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300">Amount on record</span></div>
                     <p className="mt-1 font-mono text-2xl font-bold text-primary dark:text-[#4edea3]">{formatNairaFull(agreement.cautionDeposit)}</p>
                     <p className="mt-2 border-t border-zinc-100 pt-2 text-xs text-zinc-600 dark:border-white/[0.06] dark:text-zinc-400">This value is recorded on the agreement.</p>
                   </div>
                   <div className="rounded-lg bg-white dark:bg-zinc-900 p-4 shadow-sm">
                     <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>STAMP DUTY RECORD</span><span className="rounded bg-zinc-100 dark:bg-white/[0.06] px-2 py-0.5 font-semibold text-zinc-600 dark:text-zinc-400">{agreement.stampDuty ? agreement.stampDuty.status.replace(/_/g, ' ') : 'No linked record'}</span></div>
                     <p className="mt-1 font-mono text-xl font-bold text-zinc-900 dark:text-white">{agreement.stampDuty ? formatNairaFull(agreement.stampDuty.amount) : '—'}</p>
-                    <p className="mt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">Ref: {agreement.stampDuty?.certificateNumber ?? agreement.stampDuty?.remitaRrr ?? '—'}</p>
+                    <p className="mt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">{copyText('workflow.ref')} {agreement.stampDuty?.certificateNumber ?? agreement.stampDuty?.remitaRrr ?? '—'}</p>
                   </div>
                   <div className="rounded-lg bg-white dark:bg-zinc-900 p-4 shadow-sm">
-                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>SERVICE CHARGE</span><span className="rounded bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300">Amount on record</span></div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>{copyText('common.serviceCharge')}</span><span className="rounded bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300">Amount on record</span></div>
                     <p className="mt-1 font-mono text-xl font-bold text-zinc-900 dark:text-white">{formatNairaFull(agreement.serviceCharge)}</p>
                     <p className="mt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">Billing period not specified</p>
                   </div>
@@ -211,7 +214,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
               )}
 
               <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-zinc-900/50">
-                <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Gavel className="h-5 w-5 text-primary" /> Special clauses</h3>
+                <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Gavel className="h-5 w-5 text-primary" /> {copyText('workflow.clauses')}</h3>
                 {agreement.specialClauses ? (
                   <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-700 dark:text-zinc-300">{agreement.specialClauses}</p>
                 ) : (
@@ -223,7 +226,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
             {/* Right sidebar */}
             <div className="space-y-6 lg:col-span-4">
               <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
-                <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><User className="h-5 w-5 text-primary" /> Parties <span className="ml-auto font-mono text-xs text-zinc-500">{[agreement.landlord, agreement.tenant, agreement.agent].filter(Boolean).length} listed</span></h3>
+                <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><User className="h-5 w-5 text-primary" /> {copyText('operations.parties')} <span className="ml-auto font-mono text-xs text-zinc-500">{[agreement.landlord, agreement.tenant, agreement.agent].filter(Boolean).length} listed</span></h3>
                 <div className="mt-4 space-y-3">
                   {[
                     { label:'Landlord', name: agreement.landlord?.fullName, sub: agreement.landlord?.email, meta: 'Party on this record', avatar: agreement.landlord?.avatarUrl, initials: initials(agreement.landlord?.fullName) },
@@ -252,7 +255,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
                 <div className="mt-4 space-y-3 text-sm">
                   <div className="flex gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-white/[0.04]"><FileText className="h-5 w-5 shrink-0 text-zinc-500" /><div><p className="font-semibold text-zinc-900 dark:text-white">Agreement record</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Signing status and tenancy dates are shown separately.</p></div></div>
                   <div className="flex gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-white/[0.04]"><CheckCircle2 className="h-5 w-5 shrink-0 text-zinc-500" /><div><p className="font-semibold text-zinc-900 dark:text-white">Stamp duty record</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{agreement.stampDuty ? `Status: ${agreement.stampDuty.status.replace(/_/g, ' ')} · Ref: ${agreement.stampDuty.certificateNumber ?? agreement.stampDuty.remitaRrr ?? '—'}` : 'No stamp duty record is linked.'}</p></div></div>
-                  <div className="flex gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-white/[0.04]"><Receipt className="h-5 w-5 shrink-0 text-zinc-500" /><div><p className="font-semibold text-zinc-900 dark:text-white">Payment records</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{agreement.transactions.length} transaction records linked to this agreement.</p></div></div>
+                  <div className="flex gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-white/[0.04]"><Receipt className="h-5 w-5 shrink-0 text-zinc-500" /><div><p className="font-semibold text-zinc-900 dark:text-white">{copyText('navigation.paymentRecords')}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{agreement.transactions.length} transaction records linked to this agreement.</p></div></div>
                 </div>
               </div>
 
@@ -277,11 +280,11 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
           <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-6">
             <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Scale className="h-5 w-5 text-primary" /> Additional agreement fields</h3>
             <div className="mt-4 grid gap-4 md:grid-cols-3 text-sm">
-              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs text-zinc-500">JURISDICTION STATE</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{agreement.jurisdictionState ?? 'Not specified'}</p></div>
-              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs text-zinc-500">GOVERNING STATUTE</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{agreement.governingStatute ?? 'Not specified'}</p></div>
+              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs text-zinc-500">JURISDICTION STATE</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{agreement.jurisdictionState ?? copyText('common.notSpecified')}</p></div>
+              <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs text-zinc-500">GOVERNING STATUTE</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{agreement.governingStatute ?? copyText('common.notSpecified')}</p></div>
               <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-xs text-zinc-500">RECORD LOCK STATUS</p><p className="mt-1 font-mono text-xs font-semibold text-zinc-900 dark:text-white">{agreement.lockStatus}</p><p className="truncate font-mono text-[11px] text-zinc-500">Stored identifier: {agreement.integrityChainHash ?? '—'}</p></div>
             </div>
-            {agreement.specialClauses ? <div className="mt-6 rounded-lg border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 p-4"><p className="text-xs font-semibold text-amber-700 dark:text-amber-300">SPECIAL CLAUSES</p><p className="mt-2 whitespace-pre-wrap text-sm text-zinc-900 dark:text-white">{agreement.specialClauses}</p></div> : <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">No special clauses recorded for this deed.</p>}
+            {agreement.specialClauses ? <div className="mt-6 rounded-lg border border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/10 p-4"><p className="text-xs font-semibold text-amber-700 dark:text-amber-300">{copyText('workflow.clauses')}</p><p className="mt-2 whitespace-pre-wrap text-sm text-zinc-900 dark:text-white">{agreement.specialClauses}</p></div> : <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">No special clauses recorded for this deed.</p>}
             <div className="mt-6 rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4 font-mono text-xs text-zinc-600 dark:text-zinc-400">
               <p className="flex items-center gap-1.5 font-semibold text-zinc-900 dark:text-white"><Lock className="h-4 w-4" /> Identifiers stored on this agreement record</p>
               <p className="mt-1 truncate">pdfContentHash: {agreement.pdfContentHash ?? '—'}</p>
@@ -306,7 +309,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
                     <p className="mt-1 font-semibold text-zinc-900 dark:text-white">{party?.fullName ?? '—'}</p>
                     <p className="text-xs text-zinc-600 dark:text-zinc-400">{party?.email ?? '—'}</p>
                     <div className="mt-3 rounded bg-white dark:bg-zinc-900 p-3 text-center">
-                      <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{sig ? 'Signature record present' : 'Awaiting signature'}</p>
+                      <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{sig ? 'Signature record present' : copyText('operations.awaitingSignature')}</p>
                     <p className="mt-1 truncate font-mono text-[11px] text-zinc-500">{sig ? `Stored checksum: ${sig.checksum?.slice(0,32) ?? '—'}` : 'No signature record'}</p>
                     </div>
                     <p className="mt-2 font-mono text-xs font-medium text-primary dark:text-[#4edea3]">{sig ? `Signed: ${formatDateLong(sig.signedAt)}` : 'Not yet signed'}</p>
@@ -331,9 +334,9 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
                   <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] text-zinc-500">
                     <th className="px-3 py-2">Transaction Ref &amp; Item</th>
                     <th className="px-3 py-2">Recorded date</th>
-                    <th className="px-3 py-2">Status</th>
-                    <th className="px-3 py-2 text-right">Amount (NGN)</th>
-                    <th className="px-3 py-2 text-right">Action</th>
+                    <th className="px-3 py-2">{copyText('common.status')}</th>
+                    <th className="px-3 py-2 text-right">{copyText('common.amountNgn')}</th>
+                    <th className="px-3 py-2 text-right">{copyText('common.action')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
@@ -375,7 +378,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
               {agreement.pdfUrl ? (
                 <a href={agreement.pdfUrl} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-lg bg-zinc-50 p-4 hover:bg-zinc-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.06]">
                   <span className="flex items-center gap-3"><FileText className="h-6 w-6 text-red-500" /><span><p className="text-sm font-semibold text-zinc-900 dark:text-white">Agreement PDF</p><p className="font-mono text-xs text-zinc-500">File linked to this record</p></span></span>
-                  <span className="flex items-center gap-2 text-sm text-primary dark:text-[#4edea3]"><Download className="h-4 w-4" /> Open</span>
+                  <span className="flex items-center gap-2 text-sm text-primary dark:text-[#4edea3]"><Download className="h-4 w-4" /> {copyText('common.open')}</span>
                 </a>
               ) : <div className="rounded-lg bg-zinc-50 p-4 text-sm text-zinc-600 dark:bg-white/[0.04] dark:text-zinc-400">No PDF is linked to this agreement.</div>}
             </div>

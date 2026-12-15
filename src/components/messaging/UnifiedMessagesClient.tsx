@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Search, Plus, Send, MessageSquare, MoreHorizontal, ArrowLeft, Phone, Calendar, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -111,6 +112,9 @@ type Invite = {
 };
 
 function InvitesList({ invites, loading, error, userRole, onAccept, onRemove, onRetry }: { invites: Invite[]; loading: boolean; error: string | null; userRole: string; onAccept: (id: string) => void; onRemove: (memberId: string, orgId: string) => void; onRetry: () => void }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
@@ -141,7 +145,7 @@ function InvitesList({ invites, loading, error, userRole, onAccept, onRemove, on
       <div className="p-4">
         <Card className="p-4 border" style={{ borderColor: 'var(--border)' }}>
           <p style={{ color: 'var(--text)' }}>{error}</p>
-          <Button onClick={onRetry} className="mt-3">Retry</Button>
+          <Button onClick={onRetry} className="mt-3">{copyText('common.retry')}</Button>
         </Card>
       </div>
     );
@@ -182,7 +186,7 @@ function InvitesList({ invites, loading, error, userRole, onAccept, onRemove, on
                 <p className="text-xs truncate" style={{ color: 'var(--muted)' }}>{subline}</p>
                 {inv.createdAt && (
                   <p className="text-xs truncate" style={{ color: 'var(--muted)' }}>
-                    {new Date(inv.createdAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}
+                    {new Date(inv.createdAt).toLocaleString(regionTag, { dateStyle: 'medium', timeStyle: 'short' })}
                   </p>
                 )}
               </div>
@@ -191,7 +195,7 @@ function InvitesList({ invites, loading, error, userRole, onAccept, onRemove, on
                   <Button size="sm" onClick={() => onAccept(inv.id)}>Accept</Button>
                 )}
                 {userRole === 'estate_manager' && inv.orgId && (
-                  <Button size="sm" variant="destructive" onClick={() => onRemove(inv.id, inv.orgId!)}>Remove</Button>
+                  <Button size="sm" variant="destructive" onClick={() => onRemove(inv.id, inv.orgId!)}>{copyText('common.remove')}</Button>
                 )}
               </div>
             </div>
@@ -223,6 +227,9 @@ const elevationStyle = (token?: string): CSSProperties => {
 type Tab = 'all' | 'chats' | 'screening' | 'invites';
 
 export default function UnifiedMessagesClient({ userId, userName, userRole }: { userId: string; userName: string; userRole: string }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -432,7 +439,7 @@ export default function UnifiedMessagesClient({ userId, userName, userRole }: { 
         }),
       }));
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to create conversation');
+      if (!res.ok) throw new Error(json.error || copyText('discovery.failedToCreateConversation'));
       setNewOpen(false);
       const id = json?.data?.id;
       if (id) setSelectedId(id);
@@ -476,7 +483,7 @@ export default function UnifiedMessagesClient({ userId, userName, userRole }: { 
     <div className="w-full space-y-4">
       {/* Exact clone of screenshot - Messages header, full width, bold */}
       <div className="flex items-center justify-between gap-4 w-full">
-        <h1 className="text-[34px] font-black tracking-tight text-zinc-900 dark:text-white leading-none">Messages</h1>
+        <h1 className="text-[34px] font-black tracking-tight text-zinc-900 dark:text-white leading-none">{copyText('navigation.messages')}</h1>
         <div className="flex items-center gap-3 relative">
           <button
             onClick={() => setFilterOpen(!filterOpen)}
@@ -495,7 +502,7 @@ export default function UnifiedMessagesClient({ userId, userName, userRole }: { 
               <circle cx="6" cy="12" r="1.6" fill="currentColor" />
               <circle cx="6" cy="18" r="1.6" fill="currentColor" />
             </svg>
-            Filters
+            {copyText('common.filters')}
           </button>
           {filterOpen && (
             <div className="absolute right-0 top-[46px] w-[380px] bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden z-50">
@@ -524,12 +531,12 @@ export default function UnifiedMessagesClient({ userId, userName, userRole }: { 
                 <div className="h-px bg-zinc-200 dark:bg-zinc-800" />
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="font-bold text-sm text-foreground">Status</span>
+                    <span className="font-bold text-sm text-foreground">{copyText('common.status')}</span>
                     <button
                       onClick={() => setStatusFilter('all')}
                       className="text-sm text-blue-600 hover:text-blue-700 font-medium disabled:text-blue-300"
                     >
-                      Clear
+                      {copyText('common.clear')}
                     </button>
                   </div>
                   <div className="space-y-3">
@@ -556,7 +563,7 @@ export default function UnifiedMessagesClient({ userId, userName, userRole }: { 
                   </div>
                 </div>
                 <button onClick={() => setFilterOpen(false)} className="text-sm font-bold text-blue-700 hover:underline pt-2">
-                  Close
+                  {copyText('common.close')}
                 </button>
               </div>
             </div>
@@ -615,7 +622,7 @@ export default function UnifiedMessagesClient({ userId, userName, userRole }: { 
         {error && (
           <div className="p-4 bg-red-50 dark:bg-red-500/10 border-b border-red-200 dark:border-red-500/20">
             <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-            <Button onClick={loadConversations} size="sm" className="mt-2">Retry</Button>
+            <Button onClick={loadConversations} size="sm" className="mt-2">{copyText('common.retry')}</Button>
           </div>
         )}
 
@@ -673,24 +680,24 @@ export default function UnifiedMessagesClient({ userId, userName, userRole }: { 
                       <div className="space-y-4">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-10 w-10">
-                            <AvatarImage src={conv.participant?.avatarUrl as string | undefined} alt={conv.participant?.fullName || 'User'} />
+                            <AvatarImage src={conv.participant?.avatarUrl as string | undefined} alt={conv.participant?.fullName || copyText('common.user')} />
                             <AvatarFallback>{initials(conv.participant?.fullName)}</AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="font-semibold text-sm text-zinc-900 dark:text-white">{conv.participant?.fullName || 'Conversation'}</p>
+                            <p className="font-semibold text-sm text-zinc-900 dark:text-white">{conv.participant?.fullName || copyText('workspace.conversation')}</p>
                             <p className="text-xs text-zinc-500">{conv.participant?.role || conv.listing?.title || ''}</p>
                           </div>
                         </div>
                         {conv.listing && (
                           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3">
-                            <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Property</p>
+                            <p className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">{copyText('common.property')}</p>
                             <p className="text-sm font-medium mt-1 text-zinc-900 dark:text-white line-clamp-2">{conv.listing.title}</p>
                             <p className="text-xs text-zinc-500">{[conv.listing.area, conv.listing.state].filter(Boolean).join(', ')}</p>
                           </div>
                         )}
                         <div className="text-xs text-zinc-500 space-y-1">
-                          <p>Status: <span className="capitalize text-zinc-900 dark:text-white">{conv.status}</span></p>
-                          {conv.lastMessageAt && <p>Last: {new Date(conv.lastMessageAt).toLocaleString('en-NG')}</p>}
+                          <p>{copyText('workspace.statusCaption')} <span className="capitalize text-zinc-900 dark:text-white">{conv.status}</span></p>
+                          {conv.lastMessageAt && <p>Last: {new Date(conv.lastMessageAt).toLocaleString(regionTag)}</p>}
                         </div>
                       </div>
                     ) : null;
@@ -728,6 +735,8 @@ function ScreeningStatusBadge({ status }: { status: string }) {
 }
 
 function ScreeningCallsList({ calls, loading }: { calls: ScreeningCall[]; loading: boolean }) {
+  const regionTag = useLocale() + '-NG';
+
   if (loading) {
     return (
       <div className="p-4 space-y-3">
@@ -771,7 +780,7 @@ function ScreeningCallsList({ calls, loading }: { calls: ScreeningCall[]; loadin
                 <ScreeningStatusBadge status={call.status} />
               </div>
               <p className="text-xs truncate" style={{ color: 'var(--muted)' }}>
-                {new Date(call.scheduledAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}
+                {new Date(call.scheduledAt).toLocaleString(regionTag, { dateStyle: 'medium', timeStyle: 'short' })}
               </p>
             </div>
           </div>
@@ -789,6 +798,8 @@ function initials(name: string | null | undefined) {
 }
 
 function ConversationList({ conversations, loading, onSelect, selectedId }: { conversations: Conversation[]; loading: boolean; onSelect: (id: string) => void; selectedId?: string | null }) {
+  const copyText = useTranslations();
+
   if (loading) {
     return (
       <div className="p-4 space-y-3">
@@ -829,13 +840,13 @@ function ConversationList({ conversations, loading, onSelect, selectedId }: { co
             className={`w-full flex items-center gap-4 p-4 border-b transition-colors text-left ${selectedId === conv.id ? 'bg-[var(--sovereign-container-bg)] dark:bg-primary/10 border-primary dark:border-primary/20' : 'hover:bg-zinc-50 dark:hover:bg-zinc-900/30 border-zinc-200 dark:border-zinc-800'}`}
           >
             <Avatar>
-              <AvatarImage src={conv.participant?.avatarUrl as string | undefined} alt={conv.participant?.fullName || 'User'} />
+              <AvatarImage src={conv.participant?.avatarUrl as string | undefined} alt={conv.participant?.fullName || copyText('common.user')} />
               <AvatarFallback>{initials(conv.participant?.fullName)}</AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-medium text-sm truncate" style={{ color: 'var(--text)' }}>
-                  {conv.participant?.fullName || 'Conversation'}
+                  {conv.participant?.fullName || copyText('workspace.conversation')}
                   {conv.listing?.title ? ` — ${conv.listing.title}` : ''}
                 </p>
                 {conv.unreadCount > 0 && (
@@ -845,7 +856,7 @@ function ConversationList({ conversations, loading, onSelect, selectedId }: { co
                 )}
               </div>
               <p className="text-xs truncate" style={{ color: 'var(--muted)' }}>
-                {conv.lastMessage || conv.subject || 'No messages yet'}
+                {conv.lastMessage || conv.subject || copyText('common.noMessagesYet')}
               </p>
             </div>
             <div className="text-right">
@@ -859,6 +870,8 @@ function ConversationList({ conversations, loading, onSelect, selectedId }: { co
 }
 
 function ConversationDetail({ conversationId, messages, loading, onBack, content, onContentChange, onSend }: { conversationId: string; messages: Message[]; loading: boolean; onBack: () => void; content: string; onContentChange: (v: string) => void; onSend: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <div className="flex flex-col h-[60vh]">
       <div className="flex items-center gap-3 p-4 border-b" style={{ borderColor: 'var(--border)' }}>
@@ -866,13 +879,13 @@ function ConversationDetail({ conversationId, messages, loading, onBack, content
           <ArrowLeft className="w-4 h-4" />
         </Button>
         <div className="flex-1">
-          <p className="font-medium text-sm" style={{ color: 'var(--text)' }}>Conversation</p>
+          <p className="font-medium text-sm" style={{ color: 'var(--text)' }}>{copyText('workspace.conversation')}</p>
           <p className="text-xs" style={{ color: 'var(--muted)' }}>{conversationId}</p>
         </div>
-        <Button variant="ghost" size="icon" aria-label="Call">
+        <Button variant="ghost" size="icon" aria-label={copyText('operations.call')}>
           <Phone className="w-4 h-4" />
         </Button>
-        <Button variant="ghost" size="icon" aria-label="Schedule">
+        <Button variant="ghost" size="icon" aria-label={copyText('workspace.schedule')}>
           <Calendar className="w-4 h-4" />
         </Button>
       </div>
@@ -918,7 +931,7 @@ function ConversationDetail({ conversationId, messages, loading, onBack, content
         <div className="flex justify-end">
           <Button onClick={onSend} disabled={!content.trim()} className="inline-flex items-center gap-2">
             <Send className="w-4 h-4" />
-            Send
+            {copyText('dashboard.send')}
           </Button>
         </div>
       </div>
@@ -950,22 +963,24 @@ function formatTime(input: string | null | undefined) {
 }
 
 function NewConversationForm({ userId, userRole, onSubmit }: { userId: string; userRole: string; onSubmit: (data: { participantId: string; subject: string; listingId?: string }) => void }) {
+  const copyText = useTranslations();
+
   const [participantId, setParticipantId] = useState('');
   const [subject, setSubject] = useState('');
   const [listingId, setListingId] = useState('');
   return (
     <div className="space-y-4">
       <div>
-        <label className="text-sm font-medium mb-1 block">To</label>
+        <label className="text-sm font-medium mb-1 block">{copyText('common.to')}</label>
         <Input placeholder="User ID" value={participantId} onChange={(e) => setParticipantId(e.target.value)} />
       </div>
       <div>
-        <label className="text-sm font-medium mb-1 block">Subject</label>
+        <label className="text-sm font-medium mb-1 block">{copyText('dashboard.subject')}</label>
         <Input placeholder="Conversation subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
       </div>
       <div>
         <label className="text-sm font-medium mb-1 block">Listing (optional)</label>
-        <Input placeholder="Listing ID" value={listingId} onChange={(e) => setListingId(e.target.value)} />
+        <Input placeholder={copyText('discovery.listingID')} value={listingId} onChange={(e) => setListingId(e.target.value)} />
       </div>
       <Button className="w-full" onClick={() => onSubmit({ participantId, subject, listingId: listingId || undefined })}>
         Start Conversation

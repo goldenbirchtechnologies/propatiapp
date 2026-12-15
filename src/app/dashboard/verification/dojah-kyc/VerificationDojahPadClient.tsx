@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ShieldQuestion, Clock, XCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -95,6 +96,8 @@ function statusMeta(status: StatusCheckItem['status']) {
 }
 
 export default function VerificationDojahPadClient({ _userId }: { _userId: string }) {
+  const copyText = useTranslations();
+
   const [status, setStatus] = useState<BackendKycStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -149,7 +152,7 @@ export default function VerificationDojahPadClient({ _userId }: { _userId: strin
           <div className="p-6 p-6 text-sm text-red-300">
             {error}
             <Button variant="outline" size="sm" className="ml-3" onClick={handleRefresh}>
-              Retry
+              {copyText('common.retry')}
             </Button>
           </div>
         </div>

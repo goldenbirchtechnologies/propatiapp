@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -79,6 +80,8 @@ function PropertyImage({
   property: ListingData;
   onRemove?: (id: string) => void;
 }) {
+  const copyText = useTranslations();
+
   const getPrimaryImage = () => {
     if (property.coverImage) return property.coverImage;
 
@@ -121,7 +124,7 @@ function PropertyImage({
             size="icon"
             onClick={() => onRemove(property.id)}
             className="absolute top-2 right-2 h-8 w-8 rounded-full shadow-lg"
-            aria-label="Remove from comparison"
+            aria-label={copyText('discovery.removeFromComparison')}
           >
             <X className="h-4 w-4" />
           </Button>
@@ -233,6 +236,8 @@ function MobileComparisonCard({
   onRemove?: (id: string) => void;
   isResidential: boolean;
 }) {
+  const copyText = useTranslations();
+
   return (
     <Card className="overflow-hidden">
       <PropertyImage property={property} onRemove={onRemove} />
@@ -260,7 +265,7 @@ function MobileComparisonCard({
                 : 'bg-amber-500 hover:bg-amber-500/90'
             )}
           >
-            View Details
+            {copyText('dashboard.viewDetails')}
           </Button>
         </Link>
       </CardContent>
@@ -277,6 +282,8 @@ function DesktopComparisonTable({
   features: ComparisonFeature[];
   onRemove?: (id: string) => void;
 }) {
+  const copyText = useTranslations();
+
   const groupedFeatures = features.reduce((acc, feature) => {
     if (!acc[feature.category]) {
       acc[feature.category] = [];
@@ -317,7 +324,7 @@ function DesktopComparisonTable({
                         : 'bg-amber-500 hover:bg-amber-500/90'
                     )}
                   >
-                    View Details
+                    {copyText('dashboard.viewDetails')}
                   </Button>
                 </Link>
               </CardContent>
@@ -360,6 +367,8 @@ export function PropertyComparison({
   onAddProperty,
   className,
 }: PropertyComparisonProps) {
+  const copyText = useTranslations();
+
   const [scrollPosition, setScrollPosition] = React.useState(0);
   const [isMobile, setIsMobile] = React.useState(false);
 
@@ -451,7 +460,7 @@ export function PropertyComparison({
       label: 'Status',
       icon: <Calendar className="h-4 w-4" />,
       getValue: (property) => (
-        <span className="capitalize">{property.status || 'Active'}</span>
+        <span className="capitalize">{property.status || copyText('common.active')}</span>
       ),
       category: 'verification',
     },
@@ -505,7 +514,7 @@ export function PropertyComparison({
           </p>
           {onAddProperty && (
             <InteractiveHoverButton onClick={onAddProperty} className="bg-primary">
-              Add Properties
+              {copyText('discovery.addProperties')}
             </InteractiveHoverButton>
           )}
         </div>
@@ -519,7 +528,7 @@ export function PropertyComparison({
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h2 className="font-heading font-bold text-2xl md:text-3xl">
-            Property Comparison
+            {copyText('discovery.propertyComparison')}
           </h2>
           <p className="text-zinc-400 mt-1">
             Comparing {displayedProperties.length} of {maxProperties} properties
@@ -528,18 +537,18 @@ export function PropertyComparison({
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" className="gap-2">
             <Share2 className="h-4 w-4" />
-            Share
+            {copyText('common.share')}
           </Button>
           <Button variant="outline" size="sm" className="gap-2">
             <Download className="h-4 w-4" />
-            Export
+            {copyText('common.export')}
           </Button>
           {onAddProperty && displayedProperties.length < maxProperties && (
             <InteractiveHoverButton
               onClick={onAddProperty}
               className="bg-primary hover:bg-primary/90"
             >
-              Add Property
+              {copyText('common.addProperty')}
             </InteractiveHoverButton>
           )}
         </div>
@@ -587,7 +596,7 @@ export function PropertyComparison({
                   variant="outline"
                   size="sm"
                 >
-                  Add Another Property
+                  {copyText('discovery.addAnotherProperty')}
                 </Button>
               )}
               <Button

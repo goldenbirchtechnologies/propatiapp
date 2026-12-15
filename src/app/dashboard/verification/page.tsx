@@ -1,3 +1,4 @@
+import { getTranslations, getLocale } from 'next-intl/server';
 import type { VerificationType } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
@@ -48,6 +49,9 @@ const ROLE_VERIFICATION_TYPES: Record<string, typeof VERIFICATION_TYPES> = {
 };
 
 export default async function VerificationHubPage() {
+  const copyText = await getTranslations();
+  const regionTag = await getLocale() + '-NG';
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
 
@@ -70,11 +74,11 @@ export default async function VerificationHubPage() {
   if (verificationsError) {
     return (
       <div className="p-6 space-y-6">
-        <PageHeader title="Verification" />
+        <PageHeader title={copyText('navigation.verification')} />
         <div className="glass-card p-6 text-center">
           <p className="text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">{verificationsError}</p>
           <Link href="/dashboard/verification" className="mt-4 inline-block text-sm text-[#4edea3] underline">
-            Retry
+            {copyText('common.retry')}
           </Link>
         </div>
       </div>
@@ -88,7 +92,7 @@ export default async function VerificationHubPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <PageHeader title="Verification" description="Choose a verification type to begin or continue your application." />
+      <PageHeader title={copyText('navigation.verification')} description="Choose a verification type to begin or continue your application." />
 
       <div className="grid gap-4 md:grid-cols-2">
         {visibleTypes.map((item) => {
@@ -108,8 +112,8 @@ export default async function VerificationHubPage() {
               </div>
               {existing && (
                 <div className="mt-4 flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
-                  <span>Status: {existing.overallStatus.replace(/_/g, ' ')}</span>
-                  <span>{new Date(existing.updatedAt).toLocaleDateString('en-NG')}</span>
+                  <span>{copyText('workspace.statusCaption')} {existing.overallStatus.replace(/_/g, ' ')}</span>
+                  <span>{new Date(existing.updatedAt).toLocaleDateString(regionTag)}</span>
                 </div>
               )}
             </Link>

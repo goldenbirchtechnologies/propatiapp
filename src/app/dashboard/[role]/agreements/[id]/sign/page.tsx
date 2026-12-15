@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, FileText, Shield } from 'lucide-react';
@@ -12,6 +13,8 @@ import { SignaturePad } from '@/components/agreements/signature-pad';
 import { useToast } from '@/hooks/use-toast';
 
 export default function SignAgreementPage() {
+  const copyText = useTranslations();
+
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
@@ -97,7 +100,7 @@ export default function SignAgreementPage() {
         <div className="glass-card p-12 text-center">
           <h2 className="text-xl font-semibold mb-2">Agreement Not Found</h2>
           <Button onClick={() => router.push(`/dashboard/${role}/agreements`)}>
-            Back to Agreements
+            {copyText('operations.backToAgreements')}
           </Button>
         </div>
       </div>
@@ -139,10 +142,10 @@ export default function SignAgreementPage() {
           ))}
         </div>
         <div className="flex justify-between mt-2 text-xs">
-          <span className="text-zinc-600 dark:text-zinc-400">Preview</span>
+          <span className="text-zinc-600 dark:text-zinc-400">{copyText('operations.preview')}</span>
           <span className="text-zinc-600 dark:text-zinc-400">Consent</span>
           <span className="text-zinc-600 dark:text-zinc-400">Sign</span>
-          <span className="text-zinc-600 dark:text-zinc-400">Confirm</span>
+          <span className="text-zinc-600 dark:text-zinc-400">{copyText('workspace.confirm')}</span>
         </div>
       </div>
 
@@ -151,7 +154,7 @@ export default function SignAgreementPage() {
         <div className="glass-card rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
             <FileText className="h-5 w-5 text-zinc-900 dark:text-white" />
-            <h2 className="text-xl font-semibold">Agreement Preview</h2>
+            <h2 className="text-xl font-semibold">{copyText('workflow.preview')}</h2>
           </div>
 
           {loadingPreview ? (
@@ -163,7 +166,7 @@ export default function SignAgreementPage() {
               <iframe
                 srcDoc={previewHtml}
                 className="w-full min-h-[500px] border-0"
-                title="Agreement Preview"
+                title={copyText('workflow.preview')}
                 sandbox="allow-same-origin"
               />
             </div>
@@ -282,7 +285,7 @@ export default function SignAgreementPage() {
             }}
           >
             <ChevronLeft className="h-4 w-4 mr-2" />
-            {currentStep === 1 ? 'Cancel' : 'Back'}
+            {currentStep === 1 ? copyText('common.cancel') : copyText('common.back')}
           </Button>
 
           <Button
@@ -290,7 +293,7 @@ export default function SignAgreementPage() {
             onClick={() => setCurrentStep(currentStep + 1)}
             disabled={currentStep === 2 && !allConsentsGiven}
           >
-            {currentStep === 2 ? 'Proceed to Sign' : 'Next'}
+            {currentStep === 2 ? 'Proceed to Sign' : copyText('common.next')}
             <ChevronRight className="h-4 w-4 ml-2" />
           </Button>
         </div>
@@ -304,7 +307,7 @@ export default function SignAgreementPage() {
             onClick={() => setCurrentStep(currentStep - 1)}
           >
             <ChevronLeft className="h-4 w-4 mr-2" />
-            Back
+            {copyText('common.back')}
           </Button>
         </div>
       )}

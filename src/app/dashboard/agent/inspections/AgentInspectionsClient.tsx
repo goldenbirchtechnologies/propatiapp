@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -63,6 +64,8 @@ export default function AgentInspectionsClient({
 }: {
   initialInspections: InspectionRow[];
 }) {
+  const copyText = useTranslations();
+
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [dateRange, setDateRange] = useState('all');
@@ -154,7 +157,7 @@ export default function AgentInspectionsClient({
   return (
     <div className={ops.page}>
       <AgentPageHeader
-        title="Inspections"
+        title={copyText('navigation.inspections')}
         description="Review assigned property checks, visit dates and reports."
         actions={
           <>
@@ -166,17 +169,17 @@ export default function AgentInspectionsClient({
             )}
             <Link className={ops.primary} href="/dashboard/agent/schedule?new=inspection">
               <CalendarPlus />
-              Schedule inspection
+              {copyText('common.scheduleInspection')}
             </Link>
           </>
         }
       />
       <AgentSummary label="Inspection summary">
         <AgentStatCard label="All inspections" icon={<ClipboardCheck />} value={counts.total} />
-        <AgentStatCard label="Pending" accent="amber" icon={<Clock />} value={counts.pending} />
-        <AgentStatCard label="Completed" icon={<BadgeCheck />} value={counts.completed} />
+        <AgentStatCard label={copyText('common.pending')} accent="amber" icon={<Clock />} value={counts.pending} />
+        <AgentStatCard label={copyText('common.completed')} icon={<BadgeCheck />} value={counts.completed} />
         <AgentStatCard
-          label="Cancelled"
+          label={copyText('common.cancelled')}
           icon={<XCircle />}
           value={counts.cancelled}
           accent={counts.cancelled ? 'red' : 'neutral'}
@@ -226,7 +229,7 @@ export default function AgentInspectionsClient({
               />
               <button className={ops.secondary} disabled={!filtered.length} onClick={exportLog}>
                 <Download />
-                Export CSV
+                {copyText('common.exportCsv')}
               </button>
             </div>
             {!filtered.length ? (
@@ -274,11 +277,11 @@ export default function AgentInspectionsClient({
                         ? formatDate(i.scheduledAt) + ' · ' + formatTime(i.scheduledAt)
                         : 'No visit date'}
                     </span>
-                    {i.completedAt && <p>Completed {formatDate(i.completedAt)}</p>}
+                    {i.completedAt && <p>{copyText('common.completed')} {formatDate(i.completedAt)}</p>}
                   </div>
                   <OpsBadge tone={STATUS_META[i.status].tone}>
                     {i.status === 'pending' && i.scheduledAt
-                      ? 'Scheduled'
+                      ? copyText('common.scheduled')
                       : STATUS_META[i.status].label}
                   </OpsBadge>
                   {i.reportUrl && (
@@ -301,7 +304,7 @@ export default function AgentInspectionsClient({
                         setError('');
                       }}
                     >
-                      {i.scheduledAt ? 'Reschedule' : 'Set date'}
+                      {i.scheduledAt ? copyText('discovery.reschedule') : 'Set date'}
                     </button>
                   )}
                   {i.notes && <p className="basis-full">{i.notes}</p>}
@@ -315,7 +318,7 @@ export default function AgentInspectionsClient({
                         <input className={ops.field} type="datetime-local" required name="visit" />
                       </label>
                       <button className={ops.primary} disabled={saving}>
-                        {saving ? 'Saving…' : 'Save date'}
+                        {saving ? copyText('common.saving') : 'Save date'}
                       </button>
                       <button
                         className={ops.secondary}
@@ -323,7 +326,7 @@ export default function AgentInspectionsClient({
                         disabled={saving}
                         onClick={() => setEditing('')}
                       >
-                        Cancel
+                        {copyText('common.cancel')}
                       </button>
                       {error && (
                         <p role="alert" className="basis-full">

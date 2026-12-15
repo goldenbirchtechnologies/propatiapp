@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { AgentPageHeader, AgentSummary, AgentStatCard, Blank, ClearResults } from '../_lib/operations';
 import { account as ui, Records } from '../_lib/account';
 import { useMemo, useState } from 'react';
@@ -106,6 +107,8 @@ function tabOf(tx: AgentFinanceTransaction | AgentFinanceWalletTransaction): Tab
 }
 
 export default function AgentPaymentsClient({ summary, platformTxns, walletTxns, properties }: Props) {
+  const copyText = useTranslations();
+
   const [tab, setTab] = useState<TabKey>('all');
   const [query, setQuery] = useState('');
   const [propertyId, setPropertyId] = useState('all');
@@ -273,22 +276,22 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
   return (
     <div className={ui.page}>
       <AgentPageHeader
-        title="Payment records"
+        title={copyText('navigation.paymentRecords')}
         description="Review payments, funds in escrow and wallet transfers."
         actions={
           <>
             <FinanceButton onClick={exportCsv} disabled={!filtered.length}>
-              <Download size={16} /> Export CSV
+              <Download size={16} /> {copyText('common.exportCsv')}
             </FinanceButton>
             <Link href="/dashboard/agent/withdrawals" className={ui.primary}>
-              <ArrowUpFromLine /> Withdraw funds
+              <ArrowUpFromLine /> {copyText('workspace.withdrawFunds')}
             </Link>
           </>
         }
       />
       <AgentSummary label="Payments summary">
         <AgentStatCard
-          label="Wallet balance"
+          label={copyText('workflow.wallet')}
           value={naira(summary.walletBalance)}
           sublabel={summary.walletLocked ? 'Wallet locked' : 'Current balance'}
           icon={<Wallet />}
@@ -314,7 +317,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
         />
       </AgentSummary>
       <Records
-        title="Transactions"
+        title={copyText('workspace.transactions')}
         action={
           <Link href="/dashboard/agent/receipts" className={ui.link}>
             View receipts <ChevronRight />
@@ -398,7 +401,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                 ]}
                 className="min-w-[160px]"
               />
-              <FinanceButton variant="ghost" onClick={resetFilters} title="Reset filters">
+              <FinanceButton variant="ghost" onClick={resetFilters} title={copyText('common.resetFilters')}>
                 <RefreshCw className="h-3.5 w-3.5" />
               </FinanceButton>
             </div>
@@ -407,7 +410,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
         {!ledger.length ? (
           <Blank
             icon={Receipt}
-            title="No payments yet"
+            title={copyText('dashboard.noPaymentsYet')}
             action={
               <Link className={ui.primary} href="/dashboard/agent/collections">
                 View rent collection <ArrowRight />
@@ -425,11 +428,11 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                 <FinanceTableHead>
                   <FinanceTh>Reference / Date</FinanceTh>
                   <FinanceTh>Property / Client</FinanceTh>
-                  <FinanceTh>Category</FinanceTh>
-                  <FinanceTh>Channel</FinanceTh>
-                  <FinanceTh align="right">Amount (NGN)</FinanceTh>
-                  <FinanceTh align="center">Status</FinanceTh>
-                  <FinanceTh align="right">Actions</FinanceTh>
+                  <FinanceTh>{copyText('common.category')}</FinanceTh>
+                  <FinanceTh>{copyText('common.channel')}</FinanceTh>
+                  <FinanceTh align="right">{copyText('common.amountNgn')}</FinanceTh>
+                  <FinanceTh align="center">{copyText('common.status')}</FinanceTh>
+                  <FinanceTh align="right">{copyText('common.actions')}</FinanceTh>
                 </FinanceTableHead>
                 <tbody className="divide-y divide-zinc-100 text-xs dark:divide-white/[0.06]">
                   {visible.map((row) => {
@@ -457,12 +460,12 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                             </span>
                           </div>
                         </FinanceTd>
-                        <FinanceTd label="Category">
+                        <FinanceTd label={copyText('common.category')}>
                           <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-zinc-700 dark:bg-white/[0.06] dark:text-zinc-300">
                             {row.type.replace(/_/g, ' ')}
                           </span>
                         </FinanceTd>
-                        <FinanceTd label="Channel">
+                        <FinanceTd label={copyText('common.channel')}>
                           <div className="flex items-center gap-1.5">
                             <span className="h-2 w-2 rounded-full bg-primary" />
                             <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
@@ -470,7 +473,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                             </span>
                           </div>
                         </FinanceTd>
-                        <FinanceTd label="Amount (NGN)" align="right">
+                        <FinanceTd label={copyText('common.amountNgn')} align="right">
                           <div
                             className={
                               isCredit
@@ -487,7 +490,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                             </div>
                           ) : null}
                         </FinanceTd>
-                        <FinanceTd label="Status" align="center">
+                        <FinanceTd label={copyText('common.status')} align="center">
                           <FinanceStatus tone={tone}>
                             {tone === 'success' ? <CheckCircle2 className="h-3 w-3" /> : null}
                             {tone === 'escrow' ? <Lock className="h-3 w-3" /> : null}
@@ -495,7 +498,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                             {STATUS_LABEL[row.status] ?? row.status}
                           </FinanceStatus>
                         </FinanceTd>
-                        <FinanceTd label="Actions" align="right">
+                        <FinanceTd label={copyText('common.actions')} align="right">
                           <div className="inline-flex items-center gap-1">
                             <Link
                               href={`/dashboard/agent/receipts?ref=${encodeURIComponent(row.reference)}`}
@@ -530,7 +533,7 @@ export default function AgentPaymentsClient({ summary, platformTxns, walletTxns,
                 {clearedPct.toFixed(1)}%)
               </span>
               <span>
-                In escrow <strong>{naira(escrowVolume)}</strong>
+                {copyText('operations.inEscrow')} <strong>{naira(escrowVolume)}</strong>
               </span>
             </div>
           </>

@@ -1,3 +1,5 @@
+import { prisma } from './prisma';
+import { invitationEmail, resetEmail } from '@/i18n/communication';
 import { Resend } from 'resend';
 
 // ===========================================================================
@@ -83,12 +85,14 @@ export async function sendAgentInviteEmail({
   listingTitle,
   message,
 }: AgentInviteEmailOptions): Promise<boolean> {
-  const template = emailTemplates.agentInvite('', landlordName, acceptUrl, listingTitle, message);
-  return sendEmail({
-    to,
-    subject: template.subject,
-    html: template.html,
+  const recipient = await prisma.user.findFirst({
+    where: {email: to.toLowerCase()}, select: {preferredLanguage: true},
+  }).catch(() => {
+    console.warn('[i18n] Invitation recipient preference unavailable');
+    return null;
   });
+  const template = await invitationEmail(recipient?.preferredLanguage, landlordName, acceptUrl, listingTitle, message);
+  return sendEmail({to, ...template});
 }
 
 // ===========================================================================
@@ -99,6 +103,7 @@ export interface SendPasswordResetEmailParams {
   to: string;
   userName: string;
   resetToken: string;
+  preferredLanguage?: string;
 }
 
 export async function sendPasswordResetEmail(params: SendPasswordResetEmailParams): Promise<void> {
@@ -106,26 +111,7 @@ export async function sendPasswordResetEmail(params: SendPasswordResetEmailParam
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://propati.ng';
   const resetUrl = `${appUrl}/reset-password?token=${resetToken}`;
 
-  const html = `
-    <html>
-      <body>
-        <p>Hello ${userName},</p>
-        <p>An administrator has requested a password reset for your account.</p>
-        <p>Click the link below to set a new password:</p>
-        <p><a href="${resetUrl}">Reset your password</a></p>
-        <p>If you did not anticipate this email, please contact support.</p>
-      </body>
-    </html>
-  `;
-
-  const text = `Hello ${userName},\n\nAn administrator has requested a password reset for your account.\n\nCopy and paste this link into your browser to set a new password:\n${resetUrl}\n\nIf you did not anticipate this email, please contact support.`;
-
-  await sendEmail({
-    to,
-    subject: 'Password Reset Request',
-    html,
-    text,
-  });
+  await sendEmail({to, ...await resetEmail(params.preferredLanguage, userName, resetUrl)});
 }
 
 // ===========================================================================

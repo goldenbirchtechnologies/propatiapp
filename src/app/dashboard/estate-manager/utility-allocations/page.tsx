@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
   base,
   Heading,
@@ -119,6 +120,8 @@ function fmtDate(v: string | null): string {
 }
 
 export default function UtilityAllocationsPage() {
+  const copyText = useTranslations();
+
   const { organization: activeOrg, loading: orgLoading } = useActiveOrganization();
   const [allocations, setAllocations] = useState<UtilityAllocation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -229,7 +232,7 @@ export default function UtilityAllocationsPage() {
   if (!activeOrg)
     return (
       <NoOrgState
-        title="No organization selected"
+        title={copyText('workflow.organisation')}
         description="Select an organization to view records."
       />
     );
@@ -238,7 +241,7 @@ export default function UtilityAllocationsPage() {
   return (
     <div className="ef">
       <Heading
-        title="Utility allocations"
+        title={copyText('sections.utilityAllocations')}
         description={'Bills and service charges assigned to units in ' + activeOrg.name + '.'}
       >
         <Refresh onClick={refresh} />
@@ -246,19 +249,19 @@ export default function UtilityAllocationsPage() {
       </Heading>
       <section aria-label="Filtered totals" className="ef-metrics">
         <Metric icon={Zap} label="Allocated" value={ngn(totals.total)} />
-        <Metric icon={CheckCircle2} label="Paid" value={ngn(totals.paid)} />
-        <Metric icon={Hourglass} label="Outstanding" value={ngn(totals.pending)} tone="warning" />
+        <Metric icon={CheckCircle2} label={copyText('common.paid')} value={ngn(totals.paid)} />
+        <Metric icon={Hourglass} label={copyText('workspace.outstanding')} value={ngn(totals.pending)} tone="warning" />
         <Metric icon={ListOrdered} label="Entries" value={filtered.length} />
       </section>
       <section className="ef-panel">
         <div className="ef-tools">
           <SearchBox value={query} onChange={setQuery} placeholder="Search type, unit or period" />
           <select
-            aria-label="Filter by type"
+            aria-label={copyText('operations.filterByType')}
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
           >
-            <option value="ALL">All Types</option>
+            <option value="ALL">{copyText('common.allTypes')}</option>
             {Object.entries(UTILITY_META).map(([v, m]) => (
               <option key={v} value={v}>
                 {m.label}
@@ -266,16 +269,16 @@ export default function UtilityAllocationsPage() {
             ))}
           </select>
           <select
-            aria-label="Filter by status"
+            aria-label={copyText('workspace.filterByStatus')}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
-            <option value="ALL">All Statuses</option>
-            <option value="paid">Paid</option>
-            <option value="pending">Pending</option>
-            <option value="sent">Sent</option>
-            <option value="overdue">Overdue</option>
-            <option value="draft">Draft</option>
+            <option value="ALL">{copyText('common.allStatuses')}</option>
+            <option value="paid">{copyText('common.paid')}</option>
+            <option value="pending">{copyText('common.pending')}</option>
+            <option value="sent">{copyText('common.sent')}</option>
+            <option value="overdue">{copyText('common.overdue')}</option>
+            <option value="draft">{copyText('common.draft')}</option>
           </select>
         </div>
         {!filtered.length ? (
@@ -295,12 +298,12 @@ export default function UtilityAllocationsPage() {
             <table data-records="" className="w-full text-left">
               <thead>
                 <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/40">
-                  <th className={TH}>Utility type</th>
-                  <th className={TH}>Billing period</th>
-                  <th className={TH}>Unit</th>
-                  <th className={TH}>Amount</th>
-                  <th className={TH}>Due date</th>
-                  <th className={TH}>Status</th>
+                  <th className={TH}>{copyText('operations.utilityType')}</th>
+                  <th className={TH}>{copyText('workspace.billingPeriod')}</th>
+                  <th className={TH}>{copyText('common.unit')}</th>
+                  <th className={TH}>{copyText('common.amount')}</th>
+                  <th className={TH}>{copyText('common.dueDate')}</th>
+                  <th className={TH}>{copyText('common.status')}</th>
                   <th className={`${TH} text-right`}>Paid at</th>
                 </tr>
               </thead>
@@ -365,7 +368,7 @@ export default function UtilityAllocationsPage() {
           </div>
         )}
         <footer className="ef-footer">
-          Showing {filtered.length} of {allocations.length} records
+          {copyText('common.showing')} {filtered.length} of {allocations.length} records
         </footer>
       </section>
     </div>

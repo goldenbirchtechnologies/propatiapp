@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { AgentSummary, AgentStatCard, AgentPageHeader, AgentCard } from '../_lib/agent-ui';
 import biz from '@/components/agent/workspace/business.module.css';
 import { PropertyArt } from '@/components/agent/workspace/property-art';
@@ -72,6 +73,8 @@ function inviteState(invite: Invite): Filter | 'expired' | 'revoked' {
 }
 
 export default function AcceptInviteClient({ invites: initialInvites }: Props) {
+  const copyText = useTranslations();
+
   const [invites, setInvites] = useState(initialInvites);
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
@@ -151,7 +154,7 @@ export default function AcceptInviteClient({ invites: initialInvites }: Props) {
   return (
     <div className="space-y-5">
       <AgentPageHeader
-        title="Invitations"
+        title={copyText('navigation.invitations')}
         description="Review requests from landlords and check your assignment terms."
       />
       <AgentSummary>
@@ -162,20 +165,20 @@ export default function AcceptInviteClient({ invites: initialInvites }: Props) {
           onClick={() => setFilter('all')}
         />
         <AgentStatCard
-          label="Pending"
+          label={copyText('common.pending')}
           value={counts.pending}
           icon={<Clock3 />}
           accent="amber"
           onClick={() => setFilter('pending')}
         />
         <AgentStatCard
-          label="Accepted"
+          label={copyText('common.accepted')}
           value={counts.accepted}
           icon={<CheckCircle2 />}
           onClick={() => setFilter('accepted')}
         />
         <AgentStatCard
-          label="History"
+          label={copyText('operations.history')}
           value={counts.declined}
           icon={<FileText />}
           onClick={() => setFilter('declined')}
@@ -192,7 +195,7 @@ export default function AcceptInviteClient({ invites: initialInvites }: Props) {
                 onClick={() => setFilter(item)}
                 className={`shrink-0 rounded-lg px-3 py-2 text-[13px] font-medium ${item === filter ? 'bg-[var(--tint)] text-[var(--action)]' : 'text-muted-foreground hover:bg-muted'}`}
               >
-                {item === 'declined' ? 'History' : label(item)}
+                {item === 'declined' ? copyText('operations.history') : label(item)}
               </button>
             ))}
           </div>
@@ -278,6 +281,8 @@ function InvitationCard({
   onDecline: () => void;
   busy: boolean;
 }) {
+  const copyText = useTranslations();
+
   const state = inviteState(invite);
   const assignments = invite.assignments ?? [];
   const name = invite.sender?.fullName || 'Property owner';
@@ -297,7 +302,7 @@ function InvitationCard({
         <p className="mt-1 font-medium">
           {invite.scope === 'all'
             ? 'Portfolio-wide'
-            : `${assignments.length || list(invite.listingIds).length + list(invite.propertyIds).length} selected`}
+            : copyText('workflow.selected', { value: assignments.length || list(invite.listingIds).length + list(invite.propertyIds).length })}
         </p>
       </div>
       <div>
@@ -312,13 +317,13 @@ function InvitationCard({
         onClick={onReview}
         className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary"
       >
-        {state === 'pending' ? 'Review' : 'Details'} <ChevronRight size={16} />
+        {state === 'pending' ? copyText('common.review') : copyText('common.details')} <ChevronRight size={16} />
       </button>
       {state === 'pending' && (
         <div className="col-span-full flex flex-wrap items-center justify-end gap-2">
           {invite.message && <p className="mr-auto text-sm text-muted-foreground">{invite.message}</p>}
           <Button variant="outline" size="sm" onClick={onDecline} disabled={busy}>
-            Decline
+            {copyText('public.decline')}
           </Button>
           <Button size="sm" onClick={onAccept} disabled={busy}>
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Accept invitation
@@ -403,31 +408,33 @@ function Drawer({
   onDecline: () => void;
   busy: boolean;
 }) {
+  const copyText = useTranslations();
+
   const state = inviteState(invite);
   return (
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        aria-label="Close details"
+        aria-label={copyText('workflow.closeDetails')}
         onClick={onClose}
         className="absolute inset-0 bg-zinc-950/40 backdrop-blur-[2px]"
       />
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Invitation details"
+        aria-label={copyText('operations.invitationDetails')}
         className="absolute right-0 top-0 flex h-full w-full max-w-xl flex-col bg-white shadow-2xl dark:bg-zinc-900"
       >
         <div className="flex items-start justify-between border-b border-zinc-200 p-5 dark:border-white/10">
           <div>
-            <p className="text-xs font-semibold tracking-[0.14em] text-emerald-600">Invitation details</p>
-            <h2 className="mt-1 text-xl font-semibold">{invite.sender?.fullName || 'Property owner'}</h2>
+            <p className="text-xs font-semibold tracking-[0.14em] text-emerald-600">{copyText('operations.invitationDetails')}</p>
+            <h2 className="mt-1 text-xl font-semibold">{invite.sender?.fullName || copyText('common.propertyOwner')}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100"
-            aria-label="Close"
+            aria-label={copyText('common.close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -436,23 +443,23 @@ function Drawer({
           <div className="flex flex-wrap items-center gap-3">
             <Avatar name={invite.sender?.fullName || 'Owner'} src={invite.sender?.avatarUrl} />
             <div>
-              <p className="font-medium">{invite.sender?.fullName || 'Property owner'}</p>
+              <p className="font-medium">{invite.sender?.fullName || copyText('common.propertyOwner')}</p>
               <p className="text-sm text-zinc-500">{invite.sender?.email}</p>
             </div>
             <span
               className={`ml-auto rounded-md border px-2 py-1 text-xs font-semibold ${statusTone(state)}`}
             >
-              {state === 'expired' ? 'Expired' : label(state)}
+              {state === 'expired' ? copyText('common.expired') : label(state)}
             </span>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-4 rounded-lg bg-zinc-50 p-4 text-sm dark:bg-white/5">
             <Meta label="Received" value={date(invite.createdAt)} />
-            <Meta label="Expires" value={date(invite.effectiveUntil)} />
+            <Meta label={copyText('common.expires')} value={date(invite.effectiveUntil)} />
             <Meta label="Start date" value={date(invite.effectiveFrom)} />
             <Meta label="Scope" value={invite.scope === 'all' ? 'Portfolio-wide' : 'Selected properties'} />
           </div>
           {invite.message && (
-            <DetailSection title="Message">
+            <DetailSection title={copyText('dashboard.message')}>
               <p className="text-sm text-muted-foreground">{invite.message}</p>
             </DetailSection>
           )}
@@ -464,7 +471,7 @@ function Drawer({
               View assigned properties <ChevronRight size={15} />
             </a>
           )}
-          <DetailSection title="Assigned properties">
+          <DetailSection title={copyText('navigation.assignedProperties')}>
             <div className="space-y-2">
               {invite.assignments?.length ? (
                 invite.assignments.map((assignment) => (
@@ -521,7 +528,7 @@ function Drawer({
           </DetailSection>
           <DetailSection title="Commercial terms">
             <div className="grid grid-cols-2 gap-4 text-sm">
-              <Meta label="Commission" value={commission(invite.commissionTerms)} />
+              <Meta label={copyText('operations.commission')} value={commission(invite.commissionTerms)} />
               <Meta
                 label="Duration"
                 value={
@@ -536,7 +543,7 @@ function Drawer({
         {state === 'pending' && (
           <div className="flex gap-2 border-t border-zinc-200 p-5 dark:border-white/10">
             <Button variant="outline" className="flex-1" onClick={onDecline} disabled={busy}>
-              Decline
+              {copyText('public.decline')}
             </Button>
             <Button className="flex-1" onClick={onAccept} disabled={busy}>
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Accept invitation
@@ -568,6 +575,8 @@ function Confirm({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const copyText = useTranslations();
+
   const accepting = action === 'accept';
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-zinc-950/40 p-4">
@@ -591,7 +600,7 @@ function Confirm({
         </p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="outline" onClick={onCancel} disabled={busy}>
-            Cancel
+            {copyText('common.cancel')}
           </Button>
           <Button variant={accepting ? 'default' : 'destructive'} onClick={onConfirm} disabled={busy}>
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

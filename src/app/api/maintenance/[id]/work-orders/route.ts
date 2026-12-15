@@ -124,7 +124,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       } });
       if (ticket.tenantId) await tx.notification.create({ data: {
         userId: ticket.tenantId, type: 'maintenance', title: 'Repair work has been planned',
-        body: `${reference} was created for ${ticket.reference ?? ticket.id}.`, data: { ticketId: ticket.id, workOrderId: saved.id },
+        body: `${reference} was created for ${ticket.reference ?? ticket.id}.`, data: { ticketId: ticket.id, workOrderId: saved.id, messageKey: 'repairPlanned', work: reference, ticket: ticket.reference ?? ticket.id },
       } });
       return tx.maintenanceWorkOrder.findUniqueOrThrow({
         where: { id: saved.id }, include: { contractor: { select: { id: true, businessName: true, phone: true, email: true } }, quotes: true, activities: true },

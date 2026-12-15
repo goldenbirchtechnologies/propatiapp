@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -39,6 +40,8 @@ export default function ScenarioBuilderClient({
   baseRevenue: number;
   portfolios: { units: number; avgMonthlyRent: number };
 }) {
+  const copyText = useTranslations();
+
   const initial = {
     units: portfolios.units,
     atRisk: 0,
@@ -103,7 +106,7 @@ export default function ScenarioBuilderClient({
   ];
   return (
     <Finance
-      title="Scenario builder"
+      title={copyText('sections.scenarioBuilder')}
       description="Test how occupancy, rent and expenses affect your annual income."
       actions={
         <>
@@ -118,7 +121,7 @@ export default function ScenarioBuilderClient({
             disabled={saving}
           >
             <RotateCcw size={15} />
-            Reset
+            {copyText('common.reset')}
           </button>
           <Export name="rental-scenario" rows={csv} />
           <button
@@ -127,7 +130,7 @@ export default function ScenarioBuilderClient({
             onClick={save}
           >
             <Save size={16} />
-            {saving ? 'Saving…' : saved === snapshot ? 'Saved' : 'Save scenario'}
+            {saving ? copyText('common.saving') : saved === snapshot ? copyText('common.saved') : 'Save scenario'}
           </button>
         </>
       }
@@ -183,7 +186,7 @@ export default function ScenarioBuilderClient({
             {money(gross)} monthly rent less {money(costs)} in expenses
           </small>
           <div>
-            <strong>{money(net)}</strong> per month
+            <strong>{money(net)}</strong> {copyText('discovery.perMonth')}
           </div>
           <small>
             {breakEven === null

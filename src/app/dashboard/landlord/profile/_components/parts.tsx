@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import {
   AlertCircle,
@@ -297,6 +298,8 @@ export function ActionBar({
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const copyText = useTranslations();
+
   const saving = state === 'saving';
 
   return (
@@ -304,18 +307,18 @@ export function ActionBar({
       <p aria-live="polite" className="text-xs">
         {saving && (
           <span className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Saving…
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> {copyText('common.saving')}
           </span>
         )}
         {!saving && state === 'saved' && (
           <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-            <Check className="h-3.5 w-3.5" aria-hidden /> Saved
+            <Check className="h-3.5 w-3.5" aria-hidden /> {copyText('common.saved')}
           </span>
         )}
         {!saving && state === 'error' && (
           <span className="flex items-center gap-1.5 text-destructive">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            {error || 'Could not save'}
+            {error || copyText('operations.couldNotSave')}
           </span>
         )}
         {!saving && state !== 'saved' && state !== 'error' && dirty && (
@@ -329,7 +332,7 @@ export function ActionBar({
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onBack} disabled={isFirst || saving}>
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
+          {copyText('common.back')}
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={onSave} disabled={!dirty || saving}>
           {saving ? (
@@ -337,10 +340,10 @@ export function ActionBar({
           ) : (
             <Save className="h-3.5 w-3.5" aria-hidden />
           )}
-          Save
+          {copyText('common.save')}
         </Button>
         <Button type="button" size="sm" onClick={onContinue} disabled={saving}>
-          {isLast ? 'Finish' : 'Continue'}
+          {isLast ? copyText('workflow.finish') : copyText('common.continue')}
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </Button>
       </div>

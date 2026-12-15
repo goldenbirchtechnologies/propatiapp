@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import SignatureCanvas from 'react-signature-canvas';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,8 @@ interface SignaturePadProps {
 }
 
 export function SignaturePad({ onSign, agreementId, disabled = false }: SignaturePadProps) {
+  const copyText = useTranslations();
+
   const sigCanvas = useRef<SignatureCanvas>(null);
   const [agreed, setAgreed] = useState(false);
   const [isEmpty, setIsEmpty] = useState(true);
@@ -116,7 +119,7 @@ export function SignaturePad({ onSign, agreementId, disabled = false }: Signatur
           <div className="pt-4 border-t">
             <div className="text-xs text-muted-foreground space-y-1">
               <p>
-                <strong>IP Address:</strong> {ipAddress || 'Loading...'}
+                <strong>IP Address:</strong> {ipAddress || copyText('common.loading')}
               </p>
               <p>
                 <strong>Timestamp:</strong> {new Date().toLocaleString()}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from 'next-intl';
 import { SignUp } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -36,6 +37,8 @@ const roles: {
 ];
 
 export function SignupForm({ className, ...props }: React.ComponentProps<"div">) {
+  const copyText = useTranslations();
+
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [showClerk, setShowClerk] = useState(false);
 
@@ -49,7 +52,7 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card className="border-0 bg-transparent shadow-none ring-0">
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">Create your account</CardTitle>
+          <CardTitle className="text-xl">{copyText('authentication.createYourAccount')}</CardTitle>
           <CardDescription>Choose your role to get started</CardDescription>
         </CardHeader>
         <CardContent>
@@ -71,7 +74,7 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
               </div>
               <FieldDescription className="text-center">Select one role to continue.</FieldDescription>
               <Button type="button" className="w-full" disabled={!selectedRole} onClick={handleContinue}>
-                Continue
+                {copyText('common.continue')}
               </Button>
             </FieldGroup>
           ) : (
@@ -97,11 +100,11 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
       <FieldDescription className="px-6 text-center">
         By continuing you agree to our{" "}
         <Link href="#" className="underline">Terms of Service</Link>{" "}
-        and{" "}
-        <Link href="#" className="underline">Privacy Policy</Link>
+        {copyText('authentication.and')}{" "}
+        <Link href="#" className="underline">{copyText('navigation.privacyPolicy')}</Link>
         . Already have an account?{" "}
         <Button variant="link" className="px-0" asChild>
-          <Link href="/login">Sign in</Link>
+          <Link href="/login">{copyText('navigation.signIn')}</Link>
         </Button>
       </FieldDescription>
     </div>

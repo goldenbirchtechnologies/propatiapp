@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { Activity, AlertTriangle, BadgeCheck, Gauge, Plus, Zap } from 'lucide-react';
 import type { Overview } from '@/components/electricity/ElectricityWorkspace';
@@ -54,6 +55,8 @@ export default function AgentElectricity({
   purchases,
   options,
 }: Props) {
+  const copyText = useTranslations();
+
   const canRequest = !!overview?.locations.length;
   const summary = overview?.summary;
   const services = [
@@ -71,7 +74,7 @@ export default function AgentElectricity({
   return (
     <div className={ops.page}>
       <AgentPageHeader
-        title="Electricity"
+        title={copyText('navigation.electricity')}
         description="Manage meter requests and check connections for assigned properties."
         actions={
           <>
@@ -102,7 +105,7 @@ export default function AgentElectricity({
           icon={<Gauge />}
         />
         <AgentStatCard
-          label="Verified"
+          label={copyText('common.verified')}
           value={summary?.verifiedCount ?? '—'}
           icon={<BadgeCheck />}
         />
@@ -112,7 +115,7 @@ export default function AgentElectricity({
           icon={<Activity />}
         />
         <AgentStatCard
-          label="Needs attention"
+          label={copyText('common.needsAttention')}
           value={summary?.attentionCount ?? '—'}
           icon={<AlertTriangle />}
           accent="amber"
@@ -136,7 +139,7 @@ export default function AgentElectricity({
             <div className={ops.split}>
               <section className={ops.panel}>
                 <div className={ops.top}>
-                  <h2>Meter register</h2>
+                  <h2>{copyText('operations.meterRegister')}</h2>
                   {overview.limited && <span className={ops.muted}>Latest 200 records</span>}
                 </div>
                 {!overview.meters.length ? (
@@ -195,7 +198,7 @@ export default function AgentElectricity({
                               : 'h-2 w-2 rounded-full bg-amber-500'
                           }
                         />
-                        {service.connected ? 'Connected' : 'Not connected'}
+                        {service.connected ? copyText('operations.connected') : copyText('workflow.disconnected')}
                       </p>
                       {!service.connected && <p>{service.detail}</p>}
                     </div>
@@ -205,13 +208,13 @@ export default function AgentElectricity({
             </div>
             <section className={ops.panel}>
               <div className="px-5 py-4">
-                <h2 className="font-semibold">Meter requests</h2>
+                <h2 className="font-semibold">{copyText('operations.meterRequests')}</h2>
                 {requests}
               </div>
             </section>
             <section className={ops.panel}>
               <div className={ops.top}>
-                <h2>Electricity purchases</h2>
+                <h2>{copyText('operations.electricityPurchases')}</h2>
               </div>
               {purchases}
             </section>

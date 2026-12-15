@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useState } from 'react';
 import {
   AlertDialog,
@@ -40,6 +41,8 @@ export function ActionConfirmationDialog({
   reasonLabel = 'Reason',
   reasonPlaceholder = 'Enter reason...',
 }: ActionConfirmationDialogProps) {
+  const copyText = useTranslations();
+
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -88,7 +91,7 @@ export function ActionConfirmationDialog({
             disabled={loading || (requireReason && !reason.trim())}
             className={danger ? 'bg-red-600 hover:bg-red-700' : ''}
           >
-            {loading ? 'Processing...' : confirmText}
+            {loading ? copyText('operations.processing') : confirmText}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

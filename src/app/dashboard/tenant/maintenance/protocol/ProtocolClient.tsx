@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -195,6 +196,8 @@ function EmptyRecord({
 }
 
 export default function ProtocolClient() {
+  const copyText = useTranslations();
+
   const [facility, setFacility] = useState<FacilityContext | null>(null);
   const [propertyId, setPropertyId] = useState('');
   const [section, setSection] = useState<SectionId>('overview');
@@ -365,7 +368,7 @@ export default function ProtocolClient() {
                       </div>
                       {level.agreementReference && (
                         <span className="text-xs text-zinc-600 dark:text-zinc-300">
-                          Agreement {level.agreementReference}
+                          {copyText('common.agreement')} {level.agreementReference}
                         </span>
                       )}
                     </div>
@@ -400,7 +403,7 @@ export default function ProtocolClient() {
                             {term}
                           </dt>
                           <dd className="text-zinc-600 dark:text-zinc-300">
-                            {value || 'Not specified'}
+                            {value || copyText('common.notSpecified')}
                           </dd>
                         </div>
                       ))}
@@ -714,11 +717,11 @@ export default function ProtocolClient() {
           >
             <Link href="/dashboard/tenant/maintenance/new">
               <Wrench className="mr-2 h-4 w-4" />
-              New request
+              {copyText('navigation.newRequest')}
             </Link>
           </Button>
           <Button asChild variant="outline" className="min-h-11">
-            <Link href="/dashboard/tenant/maintenance">My requests</Link>
+            <Link href="/dashboard/tenant/maintenance">{copyText('support.myRequests')}</Link>
           </Button>
         </div>
       </header>
@@ -748,7 +751,7 @@ export default function ProtocolClient() {
             onClick={() => setRefreshKey((key) => key + 1)}
           >
             <RefreshCw className="mr-2 h-4 w-4" />
-            Try again
+            {copyText('common.tryAgain')}
           </Button>
         </div>
       ) : (

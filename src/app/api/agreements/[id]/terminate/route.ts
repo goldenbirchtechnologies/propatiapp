@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { z } from 'zod';
@@ -85,7 +86,7 @@ export async function POST(
           type: 'agreement',
           title: 'Agreement Terminated',
           body: `The agreement for ${agreement.listing.title} has been terminated. Reason: ${validated.reason}`,
-          data: { agreementId: id, status: 'terminated', terminatedBy: user.id },
+          data: { alert: alertData('ended', { property: agreement.listing.title, reason: validated.reason }), agreementId: id, status: 'terminated', terminatedBy: user.id },
         },
       });
     }
@@ -116,7 +117,7 @@ export async function POST(
             await paystack.createTransfer({ source: 'balance', amount: Number(relatedTx.agentCommission || 0), recipient: acct.recipientCode, reference: `AGT_COMM_TERM_${relatedTx.id}`, reason: `Agent commission payout for agreement ${id}` });
           } catch { /* swallow transfer errors in terminal flow */ }
         }
-        await prisma.notification.create({ data: { userId: agentId, type: 'payment', title: 'Commission Released', body: `Commission released on terminated agreement`, data: { agreementId: id, transactionId: relatedTx.id } } });
+        await prisma.notification.create({ data: { userId: agentId, type: 'payment', title: 'Commission Released', body: `Commission released on terminated agreement`, data: { alert: alertData('endedFee', {}), agreementId: id, transactionId: relatedTx.id } } });
       }
     } catch { /* do not block agreement termination */ }
 

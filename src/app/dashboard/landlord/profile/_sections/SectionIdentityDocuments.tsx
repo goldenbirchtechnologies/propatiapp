@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -123,6 +124,8 @@ export function SectionIdentityDocuments({
   onRefresh: () => Promise<void>;
   identityCheck?: ReactNode;
 }) {
+  const copyText = useTranslations();
+
   const [expiryDates, setExpiryDates] = useState<Record<string, string>>({});
   const [busyCategory, setBusyCategory] = useState<LandlordDocumentCategory | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -176,13 +179,13 @@ export function SectionIdentityDocuments({
       const response = await fetch(`/api/landlord/documents/${doc.id}`, { method: 'DELETE' });
       const json = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(json?.error || 'Could not remove the document');
+        throw new Error(json?.error || copyText('operations.couldNotRemoveTheDocument'));
       }
       await onRefresh();
       toast.success('Document removed');
     } catch (deleteError) {
       setError(
-        deleteError instanceof Error ? deleteError.message : 'Could not remove the document'
+        deleteError instanceof Error ? deleteError.message : copyText('operations.couldNotRemoveTheDocument')
       );
     } finally {
       setDeletingId(null);
@@ -200,7 +203,7 @@ export function SectionIdentityDocuments({
               </span>
               <div>
                 <p className="text-sm font-semibold text-zinc-900 dark:text-white">
-                  Identity verification
+                  {copyText('common.identityVerification')}
                 </p>
                 <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
                   {account.idVerified
@@ -217,7 +220,7 @@ export function SectionIdentityDocuments({
               {!account.idVerified && (
                 <Button asChild size="sm" variant="outline">
                   <Link href="/dashboard/verification/dojah-kyc">
-                    Verify identity
+                    {copyText('operations.verifyIdentity')}
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                   </Link>
                 </Button>
@@ -272,9 +275,9 @@ export function SectionIdentityDocuments({
                         {DOCUMENT_CATEGORY_LABELS[category]}
                       </p>
                       {required ? (
-                        <Badge variant="secondary">Required</Badge>
+                        <Badge variant="secondary">{copyText('workspace.required')}</Badge>
                       ) : (
-                        <Badge variant="outline">Optional</Badge>
+                        <Badge variant="outline">{copyText('common.optional')}</Badge>
                       )}
                     </div>
                     <p className="mt-0.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
@@ -323,7 +326,7 @@ export function SectionIdentityDocuments({
                     ) : (
                       <UploadCloud className="h-3.5 w-3.5" aria-hidden />
                     )}
-                    Upload
+                    {copyText('onboarding.upload')}
                   </Button>
                 </div>
               </div>
@@ -351,7 +354,7 @@ export function SectionIdentityDocuments({
                                 )}
                               >
                                 <Clock className="h-3 w-3" aria-hidden />
-                                {expired ? 'Expired' : 'Expires'} {expiry}
+                                {expired ? copyText('common.expired') : copyText('common.expires')} {expiry}
                               </span>
                             )}
                           </p>
@@ -364,7 +367,7 @@ export function SectionIdentityDocuments({
                         <Badge variant={statusVariant(doc.status)}>{statusLabel(doc.status)}</Badge>
                         <Button asChild variant="ghost" size="sm">
                           <a href={doc.url} target="_blank" rel="noreferrer">
-                            Open
+                            {copyText('common.open')}
                             <ArrowUpRight className="h-3 w-3" aria-hidden />
                           </a>
                         </Button>
@@ -375,7 +378,7 @@ export function SectionIdentityDocuments({
                           className="text-zinc-500 hover:text-destructive"
                           onClick={() => void remove(doc)}
                           disabled={deletingId === doc.id}
-                          aria-label={`Remove ${doc.name}`}
+                          aria-label={copyText('workflow.remove', { value: doc.name })}
                         >
                           {deletingId === doc.id ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -406,7 +409,7 @@ export function SectionIdentityDocuments({
             ? `“${confirmDoc.name}” will be permanently removed from your verification dossier.`
             : undefined
         }
-        confirmLabel="Remove document"
+        confirmLabel={copyText('operations.removeDocument')}
         confirmVariant="destructive"
         onConfirm={async () => {
           if (confirmDoc) await remove(confirmDoc, true);

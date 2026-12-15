@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AgentEmptyState, AgentSummary, AgentStatCard, SegmentedControl } from '../_lib/agent-ui';
@@ -158,6 +159,8 @@ export default function AgentApplicationsClient({
   messagesByConversation: Record<string, ApplicationMessage[]>;
   properties: ApplicationPropertyOption[];
 }) {
+  const copyText = useTranslations();
+
   const [view, setView] = useState<'vetting' | 'comms'>('vetting');
   const [query, setQuery] = useState('');
   const [statusTab, setStatusTab] = useState('all');
@@ -292,7 +295,7 @@ export default function AgentApplicationsClient({
   return (
     <OpsPage>
       <OpsPageHeader
-        title="Applications"
+        title={copyText('navigation.applications')}
         description="Review submissions, check documents and message applicants."
 
         action={
@@ -305,7 +308,7 @@ export default function AgentApplicationsClient({
 
       <AgentSummary>
         <AgentStatCard
-          label="Applications"
+          label={copyText('navigation.applications')}
           value={counts.total}
           icon={<Users />}
           sublabel={`${counts.actionRequired} awaiting action`}
@@ -316,8 +319,8 @@ export default function AgentApplicationsClient({
           icon={<MessageSquare />}
           sublabel={`${conversations.reduce((s, c) => s + c.unreadCount, 0)} unread messages`}
         />
-        <AgentStatCard label="Approved" value={counts.approved} icon={<BadgeCheck />} />
-        <AgentStatCard label="Rejected" value={counts.rejected} accent="red" icon={<AlertTriangle />} />
+        <AgentStatCard label={copyText('common.approved')} value={counts.approved} icon={<BadgeCheck />} />
+        <AgentStatCard label={copyText('common.rejected')} value={counts.rejected} accent="red" icon={<AlertTriangle />} />
       </AgentSummary>
       <SegmentedControl
         value={view}
@@ -332,7 +335,7 @@ export default function AgentApplicationsClient({
         <OpsCard>
           <AgentEmptyState
             icon={<Users />}
-            title="No applications yet"
+            title={copyText('workflow.emptyApplications')}
             description="Invite a prospective tenant to apply. Their submission and review status will appear here."
           />
         </OpsCard>
@@ -346,8 +349,8 @@ export default function AgentApplicationsClient({
                 <OpsInput
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  aria-label="Search applications"
-                  placeholder="Search applications"
+                  aria-label={copyText('operations.searchApplications')}
+                  placeholder={copyText('operations.searchApplications')}
                   className="pl-10"
                 />
               </div>
@@ -372,11 +375,11 @@ export default function AgentApplicationsClient({
                     onChange={(e) => setListingType(e.target.value)}
                     aria-label="Filter by listing type"
                   >
-                    <option value="all">All Types</option>
+                    <option value="all">{copyText('common.allTypes')}</option>
                     <option value="rent">Residential Lease</option>
                     <option value="lease">Commercial Tenancy</option>
-                    <option value="sale">Sale</option>
-                    <option value="shortlet">Short-Let</option>
+                    <option value="sale">{copyText('workflow.sale')}</option>
+                    <option value="shortlet">{copyText('navigation.shortLet')}</option>
                   </OpsSelect>
                 </div>
                 <div className="min-w-[150px]">
@@ -385,8 +388,8 @@ export default function AgentApplicationsClient({
                     onChange={(e) => setSort(e.target.value)}
                     aria-label="Sort applications"
                   >
-                    <option value="newest">Newest First</option>
-                    <option value="oldest">Oldest First</option>
+                    <option value="newest">{copyText('common.newestFirst')}</option>
+                    <option value="oldest">{copyText('workspace.oldestFirst')}</option>
                     <option value="rent-high">Rent: Highest</option>
                   </OpsSelect>
                 </div>
@@ -415,7 +418,7 @@ export default function AgentApplicationsClient({
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
             <OpsCard className="xl:col-span-8 overflow-hidden">
               <OpsCardHeader
-                title="Applications"
+                title={copyText('navigation.applications')}
                 icon={<Users className="h-4 w-4" />}
                 action={
                   <OpsButton
@@ -425,7 +428,7 @@ export default function AgentApplicationsClient({
                     className="px-2.5 py-1.5 text-[11px]"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    Export CSV
+                    {copyText('common.exportCsv')}
                   </OpsButton>
                 }
               />
@@ -444,7 +447,7 @@ export default function AgentApplicationsClient({
                         setListingType('all');
                       }}
                     >
-                      Clear filters
+                      {copyText('common.clearFilters')}
                     </OpsButton>
                   }
                 />
@@ -453,12 +456,12 @@ export default function AgentApplicationsClient({
                   <table className="w-full text-left text-sm">
                     <thead className="bg-zinc-50 text-xs font-medium text-zinc-500 dark:bg-zinc-800/50 dark:text-zinc-400">
                       <tr>
-                        <th className="py-3 px-4 font-semibold">Applicant</th>
-                        <th className="py-3 px-4 font-semibold">Property</th>
+                        <th className="py-3 px-4 font-semibold">{copyText('common.applicant')}</th>
+                        <th className="py-3 px-4 font-semibold">{copyText('common.property')}</th>
                         <th className="py-3 px-4 font-semibold">Affordability</th>
-                        <th className="py-3 px-4 font-semibold">Verification</th>
-                        <th className="py-3 px-4 font-semibold">Status</th>
-                        <th className="py-3 px-4 font-semibold text-right">Action</th>
+                        <th className="py-3 px-4 font-semibold">{copyText('navigation.verification')}</th>
+                        <th className="py-3 px-4 font-semibold">{copyText('common.status')}</th>
+                        <th className="py-3 px-4 font-semibold text-right">{copyText('common.action')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.08]">
@@ -516,7 +519,7 @@ export default function AgentApplicationsClient({
                                   {a.listing?.pricePeriod ? ` / ${a.listing.pricePeriod}` : ''}
                                 </span>
                                 <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                                  {STAGE_LABEL[a.stage ?? ''] ?? 'Submitted'}
+                                  {STAGE_LABEL[a.stage ?? ''] ?? copyText('common.submitted')}
                                 </span>
                               </div>
                             </td>
@@ -540,7 +543,7 @@ export default function AgentApplicationsClient({
                                   setSelectedAppId(a.id);
                                 }}
                               >
-                                Review
+                                {copyText('common.review')}
                                 <ChevronRight className="h-3 w-3" />
                               </OpsButton>
                             </td>
@@ -601,7 +604,7 @@ export default function AgentApplicationsClient({
           {/* Conversation list */}
           <OpsCard className="xl:col-span-4 overflow-hidden">
             <OpsCardHeader
-              title="Messages"
+              title={copyText('navigation.messages')}
               icon={<MessageSquare className="h-4 w-4" />}
               action={<OpsBadge tone="neutral">{conversations.length} threads</OpsBadge>}
             />
@@ -667,7 +670,7 @@ export default function AgentApplicationsClient({
                           ) : null}
                         </div>
                         <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-snug">
-                          {c.lastMessage || 'No messages yet'}
+                          {c.lastMessage || copyText('common.noMessagesYet')}
                         </p>
                       </div>
                     </div>
@@ -682,7 +685,7 @@ export default function AgentApplicationsClient({
             {selectedConv ? (
               <>
                 <OpsCardHeader
-                  eyebrow="Messages"
+                  eyebrow={copyText('navigation.messages')}
                   title={selectedConv.participantName}
                   icon={<MessageSquare className="h-4 w-4" />}
                   action={
@@ -797,7 +800,7 @@ export default function AgentApplicationsClient({
                       </div>
                       <OpsButton variant="primary">
                         <Send className="h-4 w-4" />
-                        Send
+                        {copyText('dashboard.send')}
                       </OpsButton>
                     </div>
                   </div>
@@ -849,6 +852,8 @@ function ApplicationDossier({
   application: ApplicationRow;
   onDecide: (kind: 'approve' | 'reject') => void;
 }) {
+  const copyText = useTranslations();
+
   const screening = application.screeningStatus ?? {};
   const guarantor = application.guarantorData ?? {};
   const documents = application.applicantDocuments ?? [];
@@ -901,7 +906,7 @@ function ApplicationDossier({
         <div className="p-4 bg-zinc-50 dark:bg-zinc-800/50 rounded-xl space-y-2">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <OpsLabel>Mandate</OpsLabel>
+              <OpsLabel>{copyText('operations.mandate')}</OpsLabel>
               <div className="mt-0.5 font-semibold text-zinc-900 dark:text-white truncate">
                 {application.listing?.title ?? '—'}
               </div>
@@ -1011,7 +1016,7 @@ function ApplicationDossier({
                         {doc.name ?? 'Applicant document'}
                       </span>
                       <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {doc.type ?? 'Document'}
+                        {doc.type ?? copyText('common.document')}
                         {doc.uploadedAt ? ` · ${formatDate(doc.uploadedAt)}` : ''}
                       </span>
                     </div>
@@ -1094,6 +1099,8 @@ function InviteApplicantModal({
   properties: ApplicationPropertyOption[];
   onClose: () => void;
 }) {
+  const copyText = useTranslations();
+
   const rentals = properties.filter((property) => property.canInvite);
   const [listingId, setListingId] = useState(rentals[0]?.id ?? '');
   const [message, setMessage] = useState('');
@@ -1168,7 +1175,7 @@ function InviteApplicantModal({
                 onClick={copyLink}
               >
                 <Copy size={16} />
-                Copy link
+                {copyText('workflow.copyLink')}
               </button>
             </div>
           </>
@@ -1203,6 +1210,8 @@ function DecisionModal({
   onSubmit: () => void;
   onClose: () => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-[3px]"
@@ -1224,7 +1233,7 @@ function DecisionModal({
             type="button"
             onClick={onClose}
             className="p-1 rounded text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-            aria-label="Close"
+            aria-label={copyText('common.close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -1264,7 +1273,7 @@ function DecisionModal({
             ) : null}
             <div className="flex items-center justify-end gap-2 pt-1">
               <OpsButton variant="secondary" onClick={onClose}>
-                Cancel
+                {copyText('common.cancel')}
               </OpsButton>
               <OpsButton
                 variant={kind === 'approve' ? 'primary' : 'danger'}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
 import { WorkspaceHeading } from '../EstateWorkspace';
@@ -127,6 +128,7 @@ function PermissionGroups({
   onToggle: (permissionId: string) => void;
   onToggleGroup: (group: PermissionGroup) => void;
 }) {
+  const copyText = useTranslations();
   const [open, setOpen] = useState<string[]>([]);
   return (
     <div className="ew-permissions">
@@ -163,7 +165,7 @@ function PermissionGroups({
                 <div className="flex flex-wrap justify-between gap-2 pb-2 text-xs text-muted-foreground">
                   {group.description}
                   <button type="button" className="ew-link" onClick={() => onToggleGroup(group)}>
-                    {count === group.permissions.length ? 'Clear' : 'Select all'}
+                    {count === group.permissions.length ? copyText('common.clear') : 'Select all'}
                   </button>
                 </div>
                 {group.permissions.map((permission) => (
@@ -214,6 +216,8 @@ function PropertyPicker({
   onRemove: (id: string) => void;
   ownerMode?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const filtered = properties.filter((property) =>
     `${property.title} ${property.address} ${property.city || ''} ${property.state || ''}`
       .toLowerCase()
@@ -241,13 +245,15 @@ function PropertyPicker({
                 className="inline-flex max-w-full items-center gap-2 rounded-md bg-emerald-100 px-2.5 py-1.5 text-xs font-medium text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"
               >
                 <span className="max-w-[220px] truncate">
-                  {property?.title || 'Selected property'}
+                  {property?.title || copyText('operations.selectedProperty')}
                 </span>
                 <button
                   type="button"
                   onClick={() => onRemove(id)}
                   className="rounded p-0.5 hover:bg-emerald-200 dark:hover:bg-emerald-500/20"
-                  aria-label={`Remove ${property?.title || 'selected property'}`}
+                  aria-label={copyText('workflow.remove', {
+                    value: property?.title || 'selected property',
+                  })}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
@@ -260,7 +266,7 @@ function PropertyPicker({
         {loading ? (
           <div className="flex items-center gap-2 px-3 py-4 text-sm text-zinc-500">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading properties…
+            {copyText('discovery.loadingProperties')}
           </div>
         ) : properties.length === 0 ? (
           <div className="px-4 py-5">
@@ -322,6 +328,7 @@ function PropertyPicker({
 }
 
 export default function InvitePropertyManagerPage() {
+  const copyText = useTranslations();
   const { organization } = useActiveOrganization();
   const [version, setVersion] = useState(0);
   if (!organization)
@@ -332,7 +339,7 @@ export default function InvitePropertyManagerPage() {
           description="Create an organization before adding team members."
         >
           <Link className="ew-button ew-primary" href="/dashboard/estate-manager/organizations/new">
-            Create organization
+            {copyText('workspace.createOrganization')}
           </Link>
         </WorkspaceHeading>
       </div>
@@ -356,6 +363,7 @@ function InvitationForm({
   orgName: string;
   onRestart: () => void;
 }) {
+  const copyText = useTranslations();
   const { toast } = useToast();
   const emailCheck = useRef(0);
   const inviteUrl = `/api/dashboard/estate-manager/property-manager-invites?orgId=${encodeURIComponent(orgId)}`;
@@ -567,7 +575,7 @@ function InvitationForm({
     .flatMap((group) => group.permissions)
     .filter((permission) => permission.sensitive && permissions.includes(permission.id));
   const scopeLabel = requiresPropertySelection
-    ? `${selectedPropertyIds.length} selected`
+    ? copyText('workflow.selected', { value: selectedPropertyIds.length })
     : scopes.find((option) => option.id === scope)?.label;
   const issues = blockedEmailStatus
     ? 'Resolve the existing invitation before sending.'
@@ -591,7 +599,7 @@ function InvitationForm({
           </p>
           <div className="em-actions">
             <Link className="ew-button" href="/dashboard/estate-manager/organizations">
-              Organization
+              {copyText('navigation.organization')}
             </Link>
             <button className="ew-button ew-primary" onClick={onRestart}>
               Invite another
@@ -612,26 +620,26 @@ function InvitationForm({
           <section className="ew-panel ew-pad">
             <h2>
               <span className="ew-step">1</span>
-              Invitation details
+              {copyText('operations.invitationDetails')}
             </h2>
             <div role="group" aria-label="Invite as" className="ew-options">
               <Choice
                 selected={!isOwner}
                 onClick={() => setRole('manager')}
                 icon={<Building2 size={19} />}
-                title="Property manager"
+                title={copyText('operations.propertyManager')}
                 description="Manage tenants, leases and maintenance for assigned properties."
               />
               <Choice
                 selected={isOwner}
                 onClick={() => setRole('owner')}
                 icon={<UserRound size={19} />}
-                title="Property owner"
+                title={copyText('common.propertyOwner')}
                 description="View owned properties, performance and financial records."
               />
             </div>
             <label className="ew-label" htmlFor="invite-email">
-              {'Email address'} *
+              {copyText('authentication.emailAddress')} *
             </label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={17} />
@@ -670,7 +678,7 @@ function InvitationForm({
               {emailError || emailStatus?.message || 'New users can create an account when they accept.'}
             </p>
             <label htmlFor="invite-message" className="ew-label">
-              Personal message <small>Optional</small>
+              Personal message <small>{copyText('common.optional')}</small>
             </label>
             <textarea
               id="invite-message"
@@ -704,7 +712,7 @@ function InvitationForm({
               ))}
             </div>
             {preset === 'custom' && (
-              <p className="ew-tag mt-3">Custom permissions</p>
+              <p className="ew-tag mt-3">{copyText('operations.customPermissions')}</p>
             )}
             {sensitive.length > 0 && (
               <p className="ew-warning mt-4">
@@ -747,7 +755,7 @@ function InvitationForm({
               <p role="alert" className="mt-4">
                 Could not load properties.{' '}
                 <button type="button" className="ew-link" onClick={() => refetch()}>
-                  Retry
+                  {copyText('common.retry')}
                 </button>
               </p>
             ) : requiresPropertySelection ? (
@@ -783,24 +791,24 @@ function InvitationForm({
             <dl>
               <div>
                 <dt>Invitee</dt>
-                <dd>{email || 'Not set'}</dd>
+                <dd>{email || copyText('common.notSet')}</dd>
               </div>
               <div>
-                <dt>Role</dt>
+                <dt>{copyText('common.role')}</dt>
                 <dd>
-                  {isOwner ? 'Property owner' : 'Property manager'}
+                  {isOwner ? copyText('common.propertyOwner') : copyText('operations.propertyManager')}
                 </dd>
               </div>
               <div>
                 <dt>Preset</dt>
                 <dd>
                   {preset === 'custom'
-                    ? 'Custom permissions'
+                    ? copyText('operations.customPermissions')
                     : presetOptions.find((option) => option.id === preset)?.label}
                 </dd>
               </div>
               <div>
-                <dt>Permissions</dt>
+                <dt>{copyText('operations.permissions')}</dt>
                 <dd>{permissions.length} enabled</dd>
               </div>
               <div>
@@ -814,7 +822,7 @@ function InvitationForm({
             </dl>
             {requiresPropertySelection && selectedProperties.length > 0 && (
               <ul
-                aria-label="Assigned properties"
+                aria-label={copyText('navigation.assignedProperties')}
                 className="mt-2 space-y-1 text-right text-xs text-muted-foreground"
               >
                 {selectedProperties.slice(0, 4).map((property) => (
@@ -844,7 +852,7 @@ function InvitationForm({
               className="ew-link mt-4 w-full justify-center"
               href="/dashboard/estate-manager/organizations"
             >
-              Cancel
+              {copyText('common.cancel')}
             </Link>
           </div>
         </aside>

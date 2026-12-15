@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { Download, FileText, Printer } from 'lucide-react';
@@ -21,6 +22,9 @@ type Invoice = {
 };
 
 export default function AutomatedMonthlyStatementClient() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [enrolled, setEnrolled] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [cardNumber, setCardNumber] = useState('');
@@ -90,7 +94,7 @@ export default function AutomatedMonthlyStatementClient() {
             <Printer className="w-5 h-5 text-zinc-600 dark:text-zinc-400" />
           </button>
           <Button variant="outline" size="sm" className="flex items-center gap-2" onClick={() => window.print()}>
-            <Download className="w-4 h-4" /> Download
+            <Download className="w-4 h-4" /> {copyText('common.download')}
           </Button>
         </div>
       </div>
@@ -104,7 +108,7 @@ export default function AutomatedMonthlyStatementClient() {
           </div>
           <div className="text-right">
             <p className="text-sm text-zinc-500 dark:text-zinc-400">Statement Period</p>
-            <p className="font-semibold text-zinc-900 dark:text-white">{new Date().toLocaleDateString('en-NG', { month: 'long', year: 'numeric' })}</p>
+            <p className="font-semibold text-zinc-900 dark:text-white">{new Date().toLocaleDateString(regionTag, { month: 'long', year: 'numeric' })}</p>
           </div>
         </div>
 
@@ -117,12 +121,12 @@ export default function AutomatedMonthlyStatementClient() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-zinc-50 dark:bg-white/[0.04] text-zinc-500 dark:text-zinc-400 text-xs">
-                  <th className="py-2 px-3 font-semibold">Description</th>
-                  <th className="py-2 px-3 font-semibold">Property</th>
-                  <th className="py-2 px-3 font-semibold">Due Date</th>
-                  <th className="py-2 px-3 font-semibold text-right">Amount</th>
-                  <th className="py-2 px-3 font-semibold text-center">Status</th>
-                  <th className="py-2 px-3 font-semibold text-right">Action</th>
+                  <th className="py-2 px-3 font-semibold">{copyText('common.description')}</th>
+                  <th className="py-2 px-3 font-semibold">{copyText('common.property')}</th>
+                  <th className="py-2 px-3 font-semibold">{copyText('common.dueDate')}</th>
+                  <th className="py-2 px-3 font-semibold text-right">{copyText('common.amount')}</th>
+                  <th className="py-2 px-3 font-semibold text-center">{copyText('common.status')}</th>
+                  <th className="py-2 px-3 font-semibold text-right">{copyText('common.action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.04] text-sm">
@@ -130,15 +134,15 @@ export default function AutomatedMonthlyStatementClient() {
                   <tr key={inv.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.02]">
                     <td className="py-2 px-3 text-zinc-900 dark:text-white">{inv.type} — {inv.id.slice(-6).toUpperCase()}</td>
                     <td className="py-2 px-3 text-zinc-600 dark:text-zinc-400">{inv.listing?.title ?? 'Propati'}</td>
-                    <td className="py-2 px-3 font-mono text-zinc-900 dark:text-white">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString('en-NG') : '—'}</td>
-                    <td className="py-2 px-3 text-right font-mono font-semibold text-zinc-900 dark:text-white">₦ {Number(inv.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</td>
+                    <td className="py-2 px-3 font-mono text-zinc-900 dark:text-white">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString(regionTag) : '—'}</td>
+                    <td className="py-2 px-3 text-right font-mono font-semibold text-zinc-900 dark:text-white">₦ {Number(inv.amount).toLocaleString(regionTag, { minimumFractionDigits: 2 })}</td>
                     <td className="py-2 px-3 text-center">
                       <span className={`px-2 py-0.5 rounded text-xs font-medium ${inv.status === 'paid' ? 'bg-[var(--sovereign-container-bg)] dark:bg-primary/20 text-[var(--sovereign-hover)] dark:text-[#4edea3]' : inv.status === 'overdue' ? 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400' : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-400'}`}>
                         {inv.status}
                       </span>
                     </td>
                     <td className="py-2 px-3 text-right">
-                      <button onClick={() => handleDownload(inv.id)} className="text-primary hover:text-[var(--sovereign-hover)] text-xs font-semibold">Download</button>
+                      <button onClick={() => handleDownload(inv.id)} className="text-primary hover:text-[var(--sovereign-hover)] text-xs font-semibold">{copyText('common.download')}</button>
                     </td>
                   </tr>
                 ))}

@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -5,16 +6,20 @@ import { getPortfolio } from './_portfolio/data';
 import { monthlyReceipts, openStatuses, revenueWindow } from './_portfolio/model';
 import LandlordDashboardClient from './LandlordDashboardClient';
 
-export const metadata = {
-  title: 'Dashboard',
-  description: 'Overview of your properties, applications and revenue.',
-};
+export async function generateMetadata() {
+  const copyText = await getTranslations();
+  return {
+    title: copyText('navigation.dashboard'),
+    description: copyText('overview.overviewOfYourPropertiesApplicationsAndRevenue'),
+  };
+}
 
 export default async function LandlordDashboardPage() {
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'landlord') redirect(getRoleRedirectPath(user.role));
 
+  const copyText = await getTranslations();
   const now = new Date();
   const months = revenueWindow(now);
   const payee = { payeeId: user.id, currency: 'NGN' };
@@ -85,8 +90,8 @@ export default async function LandlordDashboardPage() {
       }))}
       tenancies={tenancies.map((t) => ({
         id: t.id,
-        title: t.tenant?.fullName || 'Tenant',
-        detail: t.listing?.title || 'Agreement',
+        title: t.tenant?.fullName || copyText('navigation.tenant'),
+        detail: t.listing?.title || copyText('common.agreement'),
         status: t.status,
         at: t.createdAt.toISOString(),
       }))}

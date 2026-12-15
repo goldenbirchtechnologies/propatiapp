@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations, useLocale } from 'next-intl';
 import { AgentPageHeader, AgentSummary, AgentStatCard, Blank } from '../_lib/operations';
 import { account as ui, Records, Balance } from '../_lib/account';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -144,6 +145,9 @@ function maskLast4(last4: string) {
 }
 
 export default function AgentWithdrawalsClient({ overview: initialOverview, initialHistory }: Props) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [overview, setOverview] = useState<AgentWithdrawalOverview>(initialOverview);
   const [history, setHistory] = useState<WithdrawalListResult>(initialHistory);
   const [status, setStatus] = useState<NonNullable<WithdrawalListOptions['status']>>('all');
@@ -243,7 +247,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
       .then(async (response) => {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok || !payload.success) {
-          throw new Error(payload.error || 'Could not load the bank list.');
+          throw new Error(payload.error || copyText('workflow.bankFailed'));
         }
         setBanks(payload.data ?? []);
         if (payoutAccount.bankCode) setBankCode(payoutAccount.bankCode);
@@ -251,7 +255,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
       })
       .catch((error) => {
         if ((error as Error).name !== 'AbortError') {
-          setBankError(error instanceof Error ? error.message : 'Could not load the bank list.');
+          setBankError(error instanceof Error ? error.message : copyText('workflow.bankFailed'));
         }
       })
       .finally(() => {
@@ -457,17 +461,17 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
   return (
     <div className={ui.page}>
       <AgentPageHeader
-        title="Withdrawals"
+        title={copyText('navigation.withdrawals')}
         description="Transfer released commissions to your verified bank account."
         actions={
           <>
             <FinanceButton onClick={refresh} disabled={historyLoading}>
               <RefreshCw className={`h-3.5 w-3.5 ${historyLoading ? 'animate-spin' : ''}`} />
-              Refresh
+              {copyText('common.refresh')}
             </FinanceButton>
             <FinanceButton variant="primary" onClick={openWithdrawals}>
               <ArrowUpFromLine className="h-3.5 w-3.5" />
-              Withdraw funds
+              {copyText('workspace.withdrawFunds')}
             </FinanceButton>
           </>
         }
@@ -486,7 +490,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
             type="button"
             onClick={() => setActionError(null)}
             className="rounded p-1 hover:bg-amber-500/10"
-            aria-label="Dismiss message"
+            aria-label={copyText('workspace.dismissMessage')}
           >
             <X className="h-4 w-4" />
           </button>
@@ -506,7 +510,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
             type="button"
             onClick={() => setNotice(null)}
             className="rounded p-1 hover:bg-primary/10"
-            aria-label="Dismiss message"
+            aria-label={copyText('workspace.dismissMessage')}
           >
             <X className="h-4 w-4" />
           </button>
@@ -515,14 +519,14 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
 
       <div className={ui.overview}>
         <div>
-          <Balance label="Available balance" amount={formatMoney(overview.availableBalance)}>
+          <Balance label={copyText('workflow.available')} amount={formatMoney(overview.availableBalance)}>
             <dl>
               <div>
                 <dt>Ledger balance</dt>
                 <dd>{formatMoney(overview.ledgerBalance)}</dd>
               </div>
               <div>
-                <dt>Reserved</dt>
+                <dt>{copyText('workflow.reserved')}</dt>
                 <dd>{formatMoney(overview.reservedBalance)}</dd>
               </div>
             </dl>
@@ -565,14 +569,14 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Payout account</h2>
+                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{copyText('workspace.payoutAccount')}</h2>
                 <FinanceStatus tone={payoutAccount.verified ? 'success' : 'pending'}>
                   {payoutAccount.verified ? (
                     <BadgeCheck className="h-3 w-3" />
                   ) : (
                     <Clock3 className="h-3 w-3" />
                   )}
-                  {payoutAccount.verified ? 'Verified' : 'Action required'}
+                  {payoutAccount.verified ? copyText('common.verified') : copyText('common.actionRequired')}
                 </FinanceStatus>
               </div>
               <p className="mt-2 break-words text-lg font-semibold text-zinc-900 dark:text-white">
@@ -673,7 +677,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
               </label>
 
               <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                <span className="w-9 shrink-0">From</span>
+                <span className="w-9 shrink-0">{copyText('common.from')}</span>
                 <input
                   type="date"
                   value={startDate}
@@ -686,7 +690,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                 />
               </label>
               <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                <span className="w-9 shrink-0">To</span>
+                <span className="w-9 shrink-0">{copyText('common.to')}</span>
                 <input
                   type="date"
                   value={endDate}
@@ -707,7 +711,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                   className="inline-flex items-center gap-1.5 self-start rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white sm:self-auto"
                 >
                   <X className="h-3.5 w-3.5" />
-                  Clear filters
+                  {copyText('common.clearFilters')}
                 </button>
               ) : null}
             </div>
@@ -725,7 +729,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
             </span>
             <FinanceButton onClick={refresh}>
               <RefreshCw className="h-3.5 w-3.5" />
-              Retry
+              {copyText('common.retry')}
             </FinanceButton>
           </div>
         ) : null}
@@ -761,7 +765,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
               Try a broader date range, another status or a different reference.
             </p>
             <FinanceButton className="mt-4" onClick={clearFilters}>
-              Clear filters
+              {copyText('common.clearFilters')}
             </FinanceButton>
           </div>
         ) : (
@@ -769,21 +773,21 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <FinanceTableHead>
-                  <FinanceTh>Reference</FinanceTh>
+                  <FinanceTh>{copyText('common.reference')}</FinanceTh>
                   <FinanceTh>Withdrawal date</FinanceTh>
-                  <FinanceTh align="right">Amount</FinanceTh>
-                  <FinanceTh align="right">Fee</FinanceTh>
-                  <FinanceTh align="right">Net amount</FinanceTh>
-                  <FinanceTh>Destination</FinanceTh>
-                  <FinanceTh>Status</FinanceTh>
-                  <FinanceTh align="center">Actions</FinanceTh>
+                  <FinanceTh align="right">{copyText('common.amount')}</FinanceTh>
+                  <FinanceTh align="right">{copyText('workflow.fee')}</FinanceTh>
+                  <FinanceTh align="right">{copyText('operations.netAmount')}</FinanceTh>
+                  <FinanceTh>{copyText('discovery.destination')}</FinanceTh>
+                  <FinanceTh>{copyText('common.status')}</FinanceTh>
+                  <FinanceTh align="center">{copyText('common.actions')}</FinanceTh>
                 </FinanceTableHead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                   {history.rows.map((withdrawal) => {
                     const meta = statusMeta(withdrawal.status);
                     return (
                       <FinanceTableRow key={withdrawal.id}>
-                        <FinanceTd label="Reference">
+                        <FinanceTd label={copyText('common.reference')}>
                           <p className="font-mono font-semibold text-zinc-900 dark:text-white">
                             {withdrawal.reference}
                           </p>
@@ -798,22 +802,22 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                             {formatDateTime(withdrawal.createdAt)}
                           </span>
                         </FinanceTd>
-                        <FinanceTd label="Amount" align="right">
+                        <FinanceTd label={copyText('common.amount')} align="right">
                           <span className="whitespace-nowrap font-mono font-semibold text-zinc-900 dark:text-white">
                             {formatMoney(withdrawal.amount, withdrawal.currency)}
                           </span>
                         </FinanceTd>
-                        <FinanceTd label="Fee" align="right">
+                        <FinanceTd label={copyText('workflow.fee')} align="right">
                           <span className="whitespace-nowrap font-mono text-zinc-600 dark:text-zinc-400">
                             {formatMoney(withdrawal.fee, withdrawal.currency)}
                           </span>
                         </FinanceTd>
-                        <FinanceTd label="Net amount" align="right">
+                        <FinanceTd label={copyText('operations.netAmount')} align="right">
                           <span className="whitespace-nowrap font-mono font-semibold text-primary dark:text-[#4edea3]">
                             {formatMoney(withdrawal.netAmount, withdrawal.currency)}
                           </span>
                         </FinanceTd>
-                        <FinanceTd label="Destination">
+                        <FinanceTd label={copyText('discovery.destination')}>
                           <p className="max-w-[180px] truncate font-medium text-zinc-900 dark:text-white">
                             {withdrawal.bankName}
                           </p>
@@ -821,7 +825,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                             {maskLast4(withdrawal.accountLast4)}
                           </p>
                         </FinanceTd>
-                        <FinanceTd label="Status">
+                        <FinanceTd label={copyText('common.status')}>
                           <FinanceStatus tone={meta.tone}>
                             {meta.icon}
                             {meta.label}
@@ -832,7 +836,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                             </p>
                           ) : null}
                         </FinanceTd>
-                        <FinanceTd label="Actions" align="center">
+                        <FinanceTd label={copyText('common.actions')} align="center">
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
@@ -840,14 +844,14 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                               className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
                             >
                               <Eye className="h-3.5 w-3.5" />
-                              View
+                              {copyText('common.view')}
                             </button>
                             <a
                               href={`/api/agent/withdrawals/${withdrawal.id}/receipt`}
                               className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
                             >
                               <Download className="h-3.5 w-3.5" />
-                              Receipt
+                              {copyText('workspace.receipt')}
                             </a>
                             {(withdrawal.status === 'failed' || withdrawal.status === 'reversed') && (
                               <button
@@ -856,7 +860,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                                 className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10 dark:text-[#4edea3]"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
-                                Try again
+                                {copyText('common.tryAgain')}
                               </button>
                             )}
                           </div>
@@ -869,7 +873,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
             </div>
             <div className="flex flex-col gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-white/[0.08] dark:bg-zinc-800/50 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                Showing {(history.page - 1) * history.limit + 1}–
+                {copyText('common.showing')} {(history.page - 1) * history.limit + 1}–
                 {Math.min(history.page * history.limit, history.total)} of {history.total}
               </p>
               <div className="flex items-center gap-2">
@@ -880,7 +884,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                   className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-300"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
-                  Previous
+                  {copyText('common.previous')}
                 </button>
                 <span className="min-w-16 text-center text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   {history.page} / {history.totalPages}
@@ -891,7 +895,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                   onClick={() => setPage((current) => Math.min(history.totalPages, current + 1))}
                   className="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-300"
                 >
-                  Next
+                  {copyText('common.next')}
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -921,9 +925,9 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
           <DialogHeader>
             <DialogTitle>
               {withdrawStep === 'form'
-                ? 'Withdraw funds'
+                ? copyText('workspace.withdrawFunds')
                 : withdrawStep === 'confirm'
-                  ? 'Confirm withdrawal'
+                  ? copyText('workspace.confirmWithdrawal')
                   : result?.status === 'failed'
                     ? 'Withdrawal not completed'
                     : 'Withdrawal submitted'}
@@ -960,7 +964,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                   htmlFor="withdrawal-amount"
                   className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
                 >
-                  Amount
+                  {copyText('common.amount')}
                 </label>
                 <div className="relative mt-2">
                   <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-zinc-400">
@@ -1005,7 +1009,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                         }}
                         className="rounded-md px-2 py-1 text-[11px] font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/[0.06]"
                       >
-                        {fraction === 1 ? 'Max' : `${fraction * 100}%`}
+                        {fraction === 1 ? copyText('workspace.max') : `${fraction * 100}%`}
                       </button>
                     ))}
                   </div>
@@ -1027,7 +1031,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                   </div>
                   <FinanceStatus tone="success">
                     <BadgeCheck className="h-3 w-3" />
-                    Verified
+                    {copyText('common.verified')}
                   </FinanceStatus>
                 </div>
               </div>
@@ -1042,7 +1046,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                 <div className="flex items-center justify-between gap-3 text-zinc-600 dark:text-zinc-400">
                   <span>
                     Withdrawal fee (
-                    {(overview.policy.feeRate * 100).toLocaleString('en-NG', {
+                    {(overview.policy.feeRate * 100).toLocaleString(regionTag, {
                       maximumFractionDigits: 2,
                     })}
                     %{overview.policy.flatFee > 0 ? ' + flat fee' : ''})
@@ -1085,7 +1089,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
               </div>
               <div className="space-y-2 text-sm">
                 <SummaryLine label="Withdrawal amount" value={formatMoney(amountNumber)} />
-                <SummaryLine label="Fee" value={formatMoney(feePreview.fee)} />
+                <SummaryLine label={copyText('workflow.fee')} value={formatMoney(feePreview.fee)} />
                 <SummaryLine
                   label="Destination account"
                   value={payoutAccount.accountName || 'Verified account'}
@@ -1155,9 +1159,9 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                 </div>
               </div>
               <div className="space-y-2 text-sm">
-                <SummaryLine label="Reference" value={result.reference} mono />
-                <SummaryLine label="Net amount" value={formatMoney(result.netAmount, result.currency)} />
-                <SummaryLine label="Status" value={statusMeta(result.status).label} />
+                <SummaryLine label={copyText('common.reference')} value={result.reference} mono />
+                <SummaryLine label={copyText('operations.netAmount')} value={formatMoney(result.netAmount, result.currency)} />
+                <SummaryLine label={copyText('common.status')} value={statusMeta(result.status).label} />
                 {result.transferCode ? (
                   <SummaryLine label="Transfer code" value={result.transferCode} mono />
                 ) : null}
@@ -1169,7 +1173,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
             {withdrawStep === 'form' ? (
               <>
                 <FinanceButton variant="ghost" onClick={() => setWithdrawOpen(false)}>
-                  Cancel
+                  {copyText('common.cancel')}
                 </FinanceButton>
                 <FinanceButton
                   variant="primary"
@@ -1179,7 +1183,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                     setWithdrawStep('confirm');
                   }}
                 >
-                  Review withdrawal
+                  {copyText('operations.reviewWithdrawal')}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </FinanceButton>
               </>
@@ -1190,7 +1194,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                   disabled={submitting || attempted}
                   onClick={() => setWithdrawStep('form')}
                 >
-                  Back
+                  {copyText('common.back')}
                 </FinanceButton>
                 <FinanceButton
                   variant="primary"
@@ -1202,7 +1206,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                   ) : (
                     <LockKeyhole className="h-3.5 w-3.5" />
                   )}
-                  {submitting ? 'Submitting to Paystack…' : 'Confirm withdrawal'}
+                  {submitting ? 'Submitting to Paystack…' : copyText('workspace.confirmWithdrawal')}
                 </FinanceButton>
               </>
             ) : (
@@ -1214,11 +1218,11 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                       void openDetails(result);
                     }}
                   >
-                    Check status
+                    {copyText('operations.checkStatus')}
                   </FinanceButton>
                 ) : (
                   <FinanceButton variant="ghost" onClick={() => setWithdrawOpen(false)}>
-                    Close
+                    {copyText('common.close')}
                   </FinanceButton>
                 )}
                 <FinanceButton
@@ -1228,7 +1232,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                     refresh();
                   }}
                 >
-                  Done
+                  {copyText('workspace.done')}
                 </FinanceButton>
               </>
             )}
@@ -1251,7 +1255,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                 htmlFor="payout-bank"
                 className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
               >
-                Bank
+                {copyText('common.bank')}
               </label>
               <select
                 id="payout-bank"
@@ -1276,7 +1280,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                 htmlFor="payout-account-number"
                 className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
               >
-                Account number
+                {copyText('common.accountNumber')}
               </label>
               <input
                 id="payout-account-number"
@@ -1310,7 +1314,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
             ) : null}
             <DialogFooter>
               <FinanceButton variant="ghost" onClick={() => setBankOpen(false)} disabled={bankSaving}>
-                Cancel
+                {copyText('common.cancel')}
               </FinanceButton>
               <FinanceButton
                 variant="primary"
@@ -1359,11 +1363,11 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                 </FinanceStatus>
               </div>
               <div className="rounded-xl border border-zinc-200 divide-y divide-zinc-200 dark:border-white/[0.08] dark:divide-white/[0.08]">
-                <DetailRow label="Amount" value={formatMoney(detail.amount)} />
-                <DetailRow label="Fee" value={formatMoney(detail.fee)} />
+                <DetailRow label={copyText('common.amount')} value={formatMoney(detail.amount)} />
+                <DetailRow label={copyText('workflow.fee')} value={formatMoney(detail.fee)} />
                 <DetailRow label="Net transferred" value={formatMoney(detail.netAmount)} />
                 <DetailRow
-                  label="Destination"
+                  label={copyText('discovery.destination')}
                   value={`${detail.bankName} · ${maskLast4(detail.accountLast4)}`}
                 />
                 <DetailRow
@@ -1378,7 +1382,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                 </div>
               ) : null}
               <div>
-                <p className="text-xs font-semibold text-zinc-900 dark:text-white">Activity</p>
+                <p className="text-xs font-semibold text-zinc-900 dark:text-white">{copyText('workspace.activity')}</p>
                 <div className="mt-3 space-y-3">
                   {(detail.events ?? []).length > 0 ? (
                     detail.events?.map((event) => (
@@ -1429,7 +1433,7 @@ export default function AgentWithdrawalsClient({ overview: initialOverview, init
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-white/[0.06]"
               >
                 <Download className="h-3.5 w-3.5" />
-                Download receipt
+                {copyText('workspace.downloadReceipt')}
               </a>
             ) : null}
           </DialogFooter>

@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -88,6 +89,7 @@ export async function POST(
         title: 'New Verification Ready for Final Review',
         body: `Property "${(verification.listing?.title ?? 'Property')}" has completed all verification layers and is ready for certification.`,
         data: {
+          alert: alertData('ready', { property: verification.listing?.title ?? '' }),
           verificationId: verification.id,
           listingId: verification.listingId,
           listingTitle: (verification.listing?.title ?? 'Property'),

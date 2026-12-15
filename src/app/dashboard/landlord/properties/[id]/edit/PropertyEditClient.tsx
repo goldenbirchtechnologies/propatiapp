@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -36,6 +37,8 @@ type Listing = {
 };
 
 export default function PropertyEditClient({ listing, userId }: { listing: Listing; userId: string }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -73,7 +76,7 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
       toast.success('Property updated', { description: 'Your changes have been saved.' });
       router.push(`/dashboard/landlord/properties/${listing.id}`);
     } catch (error) {
-      toast.error('Save failed', { description: error instanceof Error ? error.message : 'Unexpected error' });
+      toast.error(copyText('discovery.saveFailed'), { description: error instanceof Error ? error.message : 'Unexpected error' });
     } finally {
       setSaving(false);
     }
@@ -96,7 +99,7 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
             <X size={16} /> Discard
           </button>
           <button onClick={handleSave} disabled={saving} className="px-5 py-2 rounded-lg bg-primary hover:bg-[var(--sovereign-hover)] text-white text-sm font-semibold flex items-center gap-2 disabled:opacity-60">
-            <Save size={16} /> {saving ? 'Saving...' : 'Save Property'}
+            <Save size={16} /> {saving ? copyText('common.saving') : copyText('discovery.saveProperty')}
           </button>
         </div>
       </div>
@@ -107,7 +110,7 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
           <div className="flex items-center gap-3 pb-3 border-b border-zinc-200 dark:border-white/[0.08]">
             <div className="w-10 h-10 rounded-lg bg-zinc-50 dark:bg-white/[0.04] flex items-center justify-center text-zinc-900 dark:text-white"><Building2 size={20} /></div>
             <div>
-              <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Property Details</h2>
+              <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">{copyText('common.propertyDetails')}</h2>
               <p className="text-sm text-zinc-600 dark:text-zinc-400">Core descriptive metadata and geographical location.</p>
             </div>
           </div>
@@ -208,7 +211,7 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
   categories={[
     { label: "Building Features", items: [
       { value: "pool", label: "Swimming Pool", icon: <span>Pool</span> },
-      { value: "elevator", label: "Elevator", icon: <span>Elevator</span> },
+      { value: "elevator", label: "Elevator", icon: <span>{copyText('common.elevator')}</span> },
       { value: "rooftop", label: "Rooftop Lounge", icon: <span>Rooftop</span> },
     ]},
     { label: "Security & Access", items: [
@@ -219,7 +222,7 @@ export default function PropertyEditClient({ listing, userId }: { listing: Listi
     { label: "Unit Utilities", items: [
       { value: "ac", label: "Air Conditioning", icon: <span>AC</span> },
       { value: "fiber", label: "High-Speed Fiber Internet", icon: <span>Internet</span> },
-      { value: "ensuite", label: "En-suite Bath", icon: <span>Bath</span> },
+      { value: "ensuite", label: "En-suite Bath", icon: <span>{copyText('discovery.bath')}</span> },
     ]},
   ]}
   selected={form.amenities}

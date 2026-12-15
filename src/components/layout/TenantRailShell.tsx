@@ -1,5 +1,8 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
+import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import biz from '@/components/agent/workspace/business.module.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -64,6 +67,9 @@ export default function TenantRailShell({
   hideGlobalSearch = false,
   hideOnboardingOverlay = false,
 }: TenantRailShellProps) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const { resolvedTheme, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
@@ -103,8 +109,8 @@ export default function TenantRailShell({
   const pageTitle = useMemo(() => getDashboardPageTitle(pathname, userRole), [pathname, userRole]);
 
   useEffect(() => {
-    if (typeof document !== 'undefined') document.title = pageTitle;
-  }, [pageTitle]);
+    document.title = pageTitle.split(' - ').map(part => localLabel(part)).join(' - ');
+  }, [localLabel, pageTitle]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -186,9 +192,9 @@ export default function TenantRailShell({
       <Link
         key={item.href || item.label}
         href={item.children ? item.children[0]?.href || '#' : item.href || '#'}
-        aria-label={item.label}
+        aria-label={localLabel(item.label)}
         aria-current={active ? 'true' : undefined}
-        title={item.label}
+        title={localLabel(item.label)}
         className={cn(
           'group relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
           active
@@ -203,7 +209,7 @@ export default function TenantRailShell({
           </span>
         )}
         <span className="pointer-events-none absolute left-full ml-3 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 dark:bg-zinc-800">
-          {item.label}
+          {localLabel(item.label)}
         </span>
       </Link>
     );
@@ -222,7 +228,7 @@ export default function TenantRailShell({
         <aside
           className="hidden w-[72px] flex-shrink-0 flex-col items-center gap-1 border-r border-zinc-200 bg-white py-4 lg:flex dark:border-white/[0.07] dark:bg-[#09090b]"
           role="navigation"
-          aria-label="Main navigation"
+          aria-label={copyText('navigation.mainNavigation')}
         >
           <div className="mb-3">
             <PropatiBoxLogo href="/dashboard" size="sm" variant="iconOnly" />
@@ -231,18 +237,18 @@ export default function TenantRailShell({
           {quickAction && (
             <Link
               href={quickAction.href}
-              aria-label={quickAction.label}
-              title={quickAction.label}
+              aria-label={localLabel(quickAction.label)}
+              title={localLabel(quickAction.label)}
               className="group relative mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white transition-colors hover:bg-primary"
             >
               {quickAction.icon || <span className="text-lg font-semibold">+</span>}
               <span className="pointer-events-none absolute left-full ml-3 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 dark:bg-zinc-800">
-                {quickAction.label}
+                {localLabel(quickAction.label)}
               </span>
             </Link>
           )}
 
-          <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto" aria-label="Dashboard navigation">
+          <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto" aria-label={copyText('navigation.dashboardNavigation')}>
             {railEntries.map((entry) =>
               entry.kind === 'divider' ? (
                 <div key={entry.key} className="my-2 h-px w-8 bg-zinc-200 dark:bg-white/[0.08]" />
@@ -262,27 +268,28 @@ export default function TenantRailShell({
           <button
             className="rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 lg:hidden dark:text-zinc-400 dark:hover:bg-white/[0.06]"
             onClick={() => setDrawerOpen(true)}
-            aria-label="Open menu"
+            aria-label={copyText('navigation.openMenu')}
           >
             <Menu className="h-5 w-5" />
           </button>
           {tenant && <TenantBreadcrumb parent={activeItem} current={current} detail={detail} pathname={pathname} />}
           {(agent || landlord || estate) && (
             <div className={styles.crumb}>
-              <span>{estate ? 'Estate manager' : landlord ? 'Landlord' : 'Agent'}</span><ChevronRight size={14} aria-hidden />
-              <strong>{currentLabel || 'Dashboard'}</strong>
+              <span>{estate ? copyText('navigation.estateManager') : landlord ? copyText('navigation.landlord') : copyText('navigation.agent')}</span><ChevronRight size={14} aria-hidden />
+              <strong>{localLabel(currentLabel) || copyText('navigation.dashboard')}</strong>
             </div>
           )}
           {!hideGlobalSearch && <GlobalSearch userRole={userRole} />}
           <CommandPalette userRole={userRole} />
 
           <div className={sharedSidebar ? styles.tools : 'ml-auto flex shrink-0 items-center gap-1 sm:gap-2'}>
+            <LocaleSwitcher />
             {messagesHref ? (
               <Link
                 href={messagesHref}
                 className="hidden h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:flex dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
-                aria-label="Open messages"
-                title="Messages"
+                aria-label={copyText('navigation.openMessages')}
+                title={copyText('navigation.messages')}
               >
                 <MessageSquare className="h-[18px] w-[18px]" />
               </Link>
@@ -290,16 +297,16 @@ export default function TenantRailShell({
             {!sharedSidebar && <Link
               href="/support"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
-              aria-label="Contact help and support"
-              title="Help and support"
+              aria-label={copyText("navigation.helpAndSupport")}
+              title={copyText("navigation.helpAndSupport")}
             >
               <LifeBuoy className="h-[18px] w-[18px]" />
             </Link>}
             <button
               onClick={toggleTheme}
               className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
-              aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
-              title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
+              aria-label={resolvedTheme === 'dark' ? copyText('navigation.lightMode') : copyText('navigation.darkMode')}
+              title={resolvedTheme === 'dark' ? copyText('navigation.lightMode') : copyText('navigation.darkMode')}
             >
               {resolvedTheme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
             </button>
@@ -336,7 +343,7 @@ export default function TenantRailShell({
         {/* Minimal mobile bottom nav: 4 primary items + menu */}
         <nav
           className="fixed inset-x-0 bottom-0 z-50 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-stretch justify-around border-t border-zinc-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden dark:border-white/[0.07] dark:bg-[#09090b]/95"
-          aria-label="Mobile navigation"
+          aria-label={copyText('navigation.mobileNavigation')}
         >
           {bottomItems.map((item) => {
             const active = sharedSidebar
@@ -354,19 +361,19 @@ export default function TenantRailShell({
               >
                 {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />}
                 {item.icon}
-                <span className="leading-none">{item.mobileLabel ?? item.label.split(' ')[0]}</span>
+                <span className="text-center leading-tight [overflow-wrap:anywhere]">{localLabel(item.mobileLabel ?? item.label.split(' ')[0])}</span>
               </Link>
             );
           })}
           <button
             onClick={() => setDrawerOpen(true)}
-            aria-label="More navigation"
+            aria-label={copyText('navigation.moreNavigation')}
             aria-expanded={drawerOpen}
             data-current={sharedSidebar && !agent && !activeItem?.mobileLabel}
             className="flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium text-zinc-500 transition-colors dark:text-zinc-400"
           >
             <Menu className="h-5 w-5" />
-            <span className="leading-none">More</span>
+            <span className="leading-none">{copyText('navigation.more')}</span>
           </button>
         </nav>
       </MainArea>

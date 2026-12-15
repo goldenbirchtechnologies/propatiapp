@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -79,6 +80,8 @@ function State({ row }: { row: AgreementRow }) {
 }
 
 function Terms({ row: a }: { row: AgreementRow }) {
+  const copyText = useTranslations();
+
   return (
     <>
       <div className={o.between}>
@@ -105,7 +108,7 @@ function Terms({ row: a }: { row: AgreementRow }) {
       />
       {a.specialClauses && (
         <div>
-          <strong>Special clauses</strong>
+          <strong>{copyText('workflow.clauses')}</strong>
           <p className={s.copy}>{a.specialClauses}</p>
         </div>
       )}
@@ -139,6 +142,8 @@ export default function LandlordAgreementsClient({
   rows: AgreementRow[];
   view: View;
 }) {
+  const copyText = useTranslations();
+
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('recent');
@@ -180,7 +185,7 @@ export default function LandlordAgreementsClient({
   const create = (
     <Link className={s.primary} href={root + '/agreements/new'}>
       <Plus size={17} />
-      {leases || negotiate ? 'New lease' : 'New agreement'}
+      {leases || negotiate ? 'New lease' : copyText('workspace.newAgreement')}
     </Link>
   );
   const exportRows = () =>
@@ -230,7 +235,7 @@ export default function LandlordAgreementsClient({
             <Export disabled={!filtered.length} onClick={exportRows} />
             {review ? (
               <Link className={s.primary} href={root + '/agreements'}>
-                All agreements
+                {copyText('operations.allAgreements')}
                 <ArrowRight size={16} />
               </Link>
             ) : (
@@ -314,7 +319,7 @@ export default function LandlordAgreementsClient({
         <div className={d.toolbar}>
           <SearchBox query={q} setQuery={setQ} placeholder="Search property, tenant or reference" />
           <Picker value={filter} onChange={setFilter} label="Agreement status">
-            <option value="all">All statuses</option>
+            <option value="all">{copyText('common.allStatuses')}</option>
             {leases && <option value="expiring">Ends within 30 days</option>}
             {Array.from(new Set(rows.map((a) => a.status))).map((status) => (
               <option key={status} value={status}>
@@ -323,10 +328,10 @@ export default function LandlordAgreementsClient({
             ))}
           </Picker>
           <Picker value={sort} onChange={setSort} icon={ArrowUpDown} label="Sort agreements">
-            <option value="recent">Last updated</option>
+            <option value="recent">{copyText('common.lastUpdated')}</option>
             <option value="expiry">Earliest end date</option>
             <option value="rent">Highest rent</option>
-            <option value="tenant">Tenant name</option>
+            <option value="tenant">{copyText('operations.tenantName')}</option>
           </Picker>
         </div>
         {!current ? (
@@ -378,12 +383,12 @@ export default function LandlordAgreementsClient({
           <table className={d.records}>
             <thead>
               <tr>
-                <th>Property</th>
-                <th>Tenant</th>
-                <th>Rent</th>
+                <th>{copyText('common.property')}</th>
+                <th>{copyText('navigation.tenant')}</th>
+                <th>{copyText('navigation.rent')}</th>
                 <th>Term</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th>{copyText('common.status')}</th>
+                <th>{copyText('common.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -413,7 +418,7 @@ export default function LandlordAgreementsClient({
                   <td>
                     <div className={s.actions}>
                       <button className={s.btn} onClick={() => setDetail(a)}>
-                        View
+                        {copyText('common.view')}
                       </button>
                       {needsReview(a) && !a.landlordSignedAt && (
                         <Link
@@ -427,7 +432,7 @@ export default function LandlordAgreementsClient({
                       {a.status === 'fully_signed' && (
                         <a
                           className={s.iconBtn}
-                          aria-label="Download PDF"
+                          aria-label={copyText('common.downloadPdf')}
                           href={'/api/agreements/' + a.id + '/pdf'}
                         >
                           <FileDown size={16} />
@@ -442,12 +447,12 @@ export default function LandlordAgreementsClient({
         )}
         {!!filtered.length && (
           <footer className={d.footer}>
-            Showing {filtered.length} of {count(rows.length, leases ? 'lease' : 'agreement')}
+            {copyText('common.showing')} {filtered.length} of {count(rows.length, leases ? 'lease' : 'agreement')}
           </footer>
         )}
       </section>
       {detail && (
-        <Sheet title="Agreement details" description={ref(detail)} onClose={() => setDetail(null)}>
+        <Sheet title={copyText('sections.agreementDetails')} description={ref(detail)} onClose={() => setDetail(null)}>
           <Terms row={detail} />
         </Sheet>
       )}
@@ -462,7 +467,7 @@ export default function LandlordAgreementsClient({
               <strong>
                 {a.listing.title} · {tenantName(a)}
               </strong>
-              <small>Created {date(a.createdAt)}</small>
+              <small>{copyText('common.created')} {date(a.createdAt)}</small>
               <small>
                 {a.tenantSignedAt
                   ? 'Tenant signed ' + date(a.tenantSignedAt)

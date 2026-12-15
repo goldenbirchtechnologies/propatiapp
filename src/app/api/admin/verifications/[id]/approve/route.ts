@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, successResponse } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -83,6 +84,7 @@ export async function POST(
         title: 'Property Verified!',
         body: `Your property "${verification.listing.title}" has been certified. It now has full verification status.`,
         data: {
+          alert: alertData('certified', { property: verification.listing.title }),
           verificationId: verification.id,
           listingId: verification.listingId,
           tier: 'certified',

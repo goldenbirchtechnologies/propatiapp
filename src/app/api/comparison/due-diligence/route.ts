@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
     const result = await prisma.$transaction(async tx => {
       const created = await tx.dueDiligenceRequest.create({ data: { requesterId: auth.user.id, listingId: input.listingId, service: input.service } });
       const admins = await tx.user.findMany({ where: { role: 'admin' }, select: { id: true }, take: 20 });
-      if (admins.length) await tx.notification.createMany({ data: admins.map(admin => ({ userId: admin.id, type: 'system', title: 'Due diligence request', body: `${auth.user.fullName} requested ${input.service.replace(/_/g, ' ')} for ${listings[0].title}`, data: { dueDiligenceRequestId: created.id, listingId: input.listingId } })) });
+      if (admins.length) await tx.notification.createMany({ data: admins.map(admin => ({ userId: admin.id, type: 'system', title: 'Due diligence request', body: `${auth.user.fullName} requested ${input.service.replace(/_/g, ' ')} for ${listings[0].title}`, data: { alert: alertData('diligenceNew', { name: auth.user.fullName, service: input.service, property: listings[0].title }), dueDiligenceRequestId: created.id, listingId: input.listingId } })) });
       return created;
     });
     return NextResponse.json({ request: result }, { status: 201 });

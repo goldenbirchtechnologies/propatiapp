@@ -1,5 +1,7 @@
 'use client';
 
+import { useStaticLabel } from '@/i18n/labels';
+import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
@@ -80,6 +82,10 @@ function Stat({
 }
 
 export default function ListingDetailPage() {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+  const regionTag = useLocale() + '-NG';
+
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
@@ -165,7 +171,7 @@ export default function ListingDetailPage() {
   const isShortlet = type === 'short_let';
   const actions = getPublicListingActions(type);
   const broker = listing?.agent || listing?.owner;
-  const brokerName = broker?.fullName || 'Listing representative';
+  const brokerName = broker?.fullName || copyText('listingActions.listingRepresentative');
   const amenities = Array.isArray(listing?.amenities) ? listing.amenities : [];
   const primaryPrice = Number(listing?.price) || 0;
   const pricePeriod = listing?.pricePeriod || (type === 'sale' ? 'total' : 'year');
@@ -191,7 +197,7 @@ export default function ListingDetailPage() {
     setQuoteLoading(true); setQuote(null); setQuoteError('');
     const params = new URLSearchParams({ checkIn, checkOut, guests: String(Number(adults) + Number(children)) });
     fetch(`/api/listings/${listing.id}/availability?${params}`, { signal: controller.signal })
-      .then(async (response) => { const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Dates unavailable'); return result as StayQuote; })
+      .then(async (response) => { const result = await response.json(); if (!response.ok) throw new Error(result.error || copyText('discovery.datesUnavailable')); return result as StayQuote; })
       .then(setQuote)
       .catch((cause) => { if (cause.name !== 'AbortError') setQuoteError(cause.message); })
       .finally(() => { if (!controller.signal.aborted) setQuoteLoading(false); });
@@ -212,12 +218,12 @@ export default function ListingDetailPage() {
   const openWorkflow = async (action: PublicListingAction) => {
     setFeedback('');
     if (!isSignedIn) return startAuth(action);
-    if (action === 'shortlet-booking' && !quote) { setFeedback('Choose available dates and guests first.'); return; }
+    if (action === 'shortlet-booking' && !quote) { setFeedback(copyText('listingActions.chooseAvailableDatesAndGuestsFirst')); return; }
     if (action === 'rental-application') {
       const response = await fetch('/api/users/me/tenant-profile');
       const result = await response.json();
       if (!response.ok || (result?.data?.profile?.role && result.data.profile.role !== 'tenant')) {
-        setFeedback('Only tenant accounts can apply for rental properties.');
+        setFeedback(copyText('listingActions.onlyTenantAccountsCanApplyForRentalProperties'));
         return;
       }
       if ((result?.data?.completion?.percent ?? 0) < 100) setProfileIncomplete(true);
@@ -257,7 +263,7 @@ export default function ListingDetailPage() {
         const meResponse = await fetch('/api/auth/me');
         const me = await meResponse.json();
         if (!meResponse.ok || !me.user?.id || !broker?.id)
-          throw new Error('Your session could not be confirmed. Please sign in again.');
+          throw new Error(copyText('propertyTools.yourSessionCouldNotBeConfirmedPleaseSignIn'));
         const conversation = await fetch('/api/conversations', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -271,7 +277,7 @@ export default function ListingDetailPage() {
           }),
         });
         const created = await conversation.json();
-        if (!conversation.ok) throw new Error(created.error || 'Could not start conversation');
+        if (!conversation.ok) throw new Error(created.error || copyText('propertyTools.couldNotStartConversation'));
         response = await fetch(`/api/conversations/${created.data.id}/messages`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -299,9 +305,9 @@ export default function ListingDetailPage() {
           }),
         });
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Could not prepare this booking');
+        if (!response.ok) throw new Error(result.error || copyText('discovery.couldNotPrepareThisBooking'));
         bookingId = result.booking?.id || null;
-        if (!bookingId) throw new Error('Could not prepare this booking');
+        if (!bookingId) throw new Error(copyText('discovery.couldNotPrepareThisBooking'));
         const paymentResponse = await fetch('/api/payments/initiate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -316,24 +322,24 @@ export default function ListingDetailPage() {
         });
         const payment = await paymentResponse.json();
         if (!paymentResponse.ok || !payment.authorizationUrl)
-          throw new Error(payment.message || payment.error || 'Could not start payment');
+          throw new Error(payment.message || payment.error || copyText('propertyTools.couldNotStartPayment'));
         window.location.assign(payment.authorizationUrl);
         return;
       }
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not complete this request');
+      if (!response.ok) throw new Error(result.error || copyText('discovery.couldNotCompleteThisRequest'));
       setFeedback(
         workflow === 'inspection'
-          ? 'Inspection request submitted. The representative will confirm the slot.'
+          ? copyText('listingActions.inspectionRequestSubmittedTheRepresentativeWillConfirmTheSlot')
           : workflow === 'chat' || workflow === 'purchase-enquiry'
-            ? 'Conversation started in your inbox.'
-            : 'Application submitted for review.',
+            ? copyText('listingActions.conversationStartedInYourInbox')
+            : copyText('listingActions.applicationSubmittedForReview'),
       );
       setWorkflow(null);
     } catch (err) {
       if (bookingId)
         await fetch(`/api/bookings/${bookingId}`, { method: 'DELETE' }).catch(() => undefined);
-      setFeedback(err instanceof Error ? err.message : 'Could not complete this request');
+      setFeedback(err instanceof Error ? err.message : copyText('listingActions.couldNotCompleteThisRequest'));
     } finally {
       setSubmitting(false);
     }
@@ -345,8 +351,8 @@ export default function ListingDetailPage() {
     try {
       const response = await fetch(`/api/listings/${listing.id}/flag`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: reportReason.trim() }) });
       if (!response.ok) throw new Error();
-      setReportOpen(false); setReportReason(''); setFeedback('Report received. Our team will review it.');
-    } catch { setFeedback('Could not send the report. Please try again.'); }
+      setReportOpen(false); setReportReason(''); setFeedback(copyText('listingActions.reportReceivedOurTeamWillReviewIt'));
+    } catch { setFeedback(copyText('listingActions.couldNotSendTheReportPleaseTryAgain')); }
     finally { setSubmitting(false); }
   };
   if (loading)
@@ -361,16 +367,16 @@ export default function ListingDetailPage() {
   if (error || !listing)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-        <p className="text-lg font-semibold">This listing is no longer available.</p>
+        <p className="text-lg font-semibold">{copyText('discovery.thisListingIsNoLongerAvailable')}</p>
         <Link href="/listings" className="text-sm font-medium text-primary">
-          Back to listings
+          {copyText('discovery.backToListings')}
         </Link>
       </div>
     );
   const shownDescription = showMore
     ? listing.description
     : String(listing.description || '').slice(0, 420);
-  const charges = [['Caution deposit', listing.cautionDeposit], ['Service charge', listing.serviceCharge], ['Agency fee', listing.agencyFee], ['Legal / agreement fee', listing.agreementFee], ['Stamp duty', listing.stampDuty]].filter(([, value]) => value !== null && value !== undefined && Number(value) > 0) as [string, number][];
+  const charges = [[copyText('common.cautionDeposit'), listing.cautionDeposit], [copyText('common.serviceCharge'), listing.serviceCharge], [copyText('workflow.agency'), listing.agencyFee], [copyText('propertyTools.legalAgreementFee'), listing.agreementFee], [copyText('common.stampDuty'), listing.stampDuty]].filter(([, value]) => value !== null && value !== undefined && Number(value) > 0) as [string, number][];
   const listedCost = primaryPrice + charges.reduce((sum, [, value]) => sum + Number(value), 0);
   const coordinates = listing.coordinates && typeof listing.coordinates === 'object' ? listing.coordinates : null;
   const lat = Number(coordinates?.lat ?? coordinates?.latitude);
@@ -392,31 +398,31 @@ export default function ListingDetailPage() {
                 if (saved) unsave(id, { onSuccess: () => setSaved(false) });
                 else save(id, { onSuccess: () => setSaved(true) });
               }}
-              aria-label={saved ? 'Remove saved listing' : 'Save listing'}
+              aria-label={saved ? copyText('discovery.removeSavedListing') : copyText('discovery.saveListing')}
               className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted ${saved ? 'text-red-500' : 'text-muted-foreground'}`}
             >
               <Heart className="h-4 w-4" fill={saved ? 'currentColor' : 'none'} />
-              <span className="hidden sm:inline">{saved ? 'Saved' : 'Save'}</span>
+              <span className="hidden sm:inline">{saved ? copyText('common.saved') : copyText('common.save')}</span>
             </button>
             <button
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(`${window.location.origin}/listings/${id}`);
                 } catch {
-                  setFeedback('Could not copy the listing link. Please copy the address from your browser.');
+                  setFeedback(copyText('listingActions.couldNotCopyTheListingLinkPleaseCopyThe'));
                   return;
                 }
                 setShared(true);
                 setTimeout(() => setShared(false), 1800);
               }}
               className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
-              aria-label="Share listing"
+              aria-label={copyText('discovery.shareListing')}
             >
               <Share2 className="h-4 w-4" />
-              <span className="hidden sm:inline">Share</span>
+              <span className="hidden sm:inline">{copyText('common.share')}</span>
             </button>
-            {shared && <span className="text-xs text-muted-foreground">Link copied</span>}
-            <button type="button" onClick={() => isSignedIn ? setReportOpen(true) : startAuth()} aria-label="Report listing" className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted"><Flag className="h-4 w-4" /><span className="hidden sm:inline">Report</span></button>
+            {shared && <span className="text-xs text-muted-foreground">{copyText('discovery.linkCopied')}</span>}
+            <button type="button" onClick={() => isSignedIn ? setReportOpen(true) : startAuth()} aria-label={copyText('propertyTools.reportListing')} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted"><Flag className="h-4 w-4" /><span className="hidden sm:inline">{copyText('propertyTools.report')}</span></button>
           </div>
         </div>
         <div className="mb-6">
@@ -424,7 +430,7 @@ export default function ListingDetailPage() {
             <span className="rounded-md bg-muted px-2 py-1 font-medium">{sentence(type)}</span>
             {listing.verification?.overallStatus === 'certified' && (
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-1 font-medium text-primary">
-                <CheckCircle2 className="h-3.5 w-3.5" /> PropatiBox certified
+                <CheckCircle2 className="h-3.5 w-3.5" /> {copyText('discovery.propatiboxCertified')}
               </span>
             )}
           </div>
@@ -435,14 +441,14 @@ export default function ListingDetailPage() {
             <MapPin className="h-4 w-4 text-primary" />
             {[listing.address, listing.area, listing.city, listing.state].filter(Boolean).filter((value, index, values) => values.indexOf(value) === index).join(', ') ||
               listing.address ||
-              'Location not provided'}
+              copyText('discovery.locationNotProvided')}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button type="button" disabled={compare.ids.length >= compare.max && !compare.ids.includes(id)} aria-pressed={compare.ids.includes(id)} onClick={() => { const selected = compare.ids.includes(id); if (compare.toggle(id)) setCompareNotice(selected ? 'Removed from comparison' : 'Added to comparison'); else setCompareNotice(`Compare up to ${compare.max} properties. Remove one before adding another.`); }} className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-semibold text-primary hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"><Scale aria-hidden="true" className="h-4 w-4" />{compare.ids.includes(id) ? 'Remove from comparison' : 'Add to compare'}</button>
-            {compare.ids.length > 0 && <Link href={compare.href} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">View comparison ({compare.ids.length}/{compare.max})</Link>}
+            <button type="button" disabled={compare.ids.length >= compare.max && !compare.ids.includes(id)} aria-pressed={compare.ids.includes(id)} onClick={() => { const selected = compare.ids.includes(id); if (compare.toggle(id)) setCompareNotice(selected ? copyText('listingActions.removedFromComparison') : copyText('listingActions.addedToComparison')); else setCompareNotice(copyText('propertyTools.comparisonLimit', { max: compare.max })); }} className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-semibold text-primary hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"><Scale aria-hidden="true" className="h-4 w-4" />{compare.ids.includes(id) ? copyText('discovery.removeFromComparison') : copyText('discovery.addToCompare')}</button>
+            {compare.ids.length > 0 && <Link href={compare.href} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">{copyText('discovery.viewComparison')}{compare.ids.length}/{compare.max})</Link>}
             {compareNotice && <span role="status" className="text-xs text-muted-foreground">{compareNotice}</span>}
           </div>
-          {isShortlet && <a href="#booking" className="mt-3 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline lg:hidden">Check availability and price</a>}
+          {isShortlet && <a href="#booking" className="mt-3 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline lg:hidden">{copyText('discovery.checkAvailabilityAndPrice')}</a>}
         </div>
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0">
@@ -450,22 +456,22 @@ export default function ListingDetailPage() {
             <div className="grid grid-cols-2 gap-2 py-6 sm:grid-cols-4">
               <>
                 {isShortlet ? (
-                  <Stat icon={Users} label="Guests" value={listing.guestsCount || ''} />
+                  <Stat icon={Users} label={copyText('navigation.guests')} value={listing.guestsCount || ''} />
                 ) : (
                   <Stat
                     icon={Square}
-                    label={listing.propertyType === 'land' ? 'Land size' : 'Floor area'}
+                    label={listing.propertyType === 'land' ? copyText('discovery.landSize') : copyText('discovery.floorArea')}
                     value={listing.sizeSqm ? `${Number(listing.sizeSqm).toLocaleString()} m²` : ''}
                   />
                 )}
               </>
-              {listing.propertyType !== 'land' && <Stat icon={BedDouble} label={isShortlet ? 'Bedrooms' : 'Bedrooms'} value={listing.bedrooms || ''} />}
-              {isShortlet && <Stat icon={BedDouble} label="Beds" value={listing.bedsCount || ''} />}
-              {listing.propertyType !== 'land' && <Stat icon={Bath} label="Bathrooms" value={listing.bathrooms || ''} />}
-              {listing.propertyType !== 'land' && !isShortlet && <Stat icon={Car} label="Parking" value={listing.parkingSpaces || ''} />}
+              {listing.propertyType !== 'land' && <Stat icon={BedDouble} label={isShortlet ? copyText('common.bedrooms') : copyText('common.bedrooms')} value={listing.bedrooms || ''} />}
+              {isShortlet && <Stat icon={BedDouble} label={copyText('common.beds')} value={listing.bedsCount || ''} />}
+              {listing.propertyType !== 'land' && <Stat icon={Bath} label={copyText('common.bathrooms')} value={listing.bathrooms || ''} />}
+              {listing.propertyType !== 'land' && !isShortlet && <Stat icon={Car} label={copyText('common.parking')} value={listing.parkingSpaces || ''} />}
             </div>
             <Section>
-              <h2 className="text-xl font-semibold">About this property</h2>
+              <h2 className="text-xl font-semibold">{copyText('discovery.aboutThisProperty')}</h2>
               {listing.description ? (
                 <>
                   <p className="mt-4 max-w-3xl whitespace-pre-line text-[15px] leading-7 text-muted-foreground">
@@ -478,37 +484,37 @@ export default function ListingDetailPage() {
                       onClick={() => setShowMore(!showMore)}
                       className="mt-3 text-sm font-semibold text-primary underline-offset-4 hover:underline"
                     >
-                      {showMore ? 'Show less' : 'Show more'}
+                      {showMore ? copyText('discovery.showLess') : copyText('discovery.showMore')}
                     </button>
                   )}
                 </>
               ) : (
                 <p className="mt-4 text-sm text-muted-foreground">
-                  The owner has not added a description for this listing yet.
+                  {copyText('discovery.theOwnerHasNotAddedADescriptionForThis')}
                 </p>
               )}
             </Section>
             {type === 'rent' && (
               <Section>
-                <h2 className="text-xl font-semibold">Rental terms</h2>
-                <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2"><p><span className="text-muted-foreground">Rent</span><br /><strong>{money(primaryPrice)}{priceSuffix}</strong></p>{listing.availableFrom && <p><span className="text-muted-foreground">Available from</span><br /><strong>{new Date(listing.availableFrom).toLocaleDateString('en-NG')}</strong></p>}{listing.minimumStay && <p><span className="text-muted-foreground">Minimum tenancy</span><br /><strong>{listing.minimumStay} months</strong></p>}{listing.furnished && <p><span className="text-muted-foreground">Furnishing</span><br /><strong>Furnished</strong></p>}</div>
-                {charges.length > 0 && <div className="mt-6 max-w-lg border-t border-border pt-5"><h3 className="font-semibold">Listed upfront costs</h3><dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between"><dt>Rent</dt><dd>{money(primaryPrice)}</dd></div>{charges.map(([label, value]) => <div key={label} className="flex justify-between gap-4"><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}<div className="flex justify-between border-t border-border pt-3 font-semibold"><dt>Total of listed costs</dt><dd>{money(listedCost)}</dd></div></dl><p className="mt-3 text-xs text-muted-foreground">Confirm any other charges and payment terms with the representative before applying.</p></div>}
+                <h2 className="text-xl font-semibold">{copyText('propertyTools.rentalTerms')}</h2>
+                <div className="mt-5 grid gap-4 text-sm sm:grid-cols-2"><p><span className="text-muted-foreground">{copyText('navigation.rent')}</span><br /><strong>{money(primaryPrice)}{priceSuffix}</strong></p>{listing.availableFrom && <p><span className="text-muted-foreground">{copyText('discovery.availableFrom2')}</span><br /><strong>{new Date(listing.availableFrom).toLocaleDateString(regionTag)}</strong></p>}{listing.minimumStay && <p><span className="text-muted-foreground">{copyText('discovery.minimumTenancy')}</span><br /><strong>{copyText('common.monthsCount', { count: listing.minimumStay })}</strong></p>}{listing.furnished && <p><span className="text-muted-foreground">{copyText('common.furnishing')}</span><br /><strong>{copyText('common.furnished')}</strong></p>}</div>
+                {charges.length > 0 && <div className="mt-6 max-w-lg border-t border-border pt-5"><h3 className="font-semibold">{copyText('discovery.listedUpfrontCosts')}</h3><dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between"><dt>{copyText('navigation.rent')}</dt><dd>{money(primaryPrice)}</dd></div>{charges.map(([label, value]) => <div key={label} className="flex justify-between gap-4"><dt>{label}</dt><dd>{money(Number(value))}</dd></div>)}<div className="flex justify-between border-t border-border pt-3 font-semibold"><dt>{copyText('discovery.totalOfListedCosts')}</dt><dd>{money(listedCost)}</dd></div></dl><p className="mt-3 text-xs text-muted-foreground">{copyText('propertyTools.confirmAnyOtherChargesAndPaymentTermsWithThe')}</p></div>}
               </Section>
             )}
-            {listing.verification && listing.verification.overallStatus !== 'not_started' && <Section><h2 className="text-xl font-semibold">Verification</h2><p className="mt-3 text-sm text-muted-foreground">{listing.verification.overallStatus === 'certified' ? 'PropatiBox certification completed the recorded checks below.' : 'Verification is in progress. This property is not yet certified.'}</p><dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">{[['Identity review', listing.verification.l2Status], ['Title document review', listing.verification.l1Status], ['Physical inspection', listing.verification.l4Status], ['Final certification', listing.verification.l5Status]].map(([label, status]) => <div key={label} className="flex justify-between gap-3 border-b border-border py-2"><dt>{label}</dt><dd className="font-medium">{status === 'approved' ? 'Approved' : status === 'rejected' ? 'Not approved' : 'Pending'}</dd></div>)}</dl>{listing.verification.reviewedAt && <p className="mt-3 text-xs text-muted-foreground">Reviewed {new Date(listing.verification.reviewedAt).toLocaleDateString('en-NG')}</p>}</Section>}
-            {Array.isArray(listing.documents) && listing.documents.length > 0 && <Section><h2 className="text-xl font-semibold">Property documents</h2><ul className="mt-4 space-y-2">{listing.documents.map((document: Listing) => <li key={document.id}><a href={document.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">{document.name}</a></li>)}</ul></Section>}
-            <Section><h2 className="text-xl font-semibold">Location</h2><p className="mt-3 text-sm text-muted-foreground">{[listing.address, listing.area, listing.city, listing.state].filter(Boolean).filter((value, index, values) => values.indexOf(value) === index).join(', ')}</p>{hasMap && <iframe title={`Map of ${listing.title}`} loading="lazy" className="mt-4 h-64 w-full rounded-lg border border-border" src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.012}%2C${lat - 0.012}%2C${lng + 0.012}%2C${lat + 0.012}&layer=mapnik&marker=${lat}%2C${lng}`} />}</Section>
-            <Section><h2 className="text-xl font-semibold">Listing information</h2><dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">Listing ID</dt><dd className="font-medium">{listing.id}</dd></div><div><dt className="text-muted-foreground">Listed</dt><dd className="font-medium">{new Date(listing.publishedAt || listing.createdAt).toLocaleDateString('en-NG')}</dd></div>{listing.updatedAt && <div><dt className="text-muted-foreground">Updated</dt><dd className="font-medium">{new Date(listing.updatedAt).toLocaleDateString('en-NG')}</dd></div>}</dl></Section>
+            {listing.verification && listing.verification.overallStatus !== 'not_started' && <Section><h2 className="text-xl font-semibold">{copyText('navigation.verification')}</h2><p className="mt-3 text-sm text-muted-foreground">{listing.verification.overallStatus === 'certified' ? copyText('discovery.propatiboxCertificationCompletedTheRecordedChecksBelow') : copyText('discovery.verificationIsInProgressThisPropertyIsNotYet')}</p><dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">{[[copyText('discovery.identityReview'), listing.verification.l2Status], [copyText('discovery.titleReview'), listing.verification.l1Status], [copyText('discovery.physicalInspection'), listing.verification.l4Status], [copyText('discovery.finalCertification'), listing.verification.l5Status]].map(([label, status]) => <div key={label} className="flex justify-between gap-3 border-b border-border py-2"><dt>{label}</dt><dd className="font-medium">{status === 'approved' ? copyText('common.approved') : status === 'rejected' ? copyText('discovery.notApproved') : copyText('common.pending')}</dd></div>)}</dl>{listing.verification.reviewedAt && <p className="mt-3 text-xs text-muted-foreground">{copyText('discovery.reviewed')} {new Date(listing.verification.reviewedAt).toLocaleDateString(regionTag)}</p>}</Section>}
+            {Array.isArray(listing.documents) && listing.documents.length > 0 && <Section><h2 className="text-xl font-semibold">{copyText('propertyTools.propertyDocuments')}</h2><ul className="mt-4 space-y-2">{listing.documents.map((document: Listing) => <li key={document.id}><a href={document.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">{document.name}</a></li>)}</ul></Section>}
+            <Section><h2 className="text-xl font-semibold">{copyText('common.location')}</h2><p className="mt-3 text-sm text-muted-foreground">{[listing.address, listing.area, listing.city, listing.state].filter(Boolean).filter((value, index, values) => values.indexOf(value) === index).join(', ')}</p>{hasMap && <iframe title={copyText('propertyTools.mapOfValue', { value: listing.title })} loading="lazy" className="mt-4 h-64 w-full rounded-lg border border-border" src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.012}%2C${lat - 0.012}%2C${lng + 0.012}%2C${lat + 0.012}&layer=mapnik&marker=${lat}%2C${lng}`} />}</Section>
+            <Section><h2 className="text-xl font-semibold">{copyText('discovery.listingInformation')}</h2><dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">{copyText('discovery.listingID')}</dt><dd className="font-medium">{listing.id}</dd></div><div><dt className="text-muted-foreground">{copyText('common.listed')}</dt><dd className="font-medium">{new Date(listing.publishedAt || listing.createdAt).toLocaleDateString(regionTag)}</dd></div>{listing.updatedAt && <div><dt className="text-muted-foreground">{copyText('common.updated')}</dt><dd className="font-medium">{new Date(listing.updatedAt).toLocaleDateString(regionTag)}</dd></div>}</dl></Section>
             {amenities.length > 0 && (
               <Section>
                 <div className="flex items-center justify-between gap-4">
-                  <h2 className="text-xl font-semibold">What this place offers</h2>
+                  <h2 className="text-xl font-semibold">{copyText('discovery.whatThisPlaceOffers')}</h2>
                   <button
                     type="button"
                     onClick={() => setShowAmenities(true)}
                     className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
                   >
-                    Show all amenities
+                    {copyText('discovery.showAllAmenities')}
                   </button>
                 </div>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -523,15 +529,14 @@ export default function ListingDetailPage() {
             )}
             {isShortlet && (
               <Section>
-                <h2 className="text-xl font-semibold">Sleeping arrangements</h2><div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm text-muted-foreground">{listing.guestsCount && <p>Up to <strong className="text-foreground">{listing.guestsCount} {listing.guestsCount === 1 ? 'guest' : 'guests'}</strong></p>}{listing.bedrooms !== null && <p><strong className="text-foreground">{listing.bedrooms}</strong> {listing.bedrooms === 1 ? 'bedroom' : 'bedrooms'}</p>}{listing.bedsCount && <p><strong className="text-foreground">{listing.bedsCount}</strong> {listing.bedsCount === 1 ? 'bed' : 'beds'}</p>}</div>
+                <h2 className="text-xl font-semibold">{copyText('discovery.sleepingArrangements')}</h2><div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm text-muted-foreground">{listing.guestsCount && <p>{copyText('discovery.upTo')} <strong className="text-foreground">{listing.guestsCount} {listing.guestsCount === 1 ? 'guest' : 'guests'}</strong></p>}{listing.bedrooms !== null && <p><strong className="text-foreground">{listing.bedrooms}</strong> {listing.bedrooms === 1 ? 'bedroom' : 'bedrooms'}</p>}{listing.bedsCount && <p><strong className="text-foreground">{listing.bedsCount}</strong> {listing.bedsCount === 1 ? 'bed' : 'beds'}</p>}</div>
               </Section>
             )}
             {isShortlet && (
               <Section>
-                <h2 className="text-xl font-semibold">Availability</h2>
+                <h2 className="text-xl font-semibold">{copyText('navigation.availability')}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Choose dates to see the stay total. Unavailable dates come from the listing
-                  calendar.
+                  {copyText('propertyTools.chooseDatesToSeeTheStayTotalUnavailableDates')}
                 </p>
                 <div className="mt-5 max-w-md">
                   <AvailabilityCalendar
@@ -545,7 +550,7 @@ export default function ListingDetailPage() {
               </Section>
             )}
             <Section>
-              <h2 className="text-xl font-semibold">Your host</h2>
+              <h2 className="text-xl font-semibold">{copyText('propertyTools.yourHost')}</h2>
               <div className="mt-5 flex items-center gap-4">
                 {broker?.avatarUrl ? <img src={broker.avatarUrl} alt={brokerName} className="h-14 w-14 rounded-xl object-cover" /> : <div className="grid h-14 w-14 place-items-center rounded-xl bg-primary/10 text-lg font-semibold text-primary">
                   {brokerName
@@ -557,7 +562,7 @@ export default function ListingDetailPage() {
                 <div>
                   <p className="font-semibold">{brokerName}</p>
                   <p className="text-sm text-muted-foreground">
-                    {listing.agent ? 'Listing agent' : 'Property owner'}
+                    {listing.agent ? copyText('discovery.listingAgent') : copyText('common.propertyOwner')}
                   </p>
                 </div>
               </div>
@@ -566,16 +571,16 @@ export default function ListingDetailPage() {
                 onClick={() => openWorkflow('chat')}
                 className="button-secondary mt-5"
               >
-                <MessageSquare className="h-4 w-4" /> Message host
+                <MessageSquare className="h-4 w-4" /> {copyText('discovery.messageHost')}
               </button>
             </Section>
             {isShortlet && (listing.houseRules || listing.safetyDisclosures) && (
               <Section>
-                <h2 className="text-xl font-semibold">Things to know</h2>
+                <h2 className="text-xl font-semibold">{copyText('discovery.thingsToKnow')}</h2>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   {listing.houseRules && (
                     <div>
-                      <h3 className="font-medium">House rules</h3>
+                      <h3 className="font-medium">{copyText('discovery.houseRules')}</h3>
                       <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
                         {typeof listing.houseRules === 'string'
                           ? listing.houseRules
@@ -585,7 +590,7 @@ export default function ListingDetailPage() {
                   )}
                   {listing.safetyDisclosures && (
                     <div>
-                      <h3 className="font-medium">Safety information</h3>
+                      <h3 className="font-medium">{copyText('discovery.safetyInformation')}</h3>
                       <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
                         {typeof listing.safetyDisclosures === 'string'
                           ? listing.safetyDisclosures
@@ -599,7 +604,7 @@ export default function ListingDetailPage() {
             {similar.length > 0 && (
               <Section>
                 <h2 className="text-xl font-semibold">
-                  Similar {isShortlet ? 'short-lets' : 'properties'} in {listing.area || 'this area'}
+                  {copyText(isShortlet ? 'propertyTools.similarStays' : 'propertyTools.similarProperties', { area: listing.area || copyText('discovery.thisArea') })}
                 </h2>
                 <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                   {similar.map((item: Listing) => (
@@ -609,7 +614,7 @@ export default function ListingDetailPage() {
                       className="group overflow-hidden rounded-xl border border-border/80 bg-card transition-colors hover:border-primary/50"
                     >
                       <div className="aspect-[4/3] overflow-hidden bg-muted">
-                        {imageUrl(item.images?.[0]) || item.coverImage ? <img src={imageUrl(item.images?.[0]) || item.coverImage} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center text-sm text-muted-foreground">Photos pending</div>}
+                        {imageUrl(item.images?.[0]) || item.coverImage ? <img src={imageUrl(item.images?.[0]) || item.coverImage} alt={item.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center text-sm text-muted-foreground">{copyText('discovery.photosPending')}</div>}
                       </div>
                       <div className="p-4">
                         <p className="line-clamp-1 text-sm font-semibold">{item.title}</p>
@@ -638,12 +643,12 @@ export default function ListingDetailPage() {
                     <span className="text-sm text-muted-foreground"> / night</span>
                   </div>
                   {listing.furnished && (
-                    <span className="text-xs text-muted-foreground">Furnished</span>
+                    <span className="text-xs text-muted-foreground">{copyText('common.furnished')}</span>
                   )}
                 </div>
                 <div className="mt-5 grid grid-cols-2 overflow-hidden rounded-lg border border-border/80">
                   <label className="border-r border-border/80 p-3 text-[11px] font-semibold uppercase tracking-wide">
-                    Check-in
+                    {copyText('common.checkIn')}
                     <input
                       type="date"
                       value={checkIn}
@@ -652,7 +657,7 @@ export default function ListingDetailPage() {
                     />
                   </label>
                   <label className="p-3 text-[11px] font-semibold uppercase tracking-wide">
-                    Check-out
+                    {copyText('common.checkOut')}
                     <input
                       type="date"
                       value={checkOut}
@@ -665,7 +670,7 @@ export default function ListingDetailPage() {
                 <div className="mt-3 rounded-lg border border-border/80 p-3">
                   <div className="flex items-center justify-between text-sm">
                     <span className="inline-flex items-center gap-2">
-                      <Users className="h-4 w-4 text-muted-foreground" /> Guests
+                      <Users className="h-4 w-4 text-muted-foreground" /> {copyText('navigation.guests')}
                     </span>
                     <span className="flex items-center gap-2">
                       <button
@@ -692,9 +697,9 @@ export default function ListingDetailPage() {
                 </div>
                 {nights > 0 && (
                   <div className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
-                    <div className="flex justify-between"><span>{nights} nights</span><span>{quote ? money(quote.totalPrice) : 'Checking…'}</span></div>
+                    <div className="flex justify-between"><span>{copyText('common.nightsCount', { count: nights })}</span><span>{quote ? money(quote.totalPrice) : copyText('discovery.checking')}</span></div>
                     <div className="flex justify-between font-semibold">
-                      <span>Estimated total</span>
+                      <span>{copyText('discovery.estimatedTotal')}</span>
                       <span>{quote ? money(quote.totalPrice) : '—'}</span>
                     </div>
                   </div>
@@ -706,12 +711,12 @@ export default function ListingDetailPage() {
                   className="button-primary mt-5 w-full justify-center disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <CalendarDays className="h-4 w-4" />{' '}
-                  {quote ? 'Continue to booking' : 'Check availability'}
+                  {quote ? copyText('discovery.continueToBooking') : copyText('discovery.checkAvailability')}
                 </button>
                 {quoteError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{quoteError}</p>}
                 {listing.minimumStay && (
                   <p className="mt-3 text-center text-xs text-muted-foreground">
-                    Minimum stay: {listing.minimumStay} nights
+                    {copyText('discovery.minimumStay')} {copyText('common.nightsCount', { count: listing.minimumStay })}
                   </p>
                 )}
                 {feedback && (
@@ -723,7 +728,7 @@ export default function ListingDetailPage() {
                   </p>
                 )}
                 <p className="mt-4 text-center text-xs text-muted-foreground">
-                  Your request is validated against current availability before it is created.
+                  {copyText('propertyTools.yourRequestIsValidatedAgainstCurrentAvailabilityBeforeIt')}
                 </p>
               </div>
             </aside>
@@ -732,12 +737,12 @@ export default function ListingDetailPage() {
               <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
                 <p className="text-xs font-medium text-muted-foreground">
                   {type === 'sale'
-                    ? 'For sale'
+                    ? copyText('public.forSale')
                     : type === 'share'
-                      ? 'Room share'
+                      ? copyText('discovery.roomShare')
                       : type === 'commercial'
-                        ? 'Commercial property'
-                        : 'For rent'}
+                        ? copyText('discovery.commercialProperty')
+                        : copyText('public.forRent')}
                 </p>
                 <div className="mt-2 flex items-baseline gap-1">
                   <span className="text-2xl font-semibold tracking-tight">
@@ -746,16 +751,16 @@ export default function ListingDetailPage() {
                   <span className="text-sm text-muted-foreground">{priceSuffix}</span>
                 </div>
                 {listing.furnished && (
-                  <p className="mt-2 text-sm text-muted-foreground">Furnished</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{copyText('common.furnished')}</p>
                 )}
-                {type === 'rent' && charges.length > 0 && <p className="mt-3 text-xs leading-5 text-muted-foreground">{charges.length} additional {charges.length === 1 ? 'charge' : 'charges'} listed. See the rental terms for the cost breakdown.</p>}
+                {type === 'rent' && charges.length > 0 && <p className="mt-3 text-xs leading-5 text-muted-foreground">{copyText('propertyTools.additionalCharges', { count: charges.length })}</p>}
                 <div className="my-5 h-px bg-border" />
                 <button
                   type="button"
                   onClick={() => openWorkflow(actions.primary.action)}
                   className="button-primary w-full justify-center"
                 >
-                  <MessageSquare className="h-4 w-4" /> {actions.primary.label}
+                  <MessageSquare className="h-4 w-4" /> {localLabel(actions.primary.label)}
                 </button>
                 <div className="mt-3 grid gap-2">
                   {actions.secondary.map((item) => (
@@ -765,7 +770,7 @@ export default function ListingDetailPage() {
                       onClick={() => openWorkflow(item.action)}
                       className="button-secondary w-full justify-center"
                     >
-                      {item.label}
+                      {localLabel(item.label)}
                     </button>
                   ))}
                 </div>
@@ -778,7 +783,7 @@ export default function ListingDetailPage() {
                   </p>
                 )}
                 <p className="mt-4 text-center text-xs text-muted-foreground">
-                  Your next step stays tied to this listing and its representative.
+                  {copyText('discovery.yourNextStepStaysTiedToThisListingAnd')}
                 </p>
               </div>
             </aside>
@@ -789,15 +794,15 @@ export default function ListingDetailPage() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Amenities"
+          aria-label={copyText('common.amenities')}
           className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4"
         >
           <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">Amenities</h2>
+              <h2 className="text-xl font-semibold">{copyText('common.amenities')}</h2>
               <button
                 onClick={() => setShowAmenities(false)}
-                aria-label="Close amenities"
+                aria-label={copyText('discovery.closeAmenities')}
                 className="icon-button"
               >
                 <X className="h-4 w-4" />
@@ -814,7 +819,7 @@ export default function ListingDetailPage() {
           </div>
         </div>
       )}
-      {reportOpen && <div role="dialog" aria-modal="true" aria-label="Report listing" className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4"><form onSubmit={report} className="w-full max-w-md rounded-xl bg-card p-6 text-foreground"><div className="flex items-start justify-between"><h2 className="text-xl font-semibold">Report this listing</h2><button type="button" onClick={() => setReportOpen(false)} aria-label="Close report"><X className="h-5 w-5" /></button></div><p className="mt-2 text-sm text-muted-foreground">Tell us what appears incorrect or unsafe. Our team will review it.</p><label className="mt-5 block text-sm font-semibold">Reason<textarea required minLength={5} maxLength={500} value={reportReason} onChange={(event) => setReportReason(event.target.value)} className="mt-2 min-h-28 w-full rounded-md border border-border p-3 font-normal" /></label><button type="submit" disabled={submitting} className="mt-4 min-h-11 w-full rounded-md bg-[#064e3b] px-4 font-semibold text-white disabled:opacity-50">{submitting ? 'Sending…' : 'Send report'}</button></form></div>}
+      {reportOpen && <div role="dialog" aria-modal="true" aria-label={copyText('propertyTools.reportListing')} className="fixed inset-0 z-[60] grid place-items-center bg-black/50 p-4"><form onSubmit={report} className="w-full max-w-md rounded-xl bg-card p-6 text-foreground"><div className="flex items-start justify-between"><h2 className="text-xl font-semibold">{copyText('discovery.reportThisListing')}</h2><button type="button" onClick={() => setReportOpen(false)} aria-label={copyText('propertyTools.closeReport')}><X className="h-5 w-5" /></button></div><p className="mt-2 text-sm text-muted-foreground">{copyText('discovery.tellUsWhatAppearsIncorrectOrUnsafeOurTeam')}</p><label className="mt-5 block text-sm font-semibold">{copyText('discovery.reason')}<textarea required minLength={5} maxLength={500} value={reportReason} onChange={(event) => setReportReason(event.target.value)} className="mt-2 min-h-28 w-full rounded-md border border-border p-3 font-normal" /></label><button type="submit" disabled={submitting} className="mt-4 min-h-11 w-full rounded-md bg-[#064e3b] px-4 font-semibold text-white disabled:opacity-50">{submitting ? copyText('common.sending') : copyText('propertyTools.sendReport')}</button></form></div>}
       {workflow === 'shortlet-booking' && (
         <div
           role="dialog"
@@ -825,13 +830,13 @@ export default function ListingDetailPage() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                  Reservation request
+                  {copyText('propertyTools.reservationRequest')}
                 </p>
-                <h2 className="mt-1 text-xl font-semibold">Finish your stay details</h2>
+                <h2 className="mt-1 text-xl font-semibold">{copyText('propertyTools.finishYourStayDetails')}</h2>
               </div>
               <button
                 onClick={() => setWorkflow(null)}
-                aria-label="Close reservation"
+                aria-label={copyText('propertyTools.closeReservation')}
                 className="icon-button"
               >
                 <X className="h-4 w-4" />
@@ -840,13 +845,13 @@ export default function ListingDetailPage() {
             <div className="mt-5 rounded-xl bg-muted/45 p-4 text-sm">
               <div className="flex justify-between">
                 <span>{listing.title}</span>
-                <span>{nights} nights</span>
+                <span>{copyText('common.nightsCount', { count: nights })}</span>
               </div>
               <p className="mt-1 font-semibold">{money(quote?.totalPrice || 0)}</p>
             </div>
             <form onSubmit={submit} className="mt-5 space-y-4">
               <label className="field-label">
-                Guest name
+                {copyText('propertyTools.guestName')}
                 <input
                   required
                   value={guestName}
@@ -855,7 +860,7 @@ export default function ListingDetailPage() {
                 />
               </label>
               <label className="field-label">
-                Phone number
+                {copyText('common.phoneNumber')}
                 <input
                   required
                   type="tel"
@@ -865,7 +870,7 @@ export default function ListingDetailPage() {
                 />
               </label>
               <label className="field-label">
-                Children
+                {copyText('operations.children')}
                 <input
                   min="0"
                   max={Number(listing.guestsCount) || 20}
@@ -876,7 +881,7 @@ export default function ListingDetailPage() {
                 />
               </label>
               <label className="field-label">
-                Special requests
+                {copyText('operations.specialRequests')}
                 <textarea
                   value={specialRequests}
                   onChange={(e) => setSpecialRequests(e.target.value)}
@@ -884,15 +889,14 @@ export default function ListingDetailPage() {
                 />
               </label>
               <p className="text-xs leading-5 text-muted-foreground">
-                This creates a pending booking request. Payment and confirmation follow the existing
-                representative workflow.
+                {copyText('propertyTools.thisCreatesAPendingBookingRequestPaymentAndConfirmation')}
               </p>
               <button
                 disabled={submitting}
                 className="button-primary w-full justify-center"
                 type="submit"
               >
-                {submitting ? 'Submitting…' : 'Submit reservation request'}
+                {submitting ? copyText('common.submitting') : copyText('propertyTools.submitReservationRequest')}
               </button>
             </form>
           </div>
@@ -909,16 +913,16 @@ export default function ListingDetailPage() {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">
                   {type === 'sale'
-                    ? 'Purchase enquiry'
+                    ? copyText('discovery.purchaseEnquiry')
                     : type === 'rent'
-                      ? 'Rental application'
-                      : 'Property enquiry'}
+                      ? copyText('discovery.rentalApplication')
+                      : copyText('discovery.propertyEnquiry')}
                 </p>
                 <h2 className="mt-1 text-xl font-semibold">{listing.title}</h2>
               </div>
               <button
                 onClick={() => setWorkflow(null)}
-                aria-label="Close workflow"
+                aria-label={copyText('propertyTools.closeWorkflow')}
                 className="icon-button"
               >
                 <X className="h-4 w-4" />
@@ -927,13 +931,13 @@ export default function ListingDetailPage() {
             {profileIncomplete ? (
               <div className="mt-6 space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Complete your tenant profile before applying for this rental.
+                  {copyText('propertyTools.completeYourTenantProfileBeforeApplyingForThisRental')}
                 </p>
                 <Link
                   href="/dashboard/tenant/profile"
                   className="button-primary w-full justify-center"
                 >
-                  Complete tenant profile
+                  {copyText('propertyTools.completeTenantProfile')}
                 </Link>
               </div>
             ) : (
@@ -941,7 +945,7 @@ export default function ListingDetailPage() {
                 {workflow === 'rental-application' && (
                   <>
                     <label className="field-label">
-                      Intended move-in date
+                      {copyText('propertyTools.intendedMoveInDate')}
                       <input
                         required
                         type="date"
@@ -951,7 +955,7 @@ export default function ListingDetailPage() {
                       />
                     </label>
                     <label className="field-label">
-                      Number of occupants
+                      {copyText('propertyTools.numberOfOccupants')}
                       <input
                         required
                         min="1"
@@ -966,7 +970,7 @@ export default function ListingDetailPage() {
                 {workflow === 'inspection' && (
                   <>
                     <label className="field-label">
-                      Preferred date
+                      {copyText('propertyTools.preferredDate')}
                       <input
                         required
                         type="date"
@@ -976,26 +980,26 @@ export default function ListingDetailPage() {
                       />
                     </label>
                     <label className="field-label">
-                      Time slot
+                      {copyText('propertyTools.timeSlot')}
                       <select
                         value={inspectionTime}
                         onChange={(e) => setInspectionTime(e.target.value)}
                         className="field-input"
                       >
-                        <option value="morning">Morning</option>
-                        <option value="afternoon">Afternoon</option>
-                        <option value="evening">Evening</option>
+                        <option value="morning">{copyText('updates.morning')}</option>
+                        <option value="afternoon">{copyText('updates.afternoon')}</option>
+                        <option value="evening">{copyText('updates.evening')}</option>
                       </select>
                     </label>
                     <label className="field-label">
-                      Inspection type
+                      {copyText('workspace.inspectionType')}
                       <select
                         value={inspectionType}
                         onChange={(e) => setInspectionType(e.target.value)}
                         className="field-input"
                       >
-                        <option value="in_person">In person</option>
-                        <option value="virtual">Virtual</option>
+                        <option value="in_person">{copyText('discovery.inPerson')}</option>
+                        <option value="virtual">{copyText('operations.virtual')}</option>
                       </select>
                     </label>
                   </>
@@ -1004,12 +1008,12 @@ export default function ListingDetailPage() {
                   workflow === 'purchase-enquiry' ||
                   workflow === 'rental-application') && (
                   <label className="field-label">
-                    Message
+                    {copyText('dashboard.message')}
                     <textarea
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       className="field-input min-h-24"
-                      placeholder="Add a note for the representative (optional)"
+                      placeholder={copyText('propertyTools.addANoteForTheRepresentativeOptional')}
                     />
                   </label>
                 )}
@@ -1019,14 +1023,14 @@ export default function ListingDetailPage() {
                   type="submit"
                 >
                   {submitting
-                    ? 'Submitting…'
+                    ? copyText('common.submitting')
                     : workflow === 'inspection'
-                      ? 'Request inspection'
+                      ? copyText('propertyTools.requestInspection')
                       : workflow === 'chat'
-                        ? 'Start conversation'
+                        ? copyText('propertyTools.startConversation')
                         : workflow === 'purchase-enquiry'
-                          ? 'Send offer enquiry'
-                          : 'Submit application'}
+                          ? copyText('discovery.sendOfferEnquiry')
+                          : copyText('propertyTools.submitApplication')}
                 </button>
               </form>
             )}

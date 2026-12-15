@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -24,6 +25,8 @@ export function UnitListingActions({
   canPublish: boolean;
   createBlockedReason?: string;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -51,7 +54,7 @@ export function UnitListingActions({
     <div className="flex flex-wrap items-center gap-2">
       {!listingId && canCreate && (
         <Button size="sm" onClick={() => run('create')} disabled={busy !== null || Boolean(createBlockedReason)} title={createBlockedReason}>
-          <Plus className="mr-2 h-4 w-4" /> {busy === 'create' ? 'Creating…' : 'Create listing'}
+          <Plus className="mr-2 h-4 w-4" /> {busy === 'create' ? copyText('common.creating') : copyText('common.createListing')}
         </Button>
       )}
       {!listingId && !canCreate && (
@@ -59,7 +62,7 @@ export function UnitListingActions({
       )}
       {listingId && listingStatus !== 'active' && canPublish && (
         <Button size="sm" onClick={() => run('publish')} disabled={busy !== null}>
-          <Send className="mr-2 h-4 w-4" /> {busy === 'publish' ? 'Publishing…' : 'Publish listing'}
+          <Send className="mr-2 h-4 w-4" /> {busy === 'publish' ? 'Publishing…' : copyText('operations.publishListing')}
         </Button>
       )}
       {listingId && listingStatus === 'active' && canPublish && (

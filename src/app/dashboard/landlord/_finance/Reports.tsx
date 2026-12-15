@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { money } from './model';
 
 import { useState } from 'react';
@@ -25,6 +26,8 @@ export function ReportDownload({
   title: string;
   secondary?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   async function download() {
@@ -50,7 +53,7 @@ export function ReportDownload({
     <>
       <button className={secondary ? s.btn : s.primary} disabled={busy} onClick={download}>
         <Download size={16} />
-        {busy ? 'Preparing…' : title}
+        {busy ? copyText('common.preparing') : title}
       </button>
       {error && (
         <span role="alert" className={f.error}>

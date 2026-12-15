@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -16,46 +17,47 @@ import {
   Wrench,
 } from 'lucide-react';
 
-const topics = [
-  {
-    icon: CreditCard,
-    title: 'Rent and payments',
-    text: 'Find invoices, receipts, statements and auto-pay settings.',
-    path: 'payments',
-  },
-  {
-    icon: Wrench,
-    title: 'Repairs and maintenance',
-    text: 'Report an issue or check an existing request.',
-    path: 'maintenance',
-  },
-  {
-    icon: FileText,
-    title: 'Tenancy agreements',
-    text: 'Review your lease, signatures and documents.',
-    path: 'agreements',
-  },
-  {
-    icon: CalendarDays,
-    title: 'Short stays',
-    text: 'Manage bookings, reservations and cancellations.',
-    path: 'reservations',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Identity verification',
-    text: 'Check your progress and outstanding requirements.',
-    path: 'verification',
-  },
-  {
-    icon: LockKeyhole,
-    title: 'Account security',
-    text: 'Manage sign-in, devices and two-factor authentication.',
-    path: 'settings/mfa',
-  },
-];
-
 export default function TenantSupportClient() {
+  const copyText = useTranslations();
+  const topics = [
+    {
+      icon: CreditCard,
+      title: copyText('helpTopics.payments'),
+      text: copyText('helpTopics.paymentsHelp'),
+      path: 'payments',
+    },
+    {
+      icon: Wrench,
+      title: copyText('helpTopics.repairs'),
+      text: copyText('helpTopics.repairsHelp'),
+      path: 'maintenance',
+    },
+    {
+      icon: FileText,
+      title: copyText('helpTopics.agreements'),
+      text: copyText('helpTopics.agreementsHelp'),
+      path: 'agreements',
+    },
+    {
+      icon: CalendarDays,
+      title: copyText('helpTopics.stays'),
+      text: copyText('helpTopics.staysHelp'),
+      path: 'reservations',
+    },
+    {
+      icon: ShieldCheck,
+      title: copyText('helpTopics.identity'),
+      text: copyText('helpTopics.identityHelp'),
+      path: 'verification',
+    },
+    {
+      icon: LockKeyhole,
+      title: copyText('helpTopics.security'),
+      text: copyText('helpTopics.securityHelp'),
+      path: 'settings/mfa',
+    },
+  ];
+
   const [query, setQuery] = useState('');
   const matches = topics.filter((item) =>
     (item.title + ' ' + item.text).toLowerCase().includes(query.trim().toLowerCase())
@@ -63,9 +65,9 @@ export default function TenantSupportClient() {
   return (
     <div className="space-y-6">
       <header>
-        <h1>Help &amp; support</h1>
+        <h1>{copyText('navigation.helpAndSupport')}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Find a task or get help from the support team.
+          {copyText('helpTopics.intro')}
         </p>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -74,8 +76,8 @@ export default function TenantSupportClient() {
             <Search size={19} />
             <input
               type="search"
-              aria-label="Search help topics"
-              placeholder="Search help topics"
+              aria-label={copyText('helpTopics.search')}
+              placeholder={copyText('helpTopics.search')}
               className="min-w-0 flex-1 border-none bg-transparent px-1 text-sm text-foreground"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -100,9 +102,9 @@ export default function TenantSupportClient() {
             ))}
             {!matches.length && (
               <p role="status" className="p-6 text-sm">
-                No matching topics. Try a shorter search or{' '}
+                {copyText('helpTopics.empty')}{' '}
                 <Link className="underline" href="/support/contact">
-                  contact support
+                  {copyText('common.contactSupport')}
                 </Link>
                 .
               </p>
@@ -112,18 +114,18 @@ export default function TenantSupportClient() {
         <aside className="space-y-4">
           <div className="rounded-2xl bg-[var(--tint)] p-6">
             <LifeBuoy className="mb-4 text-primary" />
-            <h2 className="font-semibold">Need personal help?</h2>
+            <h2 className="font-semibold">{copyText('helpTopics.personal')}</h2>
             <Link
               className="mt-5 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground"
               href="/support/tickets/new"
             >
-              Open a ticket <ArrowUpRight size={16} />
+              {copyText('helpTopics.create')} <ArrowUpRight size={16} />
             </Link>
             <Link
               className="mt-4 block text-center text-sm font-semibold text-primary hover:underline"
               href="/support/tickets"
             >
-              My support tickets
+              {copyText('helpTopics.tickets')}
             </Link>
           </div>
           <Link
@@ -131,19 +133,19 @@ export default function TenantSupportClient() {
             href="/support/knowledge-base"
           >
             <BookOpen size={17} />
-            Knowledge base
+            {copyText('support.knowledgeBase')}
           </Link>
           <Link
             className="block rounded-xl border border-border bg-card p-4 text-sm font-medium hover:bg-muted"
             href="/support/faqs"
           >
-            Frequently asked questions
+            {copyText('support.frequentlyAskedQuestions')}
           </Link>
           <Link
             className="block rounded-xl border border-border bg-card p-4 text-sm font-medium text-red-700 hover:bg-muted dark:text-red-300"
             href="/dashboard/tenant/maintenance/emergency"
           >
-            Emergency assistance
+            {copyText('navigation.emergencyAssistance')}
           </Link>
         </aside>
       </div>

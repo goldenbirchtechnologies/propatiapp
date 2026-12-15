@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import TenantRailShell from '@/components/layout/TenantRailShell';
 import { TENANT_NAVIGATION } from '@/lib/navigation';
 import Link from 'next/link';
@@ -12,6 +13,8 @@ export default function MaintenanceTicketError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <TenantRailShell userRole="tenant" navigation={TENANT_NAVIGATION} hideOnboardingOverlay>
       <div
@@ -26,7 +29,7 @@ export default function MaintenanceTicketError({
           Try again or return to your maintenance requests.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button onClick={reset}>Retry</Button>
+          <Button onClick={reset}>{copyText('common.retry')}</Button>
           <Button asChild variant="outline">
             <Link href="/dashboard/tenant/maintenance">All requests</Link>
           </Button>

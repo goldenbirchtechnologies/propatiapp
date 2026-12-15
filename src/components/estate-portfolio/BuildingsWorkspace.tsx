@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -57,6 +58,8 @@ export function BuildingsWorkspace({
   standalone?: boolean;
   focus?: { status?: string; attention?: boolean };
 }) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [estateId, setEstateId] = useState('');
@@ -158,7 +161,7 @@ export function BuildingsWorkspace({
     <div className="space-y-4">
       <div className="em-filters">
         <div className="em-tools">
-          {!standalone && <h2>Buildings <small>{pagination.total}</small></h2>}
+          {!standalone && <h2>{copyText('navigation.buildings')} <small>{pagination.total}</small></h2>}
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search buildings</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -170,12 +173,12 @@ export function BuildingsWorkspace({
             />
           </label>
           <button type="button" aria-expanded={filtersOpen} aria-controls="inventory-filters" className={secondaryButtonClass} onClick={() => setFiltersOpen(!filtersOpen)}>
-            <SlidersHorizontal size={15} /> Filters
+            <SlidersHorizontal size={15} /> {copyText('common.filters')}
           </button>
           <div className="flex items-center gap-2">
             <select aria-label="Sort buildings" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} className={cn(fieldClass, 'w-40')}>
-              <option value="-createdAt">Newest first</option>
-              <option value="+createdAt">Oldest first</option>
+              <option value="-createdAt">{copyText('common.newestFirst')}</option>
+              <option value="+createdAt">{copyText('workspace.oldestFirst')}</option>
               <option value="+name">Name A–Z</option>
               <option value="-floors">Most floors</option>
               <option value="-expectedUnits">Largest capacity</option>
@@ -183,7 +186,7 @@ export function BuildingsWorkspace({
             <div className="flex rounded-lg border border-border p-0.5" aria-label="Building view">
               <button
                 type="button"
-                aria-label="Grid view"
+                aria-label={copyText('workspace.gridView')}
                 aria-pressed={view === 'grid'}
                 onClick={() => setView('grid')}
                 className={cn('grid h-8 w-8 place-items-center rounded-md', view === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')}
@@ -209,11 +212,11 @@ export function BuildingsWorkspace({
             </select>
             <input aria-label="Filter by location" placeholder="City, state or LGA" value={location} onChange={(event) => { setLocation(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')} />
             <select aria-label="Filter by building category" value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')}>
-              <option value="">All categories</option>
+              <option value="">{copyText('common.allCategories')}</option>
               {['residential', 'commercial', 'mixed_use', 'industrial', 'hospitality', 'other'].map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
             </select>
             <select aria-label="Filter by operational status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-40')}>
-              <option value="">All statuses</option>
+              <option value="">{copyText('common.allStatuses')}</option>
               {['operational', 'under_maintenance', 'inactive', 'draft'].map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
             </select>
             <select aria-label="Filter by number of floors" value={floors} onChange={(event) => { setFloors(event.target.value); setPage(1); }} className={cn(fieldClass, 'min-w-0 xl:w-36')}>
@@ -236,7 +239,7 @@ export function BuildingsWorkspace({
                 onClick={() => { setEstateId(''); setCategory(''); setLocation(''); setStatus(''); setFloors(''); setPage(1); }}
                 className="px-2 text-[11px] font-semibold text-primary hover:underline"
               >
-                Clear filters
+                {copyText('common.clearFilters')}
               </button>
             )}
           </div>
@@ -256,11 +259,11 @@ export function BuildingsWorkspace({
             : 'Create a building to register its address, structure, management details and unit inventory.'}
           action={activeFilters.length || debouncedQuery ? (
             <button type="button" onClick={() => { setQuery(''); setEstateId(''); setCategory(''); setLocation(''); setStatus(''); setFloors(''); }} className={secondaryButtonClass}>
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           ) : (
             <Link href="/dashboard/estate-manager/portfolio/buildings/new" className={primaryButtonClass}>
-              <Plus className="h-4 w-4" /> Add Building
+              <Plus className="h-4 w-4" /> {copyText('operations.addBuilding')}
             </Link>
           )}
         />
@@ -277,17 +280,17 @@ export function BuildingsWorkspace({
       {!loading && !error && pagination.totalPages > 1 && (
         <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-row">
           <p className="text-xs text-muted-foreground">
-            Showing <span className="font-mono font-semibold text-foreground">{(pagination.page - 1) * pagination.limit + 1}</span>–
+            {copyText('common.showing')} <span className="font-mono font-semibold text-foreground">{(pagination.page - 1) * pagination.limit + 1}</span>–
             <span className="font-mono font-semibold text-foreground">{Math.min(pagination.page * pagination.limit, pagination.total)}</span> of{' '}
             <span className="font-mono font-semibold text-foreground">{pagination.total}</span>
           </p>
           <div className="flex items-center gap-1.5">
             <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1} className={secondaryButtonClass}>
-              <ChevronLeft className="h-4 w-4" /> Previous
+              <ChevronLeft className="h-4 w-4" /> {copyText('common.previous')}
             </button>
             <span className="px-2 font-mono text-xs text-muted-foreground">{pagination.page} / {pagination.totalPages}</span>
             <button type="button" onClick={() => setPage((value) => Math.min(pagination.totalPages, value + 1))} disabled={page >= pagination.totalPages} className={secondaryButtonClass}>
-              Next <ChevronRight className="h-4 w-4" />
+              {copyText('common.next')} <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -302,7 +305,7 @@ export function BuildingsWorkspace({
         className="m-auto w-[min(92vw,440px)] rounded-xl border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-black/45"
       >
         <div className="p-5">
-          <h2 className="text-base font-semibold">{pending?.action === 'delete' ? 'Delete building' : 'Archive building'}</h2>
+          <h2 className="text-base font-semibold">{pending?.action === 'delete' ? 'Delete building' : copyText('workflow.archive')}</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {pending?.action === 'delete'
               ? 'Permanent deletion is only allowed when the building has no units, documents, inspections or maintenance records.'
@@ -310,7 +313,7 @@ export function BuildingsWorkspace({
           </p>
           {actionError && <p role="alert" className="mt-3 rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{actionError}</p>}
           <div className="mt-5 flex justify-end gap-2">
-            <button type="button" onClick={() => dialogRef.current?.close()} disabled={acting} className={secondaryButtonClass}>Cancel</button>
+            <button type="button" onClick={() => dialogRef.current?.close()} disabled={acting} className={secondaryButtonClass}>{copyText('common.cancel')}</button>
             <button
               type="button"
               onClick={executeAction}
@@ -320,7 +323,7 @@ export function BuildingsWorkspace({
                 pending?.action === 'delete' ? 'bg-red-600 hover:bg-red-700' : 'bg-amber-600 hover:bg-amber-700',
               )}
             >
-              {acting ? 'Working…' : pending?.action === 'delete' ? 'Delete permanently' : 'Archive building'}
+              {acting ? 'Working…' : pending?.action === 'delete' ? 'Delete permanently' : copyText('workflow.archive')}
             </button>
           </div>
         </div>
@@ -336,25 +339,27 @@ function BuildingActions({
   building: BuildingRecord;
   onAction: (building: BuildingRecord, action: 'archive' | 'delete') => void;
 }) {
+  const copyText = useTranslations();
+
   const href = `/dashboard/estate-manager/portfolio/buildings/${building.id}`;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={`Actions for ${building.name}`} className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground">
+        <button type="button" aria-label={copyText('workflow.actions', { value: building.name })} className="grid h-9 w-9 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground">
           <MoreHorizontal className="h-4 w-4" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem asChild><Link href={href}>View building</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href={`${href}?edit=1`}><Pencil className="mr-2 h-3.5 w-3.5" /> Edit building</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link href={`/dashboard/estate-manager/portfolio?tab=units&buildingId=${encodeURIComponent(building.id)}`}><Building2 className="mr-2 h-3.5 w-3.5" /> Manage units</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href={`/dashboard/estate-manager/portfolio?tab=units&buildingId=${encodeURIComponent(building.id)}`}><Building2 className="mr-2 h-3.5 w-3.5" /> {copyText('workflow.units')}</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href={`${href}?section=residents`}><Users className="mr-2 h-3.5 w-3.5" /> View residents</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link href={`${href}?section=documents`}><FileText className="mr-2 h-3.5 w-3.5" /> Documents</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link href={`${href}?section=maintenance`}><Wrench className="mr-2 h-3.5 w-3.5" /> Maintenance</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href={`${href}?section=documents`}><FileText className="mr-2 h-3.5 w-3.5" /> {copyText('navigation.documents')}</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href={`${href}?section=maintenance`}><Wrench className="mr-2 h-3.5 w-3.5" /> {copyText('navigation.maintenance')}</Link></DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => onAction(building, 'archive')}><Archive className="mr-2 h-3.5 w-3.5" /> Archive</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => onAction(building, 'delete')} className="text-red-600 focus:text-red-600 dark:text-red-400">
-          <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
+          <Trash2 className="mr-2 h-3.5 w-3.5" /> {copyText('operations.delete')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -368,6 +373,8 @@ function BuildingCard({
   building: BuildingRecord;
   onAction: (building: BuildingRecord, action: 'archive' | 'delete') => void;
 }) {
+  const copyText = useTranslations();
+
   const occupied = building.units?.filter((unit) => unit.occupancy === 'OCCUPIED').length || 0;
   const total = building.units?.length || 0;
   const rate = total ? Math.round((occupied / total) * 100) : 0;
@@ -406,21 +413,21 @@ function BuildingCard({
         <div className="mt-3 grid grid-cols-3 divide-x divide-border rounded-lg border border-border">
           <div className="px-2 py-2.5">
             <p className="font-mono text-sm font-semibold text-foreground">{total}</p>
-            <p className="text-[10px] text-muted-foreground">Units</p>
+            <p className="text-[10px] text-muted-foreground">{copyText('common.units')}</p>
           </div>
           <div className="px-2 py-2.5">
             <p className="font-mono text-sm font-semibold text-foreground">{building.floors}</p>
-            <p className="text-[10px] text-muted-foreground">Floors</p>
+            <p className="text-[10px] text-muted-foreground">{copyText('operations.floors')}</p>
           </div>
           <div className="px-2 py-2.5">
             <p className="font-mono text-sm font-semibold text-foreground">{rate}%</p>
-            <p className="text-[10px] text-muted-foreground">Occupied</p>
+            <p className="text-[10px] text-muted-foreground">{copyText('common.occupied')}</p>
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between gap-3">
           <p className="truncate text-xs text-muted-foreground">{building.estate?.title || 'Standalone'}</p>
           <Link href={`/dashboard/estate-manager/portfolio/buildings/${building.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
-            Open <ArrowRight className="h-3.5 w-3.5" />
+            {copyText('common.open')} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
@@ -435,19 +442,21 @@ function BuildingsTable({
   buildings: BuildingRecord[];
   onAction: (building: BuildingRecord, action: 'archive' | 'delete') => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="overflow-x-auto">
         <table className="em-table w-full text-left text-sm">
           <thead className="border-b border-border bg-muted/50 text-[11px] text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 font-semibold">Building</th>
+              <th className="px-4 py-3 font-semibold">{copyText('workspace.building')}</th>
               <th className="px-4 py-3 font-semibold">Estate & address</th>
               <th className="px-4 py-3 font-semibold">Configuration</th>
-              <th className="px-4 py-3 font-semibold">Inventory</th>
-              <th className="px-4 py-3 font-semibold">Occupancy</th>
-              <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 text-right font-semibold">Actions</th>
+              <th className="px-4 py-3 font-semibold">{copyText('operations.inventory')}</th>
+              <th className="px-4 py-3 font-semibold">{copyText('common.occupancy')}</th>
+              <th className="px-4 py-3 font-semibold">{copyText('common.status')}</th>
+              <th className="px-4 py-3 text-right font-semibold">{copyText('common.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -481,7 +490,7 @@ function BuildingsTable({
                       <span className="font-mono text-xs text-foreground">{rate}%</span>
                     </div>
                   </td>
-                  <td data-label="Status" className="px-4 py-3"><StatusPill value={building.operationalStatus} /><p className="mt-1 text-[11px] text-muted-foreground">Added {formatDate(building.createdAt)}</p></td>
+                  <td data-label="Status" className="px-4 py-3"><StatusPill value={building.operationalStatus} /><p className="mt-1 text-[11px] text-muted-foreground">{copyText('workspace.added')} {formatDate(building.createdAt)}</p></td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end">
                       <BuildingActions building={building} onAction={onAction} />

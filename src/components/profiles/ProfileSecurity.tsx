@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Shield, Phone, IdCard, Lock } from 'lucide-react';
 
 interface ProfileSecurityProps {
@@ -12,6 +13,8 @@ interface ProfileSecurityProps {
 }
 
 export default function ProfileSecurity({ title, description, tier, status, nextAction, onVerify }: ProfileSecurityProps) {
+  const copyText = useTranslations();
+
   const statusColor = status === 'verified' ? 'text-[var(--success)]' : status === 'pending' ? 'text-[var(--secondary)]' : 'text-[var(--text-muted)]';
 
   return (
@@ -22,7 +25,7 @@ export default function ProfileSecurity({ title, description, tier, status, next
         <div className="flex items-start gap-3">
           <Shield className="h-5 w-5 mt-0.5 text-[var(--text-muted)]" />
           <div className="flex-1">
-            <p className="text-sm font-medium text-[var(--text-primary)]">Verification tier</p>
+            <p className="text-sm font-medium text-[var(--text-primary)]">{copyText('discovery.verificationTier')}</p>
             <p className="text-xs text-[var(--text-muted)] capitalize">{tier.replace('_', ' ')}</p>
           </div>
           <span className={`text-xs font-medium ${statusColor} capitalize`}>{status}</span>

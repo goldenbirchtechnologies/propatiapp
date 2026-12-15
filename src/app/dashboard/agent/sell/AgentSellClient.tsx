@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -70,6 +71,8 @@ export default function AgentSellClient({
   stats: DealStats;
   agentRef: string;
 }) {
+  const copyText = useTranslations();
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [assetFilter, setAssetFilter] = useState('all');
@@ -169,7 +172,7 @@ export default function AgentSellClient({
         actions={
           <>
             <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportLedger}>
-              Export CSV
+              {copyText('common.exportCsv')}
             </SecondaryAction>
             <Link
               href="/dashboard/agent/listings/new"
@@ -196,7 +199,7 @@ export default function AgentSellClient({
           }
         />
         <AgentStatCard
-          label="Pipeline value"
+          label={copyText('operations.pipelineValue')}
           value={formatNairaCompact(stats.grossValue)}
           icon={<Wallet className="h-5 w-5" />}
           accent="neutral"
@@ -210,7 +213,7 @@ export default function AgentSellClient({
           }
         />
         <AgentStatCard
-          label="In progress"
+          label={copyText('common.inProgress')}
           value={String(stats.active)}
           icon={<History className="h-5 w-5" />}
           sublabel={
@@ -221,7 +224,7 @@ export default function AgentSellClient({
           }
         />
         <AgentStatCard
-          label="Completed"
+          label={copyText('common.completed')}
           value={String(stats.closed)}
           icon={<BadgeCheck className="h-5 w-5" />}
           accent="neutral"
@@ -267,7 +270,7 @@ export default function AgentSellClient({
                         : 'text-zinc-900 dark:text-white'
                     }`}
                   >
-                    {stat.units} {stat.units === 1 ? 'Unit' : 'Units'}
+                    {stat.units} {stat.units === 1 ? copyText('common.unit') : copyText('common.units')}
                   </span>
                   <span className="font-mono-numeric text-[11px] text-zinc-500">
                     {formatNairaCompact(stat.value)}
@@ -322,7 +325,7 @@ export default function AgentSellClient({
                 setSearch('');
               }}
             >
-              Filters
+              {copyText('common.filters')}
             </SecondaryAction>
           </div>
         </div>
@@ -333,7 +336,7 @@ export default function AgentSellClient({
             onClick={() => setStatusFilter('all')}
             count={initialDeals.length}
           >
-            All Statuses
+            {copyText('common.allStatuses')}
           </FilterPill>
           {STATUS_PILL_ORDER.map((s) => (
             <FilterPill
@@ -383,7 +386,7 @@ export default function AgentSellClient({
                   setAssetFilter('all');
                 }}
               >
-                Clear filters
+                {copyText('common.clearFilters')}
               </SecondaryAction>
             }
           />
@@ -396,8 +399,8 @@ export default function AgentSellClient({
                 <AgentTh>Mandate Vendor (Seller)</AgentTh>
                 <AgentTh>Status Stage</AgentTh>
                 <AgentTh className="text-right">Value &amp; Commission</AgentTh>
-                <AgentTh>Created</AgentTh>
-                <AgentTh className="text-right">Actions</AgentTh>
+                <AgentTh>{copyText('common.created')}</AgentTh>
+                <AgentTh className="text-right">{copyText('common.actions')}</AgentTh>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 text-[13px] dark:divide-white/[0.06]">
@@ -429,7 +432,7 @@ export default function AgentSellClient({
                             href={`/dashboard/agent/deals/${d.id}`}
                             className="truncate font-semibold text-zinc-900 hover:text-[var(--sovereign-hover)] dark:text-white dark:hover:text-[#4edea3]"
                           >
-                            {d.property?.title ?? 'Untitled listing'}
+                            {d.property?.title ?? copyText('workspace.untitledListing')}
                           </Link>
                           <span className="truncate text-zinc-500">{d.property?.address ?? '—'}</span>
                           <span className="mt-0.5 flex items-center gap-1 text-[11px] text-zinc-500">
@@ -450,7 +453,7 @@ export default function AgentSellClient({
                             {d.tenant.email ? (
                               <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.2 text-[11px] font-medium text-[var(--sovereign-hover)] dark:text-[#4edea3]">
                                 <CheckCircle2 className="h-3 w-3" />
-                                {d.tenant.email.split('@')[1] ?? 'Verified'}
+                                {d.tenant.email.split('@')[1] ?? copyText('common.verified')}
                               </span>
                             ) : null}
                           </div>
@@ -483,7 +486,7 @@ export default function AgentSellClient({
                               ? 'Stamped & registered'
                               : d.jurisdictionState
                                 ? `${d.jurisdictionState} registry`
-                                : 'In progress'}
+                                : copyText('common.inProgress')}
                         </span>
                       </div>
                     </AgentTd>
@@ -508,7 +511,7 @@ export default function AgentSellClient({
                           href={`/dashboard/agent/deals/${d.id}`}
                           className="inline-flex h-8 items-center gap-1 rounded bg-zinc-100 px-2.5 text-[13px] font-medium text-zinc-900 transition-colors hover:bg-primary hover:text-white dark:bg-zinc-800 dark:text-white dark:hover:bg-primary dark:hover:text-zinc-900"
                         >
-                          File
+                          {copyText('common.file')}
                           <ChevronRight className="h-4 w-4" />
                         </Link>
                         {d.pdfUrl ? (

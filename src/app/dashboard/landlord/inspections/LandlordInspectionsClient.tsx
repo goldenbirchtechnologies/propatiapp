@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CalendarDays, Check, ChevronDown, Video, MapPin, X } from 'lucide-react';
 import { Empty, PageHead, SearchBox, s } from '../_portfolio/Workspace';
@@ -48,6 +49,8 @@ export default function LandlordInspectionsClient({
 }: {
   initialInspections: LandlordInspection[];
 }) {
+  const copyText = useTranslations();
+
   const [inspections, setInspections] = useState(initialInspections);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -118,12 +121,12 @@ export default function LandlordInspectionsClient({
   return (
     <main className={s.workspace}>
       <PageHead
-        title="Inspections"
+        title={copyText('navigation.inspections')}
         description="Review visitor requests and manage viewings assigned directly to you."
         actions={
           <label className={s.select}>
             <select
-              aria-label="Inspection type"
+              aria-label={copyText('workspace.inspectionType')}
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
@@ -172,7 +175,7 @@ export default function LandlordInspectionsClient({
                     setQuery('');
                   }}
                 >
-                  Clear filters
+                  {copyText('common.clearFilters')}
                 </button>
               ) : null
             }
@@ -219,7 +222,7 @@ export default function LandlordInspectionsClient({
                     <>
                       <button className={s.btn} onClick={() => decide(i, 'decline')}>
                         <X size={15} />
-                        Decline
+                        {copyText('public.decline')}
                       </button>
                       <button className={s.primary} onClick={() => decide(i, 'confirm')}>
                         <Check size={15} />
@@ -229,7 +232,7 @@ export default function LandlordInspectionsClient({
                   ) : (
                     <button className={s.btn} onClick={() => decide(i, 'complete')}>
                       <Check size={15} />
-                      Mark completed
+                      {copyText('operations.markCompleted')}
                     </button>
                   )}
                 </fieldset>

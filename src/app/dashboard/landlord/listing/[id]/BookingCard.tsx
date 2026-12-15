@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import { Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,9 @@ type Props = {
 };
 
 export default function BookingCard({ listing }: Props) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [duration, setDuration] = useState('1');
 
   const months = parseInt(duration, 10);
@@ -49,9 +53,9 @@ export default function BookingCard({ listing }: Props) {
       {listing.availableFrom && (
         <div className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white text-xs font-medium px-3 py-2 rounded-lg flex items-center gap-2">
           <Info className="w-4 h-4" />
-          Available from:{' '}
+          {copyText('discovery.availableFrom')}{' '}
           <span className="font-semibold">
-            {new Date(listing.availableFrom).toLocaleDateString('en-GB', {
+            {new Date(listing.availableFrom).toLocaleDateString(regionTag, {
               day: 'numeric',
               month: 'long',
               year: 'numeric',
@@ -92,7 +96,7 @@ export default function BookingCard({ listing }: Props) {
           <span className="font-medium text-zinc-900 dark:text-white">{formatCurrency(totalRent)}</span>
         </div>
         <div className="flex justify-between">
-          <span>Service Charge</span>
+          <span>{copyText('common.serviceCharge')}</span>
           <span className="font-medium text-zinc-900 dark:text-white">{formatCurrency(serviceCharge)}</span>
         </div>
         <div className="flex justify-between">
@@ -101,7 +105,7 @@ export default function BookingCard({ listing }: Props) {
         </div>
 
         <div className="border-t border-zinc-200 dark:border-white/[0.08] pt-3 flex justify-between items-center">
-          <span className="font-bold text-base text-zinc-900 dark:text-white">Total</span>
+          <span className="font-bold text-base text-zinc-900 dark:text-white">{copyText('common.total')}</span>
           <span className="font-extrabold text-xl text-zinc-900 dark:text-white">
             {formatCurrency(grandTotal)}
           </span>
@@ -111,12 +115,12 @@ export default function BookingCard({ listing }: Props) {
       <div className="space-y-3">
         <Link href={`/dashboard/landlord/properties/${listing.id}`} className="block">
           <Button className="w-full" size="lg">
-            View Property
+            {copyText('public.viewProperty')}
           </Button>
         </Link>
         <Link href={`/dashboard/landlord/properties`} className="block">
           <Button variant="outline" className="w-full" size="lg">
-            All Properties
+            {copyText('navigation.allProperties')}
           </Button>
         </Link>
       </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import * as React from 'react';
 import {
   AlertCircle,
@@ -553,6 +555,8 @@ export default function AgentOnboardingExperience({
   onExit: () => void;
   onComplete: () => void;
 }) {
+  const copyText = useTranslations();
+
   const [status, setStatus] = React.useState(initialStatus);
   const [data, setData] = React.useState<AgentExperienceData | null>(null);
   const [draft, setDraft] = React.useState<AgentOnboardingDetails>(
@@ -1196,7 +1200,7 @@ export default function AgentOnboardingExperience({
           </p>
           <div className="mt-5 flex justify-center gap-2">
             <Button variant="secondary" onClick={onExit}>
-              Close
+              {copyText('common.close')}
             </Button>
             <Button
               onClick={() => {
@@ -1211,7 +1215,7 @@ export default function AgentOnboardingExperience({
                   .finally(() => setLoading(false));
               }}
             >
-              Try again
+              {copyText('common.tryAgain')}
             </Button>
           </div>
         </div>
@@ -1252,10 +1256,11 @@ export default function AgentOnboardingExperience({
             <PropatiBoxLogo size="sm" href={null} />
             <span className="hidden h-4 w-px bg-[var(--border)] sm:block" />
             <p className="hidden truncate text-xs font-medium text-[var(--on-surface-variant)] sm:block">
-              Agent workspace setup
+              {copyText('onboarding.agentWorkspaceSetup')}
             </p>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <LocaleSwitcher />
             <AutosaveIndicator state={saveState} savedAt={savedAt} />
             <StepCount current={stepIndex + 1} total={STEPS.length} />
             <button
@@ -1264,7 +1269,7 @@ export default function AgentOnboardingExperience({
               disabled={saveState === 'saving'}
               className="hidden h-9 rounded-lg px-3 text-sm font-semibold text-[var(--on-surface-variant)] transition-colors hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] disabled:opacity-50 sm:inline-flex sm:items-center"
             >
-              Save &amp; exit
+              {copyText('onboarding.saveAndExit')}
             </button>
             <button
               type="button"
@@ -1426,7 +1431,7 @@ export default function AgentOnboardingExperience({
                 className="min-w-[88px]"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back
+                {copyText('common.back')}
               </Button>
               <div className="flex items-center gap-2">
                 <Button
@@ -1435,7 +1440,7 @@ export default function AgentOnboardingExperience({
                   disabled={savingStep || saveState === 'saving'}
                   className="hidden min-w-[104px] sm:inline-flex"
                 >
-                  Save &amp; exit
+                  {copyText('onboarding.saveAndExit')}
                 </Button>
                 <Button
                   onClick={currentStepIsLast ? submitProfile : continueStep}
@@ -1448,7 +1453,7 @@ export default function AgentOnboardingExperience({
                   className="min-w-[132px]"
                 >
                   {savingStep ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  {currentStepIsLast ? 'Submit Agent Profile' : 'Continue'}
+                  {currentStepIsLast ? 'Submit Agent Profile' : copyText('common.continue')}
                   {!savingStep ? <ArrowRight className="h-4 w-4" /> : null}
                 </Button>
               </div>
@@ -1482,10 +1487,10 @@ export default function AgentOnboardingExperience({
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setExitConfirmOpen(false)}>
-                Keep editing
+                {copyText('operations.keepEditing')}
               </Button>
               <Button onClick={saveAndLeave} disabled={saveState === 'saving'}>
-                Save &amp; exit
+                {copyText('onboarding.saveAndExit')}
               </Button>
             </div>
           </div>
@@ -1510,6 +1515,8 @@ function DesktopJourney({
   reviewLocked: boolean;
   onSelect: (index: number) => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <nav aria-label="Workspace setup stages" className="hidden lg:block">
       <p className="px-2 text-xs font-semibold text-[var(--on-surface-variant)]">
@@ -1577,12 +1584,12 @@ function DesktopJourney({
                   </span>
                   <span className="mt-1 block text-[11px] font-medium text-[var(--on-surface-variant)]">
                     {done
-                      ? 'Complete'
+                      ? copyText('common.complete')
                       : current
-                        ? 'In progress'
+                        ? copyText('common.inProgress')
                         : locked
                           ? 'Complete earlier stages'
-                          : 'Not started'}
+                          : copyText('common.notStarted')}
                   </span>
                 </span>
               </button>
@@ -1688,6 +1695,8 @@ function ProfileStep({
   onVerifyPhone: () => void;
   setPhoneCode: React.Dispatch<React.SetStateAction<string>>;
 }) {
+  const copyText = useTranslations();
+
   const issues = profileIssues(draft, phoneVerified);
   const hasIssue = (fragment: string) =>
     attempted && issues.some((issue) => issue.toLowerCase().includes(fragment));
@@ -1747,7 +1756,7 @@ function ProfileStep({
                   disabled={photoBusy}
                 >
                   <Trash2 className="h-4 w-4" />
-                  Remove
+                  {copyText('common.remove')}
                 </Button>
               ) : null}
             </div>
@@ -1761,7 +1770,7 @@ function ProfileStep({
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label="Full legal name"
+            label={copyText('account.fullLegalName')}
             required
             error={hasIssue('legal name') ? 'Enter your full legal name.' : undefined}
           >
@@ -1789,7 +1798,7 @@ function ProfileStep({
               invalid={hasIssue('name clients')}
             />
           </Field>
-          <Field label="Professional title">
+          <Field label={copyText('operations.professionalTitle')}>
             <TextInput
               value={draft.profile.professionalTitle}
               onChange={(event) =>
@@ -1798,7 +1807,7 @@ function ProfileStep({
               placeholder="e.g. Senior Property Advisor"
             />
           </Field>
-          <Field label="Years of experience">
+          <Field label={copyText('operations.yearsOfExperience')}>
             <TextInput
               type="number"
               min={0}
@@ -1865,7 +1874,7 @@ function ProfileStep({
                 )}
               >
                 {phoneVerified ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock3 className="h-3.5 w-3.5" />}
-                {phoneVerified ? 'Verified' : 'Unverified'}
+                {phoneVerified ? copyText('common.verified') : copyText('operations.unverified')}
               </span>
             </div>
           </Field>
@@ -1903,7 +1912,7 @@ function ProfileStep({
                     />
                     <Button type="button" onClick={onVerifyPhone} disabled={phoneBusy}>
                       {phoneBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                      Verify
+                      {copyText('authentication.verify')}
                     </Button>
                   </div>
                 ) : (
@@ -1977,7 +1986,7 @@ function ProfileStep({
                   setLanguageDraft('');
                 }}
               >
-                Add
+                {copyText('workspace.add')}
               </Button>
             </div>
             {draft.profile.languages.length > 0 ? (
@@ -1991,7 +2000,7 @@ function ProfileStep({
                     {language}
                     <button
                       type="button"
-                      aria-label={`Remove ${language}`}
+                      aria-label={copyText('workflow.remove', { value: language })}
                       onClick={() =>
                         patch('profile', {
                           languages: draft.profile.languages.filter(
@@ -2026,6 +2035,8 @@ function BusinessStep({
   ) => void;
   attempted: boolean;
 }) {
+  const copyText = useTranslations();
+
   const business = draft.business;
   const issues = businessIssues(draft);
   const hasIssue = (fragment: string) =>
@@ -2134,7 +2145,7 @@ function BusinessStep({
                 onChange={(event) =>
                   patch('business', { tradingName: event.currentTarget.value })
                 }
-                placeholder="Optional"
+                placeholder={copyText('common.optional')}
               />
             </Field>
             <Field label="Business registration status">
@@ -2151,29 +2162,29 @@ function BusinessStep({
                 }
               >
                 <option value="">Select status</option>
-                <option value="registered">Registered</option>
-                <option value="not_registered">Not registered</option>
-                <option value="in_progress">Registration in progress</option>
+                <option value="registered">{copyText('workflow.registered')}</option>
+                <option value="not_registered">{copyText('operations.notRegistered')}</option>
+                <option value="in_progress">{copyText('operations.registrationInProgress')}</option>
               </Select>
             </Field>
-            <Field label="Business phone">
+            <Field label={copyText('workspace.businessPhone')}>
               <TextInput
                 type="tel"
                 value={business.businessPhone}
                 onChange={(event) =>
                   patch('business', { businessPhone: event.currentTarget.value })
                 }
-                placeholder="Optional"
+                placeholder={copyText('common.optional')}
               />
             </Field>
-            <Field label="Business email">
+            <Field label={copyText('workflow.businessEmail')}>
               <TextInput
                 type="email"
                 value={business.businessEmail}
                 onChange={(event) =>
                   patch('business', { businessEmail: event.currentTarget.value })
                 }
-                placeholder="Optional"
+                placeholder={copyText('common.optional')}
               />
             </Field>
           </div>
@@ -2290,7 +2301,7 @@ function BusinessStep({
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Registered business name"
+              label={copyText('operations.registeredBusinessName')}
               required
               error={
                 hasIssue('registered business name')
@@ -2308,7 +2319,7 @@ function BusinessStep({
               />
             </Field>
             <Field
-              label="CAC registration number"
+              label={copyText('workspace.cacRegistrationNumber')}
               required={business.registrationStatus === 'registered'}
               error={hasIssue('cac registration') ? 'Enter the CAC number.' : undefined}
             >
@@ -2322,7 +2333,7 @@ function BusinessStep({
               />
             </Field>
             <Field
-              label="Business structure"
+              label={copyText('operations.businessStructure')}
               required
               error={
                 hasIssue('business structure') ? 'Choose the business structure.' : undefined
@@ -2343,9 +2354,9 @@ function BusinessStep({
               >
                 <option value="">Select structure</option>
                 <option value="sole_proprietor">Sole proprietor</option>
-                <option value="partnership">Partnership</option>
-                <option value="limited_company">Limited company</option>
-                <option value="other">Other</option>
+                <option value="partnership">{copyText('operations.partnership')}</option>
+                <option value="limited_company">{copyText('operations.limitedCompany')}</option>
+                <option value="other">{copyText('common.other')}</option>
               </Select>
             </Field>
             <Field
@@ -2366,9 +2377,9 @@ function BusinessStep({
                 }
               >
                 <option value="">Select status</option>
-                <option value="registered">Registered</option>
-                <option value="in_progress">Registration in progress</option>
-                <option value="not_registered">Not registered</option>
+                <option value="registered">{copyText('workflow.registered')}</option>
+                <option value="in_progress">{copyText('operations.registrationInProgress')}</option>
+                <option value="not_registered">{copyText('operations.notRegistered')}</option>
               </Select>
             </Field>
             <Field
@@ -2386,7 +2397,7 @@ function BusinessStep({
               />
             </Field>
             <Field
-              label="Authorized representative"
+              label={copyText('workflow.representative')}
               required
               error={
                 hasIssue('authorized representative')
@@ -2401,11 +2412,11 @@ function BusinessStep({
                     authorizedRepresentative: event.currentTarget.value,
                   })
                 }
-                placeholder="Full name"
+                placeholder={copyText('common.fullName')}
                 invalid={hasIssue('authorized representative')}
               />
             </Field>
-            <Field label="Business phone">
+            <Field label={copyText('workspace.businessPhone')}>
               <TextInput
                 type="tel"
                 value={business.businessPhone}
@@ -2415,7 +2426,7 @@ function BusinessStep({
                 placeholder="Business contact number"
               />
             </Field>
-            <Field label="Business email">
+            <Field label={copyText('workflow.businessEmail')}>
               <TextInput
                 type="email"
                 value={business.businessEmail}
@@ -2456,6 +2467,8 @@ function LocationStep({
   setAdditionalTerritory: React.Dispatch<React.SetStateAction<string>>;
   attempted: boolean;
 }) {
+  const copyText = useTranslations();
+
   const operating = draft.operating;
   const issues = locationIssues(draft);
   const hasIssue = (fragment: string) =>
@@ -2489,12 +2502,12 @@ function LocationStep({
       description="Tell us where you actively conduct real estate work. This is separate from any private residential address."
     >
       <FormSection
-        title="Primary operating location"
+        title={copyText('operations.primaryOperatingLocation')}
         description="This location sets the primary jurisdiction shown on your agent profile."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label="Country"
+            label={copyText('common.country')}
             required
             error={hasIssue('country') ? 'Choose a country.' : undefined}
           >
@@ -2531,7 +2544,7 @@ function LocationStep({
               disabled={!operating.countryCode || loading}
               invalid={hasIssue('primary state')}
             >
-              <option value="">{loading ? 'Loading states…' : 'Select state'}</option>
+              <option value="">{loading ? 'Loading states…' : copyText('operations.selectState')}</option>
               {jurisdictions.map((jurisdiction) => (
                 <option key={jurisdiction.id} value={jurisdiction.id}>
                   {jurisdiction.name}
@@ -2584,7 +2597,7 @@ function LocationStep({
               invalid={hasIssue('city')}
             />
           </Field>
-          <Field label="Office address" className="sm:col-span-2">
+          <Field label={copyText('workflow.address')} className="sm:col-span-2">
             <TextInput
               value={operating.addressLine1}
               onChange={(event) =>
@@ -2639,7 +2652,7 @@ function LocationStep({
               {state}
               <button
                 type="button"
-                aria-label={`Remove ${state}`}
+                aria-label={copyText('workflow.remove', { value: state })}
                 onClick={() => {
                   const nextStates = operating.additionalStates.filter(
                     (item) => item !== state,
@@ -2684,14 +2697,14 @@ function LocationStep({
                 setAdditionalTerritory('');
               }}
             >
-              Add
+              {copyText('workspace.add')}
             </Button>
           </div>
         </div>
       </FormSection>
 
       <FormSection
-        title="Property focus"
+        title={copyText('discovery.propertyFocus')}
         description="These choices describe the property work you actively take on in your service area."
       >
         <ToggleGrid
@@ -2729,6 +2742,8 @@ function ServicesStep({
   ) => void;
   attempted: boolean;
 }) {
+  const copyText = useTranslations();
+
   const services = draft.services;
   const issues = serviceIssues(draft);
   const hasIssue = (fragment: string) =>
@@ -2787,7 +2802,7 @@ function ServicesStep({
       </FormSection>
 
       <FormSection
-        title="Property specializations"
+        title={copyText('operations.propertySpecializations')}
         description="Select the property types you are prepared to represent."
       >
         <ToggleGrid
@@ -2823,7 +2838,7 @@ function ServicesStep({
               invalid={hasIssue('primary area')}
             />
           </Field>
-          <Field label="Experience range">
+          <Field label={copyText('operations.experienceRange')}>
             <Select
               value={services.experienceRange ?? ''}
               onChange={(event) =>
@@ -2938,6 +2953,8 @@ function VerificationStep({
     kind: 'businessDocumentIds' | 'professionalDocumentIds',
   ) => void;
 }) {
+  const copyText = useTranslations();
+
   const verification = draft.verification;
   const business = draft.business;
   const identityVerified = status.facts?.idVerified ?? false;
@@ -2972,7 +2989,7 @@ function VerificationStep({
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-semibold">Government-issued identity</p>
               <StatusBadge tone={identityVerified ? 'success' : 'pending'}>
-                {identityVerified ? 'Verified' : 'Verification required'}
+                {identityVerified ? copyText('common.verified') : copyText('account.verificationRequired')}
               </StatusBadge>
             </div>
             <p className="mt-1 text-xs leading-5 text-[var(--on-surface-variant)]">
@@ -3026,7 +3043,7 @@ function VerificationStep({
 
       {business.agentType === 'affiliated' || business.agentType === 'broker' ? (
         <FormSection
-          title="Business verification"
+          title={copyText('onboarding.businessVerification')}
           description={
             business.agentType === 'broker'
               ? 'A registered brokerage requires evidence of its registration and authorized representative.'
@@ -3043,7 +3060,7 @@ function VerificationStep({
               }
             />
             <SummaryLine
-              label="Registration"
+              label={copyText('operations.registration')}
               value={
                 business.cacNumber ||
                 business.brokerageRegistration ||
@@ -3098,7 +3115,7 @@ function VerificationStep({
               placeholder="Membership number"
             />
           </Field>
-          <Field label="Expiry date">
+          <Field label={copyText('workspace.expiryDate')}>
             <TextInput
               type="date"
               value={verification.membershipExpiry}
@@ -3216,6 +3233,8 @@ function PayoutStep({
   attempted: boolean;
   accountNamePreview: string;
 }) {
+  const copyText = useTranslations();
+
   const issues = payoutIssues(
     payout,
     payoutDeferred,
@@ -3305,7 +3324,7 @@ function PayoutStep({
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label="Bank"
+            label={copyText('common.bank')}
             required
             error={hasIssue('bank') ? 'Choose a bank.' : undefined}
             hint={banksError ?? undefined}
@@ -3324,7 +3343,7 @@ function PayoutStep({
               invalid={hasIssue('bank')}
             >
               <option value="">
-                {banksLoading ? 'Loading banks…' : 'Select your bank'}
+                {banksLoading ? copyText('workspace.loadingBanks') : copyText('workflow.bank')}
               </option>
               {banks.map((bank) => (
                 <option key={bank.code} value={bank.code}>
@@ -3334,7 +3353,7 @@ function PayoutStep({
             </Select>
           </Field>
           <Field
-            label="Account number"
+            label={copyText('common.accountNumber')}
             required
             error={hasIssue('nuban') ? 'Enter a valid NUBAN.' : undefined}
             hint="10–12 digits. Stored encrypted after verification."
@@ -3466,6 +3485,8 @@ function ReviewStep({
   attempted: boolean;
   onEdit: (index: number) => void;
 }) {
+  const copyText = useTranslations();
+
   const issues = reviewIssues(draft, status, phoneVerified, payoutDeferred);
   const identityVerified = status.facts?.idVerified ?? false;
   const payoutSaved = serverStepDone(status, 'agentSettlement');
@@ -3589,7 +3610,7 @@ function ReviewStep({
           ]}
         />
         <ReviewSection
-          title="Verification"
+          title={copyText('navigation.verification')}
           editIndex={4}
           onEdit={onEdit}
           rows={[
@@ -3694,6 +3715,8 @@ function SubmissionConfirmation({
   payoutDeferred: boolean;
   onContinue: () => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="dossier-theme flex min-h-[70dvh] items-center justify-center bg-[var(--surface-container-lowest)] px-5 py-10">
       <div className="w-full max-w-[580px]">
@@ -3722,10 +3745,10 @@ function SubmissionConfirmation({
           </div>
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
             <span className="text-xs font-medium text-[var(--on-surface-variant)]">
-              Identity
+              {copyText('common.identity')}
             </span>
             <StatusBadge tone={verifiedIdentity ? 'success' : 'pending'}>
-              {verifiedIdentity ? 'Verified' : 'Pending review'}
+              {verifiedIdentity ? copyText('common.verified') : copyText('common.pendingReview')}
             </StatusBadge>
           </div>
           <div className="flex items-center justify-between gap-4 px-4 py-3.5">
@@ -3980,6 +4003,8 @@ function UploadDocument({
   required?: boolean;
   onSelect: (file: File) => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="rounded-xl border border-dashed border-[var(--border)] p-3.5">
       <input
@@ -4018,7 +4043,7 @@ function UploadDocument({
           disabled={busy}
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
-          {uploadedCount > 0 ? 'Add another' : 'Upload'}
+          {uploadedCount > 0 ? 'Add another' : copyText('onboarding.upload')}
         </Button>
       </div>
     </div>
@@ -4047,6 +4072,8 @@ function ReviewSection({
   editIndex: number;
   onEdit: (index: number) => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <section className="rounded-xl border border-[var(--border)]">
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
@@ -4056,7 +4083,7 @@ function ReviewSection({
           onClick={() => onEdit(editIndex)}
           className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline"
         >
-          Edit
+          {copyText('common.edit')}
           <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </div>

@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import {OwnerReview} from './OwnerReview';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
@@ -7,6 +8,8 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 
 export default async function AdminVerificationsPage() {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
@@ -40,7 +43,7 @@ export default async function AdminVerificationsPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Verifications</h1>
+            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.verifications')}</h1>
             <p className="text-zinc-600 dark:text-zinc-400 mt-1">Manage platform-wide user verifications.</p>
           </div>
           <button className="px-4 py-2 bg-green-600 text-on-success rounded-lg hover:bg-green-700">
@@ -62,19 +65,19 @@ export default async function AdminVerificationsPage() {
         </section>}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">Total</p>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">{copyText('common.total')}</p>
             <p className="text-2xl font-bold text-zinc-900 dark:text-white mt-2">{totalVerifications.toLocaleString()}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">Not Started</p>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">{copyText('common.notStarted')}</p>
             <p className="text-2xl font-bold text-zinc-900 dark:text-white mt-2">{pendingCount.toLocaleString()}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">In Progress</p>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">{copyText('common.inProgress')}</p>
             <p className="text-2xl font-bold text-amber-600 mt-2">{inProgressCount.toLocaleString()}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">Certified</p>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">{copyText('common.certified')}</p>
             <p className="text-2xl font-bold text-primary mt-2">{certifiedCount.toLocaleString()}</p>
           </div>
         </div>
@@ -92,10 +95,10 @@ export default async function AdminVerificationsPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 dark:border-white/[0.08] text-left text-zinc-600 dark:text-zinc-400">
-                    <th className="p-3 font-medium">Listing</th>
-                    <th className="p-3 font-medium">Owner</th>
-                    <th className="p-3 font-medium">Layer</th>
-                    <th className="p-3 font-medium">Status</th>
+                    <th className="p-3 font-medium">{copyText('common.listing')}</th>
+                    <th className="p-3 font-medium">{copyText('common.owner')}</th>
+                    <th className="p-3 font-medium">{copyText('common.layer')}</th>
+                    <th className="p-3 font-medium">{copyText('common.status')}</th>
                   </tr>
                 </thead>
                 <tbody>

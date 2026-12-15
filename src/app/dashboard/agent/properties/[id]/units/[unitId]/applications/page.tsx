@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { estateListingIds, getCachedAgentEstate, loadEstateApplications, unitById, formatDate } from '@/lib/agent-workspace';
@@ -7,6 +8,8 @@ import { RestrictedNotice, SectionCard, StatusPill, statusTone } from '@/compone
 export const dynamic = 'force-dynamic';
 
 export default async function UnitApplicationsPage({ params }: { params: Promise<{ id: string; unitId: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -44,18 +47,18 @@ export default async function UnitApplicationsPage({ params }: { params: Promise
               <table className="w-full min-w-[720px] text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 text-left text-[11px] text-zinc-500 dark:border-[#27272a]">
-                    <th className="px-2 py-2 font-medium">Applicant</th>
-                    <th className="px-2 py-2 font-medium">Listing</th>
-                    <th className="px-2 py-2 font-medium">Stage</th>
-                    <th className="px-2 py-2 font-medium">Status</th>
-                    <th className="px-2 py-2 font-medium">Submitted</th>
+                    <th className="px-2 py-2 font-medium">{copyText('common.applicant')}</th>
+                    <th className="px-2 py-2 font-medium">{copyText('common.listing')}</th>
+                    <th className="px-2 py-2 font-medium">{copyText('common.stage')}</th>
+                    <th className="px-2 py-2 font-medium">{copyText('common.status')}</th>
+                    <th className="px-2 py-2 font-medium">{copyText('common.submitted')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {applications.map((application) => (
                     <tr key={application.id} className="border-b border-zinc-100 last:border-0 dark:border-zinc-800/60">
                       <td className="px-2 py-3">
-                        <p className="font-medium text-zinc-900 dark:text-zinc-100">{application.tenant?.fullName || 'Applicant'}</p>
+                        <p className="font-medium text-zinc-900 dark:text-zinc-100">{application.tenant?.fullName || copyText('common.applicant')}</p>
                         <p className="text-xs text-zinc-500">{application.tenant?.email}</p>
                       </td>
                       <td className="px-2 py-3 text-zinc-600 dark:text-zinc-300">{application.listing?.title}</td>
@@ -72,7 +75,7 @@ export default async function UnitApplicationsPage({ params }: { params: Promise
       )}
 
       {canViewEnquiries && (
-        <SectionCard title="Enquiries" description="Leads and enquiries you are handling for this unit.">
+        <SectionCard title={copyText('workflow.enquiries')} description="Leads and enquiries you are handling for this unit.">
           {enquiries.length === 0 ? (
             <p className="text-sm text-zinc-500">No enquiries have been recorded.</p>
           ) : (
@@ -80,10 +83,10 @@ export default async function UnitApplicationsPage({ params }: { params: Promise
               <table className="w-full min-w-[620px] text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 text-left text-[11px] text-zinc-500 dark:border-[#27272a]">
-                    <th className="px-2 py-2 font-medium">Contact</th>
+                    <th className="px-2 py-2 font-medium">{copyText('common.contact')}</th>
                     <th className="px-2 py-2 font-medium">Intent</th>
-                    <th className="px-2 py-2 font-medium">Stage</th>
-                    <th className="px-2 py-2 font-medium">Created</th>
+                    <th className="px-2 py-2 font-medium">{copyText('common.stage')}</th>
+                    <th className="px-2 py-2 font-medium">{copyText('common.created')}</th>
                   </tr>
                 </thead>
                 <tbody>

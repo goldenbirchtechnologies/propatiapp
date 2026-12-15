@@ -1,3 +1,4 @@
+import { getTranslations, getLocale } from 'next-intl/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowRight, CreditCard, Landmark, Plus, ShieldCheck } from 'lucide-react';
@@ -21,6 +22,9 @@ function statusMeta(status: string) {
 }
 
 export default async function TenantPaymentMethodsPage() {
+  const copyText = await getTranslations();
+  const regionTag = await getLocale() + '-NG';
+
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'tenant') redirect('/dashboard');
   const methods = await prisma.paymentMethod
@@ -35,7 +39,7 @@ export default async function TenantPaymentMethodsPage() {
     >
       <div className="mx-auto w-full max-w-6xl space-y-6">
         <AccountPageHeader
-          title="Payment methods"
+          title={copyText('navigation.paymentMethods')}
           description="Add a card or bank account for property payments."
           actions={
             <Link
@@ -58,7 +62,7 @@ export default async function TenantPaymentMethodsPage() {
                 className="font-semibold text-primary underline"
                 href="/dashboard/tenant/payments/methods"
               >
-                Try again
+                {copyText('common.tryAgain')}
               </a>
             </div>
           ) : methods.length ? (
@@ -85,7 +89,7 @@ export default async function TenantPaymentMethodsPage() {
                           {isBank
                             ? 'Nigerian bank account'
                             : `Expires ${method.cardExpMonth || '—'}/${method.cardExpYear || '—'}`}{' '}
-                          · Added {new Date(method.createdAt).toLocaleDateString('en-NG')}
+                          · Added {new Date(method.createdAt).toLocaleDateString(regionTag)}
                         </p>
                       </div>
                     </div>
@@ -120,7 +124,7 @@ export default async function TenantPaymentMethodsPage() {
         </AccountSection>
         <div className="grid gap-6 lg:grid-cols-2">
           <AccountSection
-            title="Payment preferences"
+            title={copyText('account.paymentPreferences')}
             description="Choose an available method at checkout."
           >
             <div className="p-5">
@@ -143,7 +147,7 @@ export default async function TenantPaymentMethodsPage() {
                 href="/dashboard/tenant/support"
                 className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
               >
-                Contact support <ArrowRight className="h-4 w-4" />
+                {copyText('common.contactSupport')} <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </AccountSection>

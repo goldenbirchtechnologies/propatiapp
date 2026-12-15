@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { BadgeCheck, ShieldCheck } from 'lucide-react';
 import { onboardingAgentLicenseSchema } from '@/lib/validators';
@@ -19,6 +20,8 @@ import type { StepProps } from './types';
  * registration, so the entity toggle is what unlocks that field.
  */
 export default function AgentLicenseStep({ onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [board, setBoard] = useState('');
   const [licenseNumber, setLicenseNumber] = useState('');
   const [isAgency, setIsAgency] = useState(false);
@@ -110,7 +113,7 @@ export default function AgentLicenseStep({ onSaved }: StepProps) {
           >
             <DInput value={agencyName} onChange={(e) => setAgencyName(e.target.value)} placeholder="Golden Birch Realty Ltd." autoComplete="organization" />
           </DField>
-          <DField label="CAC registration number" required error={fieldErrors.agencyRegistrationNumber}>
+          <DField label={copyText('workspace.cacRegistrationNumber')} required error={fieldErrors.agencyRegistrationNumber}>
             <DInput value={agencyRegistrationNumber} onChange={(e) => setAgencyRegistrationNumber(e.target.value)} placeholder="RC 1234567" mono />
           </DField>
           <DField label="Business Registration document" note="File name" error={fieldErrors.cacDocumentFileName} hint="Upload support is handled by the compliance team after intake.">

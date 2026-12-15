@@ -1,13 +1,18 @@
+import { getTranslations } from 'next-intl/server';
+import { useTranslations } from 'next-intl';
 import { ArrowUpRight, Clock3, Mail, MapPin, Phone } from 'lucide-react';
 import e from '../_components/editorial.module.css';
 import s from './contact.module.css';
 import { ContactForm } from './contact-form';
 
-export const metadata = {
-  title: 'Contact us',
-  description: 'Get help with a property or contact our teams in Lagos, Abuja and Port Harcourt.',
-  alternates: { canonical: '/contact-us' },
-};
+export async function generateMetadata() {
+  const copyText = await getTranslations();
+  return {
+    title: copyText('navigation.contactUs'),
+    description: copyText('discovery.getHelpWithAPropertyOrContactOurTeams'),
+    alternates: { canonical: '/contact-us' },
+  };
+}
 
 const offices = [
   {
@@ -31,21 +36,22 @@ const offices = [
 ];
 
 export default function ContactUsPage() {
+  const copyText = useTranslations();
+
   return (
     <div className={e.page}>
       <section className={`${e.hero} ${s.contact}`}>
         <div className={`${e.wrap} ${s.split}`}>
           <div className={s.copy}>
-            <p className={e.kicker}>Contact us</p>
+            <p className={e.kicker}>{copyText('navigation.contactUs')}</p>
             <h1>
-              Let’s talk <em>property.</em>
+              {copyText('discovery.letsTalk')} <em>property.</em>
             </h1>
             <p className={e.intro}>
-              Have a question about a listing, your tenancy or how PropatiBox works? Send us a
-              message and we’ll help you take the next step.
+              {copyText('discovery.haveAQuestionAboutAListingYourTenancyOr')}
             </p>
             <p className={s.response}>
-              <Clock3 size={17} /> We reply within one business day.
+              <Clock3 size={17} /> {copyText('discovery.weReplyWithinOneBusinessDay')}
             </p>
           </div>
           <div aria-hidden className={`${e.scene} ${s.bridge}`} />
@@ -53,7 +59,7 @@ export default function ContactUsPage() {
         </div>
       </section>
       <section className={`${e.wrap} ${s.offices}`}>
-        <h2>Our offices</h2>
+        <h2>{copyText('discovery.ourOffices')}</h2>
         <div className={s.locations}>
           {offices.map((o) => (
             <address key={o.city}>
@@ -80,8 +86,8 @@ export default function ContactUsPage() {
         </div>
         <div className={s.support}>
           <div>
-            <h3>Need help with an active transaction?</h3>
-            <p>We prioritise tenancy, payment and verification issues.</p>
+            <h3>{copyText('marketing.help')}</h3>
+            <p>{copyText('discovery.wePrioritiseTenancyPaymentAndVerificationIssues')}</p>
           </div>
           <a className={e.link} href="mailto:support@propati.ng">
             support@propati.ng <ArrowUpRight size={17} />

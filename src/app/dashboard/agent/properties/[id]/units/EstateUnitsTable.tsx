@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Search } from 'lucide-react';
@@ -37,6 +38,8 @@ export default function EstateUnitsTable({
   units: UnitRow[];
   canManage: boolean;
 }) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [availability, setAvailability] = useState(ALL);
   const [listing, setListing] = useState(ALL);
@@ -69,7 +72,7 @@ export default function EstateUnitsTable({
   return (
     <section className={styles.panel}>
       <header className={styles.sectionTitle}>
-        <h2>Unit inventory</h2>
+        <h2>{copyText('workflow.inventory')}</h2>
         <span className={styles.muted} aria-live="polite">
           {filtered.length} of {units.length} units
         </span>
@@ -82,7 +85,7 @@ export default function EstateUnitsTable({
         count={[availability, listing, access].filter((value) => value !== ALL).length}
       >
         <FilterSelect
-          label="Occupancy"
+          label={copyText('common.occupancy')}
           value={availability}
           onChange={setAvailability}
           options={[
@@ -92,7 +95,7 @@ export default function EstateUnitsTable({
           ]}
         />
         <FilterSelect
-          label="Listing"
+          label={copyText('common.listing')}
           value={listing}
           onChange={setListing}
           options={[
@@ -117,21 +120,21 @@ export default function EstateUnitsTable({
           <Search />
           <strong>No matching units</strong>
           <button className={styles.jump} onClick={clear}>
-            Clear filters
+            {copyText('common.clearFilters')}
           </button>
         </div>
       ) : (
         <table className={styles.table}>
           <thead>
             <tr>
-              <th scope="col">Unit</th>
-              <th scope="col">Floor</th>
-              <th scope="col">Rent</th>
-              <th scope="col">Occupancy</th>
-              <th scope="col">Listing</th>
+              <th scope="col">{copyText('common.unit')}</th>
+              <th scope="col">{copyText('common.floor')}</th>
+              <th scope="col">{copyText('navigation.rent')}</th>
+              <th scope="col">{copyText('common.occupancy')}</th>
+              <th scope="col">{copyText('common.listing')}</th>
               <th scope="col">Access</th>
               <th scope="col">
-                <span className="sr-only">Open</span>
+                <span className="sr-only">{copyText('common.open')}</span>
               </th>
             </tr>
           </thead>
@@ -163,7 +166,7 @@ export default function EstateUnitsTable({
                 <td data-label="Rent">
                   {unit.rent > 0
                     ? naira(unit.rent) + (unit.pricePeriod ? ' / ' + unit.pricePeriod : '')
-                    : 'Not set'}
+                    : copyText('common.notSet')}
                 </td>
                 <td data-label="Occupancy">
                   <StatusPill tone={unit.occupancy === 'OCCUPIED' ? 'success' : 'info'}>
@@ -175,12 +178,12 @@ export default function EstateUnitsTable({
                     tone={unit.isListed ? 'success' : unit.listingStatus ? 'warning' : 'neutral'}
                   >
                     {unit.isListed
-                      ? 'Listed'
-                      : (unit.listingStatus?.replaceAll('_', ' ') ?? 'Not listed')}
+                      ? copyText('common.listed')
+                      : (unit.listingStatus?.replaceAll('_', ' ') ?? copyText('common.notListed'))}
                   </StatusPill>
                 </td>
                 <td data-label="Access">
-                  {!unit.managed ? 'Restricted' : canManage ? 'Manage' : 'View only'}
+                  {!unit.managed ? copyText('common.restricted') : canManage ? copyText('common.manage') : 'View only'}
                 </td>
                 <td aria-hidden="true">
                   <ArrowUpRight size={17} className="text-[var(--action)]" />

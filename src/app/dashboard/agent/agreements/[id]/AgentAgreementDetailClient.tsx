@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -257,6 +258,8 @@ export default function AgentAgreementDetailClient({
   agreement: AgentAgreement;
   initialTab?: string;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const vars = getTemplateVars(agreement.templateVars);
@@ -409,7 +412,7 @@ export default function AgentAgreementDetailClient({
   return (
     <div className="space-y-5">
       <header>
-        <Link href="/dashboard/agent/agreements" className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-primary"><ArrowLeft size={15}/>Back to agreements</Link>
+        <Link href="/dashboard/agent/agreements" className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-primary"><ArrowLeft size={15}/>{copyText('operations.backToAgreements')}</Link>
 
         <div className="mt-2 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
@@ -435,7 +438,7 @@ export default function AgentAgreementDetailClient({
               <span aria-hidden="true">·</span>
               <span>{agreement.tenant.fullName || agreement.tenant.email}</span>
               <span aria-hidden="true">·</span>
-              <span>Created {dateLabel(agreement.createdAt)}</span>
+              <span>{copyText('common.created')} {dateLabel(agreement.createdAt)}</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -459,7 +462,7 @@ export default function AgentAgreementDetailClient({
               onClick={downloadDocument}
             >
               <Download className="h-4 w-4" />
-              Download
+              {copyText('common.download')}
             </Button>
             {['draft', 'extraction_review'].includes(status) ? (
               <Button
@@ -472,7 +475,7 @@ export default function AgentAgreementDetailClient({
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                Submit for review
+                {copyText('workspace.submitForReview')}
               </Button>
             ) : status === 'approved' ? (
               <Button
@@ -589,18 +592,18 @@ export default function AgentAgreementDetailClient({
               type="button"
               onClick={() => setPreviewPage((page) => Math.max(1, page - 1))}
               className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:hover:bg-zinc-800 dark:hover:text-white"
-              aria-label="Previous page"
+              aria-label={copyText('common.previousPage')}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
             </button>
             <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
-              Page {previewPage}
+              {copyText('common.page')} {previewPage}
             </span>
             <button
               type="button"
               onClick={() => setPreviewPage((page) => page + 1)}
               className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:hover:bg-zinc-800 dark:hover:text-white"
-              aria-label="Next page"
+              aria-label={copyText('common.nextPage')}
             >
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
@@ -630,7 +633,7 @@ export default function AgentAgreementDetailClient({
               className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
             >
               <Download className="h-3.5 w-3.5" />
-              Download
+              {copyText('common.download')}
             </button>
           </div>
           <div className="h-[620px] overflow-auto bg-zinc-100/70 p-4 dark:bg-zinc-950/70">
@@ -674,7 +677,7 @@ export default function AgentAgreementDetailClient({
               <FileText className="h-4 w-4 text-zinc-400" />
             </div>
             <dl className="mt-4 space-y-3">
-              <MetaRow label="Reference" value={reference} mono />
+              <MetaRow label={copyText('common.reference')} value={reference} mono />
               <MetaRow label="Document type" value={type?.label ?? agreement.type} />
               <MetaRow label="Approval route" value={workflow.approvalRoute} />
               <MetaRow
@@ -691,7 +694,7 @@ export default function AgentAgreementDetailClient({
                           : 'Responsible reviewer'
                 }
               />
-              <MetaRow label="Expires" value={dateLabel(agreement.endDate)} />
+              <MetaRow label={copyText('common.expires')} value={dateLabel(agreement.endDate)} />
             </dl>
             <div className="mt-4 border-t border-zinc-200 pt-4 dark:border-white/[0.08]">
               <div className="flex items-center justify-between text-[11px]">
@@ -719,7 +722,7 @@ export default function AgentAgreementDetailClient({
               {['draft', 'extraction_review'].includes(status) ? (
                 <QuickAction
                   icon={<Send className="h-3.5 w-3.5" />}
-                  label="Submit for review"
+                  label={copyText('workspace.submitForReview')}
                   note={`Route to ${workflow.approvalRoute} review`}
                   onClick={() => void runWorkflow('submit_review')}
                   disabled={Boolean(busy)}
@@ -750,7 +753,7 @@ export default function AgentAgreementDetailClient({
               {!['cancelled', 'expired', 'executed', 'superseded'].includes(status) ? (
                 <QuickAction
                   icon={<AlertCircle className="h-3.5 w-3.5" />}
-                  label="Request correction"
+                  label={copyText('workflow.correction')}
                   note="Return to extraction review"
                   onClick={() => setDialogAction('request_correction')}
                 />
@@ -768,7 +771,7 @@ export default function AgentAgreementDetailClient({
               {!['cancelled', 'expired', 'executed', 'superseded'].includes(status) ? (
                 <QuickAction
                   icon={<Ban className="h-3.5 w-3.5" />}
-                  label="Cancel agreement"
+                  label={copyText('operations.cancelAgreement')}
                   note="Audit history remains available"
                   onClick={() => setDialogAction('cancel')}
                   destructive
@@ -796,7 +799,7 @@ export default function AgentAgreementDetailClient({
 
       <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/[0.08] dark:bg-zinc-900">
         <div className="overflow-x-auto border-b border-zinc-200 px-3 dark:border-white/[0.08]">
-          <div className="flex min-w-max gap-1" role="tablist" aria-label="Agreement details">
+          <div className="flex min-w-max gap-1" role="tablist" aria-label={copyText('sections.agreementDetails')}>
             {TABS.map((item) => (
               <button
                 key={item.id}
@@ -923,7 +926,7 @@ export default function AgentAgreementDetailClient({
                 setActionNote('');
               }}
             >
-              Back
+              {copyText('common.back')}
             </Button>
             <Button
               type="button"
@@ -940,7 +943,7 @@ export default function AgentAgreementDetailClient({
               {busy ? (
                 <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" />
               ) : null}
-              {dialogAction === 'cancel' ? 'Cancel agreement' : 'Request correction'}
+              {dialogAction === 'cancel' ? copyText('operations.cancelAgreement') : copyText('workflow.correction')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1026,6 +1029,8 @@ function OverviewTab({
   detailFields: Record<string, unknown>;
   supportingDocuments: Array<Record<string, unknown>>;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.75fr)]">
       <div className="space-y-5">
@@ -1124,7 +1129,7 @@ function OverviewTab({
           <div className="flex items-center gap-2">
             <FolderOpen className="h-4 w-4 text-zinc-500" />
             <h3 className="text-xs font-semibold text-zinc-900 dark:text-white">
-              Supporting documents
+              {copyText('workflow.supporting')}
             </h3>
           </div>
           {supportingDocuments.length ? (
@@ -1303,6 +1308,8 @@ function PersonCard({
   signedAt?: string | null;
   note?: string;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="rounded-lg border border-zinc-200 p-3 dark:border-white/[0.08]">
       <div className="flex items-start justify-between gap-2">
@@ -1312,7 +1319,7 @@ function PersonCard({
         {signedAt ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : null}
       </div>
       <p className="mt-2 text-sm font-semibold text-zinc-900 dark:text-white">
-        {person?.fullName || person?.email || 'Not assigned'}
+        {person?.fullName || person?.email || copyText('common.notAssigned')}
       </p>
       <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{person?.email || '—'}</p>
       {person?.phone ? (

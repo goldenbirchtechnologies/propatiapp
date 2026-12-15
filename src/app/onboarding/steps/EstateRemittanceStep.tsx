@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Receipt, Landmark } from 'lucide-react';
 import { onboardingEstateRemittanceSchema } from '@/lib/validators';
@@ -37,6 +38,8 @@ const FEE_TYPES = [
  * is paid net of management fee and withholding tax.
  */
 export default function EstateRemittanceStep({ onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [trustBankCode, setTrustBankCode] = useState('');
   const [trustAccountName, setTrustAccountName] = useState('');
   const [trustAccountNumber, setTrustAccountNumber] = useState('');
@@ -99,7 +102,7 @@ export default function EstateRemittanceStep({ onSaved }: StepProps) {
           <DSelect
             value={trustBankCode}
             onChange={(e) => setTrustBankCode(e.target.value)}
-            placeholder={banksLoading ? 'Loading banks…' : 'Select the trust account bank'}
+            placeholder={banksLoading ? copyText('workspace.loadingBanks') : 'Select the trust account bank'}
             disabled={banksLoading || banks.length === 0}
           >
             {banks.map((b) => (
@@ -152,7 +155,7 @@ export default function EstateRemittanceStep({ onSaved }: StepProps) {
       <div className="my-5 h-px w-full bg-[var(--surface-container-high)]" />
 
       <p className="dossier-eyebrow mb-3 flex items-center gap-1.5 text-[var(--on-surface-variant)]">
-        <Receipt className="h-3.5 w-3.5" /> Management fee
+        <Receipt className="h-3.5 w-3.5" /> {copyText('operations.managementFee')}
       </p>
 
       <DGrid cols={2}>

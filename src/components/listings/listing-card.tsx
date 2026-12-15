@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -121,6 +122,8 @@ function ListingImage({
   onSaveClick?: (e: React.MouseEvent) => void;
   isSaved?: boolean;
 }) {
+  const copyText = useTranslations();
+
   // Extract primary image: prefer coverImage from API, fallback to first image
   const getPrimaryImage = () => {
     if (coverImage) return coverImage;
@@ -176,7 +179,7 @@ function ListingImage({
               'bg-zinc-900/90 backdrop-blur-sm hover:bg-zinc-900',
               isSaved && 'text-red-500'
             )}
-            aria-label={isSaved ? 'Remove from saved' : 'Save listing'}
+            aria-label={isSaved ? copyText('discovery.removeFromSaved') : copyText('discovery.saveListing')}
           >
             <Heart className={cn('h-4 w-4', isSaved && 'fill-current')} />
           </Button>
@@ -198,6 +201,8 @@ function ListingDetails({
   listing: ListingData;
   variant: 'grid' | 'list' | 'compact';
 }) {
+  const copyText = useTranslations();
+
   // Use priceFormatted if available, otherwise format the price
   const displayPrice = listing.priceFormatted || formatCurrency(listing.price);
 
@@ -242,7 +247,7 @@ function ListingDetails({
             {displayPrice}
           </span>
           {listing.listingType === 'rent' && (
-            <span className="text-sm font-normal" style={{ color: 'var(--muted)' }}>per month</span>
+            <span className="text-sm font-normal" style={{ color: 'var(--muted)' }}>{copyText('discovery.perMonth')}</span>
           )}
         </div>
       </div>
@@ -253,13 +258,13 @@ function ListingDetails({
           {listing.bedrooms != null && (
             <span className="flex items-center gap-1.5 text-sm font-medium">
               <Bed className="h-4 w-4" />
-              {listing.bedrooms} {listing.bedrooms === 1 ? 'Bed' : 'Beds'}
+              {listing.bedrooms} {listing.bedrooms === 1 ? copyText('discovery.bed') : copyText('common.beds')}
             </span>
           )}
           {listing.bathrooms != null && (
             <span className="flex items-center gap-1.5 text-sm font-medium">
               <Bath className="h-4 w-4" />
-              {listing.bathrooms} {listing.bathrooms === 1 ? 'Bath' : 'Baths'}
+              {listing.bathrooms} {listing.bathrooms === 1 ? copyText('discovery.bath') : copyText('discovery.baths')}
             </span>
           )}
           {listing.sizeSqm != null && (
@@ -304,6 +309,8 @@ function AgentInfo({
   agent?: ListingData['agent'];
   owner?: ListingData['owner'];
 }) {
+  const copyText = useTranslations();
+
   // Prefer agent over owner for display
   const displayPerson = agent || owner;
   if (!displayPerson) return null;
@@ -333,7 +340,7 @@ function AgentInfo({
       <div className="min-w-0">
         <p className="font-medium text-sm truncate" style={{ color: 'var(--text)' }}>{name}</p>
         <p className="text-xs" style={{ color: 'var(--muted)' }}>
-          {isAgent ? 'Verified Agent' : 'Property Owner'}
+          {isAgent ? copyText('discovery.verifiedAgent') : copyText('common.propertyOwner')}
         </p>
       </div>
     </div>
@@ -349,6 +356,8 @@ function ListingActions({
   onSave?: (listingId: string, isSaved: boolean) => void;
   variant: 'grid' | 'list' | 'compact';
 }) {
+  const copyText = useTranslations();
+
   const isSaved = listing.isSaved || listing.savedByCurrentUser || false;
 
   const handleSave = (e: React.MouseEvent) => {
@@ -370,14 +379,14 @@ function ListingActions({
           'rounded-full transition-colors',
           isSaved && 'text-red-500 bg-red-50 dark:bg-red-900/20'
         )}
-        aria-label={isSaved ? 'Remove from saved' : 'Save listing'}
+        aria-label={isSaved ? copyText('discovery.removeFromSaved') : copyText('discovery.saveListing')}
         aria-pressed={isSaved}
       >
         <Heart className={cn('h-4 w-4', isSaved && 'fill-current')} />
       </Button>
       {variant !== 'compact' && (
         <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
-          View Details
+          {copyText('dashboard.viewDetails')}
         </Button>
       )}
     </div>

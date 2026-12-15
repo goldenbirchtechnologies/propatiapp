@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowRight, RefreshCw, SearchX, type LucideIcon } from 'lucide-react';
@@ -26,22 +27,26 @@ export function exportRecords(name: string, rows: (string | number)[][]) {
 }
 
 export function AssignmentsLink() {
+  const copyText = useTranslations();
+
   return (
     <Link href="/dashboard/agent/properties" className={styles.link}>
-      View assignments <ArrowRight />
+      {copyText('workspace.viewAssignments')} <ArrowRight />
     </Link>
   );
 }
 
 export function ClearResults({ reset }: { reset: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <AgentEmptyState
       icon={<SearchX />}
-      title="No matches"
+      title={copyText('operations.noMatches')}
       description="Try another search or clear your filters."
       action={
         <button className={styles.secondary} onClick={reset}>
-          Clear filters
+          {copyText('common.clearFilters')}
         </button>
       }
     />
@@ -49,9 +54,11 @@ export function ClearResults({ reset }: { reset: () => void }) {
 }
 
 export function Refresh({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <button type="button" disabled={busy} onClick={onClick} className={styles.secondary}>
-      <RefreshCw className={busy ? 'motion-safe:animate-spin' : ''} /> Refresh
+      <RefreshCw className={busy ? 'motion-safe:animate-spin' : ''} /> {copyText('common.refresh')}
     </button>
   );
 }
@@ -74,11 +81,13 @@ export function LoadingRows() {
 }
 
 export function LoadError({ message, retry }: { message: string; retry: () => void }) {
+  const copyText = useTranslations();
+
   return (
     <div className={styles.row} role="alert">
       <p>{message}</p>
       <button className={styles.secondary} onClick={retry}>
-        Try again
+        {copyText('common.tryAgain')}
       </button>
     </div>
   );
@@ -149,20 +158,22 @@ export function Pagination({
   pages: number;
   change: (p: number) => void;
 }) {
+  const copyText = useTranslations();
+
   return pages > 1 ? (
     <div className={styles.footer}>
       <button className={styles.secondary} disabled={page <= 1} onClick={() => change(page - 1)}>
-        Previous
+        {copyText('common.previous')}
       </button>
       <span aria-live="polite">
-        Page {page} of {pages}
+        {copyText('common.page')} {page} of {pages}
       </span>
       <button
         className={styles.secondary}
         disabled={page >= pages}
         onClick={() => change(page + 1)}
       >
-        Next
+        {copyText('common.next')}
       </button>
     </div>
   ) : null;

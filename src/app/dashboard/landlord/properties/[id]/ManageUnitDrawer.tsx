@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from 'next-intl';
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
@@ -110,6 +111,8 @@ function formatPricePeriod(value?: string | null) {
 }
 
 export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: ManageUnitDrawerProps) {
+  const copyText = useTranslations();
+
   const [activeTab, setActiveTab] = useState<string>("specs");
   const [editingSpecs, setEditingSpecs] = useState(false);
   const [savingSpecs, setSavingSpecs] = useState(false);
@@ -204,11 +207,11 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   {editingSpecs ? (
                     <>
                       <Button size="sm" variant="secondary" onClick={() => setEditingSpecs(false)} disabled={savingSpecs}>
-                        Cancel
+                        {copyText('common.cancel')}
                       </Button>
                       <Button size="sm" onClick={handleSaveSpecs} disabled={savingSpecs}>
                         <Save className="mr-2 h-4 w-4" />
-                        {savingSpecs ? "Saving..." : "Save"}
+                        {savingSpecs ? copyText('common.saving') : copyText('common.save')}
                       </Button>
                     </>
                   ) : (
@@ -233,19 +236,19 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                           }}
                     />
                   ) : (
-                    <p className="font-medium text-zinc-900 dark:text-white">Unit {unit.unitNumber}</p>
+                    <p className="font-medium text-zinc-900 dark:text-white">{copyText('common.unit')} {unit.unitNumber}</p>
                   )}
                 </div>
                 <div>
                   <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
-                    Type
+                    {copyText('common.type')}
                   </label>
                   {editingSpecs ? (
                     <select
                       className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-background p-2 text-sm"
                       defaultValue={unit.type}
                     >
-                      <option value="apartment">Apartment</option>
+                      <option value="apartment">{copyText('common.apartment')}</option>
                       <option value="studio">Studio</option>
                       <option value="commercial">Commercial Space</option>
                       <option value="shared">Shared Room</option>
@@ -256,7 +259,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                 </div>
                 <div>
                   <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
-                    Bedrooms
+                    {copyText('common.bedrooms')}
                   </label>
                   {editingSpecs ? (
                     <input
@@ -270,7 +273,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                 </div>
                 <div>
                   <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
-                    Bathrooms
+                    {copyText('common.bathrooms')}
                   </label>
                   {editingSpecs ? (
                     <input
@@ -305,9 +308,9 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                       className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-background p-2 text-sm"
                       defaultValue={unit.listingType}
                     >
-                      <option value="rent">For Rent</option>
-                      <option value="short_let">Short-Let</option>
-                      <option value="sale">For Sale</option>
+                      <option value="rent">{copyText('public.forRent')}</option>
+                      <option value="short_let">{copyText('navigation.shortLet')}</option>
+                      <option value="sale">{copyText('public.forSale')}</option>
                       <option value="unlisted">Unlisted</option>
                     </select>
                   ) : (
@@ -342,11 +345,11 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                       className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-background p-2 text-sm"
                       defaultValue={unit.pricePeriod || "month"}
                     >
-                      <option value="month">Per Month</option>
+                      <option value="month">{copyText('discovery.perMonth')}</option>
                       <option value="year">Per Year</option>
                       <option value="night">Per Night</option>
                       <option value="bi_annually">Bi-annually</option>
-                      <option value="total">Total</option>
+                      <option value="total">{copyText('common.total')}</option>
                     </select>
                   ) : (
                     <p className="font-medium text-zinc-900 dark:text-white">{formatPricePeriod(unit.pricePeriod)}</p>
@@ -354,7 +357,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                 </div>
                 <div>
                   <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
-                    Caution Deposit
+                    {copyText('common.cautionDeposit')}
                   </label>
                   {editingSpecs ? (
                     <input
@@ -368,7 +371,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                 </div>
                 <div>
                   <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
-                    Service Charge
+                    {copyText('common.serviceCharge')}
                   </label>
                   {editingSpecs ? (
                     <input
@@ -416,7 +419,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                 </span>
                 {isShortLet && unit.occupancy === "VACANT" && (
                   <span className="text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
-                    Short-Let
+                    {copyText('navigation.shortLet')}
                   </span>
                 )}
               </div>
@@ -424,7 +427,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
               {isShortLet ? (
                 <div className="space-y-3">
                   <div className="bg-white dark:bg-zinc-950/50 rounded-xl border border-zinc-200 dark:border-white/[0.08] p-4">
-                    <p className="text-sm font-medium text-zinc-900 dark:text-white mb-2">Quick Actions</p>
+                    <p className="text-sm font-medium text-zinc-900 dark:text-white mb-2">{copyText('dashboard.quickActions')}</p>
                     <div className="flex flex-wrap gap-2">
                       <Button asChild size="sm">
                         <Link href={`/dashboard/landlord/properties/${listing.id}/bookings/new?unitId=${unit.id}`}>
@@ -530,7 +533,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                   </p>
                 </div>
                 <span className={`tag ${unit.isListed ? "bg-success/10 text-[#006c49] border-success/20" : "bg-muted text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-white/[0.08]"}`}>
-                  {unit.isListed ? "Listed" : "Unlisted"}
+                  {unit.isListed ? copyText('common.listed') : "Unlisted"}
                 </span>
               </div>
 
@@ -544,7 +547,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                 ) : (
                   <Button size="sm" asChild>
                     <Link href={`/dashboard/landlord/properties/${listing.id}/units/${unit.id}/list`}>
-                      <Rocket className="mr-2 h-4 w-4" /> List to Marketplace
+                      <Rocket className="mr-2 h-4 w-4" /> {copyText('sections.listToMarketplace')}
                     </Link>
                   </Button>
                 )}
@@ -597,7 +600,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                     </div>
                     <div>
                       <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
-                        Check-in
+                        {copyText('common.checkIn')}
                       </label>
                       <input
                         type="time"
@@ -608,7 +611,7 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                     </div>
                     <div>
                       <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
-                        Check-out
+                        {copyText('common.checkOut')}
                       </label>
                       <input
                         type="time"
@@ -619,20 +622,20 @@ export default function ManageUnitDrawer({ open, onOpenChange, unit, listing }: 
                     </div>
                     <div>
                       <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
-                        Instant Booking
+                        {copyText('discovery.instantBooking')}
                       </label>
                       <select
                         className="mt-1 w-full rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-background p-2 text-sm"
                         value={instantBooking ? "instant" : "approval"}
                         onChange={(e) => setInstantBooking(e.target.value === "instant")}
                       >
-                        <option value="instant">Enabled</option>
+                        <option value="instant">{copyText('workspace.enabled')}</option>
                         <option value="approval">Require Approval</option>
                       </select>
                     </div>
                     <div>
                       <label className="block text-[10px] font-label-sm text-zinc-600 dark:text-zinc-400">
-                        Caution Deposit
+                        {copyText('common.cautionDeposit')}
                       </label>
                       <input
                         type="number"

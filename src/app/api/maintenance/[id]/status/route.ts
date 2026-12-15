@@ -45,7 +45,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (ticket.tenantId) await tx.notification.create({ data: {
         userId: ticket.tenantId, type: 'maintenance', title: 'Maintenance status updated',
         body: `${ticket.reference ?? ticket.id} is now ${STATUS_LABELS[body.status].toLowerCase()}.`,
-        data: { ticketId: id, status: body.status },
+        data: { ticketId: id, status: body.status, reference: ticket.reference ?? ticket.id, messageKey: 'repairStatus' },
       } });
       return tx.maintenanceTicket.findUniqueOrThrow({ where: { id } });
     });

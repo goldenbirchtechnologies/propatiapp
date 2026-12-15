@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ArrowUpRight, BadgeCheck, CircleAlert, FileCheck2, Landmark, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -69,6 +70,8 @@ export function OwnerSummaryPanel({
   fees: LandlordPlatformFees;
   onGoToSection: (id: LandlordSectionId) => void;
 }) {
+  const copyText = useTranslations();
+
   const nextSection = completion.sections.find((section) => !section.done);
   const verifiedDocs = documents.filter((doc) => doc.status === 'verified').length;
 
@@ -88,12 +91,12 @@ export function OwnerSummaryPanel({
           <div className="py-2.5">
             <KeyValue label="Entity">{entityLabel(profile.legalEntityType)}</KeyValue>
             <KeyValue label="Legal name">
-              {profile.legalName || <span className="text-zinc-400">Not set</span>}
+              {profile.legalName || <span className="text-zinc-400">{copyText('common.notSet')}</span>}
             </KeyValue>
             {profile.legalEntityType === 'company' && (
               <KeyValue label="RC number">
                 {profile.companyRegistrationNumber || (
-                  <span className="text-zinc-400">Not set</span>
+                  <span className="text-zinc-400">{copyText('common.notSet')}</span>
                 )}
               </KeyValue>
             )}
@@ -105,20 +108,20 @@ export function OwnerSummaryPanel({
           </div>
           <div className="py-2.5">
             <KeyValue label="Contact email">
-              {profile.contactEmail || <span className="text-zinc-400">Not set</span>}
+              {profile.contactEmail || <span className="text-zinc-400">{copyText('common.notSet')}</span>}
             </KeyValue>
-            <KeyValue label="Phone">
-              {profile.primaryPhone || <span className="text-zinc-400">Not set</span>}
+            <KeyValue label={copyText('common.phone')}>
+              {profile.primaryPhone || <span className="text-zinc-400">{copyText('common.notSet')}</span>}
             </KeyValue>
             <KeyValue label="Tax ID">
               {profile.taxIdType && profile.taxNumber
                 ? `${profile.taxIdType.toUpperCase()} · ${profile.taxNumber}`
-                : 'Not set'}
+                : copyText('common.notSet')}
             </KeyValue>
           </div>
           <div className="py-2.5">
-            <KeyValue label="Management fee">{feeLabel(profile)}</KeyValue>
-            <KeyValue label="Documents">
+            <KeyValue label={copyText('operations.managementFee')}>{feeLabel(profile)}</KeyValue>
+            <KeyValue label={copyText('navigation.documents')}>
               {documents.length === 0 ? (
                 'None uploaded'
               ) : (
@@ -137,7 +140,7 @@ export function OwnerSummaryPanel({
         <div className="flex items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-white/[0.08]">
           <div className="flex items-center gap-2">
             <Landmark className="h-4 w-4 text-primary" aria-hidden />
-            <p className="text-sm font-semibold text-zinc-900 dark:text-white">Payout account</p>
+            <p className="text-sm font-semibold text-zinc-900 dark:text-white">{copyText('workspace.payoutAccount')}</p>
           </div>
           <Badge variant={settlementTone(settlement.state)}>
             {settlement.state === 'verified' && <BadgeCheck className="h-3 w-3" aria-hidden />}
@@ -145,9 +148,9 @@ export function OwnerSummaryPanel({
           </Badge>
         </div>
         <div className="px-4 py-2.5">
-          <KeyValue label="Bank">{settlement.bankName || 'Not linked'}</KeyValue>
-          <KeyValue label="Account name">{settlement.accountName || 'Not linked'}</KeyValue>
-          <KeyValue label="Account">{settlement.accountNumberMasked || 'Not linked'}</KeyValue>
+          <KeyValue label={copyText('common.bank')}>{settlement.bankName || copyText('operations.notLinked')}</KeyValue>
+          <KeyValue label={copyText('common.accountName')}>{settlement.accountName || copyText('operations.notLinked')}</KeyValue>
+          <KeyValue label={copyText('navigation.account')}>{settlement.accountNumberMasked || copyText('operations.notLinked')}</KeyValue>
         </div>
         {settlement.state !== 'verified' && (
           <div className="border-t border-zinc-200 px-4 py-3 dark:border-white/[0.08]">
@@ -170,16 +173,16 @@ export function OwnerSummaryPanel({
         </div>
         <div className="divide-y divide-zinc-100 px-4 dark:divide-white/[0.06]">
           <div className="py-2.5">
-            <KeyValue label="Agency fee">{percent(fees.agencyFeeRate)}</KeyValue>
-            <KeyValue label="Agreement fee">{percent(fees.agreementFeeRate)}</KeyValue>
-            <KeyValue label="Caution deposit">{percent(fees.cautionDepositRate)}</KeyValue>
+            <KeyValue label={copyText('workflow.agency')}>{percent(fees.agencyFeeRate)}</KeyValue>
+            <KeyValue label={copyText('workflow.agreement')}>{percent(fees.agreementFeeRate)}</KeyValue>
+            <KeyValue label={copyText('common.cautionDeposit')}>{percent(fees.cautionDepositRate)}</KeyValue>
             <KeyValue label="VAT on platform fees">{percent(fees.vatRate)}</KeyValue>
           </div>
           <div className="py-2.5">
             <KeyValue label="Fee payer">
               {fees.platformFeePayer.replaceAll('_', ' ')}
             </KeyValue>
-            <KeyValue label="Stamp duty">
+            <KeyValue label={copyText('common.stampDuty')}>
               {fees.stampDutyInstrument.replaceAll('_', ' ')}
             </KeyValue>
           </div>

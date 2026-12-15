@@ -1,8 +1,11 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 const url = '/api/verification/co-owners';
 type Invitation = { id: string; name: string; share: string };
 export default function CoOwnerInvitations() {
+  const copyText = useTranslations();
+
   const [rows, setRows] = useState<Invitation[]>([]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,13 +28,13 @@ export default function CoOwnerInvitations() {
       setRows((list) => list.filter((row) => row.id !== id));
       setMessage(
         result.pending
-          ? 'Consent recorded. Complete your identity check in onboarding.'
+          ? copyText('setup.consentRecordedCompleteYourIdentityCheckInOnboarding')
           : accept
-            ? 'Co-ownership accepted.'
-            : 'Invitation declined.'
+            ? copyText('setup.coOwnershipAccepted')
+            : copyText('setup.invitationDeclined')
       );
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Please try again.');
+      setMessage(err instanceof Error ? err.message : copyText('workflow.retry'));
     } finally {
       setBusy(false);
     }
@@ -42,18 +45,17 @@ export default function CoOwnerInvitations() {
       {rows.map((row) => (
         <div key={row.id} className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 basis-64 break-words">
-            {row.name} listed you as a co-owner with a {row.share}% share. Accept to confirm this
-            share and link your identity verification.
+            {copyText('setup.nameListedYouAsACoOwnerWithA', { name: row.name, share: row.share })}
           </p>
           <button disabled={busy} onClick={() => respond(row.id, false)}>
-            Decline
+            {copyText('public.decline')}
           </button>
           <button
             disabled={busy}
             className="rounded-lg bg-emerald-800 px-3 py-2 text-white"
             onClick={() => respond(row.id, true)}
           >
-            Accept share
+            {copyText('setup.acceptShare')}
           </button>
         </div>
       ))}

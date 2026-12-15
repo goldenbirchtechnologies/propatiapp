@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Clock3, FileText, PenLine, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -42,6 +43,8 @@ function statusLabel(status: string) {
 }
 
 export default function TenantAgreementSignClient({ agreement }: Props) {
+  const copyText = useTranslations();
+
   const hasTenantSigned = agreement.signatures.some((signature) => signature.role === 'tenant');
   const hasLandlordSigned = agreement.signatures.some((signature) => signature.role === 'landlord');
 
@@ -62,7 +65,7 @@ export default function TenantAgreementSignClient({ agreement }: Props) {
                 <PenLine className="h-4 w-4" /> Tenant signing
               </div>
               <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-                Signing details
+                {copyText('sections.signingDetails')}
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
                 Electronic signing is unavailable. Review the signature records below and contact your landlord or agent for next steps.
@@ -75,7 +78,7 @@ export default function TenantAgreementSignClient({ agreement }: Props) {
         <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="space-y-5">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Agreement</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{copyText('common.agreement')}</p>
               <h2 className="mt-1 text-lg font-semibold text-zinc-950 dark:text-white">
                 {agreement.listing?.title ?? 'Tenancy agreement'}
               </h2>
@@ -89,9 +92,9 @@ export default function TenantAgreementSignClient({ agreement }: Props) {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-zinc-200 p-4 dark:border-white/[0.08]">
                 <div className="flex items-center gap-2 text-xs font-medium text-zinc-500">
-                  <UserRound className="h-4 w-4" /> Landlord
+                  <UserRound className="h-4 w-4" /> {copyText('navigation.landlord')}
                 </div>
-                <p className="mt-2 font-medium text-zinc-900 dark:text-white">{agreement.landlord?.fullName ?? 'Not listed'}</p>
+                <p className="mt-2 font-medium text-zinc-900 dark:text-white">{agreement.landlord?.fullName ?? copyText('common.notListed')}</p>
                 {agreement.landlord?.email && <p className="mt-1 break-all text-xs text-zinc-500">{agreement.landlord.email}</p>}
                 <div className="mt-3 flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                   {hasLandlordSigned ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <Clock3 className="h-4 w-4" />}
@@ -100,9 +103,9 @@ export default function TenantAgreementSignClient({ agreement }: Props) {
               </div>
               <div className="rounded-xl border border-zinc-200 p-4 dark:border-white/[0.08]">
                 <div className="flex items-center gap-2 text-xs font-medium text-zinc-500">
-                  <UserRound className="h-4 w-4" /> Tenant
+                  <UserRound className="h-4 w-4" /> {copyText('navigation.tenant')}
                 </div>
-                <p className="mt-2 font-medium text-zinc-900 dark:text-white">{agreement.tenant?.fullName ?? 'You'}</p>
+                <p className="mt-2 font-medium text-zinc-900 dark:text-white">{agreement.tenant?.fullName ?? copyText('workflow.you')}</p>
                 {agreement.tenant?.email && <p className="mt-1 break-all text-xs text-zinc-500">{agreement.tenant.email}</p>}
                 <div className="mt-3 flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                   {hasTenantSigned ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <Clock3 className="h-4 w-4" />}
@@ -120,11 +123,11 @@ export default function TenantAgreementSignClient({ agreement }: Props) {
             <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Record summary</p>
             <div className="mt-4 space-y-4 text-sm">
               <div>
-                <p className="text-xs text-zinc-500">Signing status</p>
+                <p className="text-xs text-zinc-500">{copyText('operations.signingStatus')}</p>
                 <p className="mt-1 font-medium text-zinc-900 dark:text-white">{statusLabel(agreement.status)}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-500">Rent amount</p>
+                <p className="text-xs text-zinc-500">{copyText('operations.rentAmount')}</p>
                 <p className="mt-1 font-medium text-zinc-900 dark:text-white">{formatCurrency(agreement.rentAmount)}{agreement.rentPeriod ? ` / ${agreement.rentPeriod}` : ''}</p>
               </div>
               <div>

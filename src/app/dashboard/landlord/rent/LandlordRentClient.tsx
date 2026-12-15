@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -36,6 +37,8 @@ export default function LandlordRentClient({
   payments: Payments;
   upcomingRent: UpcomingRentRow[];
 }) {
+  const copyText = useTranslations();
+
   const [filters, setFilters] = useState(initial);
   const [dates, setDates] = useState(false);
   const [page, setPage] = useState(1);
@@ -62,7 +65,7 @@ export default function LandlordRentClient({
   return (
     <div className={`${s.workspace} ${r.workspace}`}>
       <PageHead
-        title="Rent collection"
+        title={copyText('navigation.rentCollection')}
         description="Review payments, download receipts and check what’s due next."
         actions={<PaymentExport rows={results} />}
       />
@@ -102,26 +105,26 @@ export default function LandlordRentClient({
           <section className={r.directory}>
             <div className={r.heading}>
               <h2>
-                Payment history <span>{results.length}</span>
+                {copyText('workspace.paymentHistory')} <span>{results.length}</span>
               </h2>
               {filtered && (
                 <button className={s.link} onClick={reset}>
-                  Clear filters
+                  {copyText('common.clearFilters')}
                 </button>
               )}
             </div>
             <div className={r.toolbar}>
               <SearchBox
-                placeholder="Search payments"
+                placeholder={copyText('operations.searchPayments')}
                 query={filters.query}
                 setQuery={(query) => change({ query })}
               />
               <Filter
-                label="Payment status"
+                label={copyText('common.paymentStatus')}
                 value={filters.status}
                 onChange={(status) => change({ status })}
               >
-                <option value="">All statuses</option>
+                <option value="">{copyText('common.allStatuses')}</option>
                 {['released', 'in_escrow', 'pending', 'failed', 'refunded', 'commission_held'].map(
                   (v) => (
                     <option key={v} value={v}>
@@ -131,14 +134,14 @@ export default function LandlordRentClient({
                 )}
               </Filter>
               <Filter
-                label="Payment type"
+                label={copyText('operations.paymentType')}
                 value={filters.type}
                 onChange={(type) => change({ type })}
               >
-                <option value="">All types</option>
-                <option value="rent">Rent</option>
-                <option value="caution">Caution deposit</option>
-                <option value="service_charge">Service charge</option>
+                <option value="">{copyText('common.allTypes')}</option>
+                <option value="rent">{copyText('navigation.rent')}</option>
+                <option value="caution">{copyText('common.cautionDeposit')}</option>
+                <option value="service_charge">{copyText('common.serviceCharge')}</option>
               </Filter>
               <button className={s.btn} aria-expanded={dates} onClick={() => setDates(!dates)}>
                 <SlidersHorizontal size={15} />
@@ -148,7 +151,7 @@ export default function LandlordRentClient({
             {dates && (
               <div className={r.dates}>
                 <label>
-                  From
+                  {copyText('common.from')}
                   <input
                     type="date"
                     max={filters.end}
@@ -157,7 +160,7 @@ export default function LandlordRentClient({
                   />
                 </label>
                 <label>
-                  To
+                  {copyText('common.to')}
                   <input
                     type="date"
                     min={filters.start}
@@ -194,11 +197,11 @@ export default function LandlordRentClient({
             <table className={r.table}>
               <thead>
                 <tr>
-                  <th>Tenant</th>
-                  <th>Property</th>
-                  <th>Due date</th>
-                  <th>Status</th>
-                  <th>Amount</th>
+                  <th>{copyText('navigation.tenant')}</th>
+                  <th>{copyText('common.property')}</th>
+                  <th>{copyText('common.dueDate')}</th>
+                  <th>{copyText('common.status')}</th>
+                  <th>{copyText('common.amount')}</th>
                 </tr>
               </thead>
               <tbody>

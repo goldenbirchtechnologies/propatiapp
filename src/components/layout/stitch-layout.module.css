@@ -173,7 +173,7 @@
   .footerTop { gap: 2rem; }
 }
 
-@media (max-width: 72rem) {
+@media (max-width: 87rem) {
   .nav a:nth-of-type(n+4), .more[data-size="wide"], .nav::after { display: none; }
   .more[data-size="compact"] { display: inline-flex; }
   .nav { gap: 0.5rem; }
@@ -185,7 +185,7 @@
   .toTop { margin-left: auto; }
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 65rem) {
   .mobileMenu { display: grid; }
   .nav { display: none; }
 }
@@ -224,3 +224,9 @@
 @media (max-width: 22.5rem) {
   .bar:has(.account) .wordmark { display: none; }
 }
+
+@media (max-width: 34rem) {
+  .list { display: none; }
+  .bar:has(.account) .wordmark { display: none; }
+}
+@media (max-width: 24rem) { .bar .wordmark {display:none;} }

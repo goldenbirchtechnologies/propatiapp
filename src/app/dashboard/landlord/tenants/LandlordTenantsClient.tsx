@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -68,6 +69,8 @@ function isExpiringSoon(tenant: Tenant) {
 type SortKey = 'expiry' | 'status' | 'rent-high' | 'name';
 
 export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }) {
+  const copyText = useTranslations();
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [propertyFilter, setPropertyFilter] = useState('all');
@@ -187,7 +190,7 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
   return (
     <div className={s.workspace}>
       <PageHead
-        title="Tenants"
+        title={copyText('navigation.tenants')}
         description="Track leases, rent payments and tenant verification."
         actions={
           <>
@@ -225,7 +228,7 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
             placeholder="Search tenants or properties"
           />
           <Picker label="Filter by property" value={propertyFilter} onChange={setPropertyFilter}>
-            <option value="all">All properties</option>
+            <option value="all">{copyText('navigation.allProperties')}</option>
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}
@@ -241,7 +244,7 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
             <option value="expiry">Lease expiry</option>
             <option value="status">Rent status</option>
             <option value="rent-high">Highest rent</option>
-            <option value="name">Tenant name</option>
+            <option value="name">{copyText('operations.tenantName')}</option>
           </Picker>
         </div>
         {!filtered.length ? (
@@ -253,18 +256,18 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
           >
             <Link className={s.primary} href={add}>
               <FileText size={16} />
-              Create agreement
+              {copyText('workspace.createAgreement')}
             </Link>
           </Blank>
         ) : (
           <table className={d.records}>
             <thead>
               <tr>
-                <th>Tenant</th>
+                <th>{copyText('navigation.tenant')}</th>
                 <th>Property & unit</th>
                 <th>Lease</th>
-                <th>Rent</th>
-                <th className={d.multiple}>Actions</th>
+                <th>{copyText('navigation.rent')}</th>
+                <th className={d.multiple}>{copyText('common.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -317,8 +320,8 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
                         <Link
                           className={s.iconBtn}
                           href={root + '/agreements/' + t.agreementId}
-                          aria-label="View agreement"
-                          title="View agreement"
+                          aria-label={copyText('dashboard.viewAgreement')}
+                          title={copyText('dashboard.viewAgreement')}
                         >
                           <FileText size={16} />
                         </Link>
@@ -326,7 +329,7 @@ export default function LandlordTenantsClient({ tenants }: { tenants: Tenant[] }
                           className={s.iconBtn}
                           href={profile}
                           aria-label={'View ' + t.fullName}
-                          title="View profile"
+                          title={copyText('navigation.viewProfile')}
                         >
                           <ChevronRight size={17} />
                         </Link>

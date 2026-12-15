@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -36,6 +37,8 @@ export function CategoryToggle({
   className,
   disabled = false,
 }: CategoryToggleProps) {
+  const copyText = useTranslations();
+
   const handleCategoryChange = (category: PropertyCategory) => {
     if (!disabled && category !== value) {
       onChange(category);
@@ -51,7 +54,7 @@ export function CategoryToggle({
         className
       )}
       role="radiogroup"
-      aria-label="Property category"
+      aria-label={copyText('discovery.propertyCategory')}
     >
       {/* Residential Button */}
       <button
@@ -72,7 +75,7 @@ export function CategoryToggle({
         )}
       >
         <Home className="h-4 w-4" aria-hidden="true" />
-        Residential
+        {copyText('discovery.residential')}
       </button>
 
       {/* Commercial Button */}
@@ -94,7 +97,7 @@ export function CategoryToggle({
         )}
       >
         <Building2 className="h-4 w-4" aria-hidden="true" />
-        Commercial
+        {copyText('navigation.commercial')}
       </button>
 
       {/* Short Let Button */}
@@ -116,7 +119,7 @@ export function CategoryToggle({
         )}
       >
         <Waves className="h-4 w-4" aria-hidden="true" />
-        Short Let
+        {copyText('discovery.shortLet')}
       </button>
     </div>
   );

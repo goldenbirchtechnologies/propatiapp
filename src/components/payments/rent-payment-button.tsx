@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CreditCard, Loader2 } from 'lucide-react';
@@ -24,6 +25,8 @@ export function RentPaymentButton({
   disabled = false,
   hasAgent = false,
 }: RentPaymentButtonProps) {
+  const copyText = useTranslations();
+
   const [showModal, setShowModal] = useState(false);
 
   return (
@@ -34,7 +37,7 @@ export function RentPaymentButton({
         disabled={disabled}
       >
         <CreditCard className="mr-2 h-4 w-4" />
-        Pay Now
+        {copyText('dashboard.payNow')}
       </Button>
 
       <PaymentModal

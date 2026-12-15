@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
+import { organisationInvitation } from '@/i18n/communication';
 import { sendEmail } from '@/lib/email';
 import { getAppUrl } from '@/lib/urls';
 import { MANAGER_PERMISSION_GROUPS, normalizeInvitationPermissions } from '@/lib/estate-invitation-permissions';
@@ -16,10 +17,6 @@ const propertyManagerInviteSchema = z.object({
 });
 
 const INVITE_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
-
-function escapeHtml(value: string) {
-  return value.replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character] || character);
-}
 
 async function getActiveOrgForUser(userId: string, orgId: string | null) {
   return prisma.organisation.findFirst({
@@ -36,17 +33,6 @@ async function canManageOrg(orgId: string, userId: string, role: string) {
   if (org.ownerId === userId) return true;
   const membership = await prisma.orgMember.findUnique({ where: { orgId_userId: { orgId, userId } }, select: { role: true, status: true } });
   return membership?.status === 'active' && membership.role === 'manager';
-}
-
-function invitationEmail({ managerName, organisationName, acceptUrl, message }: { managerName: string; organisationName: string; acceptUrl: string; message?: string }) {
-  const safeName = escapeHtml(managerName);
-  const safeOrganisation = escapeHtml(organisationName);
-  const safeMessage = message ? `<blockquote style="margin:20px 0;padding:12px 16px;border-left:3px solid #10b981;color:#475569">${escapeHtml(message)}</blockquote>` : '';
-  return {
-    subject: `Invitation to join ${organisationName} on PropatiBox`,
-    html: `<div style="font-family:Inter,system-ui,sans-serif;max-width:600px;margin:0 auto;color:#17211d"><p style="color:#087a59;font-weight:700">PropatiBox</p><h1 style="font-size:28px;line-height:1.15">You’re invited to join ${safeOrganisation}</h1><p>${safeName} invited you to join the estate management workspace as a property manager.</p>${safeMessage}<p>Review your access and accept the invitation to continue.</p><a href="${acceptUrl}" style="display:inline-block;background:#087a59;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Review invitation</a><p style="margin-top:24px;color:#64748b;font-size:13px">This invitation expires in 30 days. If you were not expecting it, you can ignore this email.</p></div>`,
-    text: `You’re invited to join ${organisationName} on PropatiBox.\n\n${managerName} invited you to join as a property manager.${message ? `\n\nMessage:\n${message}` : ''}\n\nReview your invitation: ${acceptUrl}\n\nThis invitation expires in 30 days.`,
-  };
 }
 
 export async function GET(request: NextRequest) {
@@ -98,7 +84,7 @@ export async function POST(request: NextRequest) {
     const activeMembersCount = await prisma.orgMember.count({ where: { orgId: activeOrg.id, status: 'active' } });
     if (activeOrg.maxSeats > 0 && activeMembersCount >= activeOrg.maxSeats) return NextResponse.json({ error: 'Seat limit reached. Upgrade plan to add more members.' }, { status: 400 });
 
-    const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true, fullName: true, email: true, avatarUrl: true } });
+    const existingUser = await prisma.user.findUnique({ where: { email }, select: { preferredLanguage: true, id: true, fullName: true, email: true, avatarUrl: true } });
     const existingMember = await prisma.orgMember.findFirst({ where: { orgId: activeOrg.id, OR: [{ email }, ...(existingUser ? [{ userId: existingUser.id }] : [])] } });
     if (existingMember?.status === 'active' && existingMember.invitationStatus !== 'revoked') return NextResponse.json({ error: 'This person is already an active member of the workspace.' }, { status: 409 });
     if (existingMember?.invitationStatus === 'pending' && existingMember.status === 'pending' && (!existingMember.invitationExpiresAt || existingMember.invitationExpiresAt > new Date())) return NextResponse.json({ error: 'An invitation is already pending for this email address.' }, { status: 409 });
@@ -139,8 +125,12 @@ export async function POST(request: NextRequest) {
 
     const acceptUrl = `${getAppUrl()}/orgs/${activeOrg.id}/invite/accept?token=${member.inviteToken}`;
     try {
-      const emailContent = invitationEmail({ managerName: user.fullName, organisationName: activeOrg.name, acceptUrl, message: validated.message });
-      await sendEmail({ to: email, subject: emailContent.subject, html: emailContent.html, text: emailContent.text });
+      await sendEmail({
+        to: email,
+        ...await organisationInvitation(existingUser?.preferredLanguage, {
+          kind: 'manager', name: user.fullName, organisation: activeOrg.name, url: acceptUrl, message: validated.message,
+        }),
+      });
     } catch (error) {
       console.error('Failed to send property manager invitation email:', error);
     }

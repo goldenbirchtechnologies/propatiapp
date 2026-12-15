@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Phone, Plus, Wrench, Clock3, ClipboardCheck, CheckCircle2 } from 'lucide-react';
@@ -72,6 +73,8 @@ function NewRequest({
   close: () => void;
   saved: () => void;
 }) {
+  const copyText = useTranslations();
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [submissionKey] = useState(() => crypto.randomUUID());
@@ -100,7 +103,7 @@ function NewRequest({
   }
   return (
     <Sheet
-      title="New maintenance request"
+      title={copyText('operations.newMaintenanceRequest')}
       description="Choose the property and describe what needs fixing."
       onClose={close}
       busy={busy}
@@ -109,16 +112,16 @@ function NewRequest({
         <div>
           <p>Add a property listing before reporting a repair.</p>
           <Link href={propertiesPath} className={s.link}>
-            View properties
+            {copyText('workspace.viewProperties')}
           </Link>
         </div>
       ) : (
         <form className={d.form} onSubmit={submit}>
           <label>
-            Property
+            {copyText('common.property')}
             <select required name="listingId" defaultValue="">
               <option value="" disabled>
-                Select a property
+                {copyText('workspace.selectAProperty')}
               </option>
               {properties.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -128,7 +131,7 @@ function NewRequest({
             </select>
           </label>
           <label>
-            Issue title
+            {copyText('workspace.issueTitle')}
             <input
               name="title"
               required
@@ -138,19 +141,19 @@ function NewRequest({
             />
           </label>
           <label>
-            Category
+            {copyText('common.category')}
             <select name="category" defaultValue="other">
               {options(categories)}
             </select>
           </label>
           <label>
-            Priority
+            {copyText('common.priority')}
             <select name="priority" defaultValue="medium">
               {options(priorities)}
             </select>
           </label>
           <label>
-            Description
+            {copyText('common.description')}
             <textarea
               name="description"
               rows={4}
@@ -162,7 +165,7 @@ function NewRequest({
           </label>
           {error && <Problem>{error}</Problem>}
           <button className={s.primary} disabled={busy}>
-            {busy ? 'Submitting…' : 'Submit request'}
+            {busy ? copyText('common.submitting') : copyText('workflow.submit')}
           </button>
         </form>
       )}
@@ -170,6 +173,8 @@ function NewRequest({
   );
 }
 export default function LandlordMaintenanceClient({ properties }: { properties: Property[] }) {
+  const copyText = useTranslations();
+
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
   const [approvalsLoading, setApprovalsLoading] = useState(true);
@@ -316,13 +321,13 @@ export default function LandlordMaintenanceClient({ properties }: { properties: 
       }}
     >
       <Plus size={17} />
-      New request
+      {copyText('navigation.newRequest')}
     </button>
   );
   return (
     <div className={s.workspace + ' ' + o.page}>
       <PageHead
-        title="Maintenance requests"
+        title={copyText('navigation.maintenanceRequests')}
         description="Track repairs and review estimates for your properties."
         actions={
           <>
@@ -400,7 +405,7 @@ export default function LandlordMaintenanceClient({ properties }: { properties: 
                         disabled={!!approvalBusyId}
                         onClick={() => setRejectingId(null)}
                       >
-                        Cancel
+                        {copyText('common.cancel')}
                       </button>
                       <button
                         className={s.remove}
@@ -424,7 +429,7 @@ export default function LandlordMaintenanceClient({ properties }: { properties: 
                         disabled={!!approvalBusyId}
                         onClick={() => setRejectingId(w.id)}
                       >
-                        Decline
+                        {copyText('public.decline')}
                       </button>
                     </>
                   )}
@@ -467,15 +472,15 @@ export default function LandlordMaintenanceClient({ properties }: { properties: 
         </div>
         <div className={d.toolbar}>
           <SearchBox query={q} setQuery={setQ} placeholder="Search requests or properties" />
-          <Picker value={statusTab} onChange={setStatusTab} label="Status">
-            <option value="all">All statuses</option>
+          <Picker value={statusTab} onChange={setStatusTab} label={copyText('common.status')}>
+            <option value="all">{copyText('common.allStatuses')}</option>
             {options(['open', 'assigned', 'in_progress', 'resolved', 'closed'])}
           </Picker>
-          <Picker value={categoryFilter} onChange={setCategoryFilter} label="Category">
-            <option value="all">All categories</option>
+          <Picker value={categoryFilter} onChange={setCategoryFilter} label={copyText('common.category')}>
+            <option value="all">{copyText('common.allCategories')}</option>
             {options(categories)}
           </Picker>
-          <Picker value={priorityFilter} onChange={setPriorityFilter} label="Priority">
+          <Picker value={priorityFilter} onChange={setPriorityFilter} label={copyText('common.priority')}>
             <option value="all">All priorities</option>
             {options(priorities)}
           </Picker>
@@ -486,7 +491,7 @@ export default function LandlordMaintenanceClient({ properties }: { properties: 
           <Problem retry={load}>{error}</Problem>
         ) : !filtered.length ? (
           <Blank
-            title="No maintenance requests yet"
+            title={copyText('operations.noMaintenanceRequestsYet')}
             icon={Wrench}
             detail="Report a repair here. Requests from tenants and property managers will also appear in this list."
             reset={
@@ -498,7 +503,7 @@ export default function LandlordMaintenanceClient({ properties }: { properties: 
             <div className={s.actions}>
               {create}
               <Link className={s.btn} href={propertiesPath}>
-                View properties
+                {copyText('workspace.viewProperties')}
               </Link>
             </div>
           </Blank>
@@ -507,12 +512,12 @@ export default function LandlordMaintenanceClient({ properties }: { properties: 
             <table className={d.records}>
               <thead>
                 <tr>
-                  <th>Request</th>
-                  <th>Priority</th>
-                  <th>Reported</th>
-                  <th>Assigned to</th>
-                  <th>Status</th>
-                  <th>Details</th>
+                  <th>{copyText('support.request')}</th>
+                  <th>{copyText('common.priority')}</th>
+                  <th>{copyText('operations.reported')}</th>
+                  <th>{copyText('common.assignedTo')}</th>
+                  <th>{copyText('common.status')}</th>
+                  <th>{copyText('common.details')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -535,13 +540,13 @@ export default function LandlordMaintenanceClient({ properties }: { properties: 
                         {t.slaState && t.slaState !== 'not_recorded' && label(t.slaState)}
                       </small>
                     </td>
-                    <td data-label="Assigned to">{t.assignedToUser?.fullName || 'Unassigned'}</td>
+                    <td data-label="Assigned to">{t.assignedToUser?.fullName || copyText('common.unassigned')}</td>
                     <td data-label="Status">
                       <Status value={t.status} />
                     </td>
                     <td>
                       <button className={s.btn} onClick={() => setSelected(t)}>
-                        View
+                        {copyText('common.view')}
                       </button>
                     </td>
                   </tr>
@@ -549,7 +554,7 @@ export default function LandlordMaintenanceClient({ properties }: { properties: 
               </tbody>
             </table>
             <footer className={d.footer}>
-              Showing {filtered.length} of {count(tickets.length, 'request')}
+              {copyText('common.showing')} {filtered.length} of {count(tickets.length, 'request')}
             </footer>
           </>
         )}

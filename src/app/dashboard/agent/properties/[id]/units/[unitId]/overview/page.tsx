@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
@@ -28,6 +29,8 @@ export default async function UnitOverviewPage({
 }: {
   params: Promise<{ id: string; unitId: string }>;
 }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -56,7 +59,7 @@ export default async function UnitOverviewPage({
       )}
       <div className={styles.columns}>
         <div className={styles.stack}>
-          <SectionCard title="Unit details">
+          <SectionCard title={copyText('sections.unitDetails')}>
             <InfoGrid
               items={[
                 { label: 'Reference', value: unit.ref },
@@ -86,7 +89,7 @@ export default async function UnitOverviewPage({
             />
             {unit.description && (
               <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800/70">
-                <p className="text-[11px] font-medium text-zinc-500">Description</p>
+                <p className="text-[11px] font-medium text-zinc-500">{copyText('common.description')}</p>
                 <p className="mt-1 whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">
                   {unit.description}
                 </p>
@@ -94,7 +97,7 @@ export default async function UnitOverviewPage({
             )}
             {unit.amenities.length > 0 && (
               <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800/70">
-                <p className="text-[11px] font-medium text-zinc-500">Features</p>
+                <p className="text-[11px] font-medium text-zinc-500">{copyText('discovery.features')}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {unit.amenities.map((amenity) => (
                     <span
@@ -111,7 +114,7 @@ export default async function UnitOverviewPage({
 
           {photos.length > 0 && (
             <SectionCard
-              title="Photos"
+              title={copyText('workflow.photos')}
               description={`${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}.`}
             >
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -128,10 +131,10 @@ export default async function UnitOverviewPage({
           )}
 
           <SectionCard
-            title="Recent activity"
+            title={copyText('workspace.recentActivity')}
             action={
               <Link href={`${base}/activity`} className={styles.jump}>
-                View all
+                {copyText('common.viewAll')}
               </Link>
             }
           >
@@ -141,7 +144,7 @@ export default async function UnitOverviewPage({
         <aside className={styles.stack}>
           <SectionCard title="Unit status">
             <StatLine
-              label="Availability"
+              label={copyText('navigation.availability')}
               value={
                 <StatusPill tone={statusTone(unit.status)}>
                   {unit.status.replaceAll('_', ' ')}
@@ -149,12 +152,12 @@ export default async function UnitOverviewPage({
               }
             />
             <StatLine
-              label="Listing"
+              label={copyText('common.listing')}
               value={
                 <StatusPill
                   tone={unit.isListed ? 'success' : unit.listingStatus ? 'warning' : 'neutral'}
                 >
-                  {unit.isListed ? 'Listed' : (unit.listingStatus?.replaceAll('_', ' ') ?? 'Not listed')}
+                  {unit.isListed ? copyText('common.listed') : (unit.listingStatus?.replaceAll('_', ' ') ?? copyText('common.notListed'))}
                 </StatusPill>
               }
             />
@@ -171,8 +174,8 @@ export default async function UnitOverviewPage({
               </p>
             ) : unit.tenant ? (
               <div className="space-y-1">
-                <StatLine label="Tenant" value={unit.tenant.fullName || unit.tenant.email} />
-                <StatLine label="Contact" value={unit.tenant.phone || unit.tenant.email} />
+                <StatLine label={copyText('navigation.tenant')} value={unit.tenant.fullName || unit.tenant.email} />
+                <StatLine label={copyText('common.contact')} value={unit.tenant.phone || unit.tenant.email} />
                 <StatLine label="Lease starts" value={formatDate(unit.leaseStartDate)} />
                 <StatLine label="Lease ends" value={formatDate(unit.leaseEndDate)} />
                 <Link

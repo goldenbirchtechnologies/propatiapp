@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
@@ -9,6 +10,8 @@ import { UnitListingActions } from './UnitListingActions';
 export const dynamic = 'force-dynamic';
 
 export default async function UnitListingPage({ params }: { params: Promise<{ id: string; unitId: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -43,7 +46,7 @@ export default async function UnitListingPage({ params }: { params: Promise<{ id
         )}
 
         <SectionCard
-          title="Listing status"
+          title={copyText('common.listingStatus')}
           description="Marketplace publication state for this unit."
           action={unit.managed ? (
             <UnitListingActions
@@ -59,7 +62,7 @@ export default async function UnitListingPage({ params }: { params: Promise<{ id
         >
           {!listing ? (
             <div className="rounded-lg border border-dashed border-zinc-200 px-4 py-8 text-center dark:border-zinc-700">
-              <p className="text-sm font-medium text-zinc-900 dark:text-white">Not listed</p>
+              <p className="text-sm font-medium text-zinc-900 dark:text-white">{copyText('common.notListed')}</p>
               <p className="mt-1 text-xs text-zinc-500">
                 {unit.occupancy === 'OCCUPIED'
                   ? 'Occupied units cannot be listed on the marketplace.'
@@ -107,11 +110,11 @@ export default async function UnitListingPage({ params }: { params: Promise<{ id
       </div>
 
       <div className="space-y-4">
-        <SectionCard title="Unit">
+        <SectionCard title={copyText('common.unit')}>
           <div className="space-y-1">
-            <StatLine label="Reference" value={unit.ref} />
-            <StatLine label="Occupancy" value={unit.occupancy.toLowerCase()} />
-            <StatLine label="Rent" value={`${formatNaira(unit.rent)}${unit.pricePeriod ? ` /${unit.pricePeriod}` : ''}`} />
+            <StatLine label={copyText('common.reference')} value={unit.ref} />
+            <StatLine label={copyText('common.occupancy')} value={unit.occupancy.toLowerCase()} />
+            <StatLine label={copyText('navigation.rent')} value={`${formatNaira(unit.rent)}${unit.pricePeriod ? ` /${unit.pricePeriod}` : ''}`} />
             <StatLine label="Marketplace eligible" value={unit.occupancy === 'VACANT' ? 'Yes — vacant' : 'No — occupied'} />
           </div>
         </SectionCard>

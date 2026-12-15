@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { useStaticLabel } from '@/i18n/labels';
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -20,6 +22,9 @@ function isActivePath(pathname: string, href: string) {
 }
 
 export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationProps) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const pathname = usePathname() || '';
   const context = getWorkspaceContext(userRole, pathname);
   const { group, tabs } = getWorkspaceTabs(userRole, pathname);
@@ -50,7 +55,7 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {showTabs ? (
           <nav ref={strip}
-            aria-label={`${group.label} sections`}
+            aria-label={copyText('sections.sections', {group: localLabel(group.label) || group.label})}
             className={cn('-mb-px flex gap-6 overflow-x-auto', isEstateFinance ? 'pb-1' : '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden')}
           >
             {tabs.map((tab) => {
@@ -67,7 +72,7 @@ export default function WorkspaceNavigation({ userRole }: WorkspaceNavigationPro
                       : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
                   )}
                 >
-                  {tab.label}
+                  {localLabel(tab.label)}
                 </Link>
               );
             })}

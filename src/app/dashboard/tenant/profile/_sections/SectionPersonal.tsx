@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SectionPanel, SaveBar, TextField, type SaveState } from '../_components/parts';
 import { ChoiceField } from '../_components/ChoiceField';
@@ -38,6 +39,8 @@ export function SectionPersonal({
   error?: string;
   onSave: (values: PersonalValues) => void;
 }) {
+  const copyText = useTranslations();
+
   const [values, setValues] = useState<PersonalValues>(initial);
   const set = <K extends keyof PersonalValues>(key: K, value: PersonalValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
@@ -45,7 +48,7 @@ export function SectionPersonal({
   return (
     <SectionPanel
       index={1}
-      title="Personal details"
+      title={copyText('onboarding.personalDetails')}
       description="Keep your personal details and place of residence up to date."
       footer={<SaveBar state={state} error={error} onSave={() => onSave(values)} />}
     >

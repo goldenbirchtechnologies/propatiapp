@@ -1,3 +1,5 @@
+import { useTranslations, useLocale } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import type { Prisma } from '@prisma/client';
 import type { ComponentProps } from 'react';
 type VerificationDetail = Prisma.VerificationGetPayload<{ include: { listing: true; verificationDocuments: true } }>;
@@ -80,6 +82,9 @@ function OverviewTab({
 }: {
   verification: VerificationDetail;
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const { overallStatus, currentLayer, l1Status, l2Status, l3Status, l4Status, l5Status, listing } = verification;
   const layers = [l1Status, l2Status, l3Status, l4Status, l5Status] as (VerificationLayerStatus | null)[];
 
@@ -111,15 +116,15 @@ function OverviewTab({
       {/* Status summary card */}
       <div className="glass-card p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <h3 className="text-lg font-semibold text-white">{listing?.title ?? 'Verification'}</h3>
+          <h3 className="text-lg font-semibold text-white">{listing?.title ?? copyText('navigation.verification')}</h3>
           <StatusBadgeUI status={overallStatus as string} />
           <Badge variant="outline" className="capitalize">{listing?.verificationTier ?? '—'} tier</Badge>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-          <div><dt className="text-zinc-500">Listing ID</dt><dd className="font-mono text-zinc-300">{listing?.id}</dd></div>
+          <div><dt className="text-zinc-500">{copyText('discovery.listingID')}</dt><dd className="font-mono text-zinc-300">{listing?.id}</dd></div>
           <div><dt className="text-zinc-500">Current Layer</dt><dd className="text-zinc-300">{currentLayer} / 5</dd></div>
-          <div><dt className="text-zinc-500">Submitted</dt><dd className="text-zinc-300">{verification.l1SubmittedAt ? new Date(verification.l1SubmittedAt).toLocaleDateString('en-NG') : '—'}</dd></div>
-          <div><dt className="text-zinc-500">Last Updated</dt><dd className="text-zinc-300">{verification.updatedAt ? new Date(verification.updatedAt).toLocaleDateString('en-NG') : '—'}</dd></div>
+          <div><dt className="text-zinc-500">{copyText('common.submitted')}</dt><dd className="text-zinc-300">{verification.l1SubmittedAt ? new Date(verification.l1SubmittedAt).toLocaleDateString(regionTag) : '—'}</dd></div>
+          <div><dt className="text-zinc-500">{copyText('common.lastUpdated')}</dt><dd className="text-zinc-300">{verification.updatedAt ? new Date(verification.updatedAt).toLocaleDateString(regionTag) : '—'}</dd></div>
         </dl>
       </div>
 
@@ -192,9 +197,11 @@ function LayersTab({ verification }: { verification: VerificationDetail }) {
 
 // ─── Documents content ────────────────────────────────────────────────────────
 function DocumentsTab({ verification }: { verification: VerificationDetail }) {
+  const copyText = useTranslations();
+
   const docs = verification.verificationDocuments ?? [];
   if (docs.length === 0) {
-    return <p className="text-sm text-zinc-400">No documents uploaded yet.</p>;
+    return <p className="text-sm text-zinc-400">{copyText('workflow.emptyUploads')}</p>;
   }
   return (
     <div className="space-y-3">
@@ -204,7 +211,7 @@ function DocumentsTab({ verification }: { verification: VerificationDetail }) {
             <p className="font-medium text-white">{(d as any).documentType}</p>
             <p className="text-xs text-zinc-500">{(d as any).fileName ?? 'No file name'} · {((d as any).fileSize ?? 0 / 1024).toFixed(1)} KB</p>
           </div>
-          <Badge variant="secondary">View</Badge>
+          <Badge variant="secondary">{copyText('common.view')}</Badge>
         </a>
       ))}
     </div>
@@ -241,6 +248,8 @@ function TimelineTab({ verification }: { verification: VerificationDetail }) {
 
 // ─── Main server component ────────────────────────────────────────────────────
 export default async function VerificationDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const copyText = await getTranslations();
+
   const userId = await resolveAuthUserId();
   if (!userId) redirect('/sign-in');
 
@@ -304,7 +313,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
         <div className="mx-auto max-w-3xl px-4 py-10">
           <div className="mb-4 flex items-center gap-2">
             <Button variant="ghost" asChild>
-              <Link href="/dashboard/verification">← Back</Link>
+              <Link href="/dashboard/verification">{copyText('workflow.back')}</Link>
             </Button>
             {statusBadge(verification.overallStatus)}
           </div>
@@ -318,7 +327,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
               priority placement in search results.
             </p>
             <Button className="mt-4" asChild>
-              <Link href={`/listings/${verification.listing?.id}`}>View Listing</Link>
+              <Link href={`/listings/${verification.listing?.id}`}>{copyText('common.viewListing')}</Link>
             </Button>
           </div>
         </div>
@@ -333,7 +342,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
         <div className="mx-auto max-w-3xl px-4 py-10">
           <div className="mb-4 flex items-center gap-2">
             <Button variant="ghost" asChild>
-              <Link href="/dashboard/verification">← Back</Link>
+              <Link href="/dashboard/verification">{copyText('workflow.back')}</Link>
             </Button>
             {statusBadge(verification.overallStatus)}
           </div>
@@ -361,7 +370,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
         <div className="mx-auto max-w-3xl px-4 py-10">
           <div className="mb-4 flex items-center gap-2">
             <Button variant="ghost" asChild>
-              <Link href="/dashboard/verification">← Back</Link>
+              <Link href="/dashboard/verification">{copyText('workflow.back')}</Link>
             </Button>
             {statusBadge(verification.overallStatus)}
           </div>
@@ -389,18 +398,18 @@ export default async function VerificationDetailPage({ params }: { params: Promi
         {/* Header */}
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <Button variant="ghost" asChild>
-            <Link href="/dashboard/verification">← Back</Link>
+            <Link href="/dashboard/verification">{copyText('workflow.back')}</Link>
           </Button>
-          <h1 className="text-2xl font-bold">{verification.listing?.title ?? 'Verification'}</h1>
+          <h1 className="text-2xl font-bold">{verification.listing?.title ?? copyText('navigation.verification')}</h1>
           {statusBadge(verification.overallStatus)}
         </div>
 
         <Tabs defaultValue="overview" className="w-full">
           <TabsList className="mb-4">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="overview">{copyText('navigation.overview')}</TabsTrigger>
             <TabsTrigger value="layers">Layers</TabsTrigger>
-            <TabsTrigger value="documents">Documents</TabsTrigger>
-            <TabsTrigger value="timeline">Timeline</TabsTrigger>
+            <TabsTrigger value="documents">{copyText('navigation.documents')}</TabsTrigger>
+            <TabsTrigger value="timeline">{copyText('workflow.timeline')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">

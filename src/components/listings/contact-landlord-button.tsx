@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCreateConversation } from '@/hooks/useMessages';
@@ -28,6 +29,8 @@ export function ContactLandlordButton({
   size = 'default',
   className,
 }: ContactLandlordButtonProps) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const createConversation = useCreateConversation();
@@ -54,7 +57,7 @@ export function ContactLandlordButton({
       if (conversationId) {
         router.push(`/dashboard/${userRole}/messages?conversationId=${encodeURIComponent(conversationId)}`);
       } else {
-        throw new Error('Failed to create conversation');
+        throw new Error(copyText('discovery.failedToCreateConversation'));
       }
     } catch (error) {
       console.error('Failed to create conversation:', error);

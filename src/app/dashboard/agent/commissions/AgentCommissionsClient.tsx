@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { AgentPageHeader, AgentSummary, AgentStatCard, Blank, ClearResults } from '../_lib/operations';
 import { account as ui, Records, Balance } from '../_lib/account';
 import { useMemo, useState } from 'react';
@@ -67,6 +68,8 @@ const STATUS_LABEL: Record<CommissionRow['status'], string> = {
 };
 
 export default function AgentCommissionsClient({ summary, agreements, transactions }: Props) {
+  const copyText = useTranslations();
+
   const [tab, setTab] = useState('all');
   const [period, setPeriod] = useState('30');
   const [query, setQuery] = useState('');
@@ -179,21 +182,21 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
   return (
     <div className={ui.page}>
       <AgentPageHeader
-        title="Commissions"
+        title={copyText('operations.commissions')}
         description="Track commission earnings and payouts across your deals."
         actions={
           <FinanceButton onClick={exportCsv} disabled={!filtered.length}>
-            <Download size={16} /> Export CSV
+            <Download size={16} /> {copyText('common.exportCsv')}
           </FinanceButton>
         }
       />
       <div className={ui.overview}>
         <div>
-          <Balance label="Wallet balance" amount={naira(summary.walletBalance)}>
+          <Balance label={copyText('workflow.wallet')} amount={naira(summary.walletBalance)}>
             <Link href="/dashboard/agent/withdrawals">
-              {summary.walletLocked ? 'Review withdrawals' : 'Withdraw funds'} <ArrowUpRight size={16} />
+              {summary.walletLocked ? 'Review withdrawals' : copyText('workspace.withdrawFunds')} <ArrowUpRight size={16} />
             </Link>
-            <Link href="/dashboard/agent/profile">Settings</Link>
+            <Link href="/dashboard/agent/profile">{copyText('navigation.settings')}</Link>
           </Balance>
           <div className={ui.trio}>
             <AgentSummary label="Commission totals">
@@ -204,7 +207,7 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
                 icon={<Percent />}
               />
               <AgentStatCard
-                label="Released"
+                label={copyText('common.released')}
                 value={naira(summary.commissionReleased)}
                 sublabel="From settled deals"
                 icon={<BadgeCheck />}
@@ -270,7 +273,7 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
             title="No commissions yet"
             action={
               <Link className={ui.primary} href="/dashboard/agent/pipeline">
-                View deal pipeline <ArrowRight />
+                {copyText('operations.viewDealPipeline')} <ArrowRight />
               </Link>
             }
           >
@@ -290,19 +293,19 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <FinanceTableHead>
-                  <FinanceTh>Deal</FinanceTh>
-                  <FinanceTh>Client</FinanceTh>
+                  <FinanceTh>{copyText('operations.deal')}</FinanceTh>
+                  <FinanceTh>{copyText('common.client')}</FinanceTh>
                   <FinanceTh>Payment reference</FinanceTh>
                   <FinanceTh align="right">Commission (NGN)</FinanceTh>
-                  <FinanceTh>Rate</FinanceTh>
-                  <FinanceTh>Status</FinanceTh>
-                  <FinanceTh>Date</FinanceTh>
-                  <FinanceTh align="center">Actions</FinanceTh>
+                  <FinanceTh>{copyText('operations.rate')}</FinanceTh>
+                  <FinanceTh>{copyText('common.status')}</FinanceTh>
+                  <FinanceTh>{copyText('common.date')}</FinanceTh>
+                  <FinanceTh align="center">{copyText('common.actions')}</FinanceTh>
                 </FinanceTableHead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                   {visible.map((r) => (
                     <FinanceTableRow key={r.id}>
-                      <FinanceTd label="Deal">
+                      <FinanceTd label={copyText('operations.deal')}>
                         <div className="max-w-[260px] truncate font-semibold text-zinc-900 dark:text-white">
                           {r.deal}
                         </div>
@@ -310,7 +313,7 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
                           {r.id.slice(0, 12).toUpperCase()}
                         </div>
                       </FinanceTd>
-                      <FinanceTd label="Client">
+                      <FinanceTd label={copyText('common.client')}>
                         <div className="max-w-[160px] truncate font-medium text-zinc-900 dark:text-white">
                           {r.client}
                         </div>
@@ -325,12 +328,12 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
                           {naira(r.amount)}
                         </span>
                       </FinanceTd>
-                      <FinanceTd label="Rate">
+                      <FinanceTd label={copyText('operations.rate')}>
                         <span className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-700 dark:bg-white/[0.06] dark:text-zinc-300">
                           <Percent className="h-3 w-3" /> {r.rate}
                         </span>
                       </FinanceTd>
-                      <FinanceTd label="Status">
+                      <FinanceTd label={copyText('common.status')}>
                         <FinanceStatus tone={STATUS_TONE[r.status]}>
                           {r.status === 'paid' ? <CheckCircle2 className="h-3 w-3" /> : null}
                           {r.status === 'escrow' ? <Lock className="h-3 w-3" /> : null}
@@ -338,12 +341,12 @@ export default function AgentCommissionsClient({ summary, agreements, transactio
                           {STATUS_LABEL[r.status]}
                         </FinanceStatus>
                       </FinanceTd>
-                      <FinanceTd label="Date">
+                      <FinanceTd label={copyText('common.date')}>
                         <span className="whitespace-nowrap text-zinc-600 dark:text-zinc-400">
                           {formatDate(r.date)}
                         </span>
                       </FinanceTd>
-                      <FinanceTd label="Actions" align="center">
+                      <FinanceTd label={copyText('common.actions')} align="center">
                         <Link
                           href={`/dashboard/agent/commission-ledger?ref=${encodeURIComponent(r.escrowRef ?? r.id)}`}
                           className="inline-block rounded p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/[0.06] dark:hover:text-white"

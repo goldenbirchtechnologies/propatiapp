@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
         type: 'system',
         title: 'Support request created',
         body: `${reference} is open. You can follow its conversation from Support.` ,
-        data: { ticketId: created.id, reference },
+        data: { ticketId: created.id, reference, messageKey: 'ticket' },
       },
     });
     return created;

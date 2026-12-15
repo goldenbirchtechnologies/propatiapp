@@ -2,6 +2,7 @@
 
 
 
+import { useTranslations } from 'next-intl';
 import { Shield, CheckCircle, Clock, ArrowRight as ArrowRightIcon, Building2 as BuildingIcon } from "lucide-react";
 import Link from 'next/link';
 import { DashboardSection } from '@/components/layout/DashboardShell';
@@ -21,6 +22,8 @@ type Verification = {
 };
 
 export default function LandlordVerifyClient({ initialVerifications }: { initialVerifications: Verification[] }) {
+  const copyText = useTranslations();
+
   const layerLabels = [
     { key: 'l1Status', label: 'Layer 1: Documents', desc: 'Title deed, survey plan, tax receipts, utility bills' },
     { key: 'l2Status', label: 'Layer 2: Identity', desc: 'NIN/BVN match with document owner' },
@@ -42,7 +45,7 @@ export default function LandlordVerifyClient({ initialVerifications }: { initial
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-heading font-semibold font-headline-sm text-zinc-900 dark:text-white tracking-tight">
-          Verifications
+          {copyText('navigation.verifications')}
         </h1>
         <p className="text-zinc-600 dark:text-zinc-400">
           Track 5-layer property verification and tier status.
@@ -60,7 +63,7 @@ export default function LandlordVerifyClient({ initialVerifications }: { initial
               Start a verification for your listings to earn the Certified badge.
             </p>
             <Link href="/dashboard/landlord/properties/new" className="btn btn-primary mt-4">
-              Add Property
+              {copyText('common.addProperty')}
             </Link>
           </div>
         ) : (
@@ -86,7 +89,7 @@ export default function LandlordVerifyClient({ initialVerifications }: { initial
                       </div>
                       <div>
                         <h3 className="text-zinc-900 dark:text-white">
-                          {v.listing?.title || 'Unknown'}
+                          {v.listing?.title || copyText('common.unknown')}
                         </h3>
                         <p className="text-zinc-600 dark:text-zinc-400">
                           {v.listing?.address}
@@ -102,7 +105,7 @@ export default function LandlordVerifyClient({ initialVerifications }: { initial
                   {/* Progress */}
                   <div className="mb-4">
                     <div className="flex items-center justify-between text-sm text-zinc-600 dark:text-zinc-400">
-                      <span>Verification progress</span>
+                      <span>{copyText('workflow.progress')}</span>
                       <span className="font-medium text-zinc-900 dark:text-white">{progress}%</span>
                     </div>
                     <div className="h-2 rounded-full bg-muted/30">

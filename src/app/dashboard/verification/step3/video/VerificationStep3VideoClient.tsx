@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,8 @@ type Props = {
 };
 
 function Step3VideoClient(props: Props) {
+  const copyText = useTranslations();
+
   const [uploading, setUploading] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [qrCode, setQrCode] = useState<string | null>(null);
@@ -64,7 +67,7 @@ function Step3VideoClient(props: Props) {
       toast.success('Video uploaded successfully');
       handleQrCode();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Upload failed');
+      toast.error(err instanceof Error ? err.message : copyText('workflow.uploadFailed'));
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -75,7 +78,7 @@ function Step3VideoClient(props: Props) {
     <div className="space-y-6">
       <div className="glass-card">
         <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
-          <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Verification Progress</h3>
+          <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{copyText('workflow.progress')}</h3>
         </div>
         <div className="p-6">
           <Progress value={progress} className="h-3" />

@@ -1,10 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, BellOff, CheckCheck, RefreshCw, X, CircleAlert } from 'lucide-react';
-import { formatNotificationTime } from '@/lib/notification-utils';
+import { useNotificationText } from '@/i18n/notifications';
 import { eventHref, eventMeta } from './events';
 import type { Notification } from './notification-card';
 import s from './notifications.module.css';
@@ -30,6 +31,9 @@ export function NotificationsDropdown({
   refreshCount,
   embedded,
 }: NotificationsDropdownProps) {
+  const copyText = useTranslations();
+
+  const localize = useNotificationText();
   const [items, setItems] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
@@ -130,10 +134,10 @@ export function NotificationsDropdown({
       className={s.panel}
       data-position={position}
       role={embedded ? undefined : 'dialog'}
-      aria-label={embedded ? undefined : 'Notifications'}
+      aria-label={embedded ? undefined : copyText('navigation.notifications')}
     >
       <header>
-        <h2>Notifications</h2>
+        <h2>{copyText('navigation.notifications')}</h2>
         <button
           type="button"
           onClick={() => setRevision((v) => v + 1)}
@@ -148,10 +152,10 @@ export function NotificationsDropdown({
       </header>
       <div className={s.filters}>
         <button aria-pressed={!unread} disabled={!!busy} onClick={() => setUnread(false)}>
-          All
+          {copyText('common.all')}
         </button>
         <button aria-pressed={unread} disabled={!!busy} onClick={() => setUnread(true)}>
-          Unread {total > 0 && <span>{total}</span>}
+          {copyText('dashboard.unread')} {total > 0 && <span>{total}</span>}
         </button>
         {total > 0 && (
           <button className={s.mark} onClick={() => markRead()} disabled={loading || !!busy}>
@@ -165,11 +169,11 @@ export function NotificationsDropdown({
           <div role="alert" className={s.notice}>
             <CircleAlert size={23} />
             {error}
-            <button onClick={() => setRevision((v) => v + 1)}>Refresh</button>
+            <button onClick={() => setRevision((v) => v + 1)}>{copyText('common.refresh')}</button>
           </div>
         )}
         {loading ? (
-          <div aria-label="Loading notifications">
+          <div aria-label={copyText('dashboard.loadingNotifications')}>
             {[1, 2, 3].map((i) => (
               <div key={i} className={s.skeleton} />
             ))}
@@ -177,11 +181,12 @@ export function NotificationsDropdown({
         ) : !items.length && !error ? (
           <div className={s.notice}>
             <BellOff size={24} />
-            {unread ? 'You’re all caught up' : 'No notifications yet'}
+            {unread ? copyText('dashboard.youReAllCaughtUp') : copyText('dashboard.noNotificationsYet')}
           </div>
         ) : (
           items.map((item) => {
-            const { icon: Icon, category, title } = eventMeta(item);
+            const { icon: Icon, category, title: fallback } = eventMeta(item);
+            const {title, body, when} = localize(item, fallback);
             return (
               <button
                 key={item.id}
@@ -197,14 +202,14 @@ export function NotificationsDropdown({
                 <span className={s.copy}>
                   <span className={s.line}>
                     <strong>{title}</strong>
-                    <time>{formatNotificationTime(item.createdAt)}</time>
+                    <time>{when}</time>
                     {!item.read && (
                       <i>
-                        <span className="sr-only">Unread</span>
+                        <span className="sr-only">{copyText('dashboard.unread')}</span>
                       </i>
                     )}
                   </span>
-                  <span className={expanded === item.id ? '' : 'line-clamp-2'}>{item.body}</span>
+                  <span className={expanded === item.id ? '' : 'line-clamp-2'}>{body}</span>
                 </span>
               </button>
             );

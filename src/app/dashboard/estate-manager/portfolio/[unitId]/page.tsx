@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useParams, useRouter } from 'next/navigation';
 import { useListings } from '@/hooks/useListings';
 import { useOrganizationTickets } from '@/hooks/useOrganizationTickets';
@@ -24,6 +25,9 @@ import {
 import Link from 'next/link';
 
 export default function UnitDetailPage() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const params = useParams();
   const router = useRouter();
   const unitId = params.unitId as string;
@@ -97,7 +101,7 @@ export default function UnitDetailPage() {
             onClick={() => router.back()}
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
+            {copyText('common.back')}
           </Button>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">{listing.title}</h1>
@@ -111,7 +115,7 @@ export default function UnitDetailPage() {
           <Button variant="outline" asChild>
             <Link href={`/listings/${listing.id}/edit`}>
               <Edit className="mr-2 h-4 w-4" />
-              Edit Unit
+              {copyText('workflow.editUnit')}
             </Link>
           </Button>
           {isOccupied && (
@@ -128,17 +132,17 @@ export default function UnitDetailPage() {
           </div>
           <div className="p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-zinc-600 dark:text-zinc-400">Property Type</span>
+              <span className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.propertyType')}</span>
               <Badge variant="secondary">{listing.propertyType || 'N/A'}</Badge>
             </div>
             <Separator />
             <div className="flex items-center justify-between">
-              <span className="text-sm text-zinc-600 dark:text-zinc-400">Listing Type</span>
+              <span className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('workflow.listingType')}</span>
               <Badge>{listing.listingType}</Badge>
             </div>
             <Separator />
             <div className="flex items-center justify-between">
-              <span className="text-sm text-zinc-600 dark:text-zinc-400">Status</span>
+              <span className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.status')}</span>
               <Badge
                 variant={
                   listing.status === 'active'
@@ -153,23 +157,23 @@ export default function UnitDetailPage() {
             </div>
             <Separator />
             <div className="flex items-center justify-between">
-              <span className="text-sm text-zinc-600 dark:text-zinc-400">Occupancy</span>
+              <span className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.occupancy')}</span>
               <Badge variant={isOccupied ? 'success' : 'secondary'}>
-                {isOccupied ? 'Occupied' : 'Vacant'}
+                {isOccupied ? copyText('common.occupied') : copyText('common.vacant')}
               </Badge>
             </div>
             <Separator />
             <div className="grid grid-cols-3 gap-4 pt-2">
               <div>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">Bedrooms</p>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.bedrooms')}</p>
                 <p className="text-lg font-semibold">{listing.bedrooms || 0}</p>
               </div>
               <div>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">Bathrooms</p>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.bathrooms')}</p>
                 <p className="text-lg font-semibold">{listing.bathrooms || 0}</p>
               </div>
               <div>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">Parking</p>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.parking')}</p>
                 <p className="text-lg font-semibold">{listing.parkingSpaces || 0}</p>
               </div>
             </div>
@@ -188,22 +192,22 @@ export default function UnitDetailPage() {
             {currentTenant ? (
               <div className="space-y-3">
                 <div>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400">Name</p>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.name')}</p>
                   <p className="font-medium">{currentTenant.fullName}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400">Email</p>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.email')}</p>
                   <p className="font-medium">{currentTenant.email}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400">Phone</p>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.phone')}</p>
                   <p className="font-medium">{currentTenant.phone || '—'}</p>
                 </div>
                 {unit.leaseStartDate && (
                 <div>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">Move-in Date</p>
                   <p className="font-medium">
-                    {new Date(unit.leaseStartDate).toLocaleDateString('en-NG')}
+                    {new Date(unit.leaseStartDate).toLocaleDateString(regionTag)}
                   </p>
                 </div>
                 )}
@@ -214,7 +218,7 @@ export default function UnitDetailPage() {
             ) : (
               <div className="text-center py-8">
                 <Users className="h-12 w-12 mx-auto mb-2 text-zinc-600 dark:text-zinc-400 opacity-50" />
-                <p className="text-zinc-600 dark:text-zinc-400">No tenant assigned</p>
+                <p className="text-zinc-600 dark:text-zinc-400">{copyText('operations.noTenantAssigned')}</p>
                 <Button variant="outline" className="mt-4">
                   Assign Tenant
                 </Button>
@@ -238,23 +242,23 @@ export default function UnitDetailPage() {
               <div>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400">Start Date</p>
                 <p className="font-medium">
-                  {new Date(lease.startDate).toLocaleDateString('en-NG')}
+                  {new Date(lease.startDate).toLocaleDateString(regionTag)}
                 </p>
               </div>
               <div>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400">End Date</p>
                 <p className="font-medium">
-                  {new Date(lease.endDate).toLocaleDateString('en-NG')}
+                  {new Date(lease.endDate).toLocaleDateString(regionTag)}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">Rent Amount</p>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('operations.rentAmount')}</p>
                 <p className="font-medium">
                   ₦{Number(lease.rentAmount || 0).toLocaleString()}/month
                 </p>
               </div>
               <div>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">Status</p>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.status')}</p>
                 <Badge variant="default">{lease.status}</Badge>
               </div>
             </div>
@@ -271,7 +275,7 @@ export default function UnitDetailPage() {
           </h3>
           <Button size="sm" asChild>
             <Link href={`/dashboard/estate-manager/maintenance`}>
-              Create Ticket
+              {copyText('support.createTicket')}
             </Link>
           </Button>
         </div>
@@ -286,7 +290,7 @@ export default function UnitDetailPage() {
                   <div>
                     <p className="font-medium">{ticket.title}</p>
                     <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                      {ticket.category} • {new Date(ticket.createdAt).toLocaleDateString('en-NG')}
+                      {ticket.category} • {new Date(ticket.createdAt).toLocaleDateString(regionTag)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -312,7 +316,7 @@ export default function UnitDetailPage() {
         <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
           <h3 className="text-lg font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
             <DollarSign className="h-5 w-5" />
-            Payment History
+            {copyText('workspace.paymentHistory')}
           </h3>
         </div>
         <div className="p-6">

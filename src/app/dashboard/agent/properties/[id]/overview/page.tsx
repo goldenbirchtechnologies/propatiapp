@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
@@ -32,6 +33,8 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function EstateOverviewPage({ params }: { params: Promise<{ id: string }> }) {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect(getRoleRedirectPath(user.role));
@@ -62,10 +65,10 @@ export default async function EstateOverviewPage({ params }: { params: Promise<{
       <div className={styles.columns}>
         <div className={styles.stack}>
           <SectionCard
-            title="Property details"
+            title={copyText('common.propertyDetails')}
             action={
               <Link href={`${base}/information`} className={styles.jump}>
-                {can('edit_property') ? 'Edit details' : 'All details'} <ArrowRight size={14} />
+                {can('edit_property') ? copyText('workflow.edit') : copyText('discovery.allDetails')} <ArrowRight size={14} />
               </Link>
             }
           >
@@ -97,7 +100,7 @@ export default async function EstateOverviewPage({ params }: { params: Promise<{
             />
             {estate.description && (
               <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800/70">
-                <p className="text-[11px] font-medium text-zinc-500">Description</p>
+                <p className="text-[11px] font-medium text-zinc-500">{copyText('common.description')}</p>
                 <p className="mt-1 whitespace-pre-line text-sm text-zinc-700 dark:text-zinc-300">
                   {estate.description}
                 </p>
@@ -106,10 +109,10 @@ export default async function EstateOverviewPage({ params }: { params: Promise<{
           </SectionCard>
 
           <SectionCard
-            title="Recent activity"
+            title={copyText('workspace.recentActivity')}
             action={
               <Link href={`${base}/activity`} className={styles.jump}>
-                View all <ArrowRight size={14} />
+                {copyText('common.viewAll')} <ArrowRight size={14} />
               </Link>
             }
           >
@@ -118,12 +121,12 @@ export default async function EstateOverviewPage({ params }: { params: Promise<{
           <div className={styles.actions}>
             {can('manage_inspections') && (
               <Link href={`${base}/inspections`} className={styles.secondary}>
-                <CalendarClock size={16} /> Schedule inspection
+                <CalendarClock size={16} /> {copyText('common.scheduleInspection')}
               </Link>
             )}
             {can('contact_owner') && (
               <Link href={`${base}/owner`} className={styles.secondary}>
-                Contact owner
+                {copyText('operations.contactOwner')}
               </Link>
             )}
             {can('view_financials') && (
@@ -143,11 +146,11 @@ export default async function EstateOverviewPage({ params }: { params: Promise<{
             }
           >
             <StatLine
-              label="Owner"
+              label={copyText('common.owner')}
               value={estate.owner?.fullName || estate.owner?.email || 'Not provided'}
             />
             <StatLine
-              label="Mandate"
+              label={copyText('operations.mandate')}
               value={
                 estate.mandate.type === 'direct'
                   ? 'Direct listing'
@@ -157,13 +160,13 @@ export default async function EstateOverviewPage({ params }: { params: Promise<{
               }
             />
             <StatLine
-              label="Status"
+              label={copyText('common.status')}
               value={
                 <StatusPill tone={statusTone(estate.mandate.status)}>{estate.mandate.status}</StatusPill>
               }
             />
             <StatLine label="Starts" value={formatDate(estate.mandate.effectiveFrom)} />
-            <StatLine label="Expires" value={formatDate(estate.mandate.effectiveUntil)} />
+            <StatLine label={copyText('common.expires')} value={formatDate(estate.mandate.effectiveUntil)} />
           </SectionCard>
           <SectionCard title={`Your permissions (${estate.permissions.capabilities.length})`}>
             <ul className="space-y-2.5">

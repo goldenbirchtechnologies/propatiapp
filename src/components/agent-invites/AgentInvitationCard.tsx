@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiEndpoints } from '@/lib/api';
@@ -15,6 +16,9 @@ type Props = {
 };
 
 export default function AgentInvitationCard({ email }: Props) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [invites, setInvites] = useState<AgentInvite[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
@@ -84,7 +88,7 @@ export default function AgentInvitationCard({ email }: Props) {
                 {invite.sender?.fullName || 'A landlord'} invited you to manage their listings. Accepting this will add you as their agent.
               </p>
               <p className="text-xs text-zinc-400 mt-2">
-                Sent {new Date(invite.createdAt).toLocaleDateString('en-NG')}
+                {copyText('common.sent')} {new Date(invite.createdAt).toLocaleDateString(regionTag)}
               </p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">

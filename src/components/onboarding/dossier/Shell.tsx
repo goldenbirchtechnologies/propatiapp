@@ -1,5 +1,8 @@
 'use client';
 
+import { useStaticLabel } from '@/i18n/labels';
+import { useTranslations } from 'next-intl';
+import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import * as React from 'react';
 import { ArrowLeft, ArrowRight, Check, Lock, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -54,6 +57,9 @@ export function DossierShell({
   variant = 'page',
   saveState = 'saved',
 }: DossierShellProps) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const meta = ROLE_META[role];
   const total = steps.length;
   const weights = meta?.stepWeights ?? {};
@@ -79,7 +85,7 @@ export function DossierShell({
             <PropatiBoxLogo size="sm" href={null} />
             <div className="min-w-0 border-l border-[var(--outline-variant)]/60 pl-3">
               <p className="dossier-eyebrow truncate text-[var(--on-surface-variant)]">
-                {meta?.label ?? 'Account'} intake
+                {copyText('setupSteps.roleIntake', { role: localLabel(meta?.label) ?? copyText('navigation.account') })}
               </p>
             </div>
           </div>
@@ -88,9 +94,10 @@ export function DossierShell({
             <span className="hidden sm:inline-flex">
               <StepCounter index={activeIndex} total={total} progress={progress} />
             </span>
+            <LocaleSwitcher />
             <SaveState state={saveState} />
             <DButton variant="ghost" size="sm" onClick={onExit} className="h-8">
-              Save &amp; exit
+              {copyText('onboarding.saveAndExit')}
             </DButton>
           </div>
         </div>
@@ -113,9 +120,9 @@ export function DossierShell({
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
           <div className="min-w-0 max-w-[62ch]">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <DPill tone="mint">{meta?.label ?? 'Account'}</DPill>
+              <DPill tone="mint">{localLabel(meta?.label) ?? copyText('navigation.account')}</DPill>
               <DPill tone="danger">
-                <ShieldCheck className="h-3 w-3" /> Intake
+                <ShieldCheck className="h-3 w-3" /> {copyText('setupSteps.intake')}
               </DPill>
             </div>
             <h1
@@ -124,11 +131,11 @@ export function DossierShell({
                 isModal ? 'text-[22px]' : 'text-[28px] md:text-[32px] md:tracking-[-0.01em]'
               )}
             >
-              {meta?.title ?? 'Account onboarding'}
+              {localLabel(meta?.title) ?? copyText('setupSteps.accountOnboarding')}
             </h1>
             {isModal ? null : (
               <p className="mt-2 text-[14px] leading-[1.55] text-[var(--on-surface-variant)]">
-                {meta?.subtitle}
+                {localLabel(meta?.subtitle)}
               </p>
             )}
           </div>
@@ -179,7 +186,8 @@ function StepCounter({
 }
 
 function SaveState({ state }: { state: 'saved' | 'saving' | 'error' }) {
-  const copy = state === 'saving' ? 'Saving…' : state === 'error' ? 'Save failed' : 'Saved';
+  const copyText = useTranslations();
+  const copy = state === 'saving' ? copyText('common.saving') : state === 'error' ? copyText('setupSteps.saveFailed') : copyText('common.saved');
   const tone = state === 'error' ? 'text-[#ba1a1a]' : 'text-[var(--on-surface-variant)]';
   return (
     <span className={cn('hidden items-center gap-1 text-[11px] font-medium sm:inline-flex', tone)} aria-live="polite">
@@ -204,15 +212,18 @@ function StepPipeline({
   maxReachableIndex: number;
   onSelectStep: (index: number) => void;
 }) {
+  const copyText = useTranslations();
+
+  const localLabel = useStaticLabel();
   const labels = ROLE_META[role]?.stepLabels ?? {};
 
   return (
-    <nav aria-label="Onboarding steps" className="mt-6">
+    <nav aria-label={copyText('setupSteps.onboardingSteps')} className="mt-6">
       <ol className="custom-scrollbar -mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-1">
         {steps.map((step, i) => {
           const active = i === activeIndex;
           const reachable = i <= maxReachableIndex;
-          const label = labels[step.id] ?? step.title;
+          const label = localLabel(labels[step.id] ?? step.title)!;
 
           return (
             <li key={step.id} className="flex shrink-0 items-center">
@@ -295,20 +306,22 @@ export function DossierNav({
   isLast: boolean;
   blocked: boolean;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <DButton variant="ghost" size="md" onClick={onBack} disabled={backDisabled || busy}>
-        <ArrowLeft className="h-4 w-4" /> Back
+        <ArrowLeft className="h-4 w-4" /> {copyText('common.back')}
       </DButton>
 
       <div className="flex items-center gap-2">
         {blocked ? (
           <span className="hidden items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#93000a] sm:inline-flex">
-            <Lock className="h-3 w-3" /> Skipped step blocking
+            <Lock className="h-3 w-3" /> {copyText('setupSteps.skippedStepBlocking')}
           </span>
         ) : null}
         <DButton size="md" onClick={onNext} disabled={busy}>
-          {isLast ? 'Complete onboarding' : 'Continue'}
+          {isLast ? copyText('setupSteps.completeOnboarding') : copyText('common.continue')}
           {!busy ? <ArrowRight className="h-4 w-4" /> : null}
         </DButton>
       </div>

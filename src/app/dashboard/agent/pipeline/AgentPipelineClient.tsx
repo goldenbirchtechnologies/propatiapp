@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import biz from '@/components/agent/workspace/business.module.css';
 import { useMemo, useState } from 'react';
@@ -84,6 +85,8 @@ export default function AgentPipelineClient({
   initialView?: View;
   allDealsMode?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const [view, setView] = useState<View>(initialView);
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState<StageId | 'all'>('all');
@@ -227,7 +230,7 @@ export default function AgentPipelineClient({
       <AgentPageHeader
         title={
           allDealsMode
-            ? 'All deals'
+            ? copyText('navigation.allDeals')
             : typeFilter === 'all'
               ? 'Deal pipeline'
               : `${PIPELINE_TYPE_LABELS[typeFilter]} transactions`
@@ -243,14 +246,14 @@ export default function AgentPipelineClient({
         actions={
           <>
             <SecondaryAction icon={<Download className="h-4 w-4" />} onClick={exportCsv}>
-              Export CSV
+              {copyText('common.exportCsv')}
             </SecondaryAction>
             <Link
               href="/dashboard/agent/agreements/new"
               className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-[var(--sovereign-hover)] active:scale-[0.98] dark:bg-primary dark:text-zinc-900 dark:hover:bg-[#4edea3]"
             >
               <Plus className="h-4 w-4" />
-              <span>New agreement</span>
+              <span>{copyText('workspace.newAgreement')}</span>
             </Link>
           </>
         }
@@ -265,7 +268,7 @@ export default function AgentPipelineClient({
           sublabel={`${stats.active} active · ${stats.closed} closed`}
         />
         <AgentStatCard
-          label="Pipeline value"
+          label={copyText('operations.pipelineValue')}
           value={formatNairaCompact(stats.grossValue)}
           icon={<Wallet />}
           sublabel="Gross mandate value"
@@ -375,7 +378,7 @@ export default function AgentPipelineClient({
               }}
               className="ml-1 text-[13px] font-medium text-[var(--sovereign-hover)] hover:underline dark:text-[#4edea3]"
             >
-              Reset filters
+              {copyText('common.resetFilters')}
             </button>
           )}
         </div>
@@ -428,12 +431,14 @@ function KanbanView({
   filteredEmpty: boolean;
   onClearFilters: () => void;
 }) {
+  const copyText = useTranslations();
+
   if (emptyAll) {
     return (
       <AgentCard>
         <AgentEmptyState
           icon={<Inbox className="h-12 w-12" />}
-          title="No transactions yet"
+          title={copyText('workflow.emptyTransactions')}
           description="Create or open an agreement to start tracking deal progress."
           action={
             <Link
@@ -441,7 +446,7 @@ function KanbanView({
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white dark:text-zinc-900"
             >
               <Plus className="h-4 w-4" />
-              Create agreement
+              {copyText('workspace.createAgreement')}
             </Link>
           }
         />
@@ -456,7 +461,7 @@ function KanbanView({
           icon={<Inbox className="h-8 w-8" />}
           title="No transactions match these filters"
           description="Change the stage, deal type or search filters to widen the pipeline."
-          action={<SecondaryAction onClick={onClearFilters}>Clear filters</SecondaryAction>}
+          action={<SecondaryAction onClick={onClearFilters}>{copyText('common.clearFilters')}</SecondaryAction>}
         />
       </AgentCard>
     );
@@ -482,7 +487,7 @@ function KanbanView({
                   </h2>
                 </div>
                 <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                  {stageDeals.length} {stageDeals.length === 1 ? 'Deal' : 'Deals'}
+                  {stageDeals.length} {stageDeals.length === 1 ? copyText('operations.deal') : 'Deals'}
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
@@ -510,6 +515,8 @@ function KanbanView({
 }
 
 function DealCard({ deal, stage }: { deal: DealRecord; stage: StageId }) {
+  const copyText = useTranslations();
+
   const [menuOpen, setMenuOpen] = useState(false);
   const status = statusMeta(deal.status);
   const type = typeMeta(deal.type);
@@ -537,7 +544,7 @@ function DealCard({ deal, stage }: { deal: DealRecord; stage: StageId }) {
             <>
               <button
                 type="button"
-                aria-label="Close menu"
+                aria-label={copyText('navigation.closeMenu')}
                 className="fixed inset-0 z-10 cursor-default"
                 onClick={() => setMenuOpen(false)}
               />
@@ -563,7 +570,7 @@ function DealCard({ deal, stage }: { deal: DealRecord; stage: StageId }) {
                     href={`/dashboard/agent/listings`}
                     className="flex items-center gap-2 px-3 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   >
-                    <MapPin className="h-3.5 w-3.5" /> View listing
+                    <MapPin className="h-3.5 w-3.5" /> {copyText('common.viewListing')}
                   </Link>
                 ) : null}
                 {deal.pdfUrl ? (
@@ -584,7 +591,7 @@ function DealCard({ deal, stage }: { deal: DealRecord; stage: StageId }) {
 
       <div className="min-w-0">
         <h3 className="truncate text-sm font-semibold text-zinc-900 transition-colors group-hover:text-[var(--sovereign-hover)] dark:text-white dark:group-hover:text-[#4edea3]">
-          {deal.property?.title ?? 'Untitled listing'}
+          {deal.property?.title ?? copyText('workspace.untitledListing')}
         </h3>
         {deal.property?.address ? (
           <span className="mt-0.5 block truncate text-[13px] text-zinc-500 dark:text-zinc-400">
@@ -610,7 +617,7 @@ function DealCard({ deal, stage }: { deal: DealRecord; stage: StageId }) {
           </div>
           {deal.headTenantVerified ? (
             <span className="inline-flex shrink-0 items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-              <ShieldCheck className="h-3 w-3" /> Verified
+              <ShieldCheck className="h-3 w-3" /> {copyText('common.verified')}
             </span>
           ) : null}
         </div>
@@ -645,7 +652,7 @@ function DealCard({ deal, stage }: { deal: DealRecord; stage: StageId }) {
         <ToneBadge className={type.className}>{type.label}</ToneBadge>
         {stage === 'agreements' && deal.stampDutyAmount ? (
           <ToneBadge className="bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-            <Receipt className="h-3 w-3" /> Stamp duty
+            <Receipt className="h-3 w-3" /> {copyText('common.stampDuty')}
           </ToneBadge>
         ) : null}
       </div>
@@ -700,12 +707,14 @@ function LedgerView({
   filteredEmpty: boolean;
   onClearFilters: () => void;
 }) {
+  const copyText = useTranslations();
+
   if (emptyAll) {
     return (
       <AgentCard>
         <AgentEmptyState
           icon={<Table2 className="h-12 w-12" />}
-          title="No transactions yet"
+          title={copyText('workflow.emptyTransactions')}
           description="Create an agreement to start tracking transactions in the ledger."
           action={
             <Link
@@ -713,7 +722,7 @@ function LedgerView({
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-white dark:text-zinc-900"
             >
               <Plus className="h-4 w-4" />
-              Create agreement
+              {copyText('workspace.createAgreement')}
             </Link>
           }
         />
@@ -733,7 +742,7 @@ function LedgerView({
           icon={<Table2 className="h-8 w-8" />}
           title="No transactions match these filters"
           description="Change the stage, deal type or search filters to widen the ledger."
-          action={<SecondaryAction onClick={onClearFilters}>Clear filters</SecondaryAction>}
+          action={<SecondaryAction onClick={onClearFilters}>{copyText('common.clearFilters')}</SecondaryAction>}
         />
       </AgentTableWrap>
     );
@@ -754,9 +763,9 @@ function LedgerView({
             <AgentTh>Deal Type</AgentTh>
             <AgentTh className="text-right">Value (₦)</AgentTh>
             <AgentTh className="text-right">Caution / EOI</AgentTh>
-            <AgentTh>Stage</AgentTh>
+            <AgentTh>{copyText('common.stage')}</AgentTh>
             <AgentTh>Statutory &amp; Escrow</AgentTh>
-            <AgentTh className="text-right">Actions</AgentTh>
+            <AgentTh className="text-right">{copyText('common.actions')}</AgentTh>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
@@ -769,7 +778,7 @@ function LedgerView({
                 <AgentTd>
                   <div className="flex flex-col">
                     <span className="font-semibold text-zinc-900 dark:text-white">
-                      {deal.property?.title ?? 'Untitled listing'}
+                      {deal.property?.title ?? copyText('workspace.untitledListing')}
                     </span>
                     <span className="font-mono-numeric text-xs text-zinc-500">
                       {deal.reference}
@@ -826,7 +835,7 @@ function LedgerView({
                     href={`/dashboard/agent/deals/${deal.id}`}
                     className="inline-flex items-center gap-0.5 text-[13px] font-medium text-[var(--sovereign-hover)] hover:underline dark:text-[#4edea3]"
                   >
-                    Details
+                    {copyText('common.details')}
                     <ChevronRight className="h-3.5 w-3.5" />
                   </Link>
                 </AgentTd>

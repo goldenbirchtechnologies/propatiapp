@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { CircleCheck, ArrowRight, Info } from 'lucide-react';
@@ -22,6 +23,8 @@ import {
 } from '@/lib/tenant-payments';
 
 export default function TenantOverdueClient({ data }: { data: TenantFinanceData }) {
+  const copyText = useTranslations();
+
   const [currency, setCurrency] = useState('NGN');
   const [property, setProperty] = useState('');
   const [invoice, setInvoice] = useState<InvoiceRecord | null>(null);
@@ -42,7 +45,7 @@ export default function TenantOverdueClient({ data }: { data: TenantFinanceData 
   return (
     <FinanceLayout
       view="overdue"
-      title="Overdue payments"
+      title={copyText('navigation.overduePayments')}
       description="Review outstanding invoices and available payment options."
       actions={
         <Link href="/dashboard/tenant/payments/statements" className="finance-button">
@@ -112,7 +115,7 @@ export default function TenantOverdueClient({ data }: { data: TenantFinanceData 
         <section className="finance-success">
           <CircleCheck size={48} strokeWidth={1.4} />
           <div>
-            <h2>{allOverdue.length ? 'Nothing overdue in this view' : 'You’re all caught up'}</h2>
+            <h2>{allOverdue.length ? 'Nothing overdue in this view' : copyText('dashboard.youReAllCaughtUp')}</h2>
             <p>
               {allOverdue.length
                 ? 'There are no overdue invoices for the selected property and currency. Other accounts may still need attention.'
@@ -125,7 +128,7 @@ export default function TenantOverdueClient({ data }: { data: TenantFinanceData 
               </p>
             )}
             <Link className="finance-button primary" href="/dashboard/tenant/payments">
-              Back to payments
+              {copyText('workflow.backPayments')}
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -139,7 +142,7 @@ export default function TenantOverdueClient({ data }: { data: TenantFinanceData 
             className="finance-link"
             href={`mailto:support@propati.ng?subject=${encodeURIComponent('Invoice payment reconciliation')}`}
           >
-            Contact support
+            {copyText('common.contactSupport')}
           </a>{' '}
           with your invoice reference and payment confirmation so your records can be checked.
         </p>

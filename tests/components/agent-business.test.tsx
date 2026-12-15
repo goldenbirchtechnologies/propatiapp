@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup } from './render-localized';
 import { describe, expect, it, vi } from 'vitest';
 import AgentWorkspaceNavigation from '@/components/layout/AgentWorkspaceNavigation';
 import AgentAnalyticsClient from '@/app/dashboard/agent/analytics/AgentAnalyticsClient';

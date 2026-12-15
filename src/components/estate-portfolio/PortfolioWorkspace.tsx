@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { FileUp, Landmark, Plus, RefreshCw } from 'lucide-react';
@@ -17,6 +18,8 @@ import {
 import type { EstateOption, ListingRecord, ListingsResponse, BuildingListResponse, PortfolioTab } from './types';
 
 export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId, openUnitComposer = false }: { initialTab?: PortfolioTab; initialBuildingId?: string; openUnitComposer?: boolean }) {
+  const copyText = useTranslations();
+
   const { organization, loading } = useActiveOrganization();
   const { orgId } = useActiveOrganizationId();
   const [tab, setTab] = useState<PortfolioTab>(initialTab);
@@ -116,7 +119,7 @@ export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId
       <NoOrgState
         title="No organisation selected"
         description="Create or link an estate-management organisation to build a verified property portfolio."
-        actionLabel="Create Organisation"
+        actionLabel={copyText('operations.createOrganisation')}
         actionHref="/dashboard/estate-manager/organizations/new"
         secondaryLabel="Link Organisation"
         secondaryHref="/dashboard/estate-manager/invite-property-manager"
@@ -137,13 +140,13 @@ export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId
               <FileUp size={16} /> Import
             </Link>
             {['portfolio', 'units'].includes(tab) && <button type="button" onClick={requestUnitComposer} className={tab === 'units' ? primaryButtonClass : secondaryButtonClass}>
-              <Plus size={16} /> Add unit
+              <Plus size={16} /> {copyText('common.addUnit')}
             </button>}
             {['portfolio', 'buildings'].includes(tab) && <Link href="/dashboard/estate-manager/portfolio/buildings/new" className={primaryButtonClass}>
-              <Plus size={16} /> Add building
+              <Plus size={16} /> {copyText('operations.addBuilding')}
             </Link>}
             {tab === 'listings' && <Link href="/dashboard/estate-manager/listings/new" className={primaryButtonClass}>
-              <Plus size={16} /> Create listing
+              <Plus size={16} /> {copyText('common.createListing')}
             </Link>}
           </div>
         </div>
@@ -162,7 +165,7 @@ export function PortfolioWorkspace({ initialTab = 'portfolio', initialBuildingId
           <div className="mb-5">
             <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/20 bg-amber-500/[0.045] px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
               <span>{directoryError}</span>
-              <button type="button" onClick={() => window.location.reload()} className="inline-flex items-center gap-1 text-xs font-semibold"><RefreshCw className="h-3.5 w-3.5" /> Retry</button>
+              <button type="button" onClick={() => window.location.reload()} className="inline-flex items-center gap-1 text-xs font-semibold"><RefreshCw className="h-3.5 w-3.5" /> {copyText('common.retry')}</button>
             </div>
           </div>
         )}

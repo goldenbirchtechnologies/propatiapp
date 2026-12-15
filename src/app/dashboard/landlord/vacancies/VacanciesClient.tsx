@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -100,6 +101,8 @@ export default function VacanciesClient({
   rows: Vacancy[];
   publishBlocked: boolean;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [refreshing, startTransition] = useTransition();
   const [pending, setPending] = useState<Vacancy[]>([]);
@@ -152,7 +155,7 @@ export default function VacanciesClient({
         const json = await res.json();
         if (!res.ok || json.data?.status !== status)
           throw new Error(
-            json.issues?.join(' ') || json.message || json.error || 'Could not update listing.'
+            json.issues?.join(' ') || json.message || json.error || copyText('operations.couldNotUpdateListing')
           );
       } catch (err) {
         failures.push(
@@ -173,7 +176,7 @@ export default function VacanciesClient({
   return (
     <div className={s.workspace}>
       <PageHead
-        title="Vacancies"
+        title={copyText('sections.vacancies')}
         description="Manage available spaces and marketplace listings."
         actions={
           <>
@@ -183,11 +186,11 @@ export default function VacanciesClient({
               onClick={() => download(filtered)}
             >
               <Download size={16} />
-              Export CSV
+              {copyText('common.exportCsv')}
             </button>
             <Link className={s.primary} href={newListing}>
               <Plus size={16} />
-              Create listing
+              {copyText('common.createListing')}
             </Link>
           </>
         }
@@ -250,8 +253,8 @@ export default function VacanciesClient({
           setQuery={setQuery}
           placeholder="Find a property, unit or address"
         />
-        <SelectFilter label="Location" value={location} onChange={setLocation}>
-          <option value="">All locations</option>
+        <SelectFilter label={copyText('common.location')} value={location} onChange={setLocation}>
+          <option value="">{copyText('discovery.allLocations')}</option>
           {Array.from(new Set(rows.map((v) => v.state || v.area)))
             .filter(Boolean)
             .map((v) => (
@@ -259,11 +262,11 @@ export default function VacanciesClient({
             ))}
         </SelectFilter>
         <SelectFilter label="Sort vacancies" value={sort} onChange={setSort}>
-          <option value="old">Oldest first</option>
-          <option value="new">Newest first</option>
+          <option value="old">{copyText('workspace.oldestFirst')}</option>
+          <option value="new">{copyText('common.newestFirst')}</option>
           <option value="high">Highest monthly rent</option>
           <option value="low">Lowest monthly rent</option>
-          <option value="name">Property name</option>
+          <option value="name">{copyText('operations.propertyName')}</option>
         </SelectFilter>
         <button
           className={s.iconBtn}
@@ -291,7 +294,7 @@ export default function VacanciesClient({
           />
           {drafts.length > 1 && !publishBlocked && (
             <button className={s.link} disabled={busy} onClick={() => setPending(drafts)}>
-              Publish {count(drafts.length, 'draft')} <ArrowRight size={14} />
+              {copyText('workspace.publish')} {count(drafts.length, 'draft')} <ArrowRight size={14} />
             </button>
           )}
         </div>
@@ -340,7 +343,7 @@ export default function VacanciesClient({
                 )}
               </div>
               <div>
-                <Status value={v.status} text={live ? 'Listed' : label(v.status)} />
+                <Status value={v.status} text={live ? copyText('common.listed') : label(v.status)} />
                 <small>{count(v.days, 'day')}</small>
               </div>
               <div>
@@ -354,7 +357,7 @@ export default function VacanciesClient({
                     disabled={busy || (!live && publishBlocked)}
                     onClick={() => setPending([v])}
                   >
-                    {live ? 'Unpublish' : 'Publish'}
+                    {live ? 'Unpublish' : copyText('workspace.publish')}
                   </button>
                 )}
                 <Link
@@ -375,11 +378,11 @@ export default function VacanciesClient({
             action={
               rows.length ? (
                 <button className={s.link} onClick={reset}>
-                  Reset filters
+                  {copyText('common.resetFilters')}
                 </button>
               ) : (
                 <Link href={root + '/properties'} className={s.link}>
-                  View properties
+                  {copyText('workspace.viewProperties')}
                 </Link>
               )
             }
@@ -412,9 +415,9 @@ export default function VacanciesClient({
             ))}
           </ul>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{copyText('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction className={s.primary} onClick={changeStatus}>
-              {unpublish ? 'Unpublish' : 'Publish'}
+              {unpublish ? 'Unpublish' : copyText('workspace.publish')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

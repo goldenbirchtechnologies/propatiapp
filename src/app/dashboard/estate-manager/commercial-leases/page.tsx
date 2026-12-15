@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -101,6 +102,8 @@ function initialsOf(name: string | null | undefined, email?: string): string {
 }
 
 export default function EstateManagerCommercialLeasesPage() {
+  const copyText = useTranslations();
+
   const { organization, loading: orgLoading } = useActiveOrganization();
   const { orgId } = useActiveOrganizationId();
 
@@ -271,7 +274,7 @@ export default function EstateManagerCommercialLeasesPage() {
       <NoOrgState
         title="No Organization"
         description="Commercial leases are scoped to an organization. Create one to start managing them."
-        actionLabel="Create organization"
+        actionLabel={copyText('workspace.createOrganization')}
         actionHref="/dashboard/estate-manager/organizations/new"
       />
     );
@@ -289,7 +292,7 @@ export default function EstateManagerCommercialLeasesPage() {
           onClick={load}
           className="mt-4 inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Retry
+          <RefreshCw className="h-3.5 w-3.5" /> {copyText('common.retry')}
         </button>
       </div>
     );
@@ -304,7 +307,7 @@ export default function EstateManagerCommercialLeasesPage() {
       >
         {rows.length > 0 && (
           <button className="ew-button" onClick={exportCsv} disabled={!filtered.length}>
-            <Download size={16} /> Export report
+            <Download size={16} /> {copyText('workflow.exportReport')}
           </button>
         )}
         <Link className="ew-button ew-primary" href="/dashboard/estate-manager/service-charges">
@@ -327,7 +330,7 @@ export default function EstateManagerCommercialLeasesPage() {
         />
         <Metric
           icon={Receipt}
-          label="Service charges"
+          label={copyText('common.serviceCharges')}
           value={compactNgn(serviceChargesCollected)}
           detail="Billed this cycle"
         />
@@ -377,7 +380,7 @@ export default function EstateManagerCommercialLeasesPage() {
                     onClick={() => setStatusFilter(status)}
                     aria-pressed={statusFilter === status}
                   >
-                    {status === 'all' ? 'All' : STATUS_META[status].label}
+                    {status === 'all' ? copyText('common.all') : STATUS_META[status].label}
                   </button>
                 ))}
               </div>
@@ -388,11 +391,11 @@ export default function EstateManagerCommercialLeasesPage() {
                   <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/40">
                     <th className={TH}>Unit / tenant</th>
                     <th className={`${TH} text-right`}>Base rent</th>
-                    <th className={`${TH} text-right`}>Service charge</th>
-                    <th className={`${TH} text-right`}>Utilities</th>
-                    <th className={`${TH} text-center`}>Status</th>
+                    <th className={`${TH} text-right`}>{copyText('common.serviceCharge')}</th>
+                    <th className={`${TH} text-right`}>{copyText('common.utilities')}</th>
+                    <th className={`${TH} text-center`}>{copyText('common.status')}</th>
                     <th className={TH}>Lease expiry</th>
-                    <th className={`${TH} text-right`}>Actions</th>
+                    <th className={`${TH} text-right`}>{copyText('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
@@ -433,7 +436,7 @@ export default function EstateManagerCommercialLeasesPage() {
                                   {r.unit.currentTenant?.fullName ?? 'Vacant commercial suite'}
                                 </p>
                                 <p className={`truncate ${MUTED}`}>
-                                  {'Unit'} {r.unit.unitNumber}
+                                  {copyText('common.unit')} {r.unit.unitNumber}
                                   {r.unit.listing?.title ? ` — ${r.unit.listing.title}` : ''}
                                 </p>
                               </div>
@@ -446,19 +449,19 @@ export default function EstateManagerCommercialLeasesPage() {
                             {ngn(r.baseRent)} <span className={MUTED}>/ yr</span>
                           </td>
                           <td
-                            data-label="Service charge"
+                            data-label={copyText('common.serviceCharge')}
                             className="whitespace-nowrap px-6 py-4 text-right font-mono text-sm text-zinc-900 dark:text-white"
                           >
                             {r.serviceCharge > 0 ? ngn(r.serviceCharge) : '—'}
                           </td>
                           <td
-                            data-label="Utilities"
+                            data-label={copyText('common.utilities')}
                             className="whitespace-nowrap px-6 py-4 text-right font-mono text-sm text-zinc-900 dark:text-white"
                           >
                             {r.utilities > 0 ? ngn(r.utilities) : '—'}
                           </td>
                           <td
-                            data-label="Status"
+                            data-label={copyText('common.status')}
                             className="whitespace-nowrap px-6 py-4 text-center"
                           >
                             <span
@@ -481,12 +484,12 @@ export default function EstateManagerCommercialLeasesPage() {
                               <p className={MUTED}>
                                 {r.daysLeft > 0
                                   ? `${r.daysLeft} days remaining`
-                                  : 'Expired'}
+                                  : copyText('common.expired')}
                               </p>
                             )}
                           </td>
                           <td
-                            data-label="Actions"
+                            data-label={copyText('common.actions')}
                             className="whitespace-nowrap px-6 py-4 text-right"
                           >
                             <div className="flex items-center justify-end gap-1.5">
@@ -508,7 +511,7 @@ export default function EstateManagerCommercialLeasesPage() {
                               )}
                               <Link
                                 href="/dashboard/estate-manager/service-charges"
-                                title="Service charges"
+                                title={copyText('common.serviceCharges')}
                                 className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800"
                               >
                                 <FileText className="h-[18px] w-[18px]" />
@@ -524,7 +527,7 @@ export default function EstateManagerCommercialLeasesPage() {
             </div>
             <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-6 py-3 text-xs dark:border-zinc-800 dark:bg-zinc-800/30">
               <span className={MUTED}>
-                Showing{' '}
+                {copyText('common.showing')}{' '}
                 <span className="font-semibold text-zinc-900 dark:text-white">{filtered.length}</span> of{' '}
                 <span className="font-semibold text-zinc-900 dark:text-white">{rows.length}</span>{' '}
                 commercial suites

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -126,6 +127,9 @@ export default function EstateManagerApplicationDetailClient({
 }: {
   application: Application;
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [notes, setNotes] = useState(application.landlordNotes ?? '');
   const [rejectionReason, setRejectionReason] = useState(application.rejectionReason ?? '');
   const [isPending, startTransition] = useTransition();
@@ -181,7 +185,7 @@ export default function EstateManagerApplicationDetailClient({
         setActionType(null);
         router.refresh();
       } catch {
-        toast.error('Something went wrong');
+        toast.error(copyText('common.somethingWentWrong'));
         setActionType(null);
       }
     });
@@ -193,7 +197,7 @@ export default function EstateManagerApplicationDetailClient({
 
       {/* Header */}
       <PageHeader
-        title="Application Details"
+        title={copyText('sections.applicationDetails')}
         description={`${application.listing.title} · ${application.listing.area}, ${application.listing.state}`}
         actions={
           <div className="flex gap-2">
@@ -213,7 +217,7 @@ export default function EstateManagerApplicationDetailClient({
           <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
             <h3 className="text-lg font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
               <Building2 className="w-5 h-5 text-[#4edea3]" />
-              Property
+              {copyText('common.property')}
             </h3>
           </div>
           <div className="p-6 space-y-4">
@@ -228,28 +232,28 @@ export default function EstateManagerApplicationDetailClient({
             )}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400">Price</p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.price')}</p>
                 <p className="text-sm font-bold text-zinc-900 dark:text-white">
                   ₦{Number(application.listing.price).toLocaleString()}
                   {application.listing.pricePeriod && `/${application.listing.pricePeriod}`}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400">Type</p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.type')}</p>
                 <p className="text-sm font-medium capitalize text-zinc-900 dark:text-white">{application.listing.propertyType || '—'}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400">Listing Type</p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('workflow.listingType')}</p>
                 <p className="text-sm font-medium capitalize text-zinc-900 dark:text-white">{application.listing.listingType || '—'}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400">Address</p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('common.address')}</p>
                 <p className="text-sm font-medium text-zinc-900 dark:text-white">{application.listing.address || '—'}</p>
               </div>
             </div>
             {application.listing.amenities.length > 0 && (
               <div>
-                <p className="text-xs font-medium mb-2 text-zinc-600 dark:text-zinc-400">Amenities</p>
+                <p className="text-xs font-medium mb-2 text-zinc-600 dark:text-zinc-400">{copyText('common.amenities')}</p>
                 <div className="flex flex-wrap gap-2">
                   {application.listing.amenities.map((a) => (
                     <span
@@ -263,7 +267,7 @@ export default function EstateManagerApplicationDetailClient({
               </div>
             )}
             <Link href={`/properties/${application.listing.id}`} className="inline-flex items-center gap-1 text-sm text-[#4edea3] hover:text-[#6ffbbe]">
-              <ExternalLink className="w-3 h-3" /> View Listing
+              <ExternalLink className="w-3 h-3" /> {copyText('common.viewListing')}
             </Link>
           </div>
         </div>
@@ -273,7 +277,7 @@ export default function EstateManagerApplicationDetailClient({
           <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08]">
             <h3 className="text-lg font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
               <Users className="w-5 h-5 text-[#4edea3]" />
-              Applicant
+              {copyText('common.applicant')}
             </h3>
           </div>
           <div className="p-6 space-y-4">
@@ -286,7 +290,7 @@ export default function EstateManagerApplicationDetailClient({
               <div>
                 <p className="font-bold text-zinc-900 dark:text-white">{application.tenant.fullName}</p>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                  Applied {new Date(application.createdAt).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  {copyText('operations.applied')} {new Date(application.createdAt).toLocaleDateString(regionTag, { day: '2-digit', month: 'short', year: 'numeric' })}
                 </p>
               </div>
             </div>
@@ -331,7 +335,7 @@ export default function EstateManagerApplicationDetailClient({
 
             {application.tenant.profileBio && (
               <div>
-                <p className="text-xs font-medium mb-1 text-zinc-600 dark:text-zinc-400">About</p>
+                <p className="text-xs font-medium mb-1 text-zinc-600 dark:text-zinc-400">{copyText('navigation.about')}</p>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">{application.tenant.profileBio}</p>
               </div>
             )}
@@ -363,21 +367,21 @@ export default function EstateManagerApplicationDetailClient({
               onClick={() => setDetailTab('applicant')}
               className={`px-3 py-1.5 text-sm ${detailTab === 'applicant' ? 'bg-primary text-zinc-900 dark:text-white' : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:text-white'}`}
             >
-              Applicant
+              {copyText('common.applicant')}
             </button>
             <button
               type="button"
               onClick={() => setDetailTab('guarantor')}
               className={`px-3 py-1.5 text-sm ${detailTab === 'guarantor' ? 'bg-primary text-zinc-900 dark:text-white' : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:text-white'}`}
             >
-              Guarantor
+              {copyText('common.guarantor')}
             </button>
             <button
               type="button"
               onClick={() => setDetailTab('decision')}
               className={`px-3 py-1.5 text-sm ${detailTab === 'decision' ? 'bg-primary text-zinc-900 dark:text-white' : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:text-white'}`}
             >
-              Decision
+              {copyText('operations.decision')}
             </button>
           </div>
         </div>
@@ -385,7 +389,7 @@ export default function EstateManagerApplicationDetailClient({
           {detailTab === 'applicant' && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <p className="text-xs font-medium text-zinc-900 dark:text-white">Screening</p>
+                <p className="text-xs font-medium text-zinc-900 dark:text-white">{copyText('navigation.screening')}</p>
                 {Object.keys(application.screeningStatus || {}).length === 0 && (
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">No screening checks yet.</p>
                 )}
@@ -400,7 +404,7 @@ export default function EstateManagerApplicationDetailClient({
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-medium text-zinc-900 dark:text-white">Documents</p>
+                <p className="text-xs font-medium text-zinc-900 dark:text-white">{copyText('navigation.documents')}</p>
                 {application.applicantDocuments.length === 0 && (
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">No documents uploaded.</p>
                 )}
@@ -429,11 +433,11 @@ export default function EstateManagerApplicationDetailClient({
                 <p className="text-xs font-medium text-zinc-900 dark:text-white mb-2">Guarantor Verification</p>
                 {(application.guarantorData as any)?.verified ? (
                   <span className="inline-flex items-center gap-1 text-xs text-[#4edea3] bg-primary/10 border border-primary/20 rounded-full px-2 py-0.5">
-                    <BadgeCheck className="w-3 h-3" /> Verified
+                    <BadgeCheck className="w-3 h-3" /> {copyText('common.verified')}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-full px-2 py-0.5">
-                    <UserX className="w-3 h-3" /> Unverified
+                    <UserX className="w-3 h-3" /> {copyText('operations.unverified')}
                   </span>
                 )}
               </div>
@@ -461,7 +465,7 @@ export default function EstateManagerApplicationDetailClient({
 
               {application.requestedInfoAt && (
                 <div className="p-3 rounded-lg border border-amber-500/20 bg-amber-500/10 text-sm text-amber-400">
-                  Additional info requested on {new Date(application.requestedInfoAt).toLocaleString('en-NG')}.
+                  Additional info requested on {new Date(application.requestedInfoAt).toLocaleString(regionTag)}.
                 </div>
               )}
 
@@ -524,9 +528,9 @@ export default function EstateManagerApplicationDetailClient({
                 <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 text-zinc-900 dark:text-white border border-primary/20">
                   <FileText className="w-4 h-4 text-[#4edea3]" />
                   <span className="text-sm text-zinc-900 dark:text-white">
-                    Agreement {application.agreement.status} —{' '}
+                    {copyText('common.agreement')} {application.agreement.status} —{' '}
                     <Link href="/dashboard/estate-manager/agreements" className="underline font-medium text-[#4edea3]">
-                      View agreement
+                      {copyText('dashboard.viewAgreement')}
                     </Link>
                   </span>
                 </div>

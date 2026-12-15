@@ -1,6 +1,7 @@
 'use client';
 
 
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -253,6 +254,8 @@ export default function AgentAgreementNewClient({
   initialAgreement: InitialAgreement | null;
   mode: 'create' | 'edit' | 'renew';
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const stepList = useRef<HTMLOListElement>(null);
@@ -487,7 +490,7 @@ export default function AgentAgreementNewClient({
           error?: string;
         };
         if (xhr.status < 200 || xhr.status >= 300 || !payload.document) {
-          throw new Error(payload.error || 'Upload failed.');
+          throw new Error(payload.error || copyText('workflow.uploadFailed'));
         }
         setSourceDocument(payload.document);
         setUploadProgress(100);
@@ -519,7 +522,7 @@ export default function AgentAgreementNewClient({
               : 'Automated extraction is limited. Confirm the fields manually.',
         });
       } catch (uploadError) {
-        setError(uploadError instanceof Error ? uploadError.message : 'Upload failed.');
+        setError(uploadError instanceof Error ? uploadError.message : copyText('workflow.uploadFailed'));
       } finally {
         setUploading(false);
       }
@@ -714,7 +717,7 @@ export default function AgentAgreementNewClient({
         error?: string;
       };
       if (!response.ok || !result.data?.id) {
-        throw new Error(result.error || 'The agreement could not be saved.');
+        throw new Error(result.error || copyText('operations.theAgreementCouldNotBeSaved'));
       }
 
       if (submitForReview && mode === 'edit' && initialAgreement) {
@@ -747,7 +750,7 @@ export default function AgentAgreementNewClient({
       router.push(`/dashboard/agent/agreements/${result.data.id}`);
       router.refresh();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'The agreement could not be saved.');
+      setError(saveError instanceof Error ? saveError.message : copyText('operations.theAgreementCouldNotBeSaved'));
     } finally {
       setSaving('');
     }
@@ -797,13 +800,13 @@ export default function AgentAgreementNewClient({
           onClick={() => router.push('/dashboard/agent/agreements')}
         >
           <X className="h-4 w-4" />
-          Close
+          {copyText('common.close')}
         </Button>
       </header>
 
       <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)] 2xl:grid-cols-[220px_minmax(0,1fr)_290px]">
         <aside
-          aria-label="Agreement creation steps"
+          aria-label={copyText('operations.agreementCreationSteps')}
           className="min-w-0 rounded-xl border border-border bg-white p-2 lg:sticky lg:top-3 lg:self-start"
         >
           <ol ref={stepList} className="relative flex w-full min-w-0 gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible">
@@ -857,7 +860,7 @@ export default function AgentAgreementNewClient({
           <div className="flex flex-col gap-1 border-b border-zinc-200 px-5 py-4 dark:border-white/[0.08]">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">
-                Step {step} of {STEPS.length}
+                {copyText('common.step')} {step} of {STEPS.length}
               </span>
               {step === 6 ? (
                 <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
@@ -1027,7 +1030,7 @@ export default function AgentAgreementNewClient({
                   <MethodChoice
                     selected={creationMethod === 'upload'}
                     icon={<Upload className="h-5 w-5" />}
-                    title="Upload existing agreement"
+                    title={copyText('operations.uploadExistingAgreement')}
                     description="For documents prepared by an owner, lawyer, agency or another authorised party."
                     points={['PDF, DOC or DOCX', 'OCR-assisted extraction', 'Original file preserved']}
                     onClick={() => setCreationMethod('upload')}
@@ -1233,7 +1236,7 @@ export default function AgentAgreementNewClient({
                 <div className="grid gap-4 border-t border-zinc-200 pt-4 sm:grid-cols-2 dark:border-white/[0.08]">
                   <label>
                     <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                      Transaction type
+                      {copyText('workflow.transaction')}
                     </span>
                     <select
                       value={selectedType.transactionType}
@@ -1251,7 +1254,7 @@ export default function AgentAgreementNewClient({
                   <label>
                     <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
                       Associated deal or booking
-                      <span className="ml-1 font-normal text-zinc-400">Optional</span>
+                      <span className="ml-1 font-normal text-zinc-400">{copyText('common.optional')}</span>
                     </span>
                     {selectedType.category === 'short_let' &&
                     selectedProperty?.bookings.length ? (
@@ -1300,7 +1303,7 @@ export default function AgentAgreementNewClient({
                       Property owner / principal
                     </div>
                     <p className="mt-3 text-sm font-semibold text-zinc-950 dark:text-white">
-                      {selectedProperty?.owner.fullName || 'Select a property'}
+                      {selectedProperty?.owner.fullName || copyText('workspace.selectAProperty')}
                     </p>
                     <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                       {selectedProperty?.owner.email || 'The owner record comes from the property.'}
@@ -1312,7 +1315,7 @@ export default function AgentAgreementNewClient({
                   <div className="rounded-lg border border-zinc-200 p-4 dark:border-white/[0.08]">
                     <div className="flex items-center gap-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                       <UserRound className="h-3.5 w-3.5" />
-                      Counterparty
+                      {copyText('operations.counterparty')}
                     </div>
                     <select
                       value={clientId}
@@ -1362,7 +1365,7 @@ export default function AgentAgreementNewClient({
                   <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_150px_auto] sm:items-end">
                     <label>
                       <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
-                        Full name
+                        {copyText('common.fullName')}
                       </span>
                       <input
                         value={extraSignatoryName}
@@ -1373,7 +1376,7 @@ export default function AgentAgreementNewClient({
                     </label>
                     <label>
                       <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
-                        Email
+                        {copyText('common.email')}
                       </span>
                       <input
                         type="email"
@@ -1385,7 +1388,7 @@ export default function AgentAgreementNewClient({
                     </label>
                     <label>
                       <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
-                        Role
+                        {copyText('common.role')}
                       </span>
                       <select
                         value={extraSignatoryRole}
@@ -1407,7 +1410,7 @@ export default function AgentAgreementNewClient({
                       disabled={!extraSignatoryName.trim()}
                     >
                       <Plus className="h-4 w-4" />
-                      Add
+                      {copyText('workspace.add')}
                     </Button>
                   </div>
                   {extraSignatories.length ? (
@@ -1437,7 +1440,7 @@ export default function AgentAgreementNewClient({
                               )
                             }
                             className="rounded p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-rose-600 dark:hover:bg-zinc-800"
-                            aria-label={`Remove ${signatory.name}`}
+                            aria-label={copyText('workflow.remove', { value: signatory.name })}
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -1505,12 +1508,12 @@ export default function AgentAgreementNewClient({
                           className="text-zinc-600 dark:text-zinc-300"
                           onClick={() => setPreviewPage((page) => Math.max(1, page - 1))}
                           disabled={previewPage <= 1}
-                          aria-label="Previous page"
+                          aria-label={copyText('common.previousPage')}
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </Button>
                         <span className="min-w-12 text-center text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
-                          Page {previewPage}
+                          {copyText('common.page')} {previewPage}
                         </span>
                         <Button
                           type="button"
@@ -1518,7 +1521,7 @@ export default function AgentAgreementNewClient({
                           variant="ghost"
                           className="text-zinc-600 dark:text-zinc-300"
                           onClick={() => setPreviewPage((page) => page + 1)}
-                          aria-label="Next page"
+                          aria-label={copyText('common.nextPage')}
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </Button>
@@ -1641,7 +1644,7 @@ export default function AgentAgreementNewClient({
                                       ? 'Corrected'
                                       : confidence
                                         ? `${Math.round(confidence * 100)}%`
-                                        : 'Needs review'}
+                                        : copyText('operations.needsReview')}
                                 </span>
                               </div>
                               <div className="mt-1.5 flex items-start gap-1.5">
@@ -1745,8 +1748,8 @@ export default function AgentAgreementNewClient({
                     ))}
                     <label className="sm:col-span-2">
                       <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                        Special clauses
-                        <span className="ml-1 font-normal text-zinc-400">Optional</span>
+                        {copyText('workflow.clauses')}
+                        <span className="ml-1 font-normal text-zinc-400">{copyText('common.optional')}</span>
                       </span>
                       <Textarea
                         value={details.specialClauses || ''}
@@ -1762,7 +1765,7 @@ export default function AgentAgreementNewClient({
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
-                        Supporting documents
+                        {copyText('workflow.supporting')}
                       </h3>
                       <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
                         Identification, payment evidence, property records or signed appendices.
@@ -1818,7 +1821,7 @@ export default function AgentAgreementNewClient({
                               )
                             }
                             className="rounded p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-rose-600 dark:hover:bg-zinc-800"
-                            aria-label={`Remove ${item.document.name}`}
+                            aria-label={copyText('workflow.remove', { value: item.document.name })}
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -1863,7 +1866,7 @@ export default function AgentAgreementNewClient({
                 </div>
 
                 <ReviewSection
-                  title="Document"
+                  title={copyText('common.document')}
                   onEdit={() => setStep(1)}
                   rows={[
                     ['Type', selectedType.label],
@@ -1969,14 +1972,14 @@ export default function AgentAgreementNewClient({
               onClick={step === 1 ? () => router.push('/dashboard/agent/agreements') : previousStep}
             >
               <ArrowLeft className="h-4 w-4" />
-              {step === 1 ? 'Cancel' : 'Back'}
+              {step === 1 ? copyText('common.cancel') : copyText('common.back')}
             </Button>
             {step < 6 ? (
               <Button type="button" onClick={nextStep} disabled={uploading}>
                 {uploading ? (
                   <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" />
                 ) : null}
-                Continue
+                {copyText('common.continue')}
                 <ArrowRight className="h-4 w-4" />
               </Button>
             ) : (
@@ -1993,7 +1996,7 @@ export default function AgentAgreementNewClient({
                   ) : (
                     <FileText className="h-4 w-4" />
                   )}
-                  Save draft
+                  {copyText('common.saveDraft')}
                 </Button>
                 <Button
                   type="button"
@@ -2021,17 +2024,17 @@ export default function AgentAgreementNewClient({
               </h2>
             </div>
             <dl className="mt-4 space-y-3 text-xs">
-              <ContextRow label="Type" value={selectedType.label} />
+              <ContextRow label={copyText('common.type')} value={selectedType.label} />
               <ContextRow
-                label="Property"
+                label={copyText('common.property')}
                 value={selectedProperty?.title || 'Not selected'}
               />
               <ContextRow
-                label="Counterparty"
+                label={copyText('operations.counterparty')}
                 value={selectedClient?.fullName || selectedClient?.email || 'Not assigned'}
               />
               <ContextRow
-                label="Owner"
+                label={copyText('common.owner')}
                 value={selectedProperty?.owner.fullName || 'From property record'}
               />
               <ContextRow
@@ -2043,7 +2046,7 @@ export default function AgentAgreementNewClient({
                 }
               />
               <ContextRow
-                label="Signatures"
+                label={copyText('workflow.signatures')}
                 value={`${selectedType.signatureRoles.length + extraSignatories.length} expected`}
               />
             </dl>
@@ -2184,6 +2187,8 @@ function ReviewSection({
   rows: Array<[string, string]>;
   onEdit: () => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <section className="border-t border-zinc-200 pt-4 first:border-t-0 first:pt-0 dark:border-white/[0.08]">
       <div className="flex items-center justify-between gap-3">
@@ -2193,7 +2198,7 @@ function ReviewSection({
           onClick={onEdit}
           className="text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
         >
-          Edit
+          {copyText('common.edit')}
         </button>
       </div>
       <dl className="mt-2.5 divide-y divide-zinc-100 rounded-lg border border-zinc-200 dark:divide-white/[0.06] dark:border-white/[0.08]">

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -33,6 +34,8 @@ const reminder = (row: Row) =>
   row.reminded === null ? 'Unknown' : row.reminded ? 'Sent' : 'Not sent';
 const initial = { age: '', kind: 'All', query: '', reminder: '' };
 export default function Arrears({ rows }: { rows: Row[] }) {
+  const copyText = useTranslations();
+
   const [filters, setFilters] = useState(initial);
   const [page, setPage] = useState(1);
   function change(patch: Partial<typeof initial>) {
@@ -52,7 +55,7 @@ export default function Arrears({ rows }: { rows: Row[] }) {
   return (
     <div className={`${s.workspace} ${r.workspace}`}>
       <PageHead
-        title="Arrears"
+        title={copyText('navigation.arrears')}
         description="Review overdue rent and lease invoices, starting with the oldest."
         actions={
           <Export
@@ -150,11 +153,11 @@ export default function Arrears({ rows }: { rows: Row[] }) {
         ) : !results.length ? (
           <Blank
             icon={Search}
-            title="No matching payments"
+            title={copyText('operations.noMatchingPayments')}
             detail="Try changing the duration or tenant name."
           >
             <button className={s.btn} onClick={() => change(initial)}>
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           </Blank>
         ) : (
@@ -163,12 +166,12 @@ export default function Arrears({ rows }: { rows: Row[] }) {
               <thead>
                 <tr>
                   <th>Tenant / property</th>
-                  <th>Type</th>
-                  <th>Due date</th>
-                  <th>Overdue</th>
-                  <th>Amount</th>
+                  <th>{copyText('common.type')}</th>
+                  <th>{copyText('common.dueDate')}</th>
+                  <th>{copyText('common.overdue')}</th>
+                  <th>{copyText('common.amount')}</th>
                   <th>Reminder</th>
-                  <th>Contact</th>
+                  <th>{copyText('common.contact')}</th>
                 </tr>
               </thead>
               <tbody>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { Listing } from '@/lib/api';
 import * as React from 'react';
 import Link from 'next/link';
@@ -16,6 +17,8 @@ function getImageUrl(listing: Listing): string {
 }
 
 export default function SavedListingsPage() {
+  const copyText = useTranslations();
+
   const { data, isLoading, error, refetch } = useSavedListings({ page: 1, limit: 20 });
 
   const listings = data?.data || data?.listings || [];
@@ -25,8 +28,8 @@ export default function SavedListingsPage() {
     <div className="min-h-screen bg-black">
       <div className="max-w-[1400px] mx-auto px-4 md:px-16 py-8">
         <PageHeader
-          title="Saved Properties"
-          description="Your saved listings — revisit, compare, and reach out when you're ready."
+          title={copyText('navigation.savedProperties')}
+          description={copyText('propertyTools.yourSavedListingsRevisitCompareAndReachOutWhen')}
         />
 
         {isLoading && (
@@ -39,12 +42,12 @@ export default function SavedListingsPage() {
           <div className="text-center py-16 glass-card">
             <SearchIcon className="mx-auto h-10 w-10 text-zinc-400 mb-4" />
             <h2 className="font-semibold text-xl text-white mb-2">
-              Something went wrong
+              {copyText('common.somethingWentWrong')}
             </h2>
             <p className="text-zinc-400 max-w-md mx-auto mb-6">
-              We couldn&apos;t load your saved listings. Please try again.
+              {copyText('propertyTools.weCouldnTLoadYourSavedListingsPleaseTry')}
             </p>
-            <Button onClick={() => refetch()}>Retry</Button>
+            <Button onClick={() => refetch()}>{copyText('common.retry')}</Button>
           </div>
         )}
 
@@ -52,13 +55,13 @@ export default function SavedListingsPage() {
           <div className="text-center py-16 glass-card">
             <HeartOffIcon className="mx-auto h-10 w-10 text-zinc-400 mb-4" />
             <h2 className="font-semibold text-xl text-white mb-2">
-              No saved listings yet
+              {copyText('propertyTools.noSavedListingsYet')}
             </h2>
             <p className="text-zinc-400 max-w-md mx-auto mb-6">
-              Start exploring properties and save the ones you love. They&apos;ll appear here for easy access.
+              {copyText('propertyTools.startExploringPropertiesAndSaveTheOnesYouLove')}
             </p>
             <Button asChild>
-              <Link href="/listings">Browse Listings</Link>
+              <Link href="/listings">{copyText('dashboard.browseListings')}</Link>
             </Button>
           </div>
         )}

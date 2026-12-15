@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -22,10 +23,12 @@ import d from './directory.module.css';
 export { d };
 
 export function Export({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {
+  const copyText = useTranslations();
+
   return (
     <button className={s.btn} onClick={onClick} disabled={disabled}>
       <Download size={16} />
-      Export CSV
+      {copyText('common.exportCsv')}
     </button>
   );
 }
@@ -72,8 +75,10 @@ export function Filters<T extends string>({
   value: T;
   onChange: (key: T) => void;
 }) {
+  const copyText = useTranslations();
+
   return (
-    <div className={d.filters} role="group" aria-label="Filter by status">
+    <div className={d.filters} role="group" aria-label={copyText('workspace.filterByStatus')}>
       {items.map(([key, label, n]) => (
         <button key={key} aria-pressed={key === value} onClick={() => onChange(key)}>
           {label}
@@ -132,12 +137,14 @@ export function DetailHead({
   status: ReactNode;
   children: ReactNode;
 }) {
+  const copyText = useTranslations();
+
   return (
     <header>
-      <nav className={s.breadcrumb} aria-label="Breadcrumb">
+      <nav className={s.breadcrumb} aria-label={copyText('workspace.breadcrumb')}>
         <Link href={root + '/' + parent.toLowerCase()}>{parent}</Link>
         <ChevronRight size={14} />
-        {parent === 'Tenants' ? 'Tenant profile' : 'Application details'}
+        {parent === 'Tenants' ? 'Tenant profile' : copyText('sections.applicationDetails')}
       </nav>
       <div className={s.pageHead}>
         <div className={d.detailTitle}>
@@ -165,6 +172,8 @@ export function Message({
   listingId?: string;
   compact?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   async function open() {
@@ -197,7 +206,7 @@ export function Message({
       onClick={open}
     >
       <MessageSquare size={16} />
-      {!compact && (busy ? 'Opening…' : 'Message')}
+      {!compact && (busy ? copyText('workflow.opening') : copyText('dashboard.message'))}
     </button>
   );
 }
@@ -215,6 +224,8 @@ export function Blank({
   children?: ReactNode;
   reset?: () => void;
 }) {
+  const copyText = useTranslations();
+
   const Symbol = reset ? SearchX : Icon;
   return (
     <div className={d.blank} data-empty={!reset}>
@@ -270,7 +281,7 @@ export function Blank({
       <p>{reset ? 'Try a different search or clear your filters.' : detail}</p>
       {reset ? (
         <button className={s.btn} onClick={reset}>
-          Clear filters
+          {copyText('common.clearFilters')}
         </button>
       ) : (
         children
@@ -294,6 +305,8 @@ export function Sheet({
   busy?: boolean;
   wide?: boolean;
 }) {
+  const copyText = useTranslations();
+
   return (
     <Dialog.Root
       open
@@ -309,7 +322,7 @@ export function Sheet({
                 <Dialog.Title>{title}</Dialog.Title>
                 <Dialog.Description className={s.subtitle}>{description}</Dialog.Description>
               </div>
-              <Dialog.Close className={s.iconBtn} aria-label="Close" disabled={busy}>
+              <Dialog.Close className={s.iconBtn} aria-label={copyText('common.close')} disabled={busy}>
                 <X size={18} />
               </Dialog.Close>
             </header>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, UserMinus } from 'lucide-react';
@@ -14,6 +15,8 @@ export function RevokeTeamMemberButton({
   assignmentId: string;
   agentName: string;
 }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [removing, setRemoving] = useState(false);
 
@@ -54,7 +57,7 @@ export function RevokeTeamMemberButton({
       ) : (
         <UserMinus className="h-3.5 w-3.5" />
       )}
-      Remove
+      {copyText('common.remove')}
     </button>
   );
 }

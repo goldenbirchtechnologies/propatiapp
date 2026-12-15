@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from 'next-intl';
 import { AlertTriangle } from 'lucide-react';
 
 function EscrowClient({
@@ -40,6 +41,8 @@ function EscrowClient({
     payee: { fullName: string } | null;
   }[];
 }) {
+  const regionTag = useLocale() + '-NG';
+
   const formatKobo = (val: number) =>
     new Intl.NumberFormat('en-NG', {
       style: 'currency',
@@ -151,7 +154,7 @@ function EscrowClient({
                       </span>
                     </td>
                     <td className="px-md py-4 text-body-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400 whitespace-nowrap">
-                      {tx.createdAt.toLocaleDateString('en-NG', {
+                      {tx.createdAt.toLocaleDateString(regionTag, {
                         month: 'short',
                         day: 'numeric',
                         year: 'numeric',
@@ -199,7 +202,7 @@ function EscrowClient({
                     <td className="px-md py-4 text-body-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">{tx.payer?.fullName || '—'}</td>
                     <td className="px-md py-4 text-body-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">{tx.payee?.fullName || '—'}</td>
                     <td className="px-md py-4 text-body-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400 whitespace-nowrap">
-                      {tx.createdAt.toLocaleDateString('en-NG', {
+                      {tx.createdAt.toLocaleDateString(regionTag, {
                         month: 'short',
                         day: 'numeric',
                         year: 'numeric',

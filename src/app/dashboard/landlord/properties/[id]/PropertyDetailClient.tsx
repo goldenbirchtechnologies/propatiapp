@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -51,6 +52,8 @@ import {
 } from '../../_portfolio/model';
 
 function Units({ property: p, limit }: { property: PropertyView; limit?: number }) {
+  const copyText = useTranslations();
+
   const add = propertyPath(p.id) + '/units/new';
   return (
     <Panel
@@ -59,17 +62,17 @@ function Units({ property: p, limit }: { property: PropertyView; limit?: number 
       action={
         <Link className={s.link} href={add}>
           <Plus size={15} />
-          Add unit
+          {copyText('common.addUnit')}
         </Link>
       }
     >
       {p.units.length ? (
         <div className={s.units}>
           <div className={s.unitLabels}>
-            <span>Unit</span>
-            <span>Status</span>
-            <span>Photos</span>
-            <span>Live listings</span>
+            <span>{copyText('common.unit')}</span>
+            <span>{copyText('common.status')}</span>
+            <span>{copyText('workflow.photos')}</span>
+            <span>{copyText('common.liveListings')}</span>
             <span />
           </div>
           {p.units.slice(0, limit).map((unit) => (
@@ -85,7 +88,7 @@ function Units({ property: p, limit }: { property: PropertyView; limit?: number 
               </span>
               <span>{count(unit.live, 'live listing')}</span>
               <span className={s.link}>
-                Manage <ChevronRight size={14} />
+                {copyText('common.manage')} <ChevronRight size={14} />
               </span>
             </Link>
           ))}
@@ -98,6 +101,8 @@ function Units({ property: p, limit }: { property: PropertyView; limit?: number 
 }
 
 export default function PropertyDetailClient({ property: p }: { property: PropertyView }) {
+  const copyText = useTranslations();
+
   const [tab, setTab] = useState('Overview');
   const [remove, setRemove] = useState(false);
   const { units, occupied, available, live } = p.summary;
@@ -108,18 +113,18 @@ export default function PropertyDetailClient({ property: p }: { property: Proper
     eligible.length === 1 ? (
       <Link className={s.primary} href={newListing + '?spaceId=' + eligible[0].id}>
         <Plus size={16} />
-        Create listing
+        {copyText('common.createListing')}
       </Link>
     ) : eligible.length > 1 ? (
       <DropdownMenu>
         <DropdownMenuTrigger className={s.primary}>
           <Plus size={16} />
-          Create listing
+          {copyText('common.createListing')}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-h-72">
           {eligible.map((u) => (
             <DropdownMenuItem key={u.id} asChild>
-              <Link href={newListing + '?spaceId=' + u.id}>Unit {u.identifier}</Link>
+              <Link href={newListing + '?spaceId=' + u.id}>{copyText('common.unit')} {u.identifier}</Link>
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -127,7 +132,7 @@ export default function PropertyDetailClient({ property: p }: { property: Proper
     ) : (
       <Link className={s.primary} href={add}>
         <Plus size={16} />
-        Add unit
+        {copyText('common.addUnit')}
       </Link>
     );
   const events = [
@@ -167,7 +172,7 @@ export default function PropertyDetailClient({ property: p }: { property: Proper
                   <DropdownMenuItem asChild>
                     <Link href={add}>
                       <Plus />
-                      Add unit
+                      {copyText('common.addUnit')}
                     </Link>
                   </DropdownMenuItem>
                 )}
@@ -234,11 +239,11 @@ export default function PropertyDetailClient({ property: p }: { property: Proper
               <Units property={p} limit={5} />
               {units > 5 && (
                 <button className={s.link} onClick={() => setTab('Units')}>
-                  All {units} units <ArrowRight size={15} />
+                  {copyText('common.all')} {units} units <ArrowRight size={15} />
                 </button>
               )}
               <div className={s.pair}>
-                <Panel title="About this property">
+                <Panel title={copyText('discovery.aboutThisProperty')}>
                   <p className={s.copy}>{p.description || 'No description added.'}</p>
                   <Facts
                     items={[
@@ -248,7 +253,7 @@ export default function PropertyDetailClient({ property: p }: { property: Proper
                     ]}
                   />
                 </Panel>
-                <Panel title="Amenities">
+                <Panel title={copyText('common.amenities')}>
                   {p.amenities.length ? (
                     <div className={s.amenities}>
                       {p.amenities.map((a) => (
@@ -285,7 +290,7 @@ export default function PropertyDetailClient({ property: p }: { property: Proper
                     <Status value={l.status} />
                     {l.status === 'active' && (
                       <Link className={s.link} href={'/listings/' + l.id}>
-                        View <ArrowUpRight size={14} />
+                        {copyText('common.view')} <ArrowUpRight size={14} />
                       </Link>
                     )}
                   </div>
@@ -293,7 +298,7 @@ export default function PropertyDetailClient({ property: p }: { property: Proper
               ) : (
                 <Empty
                   icon={Megaphone}
-                  title="No listings yet"
+                  title={copyText('operations.noListingsYet')}
                   detail="You can list available units on the marketplace."
                 />
               )}
@@ -302,11 +307,11 @@ export default function PropertyDetailClient({ property: p }: { property: Proper
           Financials: <Payments rows={p.payments} />,
           Verification: (
             <Panel
-              title="Verification"
+              title={copyText('navigation.verification')}
               icon={ShieldCheck}
               action={
                 <Link className={s.link} href={root + '/verification'}>
-                  Verification centre <ArrowUpRight size={14} />
+                  {copyText('navigation.verificationCentre')} <ArrowUpRight size={14} />
                 </Link>
               }
             >

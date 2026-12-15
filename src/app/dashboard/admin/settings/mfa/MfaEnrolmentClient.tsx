@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -32,6 +33,9 @@ export default function MfaEnrolmentClient({
   enabledAt,
   recoveryCodesRemaining,
 }: MfaEnrolmentClientProps) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const router = useRouter();
   const [enrolled, setEnrolled] = useState(initiallyEnrolled);
   const [setup, setSetup] = useState<SetupPayload | null>(null);
@@ -68,7 +72,7 @@ export default function MfaEnrolmentClient({
       toast.success('Two-factor authentication is on');
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not verify the code');
+      toast.error(error instanceof Error ? error.message : copyText('operations.couldNotVerifyTheCode'));
     } finally {
       setBusy(false);
     }
@@ -91,7 +95,7 @@ export default function MfaEnrolmentClient({
 
   const copy = (value: string) => {
     navigator.clipboard.writeText(value);
-    toast.success('Copied');
+    toast.success(copyText('workspace.copied'));
   };
 
   return (
@@ -101,7 +105,7 @@ export default function MfaEnrolmentClient({
       </Link>
 
       <div>
-        <h1 className="font-display text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Two-factor authentication</h1>
+        <h1 className="font-display text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('account.twoFactorAuthentication')}</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
           Require a 6-digit code from an authenticator app in addition to your sign-in.
         </p>
@@ -112,9 +116,9 @@ export default function MfaEnrolmentClient({
           <div className="flex items-center gap-3">
             <ShieldCheck className="h-5 w-5 text-[#006c49]" />
             <div>
-              <p className="font-semibold text-zinc-900 dark:text-white">Enabled</p>
+              <p className="font-semibold text-zinc-900 dark:text-white">{copyText('workspace.enabled')}</p>
               <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                {enabledAt ? `Since ${new Date(enabledAt).toLocaleDateString('en-NG')}` : 'Active on this account'}
+                {enabledAt ? `Since ${new Date(enabledAt).toLocaleDateString(regionTag)}` : 'Active on this account'}
                 {` · ${recoveryCodesRemaining} recovery code${recoveryCodesRemaining === 1 ? '' : 's'} left`}
               </p>
             </div>
@@ -139,7 +143,7 @@ export default function MfaEnrolmentClient({
             </p>
           </div>
           <Button onClick={startSetup} disabled={busy} className="gap-2">
-            <KeyRound className="h-4 w-4" /> {busy ? 'Preparing…' : 'Start setup'}
+            <KeyRound className="h-4 w-4" /> {busy ? copyText('common.preparing') : 'Start setup'}
           </Button>
         </div>
       )}
@@ -153,7 +157,7 @@ export default function MfaEnrolmentClient({
             <div className="mt-3 flex items-center gap-2">
               <code className="rounded bg-zinc-100 px-2 py-1 font-mono text-xs dark:bg-white/[0.06]">{setup.manualEntryKey}</code>
               <button onClick={() => copy(setup.manualEntryKey)} className="text-xs font-semibold text-primary hover:underline">
-                Copy
+                {copyText('workflow.copy')}
               </button>
             </div>
             <p className="mt-1 text-xs text-zinc-500">Type this in by hand if your app cannot scan the image.</p>
@@ -187,7 +191,7 @@ export default function MfaEnrolmentClient({
                 className="w-32 font-mono "
               />
               <Button onClick={confirmCode} disabled={busy || code.length !== 6}>
-                {busy ? 'Checking…' : 'Turn on'}
+                {busy ? copyText('discovery.checking') : 'Turn on'}
               </Button>
             </div>
           </div>

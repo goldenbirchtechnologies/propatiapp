@@ -3,6 +3,7 @@ import { getCurrentUserWithProfile } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import TenantRailShell from '@/components/layout/TenantRailShell';
 import { TENANT_NAVIGATION } from '@/lib/navigation';
+import { LanguageSetting } from '@/components/features/localization/locale-switcher';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { tenantProfileSummary } from '@/lib/tenant-profile/completion';
 import TenantProfileClient, { type TenantProfileData } from './TenantProfileClient';
@@ -154,6 +155,7 @@ export default async function TenantProfilePage({ searchParams }: { searchParams
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
+        <LanguageSetting />
         {editing ? <TenantProfileClient data={data} /> : <TenantProfileOverview data={data} />}
       </ErrorBoundary>
     </TenantRailShell>

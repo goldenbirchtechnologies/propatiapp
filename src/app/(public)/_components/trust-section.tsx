@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import React from 'react';
 import { CheckCircle, Shield, FileCheck, Fingerprint } from 'lucide-react';
 
@@ -29,6 +30,8 @@ const features = [
 ];
 
 export default function TrustSection() {
+  const copyText = useTranslations();
+
   return (
     <section className="w-full py-20 lg:py-24 bg-[#101513]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -37,7 +40,7 @@ export default function TrustSection() {
 
           <div className="flex flex-col gap-10 relative z-10">
             <div className="text-center max-w-2xl mx-auto flex flex-col gap-2">
-              <span className="text-xs font-semibold tracking-widest uppercase text-emerald-400">Built for trust</span>
+              <span className="text-xs font-semibold tracking-widest uppercase text-emerald-400">{copyText('discovery.builtForTrust')}</span>
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
                 Clear information and safer transactions
               </h2>

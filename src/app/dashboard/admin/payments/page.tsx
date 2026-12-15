@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -8,6 +9,8 @@ import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import Link from 'next/link';
 
 export default async function AdminPaymentsPage() {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'admin') redirect(getRoleRedirectPath(user.role));
@@ -35,7 +38,7 @@ export default async function AdminPaymentsPage() {
 
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Payments</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.payments')}</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mt-1">Monitor payment, rent, and agreement activity across the platform.</p>
           <Link href="/dashboard/admin/disbursements" className="mt-3 inline-flex rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">Review landlord disbursements</Link>
         </div>
@@ -46,7 +49,7 @@ export default async function AdminPaymentsPage() {
             <p className="text-2xl font-bold text-zinc-900 dark:text-white mt-2">{totalTransactions.toLocaleString()}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
-            <p className="text-zinc-600 dark:text-zinc-400 text-sm">Pending</p>
+            <p className="text-zinc-600 dark:text-zinc-400 text-sm">{copyText('common.pending')}</p>
             <p className="text-2xl font-bold text-amber-600 mt-2">{pendingTxns.toLocaleString()}</p>
           </div>
           <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 p-6 ">
@@ -59,7 +62,7 @@ export default async function AdminPaymentsPage() {
 
         <div className="rounded-lg border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950  overflow-hidden">
           <div className="px-6 py-4 border-b border-zinc-200 dark:border-white/[0.08]">
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">Recent Transactions</h2>
+            <h2 className="text-lg font-semibold text-zinc-900 dark:text-white">{copyText('workspace.recentTransactions')}</h2>
           </div>
           {recentTransactions.length === 0 ? (
             <div className="p-12 text-center">
@@ -70,12 +73,12 @@ export default async function AdminPaymentsPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 dark:border-white/[0.08] text-left text-zinc-600 dark:text-zinc-400">
-                    <th className="p-3 font-medium">Reference</th>
-                    <th className="p-3 font-medium">Listing</th>
-                    <th className="p-3 font-medium">Payer</th>
-                    <th className="p-3 font-medium">Payee</th>
-                    <th className="p-3 font-medium text-right">Amount</th>
-                    <th className="p-3 font-medium">Status</th>
+                    <th className="p-3 font-medium">{copyText('common.reference')}</th>
+                    <th className="p-3 font-medium">{copyText('common.listing')}</th>
+                    <th className="p-3 font-medium">{copyText('common.payer')}</th>
+                    <th className="p-3 font-medium">{copyText('operations.payee')}</th>
+                    <th className="p-3 font-medium text-right">{copyText('common.amount')}</th>
+                    <th className="p-3 font-medium">{copyText('common.status')}</th>
                   </tr>
                 </thead>
                 <tbody>

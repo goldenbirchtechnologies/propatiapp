@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -21,6 +22,9 @@ export default function Availability({
   slots: Slot[];
   today: string;
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const router = useRouter();
   const [listing, setListing] = useState(listings[0]?.id ?? '');
   const [selected, select] = useState(today);
@@ -37,7 +41,7 @@ export default function Availability({
           detail="Your calendar will appear once you have a short-let listing."
           action={
             <Link href="/dashboard/landlord/properties/new" className={s.btn}>
-              Add property
+              {copyText('common.addProperty')}
             </Link>
           }
         />
@@ -93,24 +97,24 @@ export default function Availability({
       <div className={s.panel}>
         <div className={s.panelHead}>
           <h2>
-            {start.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}
+            {start.toLocaleDateString(regionTag, { month: 'long', year: 'numeric', timeZone: 'UTC' })}
           </h2>
           <div className={s.actions}>
             <button
               className={s.iconBtn}
               disabled={busy}
-              aria-label="Previous month"
+              aria-label={copyText('workspace.previousMonth')}
               onClick={() => shift(-1)}
             >
               <ChevronLeft size={17} />
             </button>
             <button className={s.btn} disabled={busy} onClick={() => go(today)}>
-              Today
+              {copyText('common.today')}
             </button>
             <button
               className={s.iconBtn}
               disabled={busy}
-              aria-label="Next month"
+              aria-label={copyText('workspace.nextMonth')}
               onClick={() => shift(1)}
             >
               <ChevronRight size={17} />
@@ -167,7 +171,7 @@ export default function Availability({
         </div>
       </div>
       <Panel
-        title={new Date(selected + 'T12:00:00Z').toLocaleDateString('en-GB', {
+        title={new Date(selected + 'T12:00:00Z').toLocaleDateString(regionTag, {
           weekday: 'short',
           day: 'numeric',
           month: 'long',
@@ -197,7 +201,7 @@ export default function Availability({
             </small>
             {selected >= today && ['blocked', 'available'].includes(current) && (
               <button disabled={busy} onClick={update} className={s.primary + ' mt-5'}>
-                {busy ? 'Saving…' : current === 'available' ? 'Block night' : 'Reopen night'}
+                {busy ? copyText('common.saving') : current === 'available' ? 'Block night' : 'Reopen night'}
               </button>
             )}
           </>

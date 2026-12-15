@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -184,6 +185,8 @@ function RequirementItem({
   onSchedule?: (data: { date: Date; notes: string }) => Promise<void>;
   isSubmitting?: boolean;
 }) {
+  const copyText = useTranslations();
+
   const [isUploading, setIsUploading] = React.useState(false);
   const [showSchedule, setShowSchedule] = React.useState(false);
   const [scheduleDate, setScheduleDate] = React.useState<Date>(new Date());
@@ -245,7 +248,7 @@ function RequirementItem({
               className="gap-1"
             >
               <FileText className="h-3.5 w-3.5" />
-              Upload
+              {copyText('onboarding.upload')}
             </Button>
           )}
 
@@ -254,7 +257,7 @@ function RequirementItem({
               <Button variant="ghost" size="icon" onClick={() => window.open(requirement.url!, '_blank')} aria-label="View document">
                 <FileText className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="icon" onClick={() => onRemove?.(requirement.id)} disabled={isSubmitting} aria-label="Remove document">
+              <Button variant="ghost" size="icon" onClick={() => onRemove?.(requirement.id)} disabled={isSubmitting} aria-label={copyText('operations.removeDocument')}>
                 <XCircle className="h-4 w-4 text-destructive" />
               </Button>
             </>
@@ -278,7 +281,7 @@ function RequirementItem({
             <>
               <Button variant="default" size="sm" onClick={() => setShowSchedule(true)} disabled={isSubmitting} className="gap-1">
                 <Calendar className="h-3.5 w-3.5" />
-                Schedule
+                {copyText('workspace.schedule')}
               </Button>
             </>
           )}
@@ -306,7 +309,7 @@ function RequirementItem({
       <Dialog open={showSchedule} onOpenChange={setShowSchedule}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Schedule Inspection</DialogTitle>
+            <DialogTitle>{copyText('common.scheduleInspection')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
@@ -320,7 +323,7 @@ function RequirementItem({
               />
             </div>
             <div>
-              <Label htmlFor="inspection-notes">Notes (Optional)</Label>
+              <Label htmlFor="inspection-notes">{copyText('operations.notesOptional')}</Label>
               <Input
                 id="inspection-notes"
                 placeholder="Any specific access instructions or notes..."
@@ -330,7 +333,7 @@ function RequirementItem({
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowSchedule(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setShowSchedule(false)}>{copyText('common.cancel')}</Button>
             <Button onClick={handleSchedule} disabled={isSubmitting}>
               Confirm Appointment
             </Button>
@@ -368,6 +371,8 @@ function StepContent({
   onScheduleInspection?: (layer: VerificationLayer, data: { date: Date; notes: string }) => Promise<void>;
   isSubmitting?: boolean;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="space-y-4 animate-fade-in">
       <div className="flex items-center gap-3 p-4 bg-accent/5 border border-accent/20 rounded-lg">
@@ -382,7 +387,7 @@ function StepContent({
         <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
           <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300">
             <AlertCircle className="h-5 w-5" />
-            <span className="font-medium">Action Required</span>
+            <span className="font-medium">{copyText('common.actionRequired')}</span>
           </div>
           <p className="mt-1 text-sm text-amber-600 dark:text-amber-400">
             This step requires your attention before proceeding.
@@ -394,7 +399,7 @@ function StepContent({
         <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
           <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
             <XCircle className="h-5 w-5" />
-            <span className="font-medium">Rejected</span>
+            <span className="font-medium">{copyText('common.rejected')}</span>
             {step.rejectedAt && <span className="text-xs ml-auto">{formatRelativeTime(step.rejectedAt)}</span>}
           </div>
           {step.rejectionReason && (
@@ -407,8 +412,8 @@ function StepContent({
         <div className="p-4 bg-primary/10 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
           <div className="flex items-center gap-2 text-[#4edea3] dark:text-green-300">
             <CheckCircle className="h-5 w-5" />
-            <span className="font-medium">Approved</span>
-            {step.completedAt && <span className="text-xs ml-auto">Completed {formatRelativeTime(step.completedAt)}</span>}
+            <span className="font-medium">{copyText('common.approved')}</span>
+            {step.completedAt && <span className="text-xs ml-auto">{copyText('common.completed')} {formatRelativeTime(step.completedAt)}</span>}
           </div>
         </div>
       )}
@@ -461,6 +466,8 @@ export function VerificationWizard({
   className,
   isSubmitting = false,
 }: VerificationWizardProps) {
+  const copyText = useTranslations();
+
   const sortedSteps = [...steps].sort((a, b) => a.layer - b.layer);
   const completedLayers = sortedSteps.filter((s) => s.status === 'approved').map((s) => s.layer);
   const currentStep = sortedSteps.find((s) => s.layer === currentLayer) || sortedSteps[0];
@@ -481,7 +488,7 @@ export function VerificationWizard({
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-heading text-xl font-semibold text-foreground">
-              Property Verification
+              {copyText('navigation.propertyVerification')}
             </h2>
             <p className="text-sm text-zinc-400">
               Complete all 5 layers to get your property certified
@@ -586,11 +593,11 @@ export function VerificationWizard({
               {isSubmitting ? (
                 <>
                   <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                  Submitting...
+                  {copyText('common.submitting')}
                 </>
               ) : (
                 <>
-                  Submit for Review
+                  {copyText('workspace.submitForReview')}
                   <ChevronRight className="h-4 w-4" />
                 </>
               )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,8 @@ export interface AddressSelectorProps {
 }
 
 export default function AddressSelector({ value, onChange }: AddressSelectorProps) {
+  const copyText = useTranslations();
+
 	const [country, setCountry] = useState(value?.country ?? '');
 	const [state, setState] = useState(value?.state ?? '');
 	const [city, setCity] = useState(value?.city ?? '');
@@ -86,7 +89,7 @@ export default function AddressSelector({ value, onChange }: AddressSelectorProp
 		<div className="space-y-4">
 			{/* Country */}
 			<div>
-				<Label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Country</Label>
+				<Label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{copyText('common.country')}</Label>
 				<Select value={country} onValueChange={setCountry}>
 					<SelectTrigger>
 						<SelectValue placeholder="Select country" />
@@ -106,7 +109,7 @@ export default function AddressSelector({ value, onChange }: AddressSelectorProp
 				<Label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">State / Province</Label>
 				<Select value={state} onValueChange={handleStateChange} disabled={!country}>
 					<SelectTrigger>
-						<SelectValue placeholder={country ? 'Select state' : 'Select country first'} />
+						<SelectValue placeholder={country ? copyText('operations.selectState') : 'Select country first'} />
 					</SelectTrigger>
 					<SelectContent>
 						{(country === 'Nigeria' ? NIGERIAN_STATES : []).map((s) => (
@@ -145,7 +148,7 @@ export default function AddressSelector({ value, onChange }: AddressSelectorProp
 					<span className="text-xs text-zinc-500 dark:text-zinc-400">Lookup coordinates from address</span>
 				</div>
 				<div>
-					<Label htmlFor="lat" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Latitude</Label>
+					<Label htmlFor="lat" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{copyText('operations.latitude')}</Label>
 					<Input id="lat" value={lat} onChange={(e) => {
 						setLat(e.target.value);
 						const n = parseFloat(e.target.value);
@@ -153,7 +156,7 @@ export default function AddressSelector({ value, onChange }: AddressSelectorProp
 					}} />
 				</div>
 				<div>
-					<Label htmlFor="lng" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Longitude</Label>
+					<Label htmlFor="lng" className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{copyText('operations.longitude')}</Label>
 					<Input id="lng" value={lng} onChange={(e) => {
 						setLng(e.target.value);
 						const n = parseFloat(e.target.value);

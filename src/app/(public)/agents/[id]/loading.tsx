@@ -1,10 +1,13 @@
+import { useTranslations } from 'next-intl';
 import e from "../../_components/editorial.module.css";
 import s from "./profile.module.css";
 
 export default function AgentProfileLoading() {
+  const copyText = useTranslations();
+
   return (
     <div className={e.page} role="status">
-      <span className="sr-only">Loading agent profile</span>
+      <span className="sr-only">{copyText('discovery.loadingAgentProfile')}</span>
       <section className={e.hero} aria-hidden>
         <div className={e.wrap}>
           <div className="flex gap-6 items-center py-24 animate-pulse">

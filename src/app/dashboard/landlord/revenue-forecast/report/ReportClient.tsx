@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useMemo, useEffect } from 'react';
 
 import { Download, Table as TableIcon, CheckCircle2, FileDown, TrendingUp, BarChart3 } from 'lucide-react';
@@ -20,6 +21,8 @@ type Row = {
 
 
 export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: string }) {
+  const copyText = useTranslations();
+
   const reportRows: Row[] = rows ?? [];
   const [filter, setFilter] = useState<'ALL' | 'ON_TRACK' | 'AT_RISK'>('ALL');
   const [view, setView] = useState<'current' | 'projected' | 'h1' | 'h2'>('current');
@@ -202,9 +205,9 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
           </div>
         </div>
         <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-zinc-900">
-          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Settlement Account</span>
+          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{copyText('operations.settlementAccount')}</span>
           <div className="mt-1 font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-            {settlementState === 'verified' ? 'Linked' : settlementState === 'pending' ? 'Pending' : 'Not set'}
+            {settlementState === 'verified' ? 'Linked' : settlementState === 'pending' ? copyText('common.pending') : copyText('common.notSet')}
           </div>
           <div className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Payout destination for cleared rent</div>
         </div>
@@ -273,7 +276,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
                 <th className="px-4 py-3 font-semibold text-right">Actual (₦)</th>
                 <th className="px-4 py-3 font-semibold text-right">Variance</th>
                 <th className="px-4 py-3 font-semibold">Confidence</th>
-                <th className="px-4 py-3 font-semibold text-center">Status</th>
+                <th className="px-4 py-3 font-semibold text-center">{copyText('common.status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06] text-sm">

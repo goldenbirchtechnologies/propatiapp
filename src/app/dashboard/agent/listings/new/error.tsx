@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 export default function NewAgentListingError({
@@ -8,6 +9,8 @@ export default function NewAgentListingError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
       <div
@@ -30,7 +33,7 @@ export default function NewAgentListingError({
           className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
         >
           <RefreshCw className="h-4 w-4" />
-          Retry
+          {copyText('common.retry')}
         </button>
       </div>
     </div>

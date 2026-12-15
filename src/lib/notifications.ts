@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma';
-import { NotificationType } from '@prisma/client';
 
 export async function notifyAgentInviteSent(params: {
   landlordId: string;
@@ -13,7 +12,7 @@ export async function notifyAgentInviteSent(params: {
       type: 'agent_invite_sent',
       title: 'Agent Invite Sent',
       body: `Invite sent to ${params.agentEmail}${params.listingTitle ? ` for ${params.listingTitle}` : ''}`,
-      data: { inviteId: params.inviteId },
+      data: { inviteId: params.inviteId, messageKey: 'agentSent', email: params.agentEmail, property: params.listingTitle ?? '' },
     },
   });
 }
@@ -30,7 +29,7 @@ export async function notifyAgentInviteAccepted(params: {
       type: 'agent_invite_accepted',
       title: 'Agent Invite Accepted',
       body: `Agent has accepted your invite${params.listingIds.length ? ` and was assigned to ${params.listingIds.length} listing(s)` : ''}`,
-      data: { inviteId: params.inviteId, agentId: params.agentId, listingIds: params.listingIds },
+      data: { messageKey: 'agentAcceptedOwner', inviteId: params.inviteId, agentId: params.agentId, listingIds: params.listingIds },
     },
   });
 
@@ -40,7 +39,7 @@ export async function notifyAgentInviteAccepted(params: {
       type: 'agent_invite_accepted',
       title: 'Invite Accepted',
       body: `You have accepted the agent invite${params.listingIds.length ? ` for ${params.listingIds.length} listing(s)` : ''}`,
-      data: { inviteId: params.inviteId, landlordId: params.landlordId, listingIds: params.listingIds },
+      data: { messageKey: 'agentAcceptedAgent', inviteId: params.inviteId, landlordId: params.landlordId, listingIds: params.listingIds },
     },
   });
 }
@@ -57,7 +56,7 @@ export async function notifyAgentRevoked(params: {
       type: 'agent_revoked',
       title: 'Agent Access Revoked',
       body: `Agent access revoked for ${params.listingIds.length} listing(s)`,
-      data: { inviteId: params.inviteId, agentId: params.agentId, listingIds: params.listingIds },
+      data: { messageKey: 'agentRevokedOwner', inviteId: params.inviteId, agentId: params.agentId, listingIds: params.listingIds },
     },
   });
 
@@ -67,7 +66,7 @@ export async function notifyAgentRevoked(params: {
       type: 'agent_revoked',
       title: 'Agent Access Revoked',
       body: `Your agent access has been revoked for ${params.listingIds.length} listing(s)`,
-      data: { inviteId: params.inviteId, landlordId: params.landlordId, listingIds: params.listingIds },
+      data: { messageKey: 'agentRevokedAgent', inviteId: params.inviteId, landlordId: params.landlordId, listingIds: params.listingIds },
     },
   });
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { organisationInvitation, invitationLanguage } from '@/i18n/communication';
 import { sendEmail } from '@/lib/email';
 import { getAppUrl } from '@/lib/urls';
 import { z } from 'zod';
@@ -36,7 +37,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const resent = await prisma.orgMember.update({ where: { id }, data: { status: 'pending', invitationStatus: 'pending', invitationRevokedAt: null, invitationExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), inviteToken }, select: { id: true, email: true, invitationStatus: true, invitationExpiresAt: true } });
     if (resent.email) {
       const acceptUrl = `${getAppUrl()}/orgs/${member.orgId}/invite/accept?token=${inviteToken}`;
-      await sendEmail({ to: resent.email, subject: `Reminder: invitation to join ${member.org.name} on PropatiBox`, html: `<p>${user.fullName} sent you a reminder to join ${member.org.name} on PropatiBox.</p><p><a href="${acceptUrl}">Review invitation</a></p>`, text: `Review your PropatiBox invitation: ${acceptUrl}` });
+      await sendEmail({
+        to: resent.email,
+        ...await organisationInvitation(await invitationLanguage(resent.email), {
+          kind: 'managerReminder', organisation: member.org.name,
+          name: user.fullName, url: acceptUrl,
+        }),
+      });
     }
     return NextResponse.json({ success: true, data: resent });
   } catch (error) {

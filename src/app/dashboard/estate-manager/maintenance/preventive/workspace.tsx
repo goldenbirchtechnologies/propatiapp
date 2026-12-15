@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
@@ -35,6 +36,9 @@ type Schedule = {
 const control = 'h-9 rounded-md border border-input bg-white px-3 text-sm dark:bg-zinc-900';
 
 export default function PreventiveWorkspace() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const qc = useQueryClient();
   const { toast } = useToast();
   const [showForm, setShowForm] = useState(false);
@@ -179,7 +183,7 @@ export default function PreventiveWorkspace() {
             <p role="alert" className="mm-failure sm:col-span-2">
               {options.error.message}
               <Button type="button" variant="outline" onClick={() => options.refetch()}>
-                Retry
+                {copyText('common.retry')}
               </Button>
             </p>
           )}
@@ -187,7 +191,7 @@ export default function PreventiveWorkspace() {
             <p className="sm:col-span-2 text-sm">No properties are available for your account.</p>
           )}
           <label className="space-y-1 text-xs font-medium sm:col-span-2">
-            Property
+            {copyText('common.property')}
             <select
               className={cn(control, 'block w-full')}
               required
@@ -197,7 +201,7 @@ export default function PreventiveWorkspace() {
                 setContractorId('');
               }}
             >
-              <option value="">Select a property</option>
+              <option value="">{copyText('workspace.selectAProperty')}</option>
               {(options.data?.properties ?? []).map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.title}
@@ -218,7 +222,7 @@ export default function PreventiveWorkspace() {
             />
           </label>
           <label className="space-y-1 text-xs font-medium">
-            Location
+            {copyText('common.location')}
             <Input
               maxLength={160}
               value={location}
@@ -236,7 +240,7 @@ export default function PreventiveWorkspace() {
               <option value="plumbing">Plumbing</option>
               <option value="electrical">Electrical</option>
               <option value="structural">Building fabric</option>
-              <option value="security">Security</option>
+              <option value="security">{copyText('common.security')}</option>
               <option value="other">Other / equipment</option>
             </select>
           </label>
@@ -247,7 +251,7 @@ export default function PreventiveWorkspace() {
               value={frequency}
               onChange={(event) => setFrequency(event.target.value)}
             >
-              <option value="monthly">Monthly</option>
+              <option value="monthly">{copyText('common.monthly')}</option>
               <option value="quarterly">Quarterly</option>
               <option value="half_yearly">Every six months</option>
               <option value="yearly">Annually</option>
@@ -325,10 +329,10 @@ export default function PreventiveWorkspace() {
           )}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
-              Cancel
+              {copyText('common.cancel')}
             </Button>
             <Button type="submit" disabled={busy || !propertyId || options.isLoading}>
-              {busy ? 'Saving…' : 'Save schedule'}
+              {busy ? copyText('common.saving') : 'Save schedule'}
             </Button>
           </div>
         </form>
@@ -349,7 +353,7 @@ export default function PreventiveWorkspace() {
             {schedules.error.message}
             <Button variant="outline" size="sm" className="ml-2" onClick={() => schedules.refetch()}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
+              {copyText('common.retry')}
             </Button>
           </div>
         ) : schedules.isLoading ? (
@@ -374,7 +378,7 @@ export default function PreventiveWorkspace() {
                             : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200',
                       )}
                     >
-                      {!item.active ? 'Paused' : item.due ? 'Due' : 'Scheduled'}
+                      {!item.active ? 'Paused' : item.due ? copyText('common.due') : copyText('common.scheduled')}
                     </span>
                     <span className="text-[10px] text-muted-foreground">
                       {item.frequency.replaceAll('_', ' ')}
@@ -390,13 +394,13 @@ export default function PreventiveWorkspace() {
                     <p className="flex items-center gap-1.5">
                       <CalendarClock size={14} aria-hidden />
                       <span className="text-muted-foreground">Next due</span>
-                      {new Date(item.nextDueAt).toLocaleDateString('en-NG', { dateStyle: 'medium' })}
+                      {new Date(item.nextDueAt).toLocaleDateString(regionTag, { dateStyle: 'medium' })}
                     </p>
                     <p>
                       <span className="text-muted-foreground">Last serviced</span>{' '}
                       {item.lastServicedAt
-                        ? new Date(item.lastServicedAt).toLocaleDateString('en-NG', { dateStyle: 'medium' })
-                        : 'Not recorded'}
+                        ? new Date(item.lastServicedAt).toLocaleDateString(regionTag, { dateStyle: 'medium' })
+                        : copyText('common.notRecorded')}
                     </p>
                   </div>
                   {item.contractor && (

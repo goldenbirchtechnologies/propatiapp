@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import biz from '@/components/agent/workspace/business.module.css';
 import { AgentPageHeader, AgentStatCard, AgentSummary, PrimaryAction } from '../_lib/agent-ui';
 import Link from 'next/link';
@@ -128,6 +129,8 @@ export default function AgentScheduleClient({
   properties: PropertyOption[];
   leads: LeadOption[];
 }) {
+  const copyText = useTranslations();
+
   const linkedLead = leads.find((lead) => lead.id === initialLeadId);
   const property = properties.find((p) => p.id === linkedLead?.listingId) ?? properties[0];
   const canLink = !!linkedLead && (!linkedLead.listingId || property?.id === linkedLead.listingId);
@@ -163,11 +166,11 @@ export default function AgentScheduleClient({
     try {
       const response = await fetch('/api/dashboard/agent/schedule', { cache: 'no-store' });
       const json = await response.json();
-      if (!response.ok) throw new Error(json.error || 'Unable to load schedule');
+      if (!response.ok) throw new Error(json.error || copyText('operations.unableToLoadSchedule'));
       setItems(json.data || []);
       setStats(json.stats || { today: 0, week: 0, pending: 0, completed: 0 });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to load schedule');
+      setError(e instanceof Error ? e.message : copyText('operations.unableToLoadSchedule'));
     } finally {
       setLoading(false);
     }
@@ -263,10 +266,10 @@ export default function AgentScheduleClient({
     return (
       <div className="rounded-xl border border-border bg-white p-10 text-center">
         <AlertTriangle className="mx-auto mb-3 text-red-500" />
-        <p className="font-semibold">Unable to load schedule</p>
+        <p className="font-semibold">{copyText('operations.unableToLoadSchedule')}</p>
         <p className="mt-1 text-sm text-zinc-500">{error}</p>
         <button className="btn btn-secondary mt-4" onClick={() => void load()}>
-          Retry
+          {copyText('common.retry')}
         </button>
       </div>
     );
@@ -278,11 +281,11 @@ export default function AgentScheduleClient({
         actions={
           properties.length ? (
             <PrimaryAction icon={<Plus size={16} />} onClick={() => openNew()}>
-              New appointment
+              {copyText('operations.newAppointment')}
             </PrimaryAction>
           ) : (
             <Link className="btn btn-secondary" href="/dashboard/agent/properties">
-              View assignments
+              {copyText('workspace.viewAssignments')}
             </Link>
           )
         }
@@ -296,7 +299,7 @@ export default function AgentScheduleClient({
         <p role="status">This lead is unavailable for the properties you can schedule.</p>
       )}
       <AgentSummary>
-        <AgentStatCard label="Today" value={loading ? '—' : stats.today} icon={<CalendarDays />} />
+        <AgentStatCard label={copyText('common.today')} value={loading ? '—' : stats.today} icon={<CalendarDays />} />
         <AgentStatCard label="This week" value={loading ? '—' : stats.week} icon={<Clock3 />} />
         <AgentStatCard
           label="Pending confirmation"
@@ -327,7 +330,7 @@ export default function AgentScheduleClient({
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
         >
-          <option value="all">All types</option>
+          <option value="all">{copyText('common.allTypes')}</option>
           {TYPES.map((type) => (
             <option key={type.value} value={type.value}>
               {type.label}
@@ -340,7 +343,7 @@ export default function AgentScheduleClient({
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
-          <option value="all">All statuses</option>
+          <option value="all">{copyText('common.allStatuses')}</option>
           {Object.entries(STATUS).map(([value, item]) => (
             <option key={value} value={value}>
               {item.label}
@@ -355,7 +358,7 @@ export default function AgentScheduleClient({
             setStatusFilter('all');
           }}
         >
-          Clear
+          {copyText('common.clear')}
         </button>
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_19rem]">
@@ -377,7 +380,7 @@ export default function AgentScheduleClient({
                 className="rounded-lg border border-zinc-200 px-3 py-2 text-sm font-semibold hover:bg-zinc-50 dark:border-white/10"
                 onClick={() => setCursor(new Date())}
               >
-                Today
+                {copyText('common.today')}
               </button>
               <button
                 aria-label="Next period"
@@ -527,12 +530,12 @@ export default function AgentScheduleClient({
         <aside className="space-y-6">
           <section className="rounded-xl border border-border bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-bold">{history ? 'Appointment history' : 'Upcoming'}</h2>
+              <h2 className="font-bold">{history ? 'Appointment history' : copyText('discovery.upcoming')}</h2>
               <button
                 className="text-xs font-semibold text-[#008b63] hover:underline"
                 onClick={() => setHistory((value) => !value)}
               >
-                {history ? 'Upcoming' : 'View history'}
+                {history ? copyText('discovery.upcoming') : 'View history'}
               </button>
             </div>
             {(history ? visible.slice(0, 5) : upcoming).map((item) => (
@@ -562,13 +565,13 @@ export default function AgentScheduleClient({
             ))}
             {(history ? visible : upcoming).length === 0 && (
               <p className="py-6 text-center text-sm text-zinc-500">
-                {loading ? 'Loading…' : history ? 'No appointment history' : 'No upcoming appointments'}
+                {loading ? copyText('common.loading') : history ? 'No appointment history' : 'No upcoming appointments'}
               </p>
             )}
           </section>
           {properties.length > 0 && (
             <section className="rounded-xl border border-border bg-white p-4">
-              <h2 className="mb-3 font-semibold">Quick actions</h2>
+              <h2 className="mb-3 font-semibold">{copyText('dashboard.quickActions')}</h2>
               <div className="grid gap-2">
                 {[
                   ['inspection', 'Schedule inspection'],
@@ -593,7 +596,7 @@ export default function AgentScheduleClient({
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-zinc-950/40 p-4"
           role="dialog"
-          aria-label="New appointment"
+          aria-label={copyText('operations.newAppointment')}
           aria-modal="true"
         >
           <form
@@ -602,13 +605,13 @@ export default function AgentScheduleClient({
           >
             <div className="mb-5 flex items-start justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#008b63]">New appointment</p>
+                <p className="text-xs font-semibold text-[#008b63]">{copyText('operations.newAppointment')}</p>
                 <h2 className="mt-1 text-xl font-bold">Add to your schedule</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                aria-label="Close"
+                aria-label={copyText('common.close')}
                 className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100"
               >
                 <X className="h-5 w-5" />
@@ -636,7 +639,7 @@ export default function AgentScheduleClient({
                   ))}
                 </select>
               </Field>
-              <Field label="Property">
+              <Field label={copyText('common.property')}>
                 <select
                   required
                   className={inputClass}
@@ -657,7 +660,7 @@ export default function AgentScheduleClient({
                   ))}
                 </select>
               </Field>
-              <Field label="Start">
+              <Field label={copyText('common.start')}>
                 <input
                   required
                   type="datetime-local"
@@ -698,7 +701,7 @@ export default function AgentScheduleClient({
                   onChange={(e) => setForm({ ...form, meetingType: e.target.value })}
                 >
                   <option value="physical">Physical</option>
-                  <option value="virtual">Virtual</option>
+                  <option value="virtual">{copyText('operations.virtual')}</option>
                 </select>
               </Field>
               {form.meetingType === 'virtual' ? (
@@ -733,7 +736,7 @@ export default function AgentScheduleClient({
                   <option value="1440">24 hours before</option>
                 </select>
               </Field>
-              <Field label="Notes" className="md:col-span-2">
+              <Field label={copyText('workspace.notes')} className="md:col-span-2">
                 <textarea
                   className="min-h-24 w-full rounded-lg border border-zinc-200 bg-white p-3 text-sm dark:border-white/10 dark:bg-zinc-950"
                   value={form.notes}
@@ -743,7 +746,7 @@ export default function AgentScheduleClient({
             </div>
             <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-zinc-100 pt-4">
               <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>
-                Cancel
+                {copyText('common.cancel')}
               </button>
               <button disabled={saving} className="btn btn-primary min-w-36">
                 {saving ? 'Scheduling…' : 'Schedule appointment'}
@@ -775,7 +778,7 @@ export default function AgentScheduleClient({
               </div>
               <button
                 onClick={() => setSelected(null)}
-                aria-label="Close"
+                aria-label={copyText('common.close')}
                 className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100"
               >
                 <X className="h-5 w-5" />
@@ -808,7 +811,7 @@ export default function AgentScheduleClient({
                 </div>
               )}
               <div className="flex items-center justify-between rounded-lg bg-zinc-50 p-3">
-                <span className="text-zinc-500">Status</span>
+                <span className="text-zinc-500">{copyText('common.status')}</span>
                 <StatusBadge status={selected.status} />
               </div>
               {selected.meetingType === 'virtual' && selected.meetingUrl && (
@@ -828,7 +831,7 @@ export default function AgentScheduleClient({
             <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-zinc-100 pt-4">
               {['pending_confirmation', 'scheduled'].includes(selected.status) && (
                 <button className="btn btn-secondary" onClick={() => void update('status', 'confirmed')}>
-                  Confirm
+                  {copyText('workspace.confirm')}
                 </button>
               )}
               {['pending_confirmation', 'scheduled', 'confirmed', 'rescheduled'].includes(
@@ -838,12 +841,12 @@ export default function AgentScheduleClient({
                   className="btn btn-secondary text-red-600"
                   onClick={() => void update('status', 'cancelled')}
                 >
-                  Cancel
+                  {copyText('common.cancel')}
                 </button>
               )}
               {selected.status !== 'completed' && selected.status !== 'cancelled' && (
                 <button className="btn btn-primary" onClick={() => void update('status', 'completed')}>
-                  Mark completed
+                  {copyText('operations.markCompleted')}
                 </button>
               )}
             </div>

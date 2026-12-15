@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { loadAgentEstate } from '@/lib/agent-workspace';
@@ -348,7 +349,7 @@ export async function POST(request: NextRequest) {
         type: 'message' as const,
         title: 'New Conversation',
         body: `${user.fullName} started a conversation${conversation.listing ? ` about ${(conversation.listing as { title?: string | null }).title ?? ''}` : ''}`,
-        data: { conversationId: conversation.id, listingId: validated.listingId },
+        data: { alert: alertData(conversation.listing ? 'conversationListing' : 'conversation', { name: user.fullName, property: conversation.listing?.title ?? '' }), conversationId: conversation.id, listingId: validated.listingId },
       }));
       await Promise.all(notifications.map((item) => prisma.notification.create({ data: item })));
     }

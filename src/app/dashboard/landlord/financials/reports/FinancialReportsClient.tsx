@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ChartNoAxesColumn, Landmark, ArrowRightLeft, CheckCircle2 } from 'lucide-react';
 import { date } from '../../_portfolio/model';
@@ -29,13 +30,15 @@ const types = [
   },
 ];
 export default function FinancialReportsClient() {
+  const copyText = useTranslations();
+
   const [type, setType] = useState('pl');
   const [format, setFormat] = useState('csv');
   const [period, setPeriod] = useState('year');
   const range = reportDates(period);
   return (
     <Finance
-      title="Financial reports"
+      title={copyText('sections.financialReports')}
       description="Choose a report, a period and a file format to download."
     >
       <section className={r.directory}>
@@ -54,8 +57,8 @@ export default function FinancialReportsClient() {
         </div>
         <div className={r.heading}>
           <div className={s.actions}>
-            <Filter label="Period" value={period} onChange={setPeriod}>
-              <option value="month">This month</option>
+            <Filter label={copyText('common.period')} value={period} onChange={setPeriod}>
+              <option value="month">{copyText('workspace.thisMonth')}</option>
               <option value="quarter">This quarter</option>
               <option value="year">This year</option>
             </Filter>

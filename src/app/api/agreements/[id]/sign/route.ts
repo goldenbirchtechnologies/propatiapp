@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { signAgreementSchema } from '@/lib/validators';
@@ -121,7 +122,7 @@ export async function POST(
           type: 'agreement',
           title: 'Agreement Signed',
           body: `${user.fullName} has signed the agreement for ${agreement.listing.title}.`,
-          data: { agreementId: id, signerRole },
+          data: { alert: alertData('signed', { name: user.fullName, property: agreement.listing.title }), agreementId: id, signerRole },
         },
       });
     }
@@ -136,8 +137,7 @@ export async function POST(
         await notificationService.notifyUsersForEvent({
           userIds: [notifyUser.id],
           type: 'agreement',
-          title: 'Agreement Fully Signed',
-          message: `The agreement for ${agreement.listing.title} is now fully signed by all parties.`,
+          event: { name: 'signed', property: agreement.listing.title },
           actionUrl: `/dashboard/agreements/${id}`,
           metadata: { agreementId: id, status: 'fully_signed' },
           channels: ['inapp'],

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Loader2, MapPin } from 'lucide-react';
 import { onboardingLocationSchema } from '@/lib/validators';
@@ -30,6 +31,8 @@ interface Jurisdiction {
  * the same two-level country → state cascade.
  */
 export default function LocationStep({ facts, onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [countries, setCountries] = useState<Country[]>([]);
   const [comingSoon, setComingSoon] = useState<Country[]>([]);
   const [jurisdictions, setJurisdictions] = useState<Jurisdiction[]>([]);
@@ -127,7 +130,7 @@ export default function LocationStep({ facts, onSaved }: StepProps) {
       ) : null}
 
       <DGrid cols={2}>
-        <DField label="Country" required error={fieldErrors.countryCode}>
+        <DField label={copyText('common.country')} required error={fieldErrors.countryCode}>
           <DSelect
             value={countryCode}
             onChange={(e) => {
@@ -149,7 +152,7 @@ export default function LocationStep({ facts, onSaved }: StepProps) {
           </DSelect>
         </DField>
 
-        <DField label="State / region" required error={fieldErrors.jurisdictionId}>
+        <DField label={copyText('workflow.region')} required error={fieldErrors.jurisdictionId}>
           <DSelect
             value={jurisdictionId}
             onChange={(e) => setJurisdictionId(e.target.value)}
@@ -164,7 +167,7 @@ export default function LocationStep({ facts, onSaved }: StepProps) {
           </DSelect>
         </DField>
 
-        <DField label="City" required error={fieldErrors.city}>
+        <DField label={copyText('common.city')} required error={fieldErrors.city}>
           <DInput
             value={city}
             onChange={(e) => setCity(e.target.value)}

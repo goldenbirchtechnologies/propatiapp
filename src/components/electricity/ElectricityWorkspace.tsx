@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Check, Clipboard, Gauge, RefreshCw, Search, Settings2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -121,6 +122,8 @@ function StatusPill({ label, tone = 'neutral' }: { label: string; tone?: 'neutra
 }
 
 export default function ElectricityWorkspace({ role }: { role: Role }) {
+  const copyText = useTranslations();
+
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -286,14 +289,14 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
             {role === 'tenant' && overview?.locations.length === 0 && <p className="text-sm text-amber-800 sm:col-span-2 lg:col-span-3 dark:text-amber-200">No active unit is linked to your account. Contact the property manager to update your tenancy before submitting a meter request.</p>}
             {role === 'agent' && overview?.locations.length === 0 && <p className="text-sm text-amber-800 sm:col-span-2 lg:col-span-3 dark:text-amber-200">No assigned units with electricity management access are available.</p>}
             <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
-              <Button type="submit" disabled={saving || (canManage && !overview?.locations.length) || (isRequestRole && !overview?.locations.length)}>{saving ? 'Saving…' : isRequestRole ? 'Submit request' : 'Save meter record'}</Button>
-              <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={saving || (canManage && !overview?.locations.length) || (isRequestRole && !overview?.locations.length)}>{saving ? copyText('common.saving') : isRequestRole ? copyText('workflow.submit') : 'Save meter record'}</Button>
+              <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>{copyText('common.cancel')}</Button>
             </div>
           </form>
   );
-  const requests = overview?.requests.length ? <div className="mt-4 space-y-3">{overview.requests.map((item) => <div key={item.id} className="border-t border-zinc-100 pt-3 dark:border-white/10"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm text-zinc-900 dark:text-white">{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{formattedDate(item.createdAt)}{(role === 'admin' || role === 'landlord' || role === 'estate_manager') && item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</p>{item.reason && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{item.reason}</p>}</div><StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} /></div>{canManage && item.status === 'pending' && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => void reviewMeterRequest(item.id, 'approved')}>{reviewingRequestId === item.id ? 'Saving…' : 'Add as unverified meter'}</Button><Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => void reviewMeterRequest(item.id, 'rejected')}>Reject</Button>{!item.unitId && <p className="basis-full text-xs text-amber-700 dark:text-amber-300">No active unit is linked. Administrator review is required.</p>}</div>}</div>)}</div> : <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No open requests.</p>;
+  const requests = overview?.requests.length ? <div className="mt-4 space-y-3">{overview.requests.map((item) => <div key={item.id} className="border-t border-zinc-100 pt-3 dark:border-white/10"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm text-zinc-900 dark:text-white">{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{formattedDate(item.createdAt)}{(role === 'admin' || role === 'landlord' || role === 'estate_manager') && item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</p>{item.reason && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{item.reason}</p>}</div><StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} /></div>{canManage && item.status === 'pending' && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => void reviewMeterRequest(item.id, 'approved')}>{reviewingRequestId === item.id ? copyText('common.saving') : 'Add as unverified meter'}</Button><Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => void reviewMeterRequest(item.id, 'rejected')}>{copyText('common.reject')}</Button>{!item.unitId && <p className="basis-full text-xs text-amber-700 dark:text-amber-300">No active unit is linked. Administrator review is required.</p>}</div>}</div>)}</div> : <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No open requests.</p>;
   const purchases = !overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} />)}</div>;
-  const options = <><option value="all">All statuses</option><option value="verified">Verified</option><option value="pending">Pending verification</option><option value="active">Monitoring active</option><option value="offline">Offline</option><option value="failed">Failed</option></>;
+  const options = <><option value="all">{copyText('common.allStatuses')}</option><option value="verified">{copyText('common.verified')}</option><option value="pending">Pending verification</option><option value="active">Monitoring active</option><option value="offline">Offline</option><option value="failed">{copyText('common.failed')}</option></>;
   const meterRows = filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'tenant' || role === 'admin'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} />);
 
   if (role === 'agent') {
@@ -334,15 +337,15 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         <div>
           <div className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
             <Zap className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-            Property services
+            {copyText('navigation.propertyServices')}
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">Electricity</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl">{copyText('navigation.electricity')}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">{roleSummary}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
+            {copyText('common.refresh')}
           </Button>
           {(canManage || isRequestRole) && (
             <Button onClick={() => { setFormError(''); setFormOpen((open) => !open); }}>
@@ -354,7 +357,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
 
       {role !== 'estate_manager' && serviceAvailability}
       {notice && <div role="status" className="rounded-lg border border-emerald-300/50 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-500/10 dark:text-emerald-100">{notice}</div>}
-      {loadError && <div role="alert" className="flex flex-col gap-3 rounded-lg border border-red-300/60 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-100"><span>{loadError}</span><Button variant="outline" onClick={() => void load()}>Try again</Button></div>}
+      {loadError && <div role="alert" className="flex flex-col gap-3 rounded-lg border border-red-300/60 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-100"><span>{loadError}</span><Button variant="outline" onClick={() => void load()}>{copyText('common.tryAgain')}</Button></div>}
 
       {formOpen && (
         <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-zinc-900">
@@ -363,7 +366,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
               <h2 className="font-semibold text-zinc-950 dark:text-white">{isRequestRole ? 'Request meter registration' : 'Register a meter'}</h2>
               <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Details are stored as an unverified platform record until a provider confirms them.</p>
             </div>
-            <button type="button" className="text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-white" onClick={() => setFormOpen(false)}>Close</button>
+            <button type="button" className="text-sm text-zinc-500 hover:text-zinc-950 dark:hover:text-white" onClick={() => setFormOpen(false)}>{copyText('common.close')}</button>
           </div>
           {registration}
         </section>
@@ -373,7 +376,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         <Metric icon={<Gauge className="h-4 w-4" />} label="Registered meters" value={overview?.summary.meterCount} loading={loading} />
         <Metric icon={<Check className="h-4 w-4" />} label="Provider verified" value={overview?.summary.verifiedCount} loading={loading} />
         <Metric icon={<Activity className="h-4 w-4" />} label="Monitoring active" value={overview?.summary.monitoredCount} loading={loading} />
-        <Metric icon={<AlertTriangle className="h-4 w-4" />} label="Needs attention" value={overview?.summary.attentionCount} loading={loading} />
+        <Metric icon={<AlertTriangle className="h-4 w-4" />} label={copyText('common.needsAttention')} value={overview?.summary.attentionCount} loading={loading} />
       </section>
 
       {role === 'estate_manager' && serviceAvailability}
@@ -381,7 +384,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.8fr)]">
         <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-900">
           <div className="flex flex-col gap-3 border-b border-zinc-200 p-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-            <div><h2 className="font-semibold text-zinc-950 dark:text-white">Meter register</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{overview?.limited ? 'Showing the latest 200 records.' : role === 'estate_manager' ? 'Meters linked to your properties.' : 'Shared platform records, filtered to your access.'}</p></div>
+            <div><h2 className="font-semibold text-zinc-950 dark:text-white">{copyText('operations.meterRegister')}</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{overview?.limited ? 'Showing the latest 200 records.' : role === 'estate_manager' ? 'Meters linked to your properties.' : 'Shared platform records, filtered to your access.'}</p></div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <label className="relative"><span className="sr-only">Search meters</span><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search meters" className="pl-9 sm:w-48" /></label>
               <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter meter status" className="h-10 rounded-md border border-input bg-background px-3 text-sm">
@@ -390,7 +393,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
             </div>
           </div>
           {loading ? <div className="space-y-3 p-5" aria-busy="true">{[1, 2, 3].map((row) => <div key={row} className="h-16 animate-pulse rounded-lg bg-zinc-100 dark:bg-white/[0.04]" />)}</div>
-            : filteredMeters.length === 0 ? <div className="px-6 py-12 text-center"><Gauge className="mx-auto h-8 w-8 text-zinc-400" /><h3 className="mt-3 font-medium text-zinc-950 dark:text-white">{overview?.meters.length ? 'No meters match these filters' : 'No meter records yet'}</h3><p className="mx-auto mt-1 max-w-md text-sm text-zinc-500 dark:text-zinc-400">{overview?.meters.length ? 'Try a different search or status.' : 'Registered meter details will appear here. Monitoring data and purchases are shown only when verified provider records exist.'}</p></div>
+            : filteredMeters.length === 0 ? <div className="px-6 py-12 text-center"><Gauge className="mx-auto h-8 w-8 text-zinc-400" /><h3 className="mt-3 font-medium text-zinc-950 dark:text-white">{overview?.meters.length ? 'No meters match these filters' : 'No meter records yet'}</h3><p className="mx-auto mt-1 max-w-md text-sm text-zinc-500 dark:text-zinc-400">{overview?.meters.length ? copyText('operations.tryADifferentSearchOrStatus') : 'Registered meter details will appear here. Monitoring data and purchases are shown only when verified provider records exist.'}</p></div>
               : <div className="divide-y divide-zinc-200 dark:divide-white/10">
                 {meterRows}
               </div>}
@@ -408,7 +411,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
           </section>
 
           <section className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-zinc-900">
-            <h2 className="font-semibold text-zinc-950 dark:text-white">Meter requests</h2>
+            <h2 className="font-semibold text-zinc-950 dark:text-white">{copyText('operations.meterRequests')}</h2>
             <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Registration and correction requests.</p>
                 {requests}
           </section>
@@ -416,7 +419,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
       </div>
 
       <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-900">
-        <div className="border-b border-zinc-200 p-4 dark:border-white/10"><h2 className="font-semibold text-zinc-950 dark:text-white">Electricity purchases</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Payment, vending, and token delivery have separate statuses.</p></div>
+        <div className="border-b border-zinc-200 p-4 dark:border-white/10"><h2 className="font-semibold text-zinc-950 dark:text-white">{copyText('operations.electricityPurchases')}</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Payment, vending, and token delivery have separate statuses.</p></div>
                 {purchases}
       </section>
 
@@ -426,9 +429,11 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
 }
 
 function ServiceStatus({ title, available, detail }: { title: string; available: boolean; detail: string }) {
+  const copyText = useTranslations();
+
   return <div className="flex gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-zinc-900">
     <div className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ${available ? 'bg-emerald-600' : 'bg-amber-500'}`} aria-hidden="true" />
-    <div><div className="flex flex-wrap items-center gap-2"><h2 className="text-sm font-semibold text-zinc-950 dark:text-white">{title}</h2><StatusPill label={available ? 'Connected' : 'Not connected'} tone={available ? 'good' : 'warning'} /></div><p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{detail}</p></div>
+    <div><div className="flex flex-wrap items-center gap-2"><h2 className="text-sm font-semibold text-zinc-950 dark:text-white">{title}</h2><StatusPill label={available ? copyText('operations.connected') : copyText('workflow.disconnected')} tone={available ? 'good' : 'warning'} /></div><p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{detail}</p></div>
   </div>;
 }
 
@@ -441,6 +446,8 @@ function Field({ label, required, children }: { label: string; required?: boolea
 }
 
 function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved }: { meter: ElectricityMeter; canSeeReadings: boolean; canManage: boolean; onReadingSaved: () => void }) {
+  const copyText = useTranslations();
+
   const [entryOpen, setEntryOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -474,28 +481,32 @@ function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved }: { meter:
       <div><span className="text-xs text-zinc-500 dark:text-zinc-400">Monitoring</span><p className="font-medium text-zinc-800 dark:text-zinc-200">{readableStatus(meter.monitoringStatus)}</p></div>
       <div><span className="text-xs text-zinc-500 dark:text-zinc-400">Connection</span><p className="font-medium text-zinc-800 dark:text-zinc-200">{communicationStatus}</p></div>
       {canSeeReadings && meter.latestReading && <div className="col-span-2 sm:col-span-1"><span className="text-xs text-zinc-500 dark:text-zinc-400">{readableStatus(meter.latestReading.readingType)}</span><p className="font-medium tabular-nums text-zinc-900 dark:text-white">{meter.latestReading.value.toLocaleString()} {meter.latestReading.unit}</p><p className="text-xs text-zinc-500 dark:text-zinc-400">{readingQualityLabel[meter.latestReading.quality] ?? readableStatus(meter.latestReading.quality)} · {meter.latestReading.source} · {formattedDate(meter.latestReading.readingAt)}</p></div>}
-      {canSeeReadings && !meter.latestReading && <div className="col-span-2 sm:col-span-1"><span className="text-xs text-zinc-500 dark:text-zinc-400">Latest reading</span><p className="font-medium text-zinc-700 dark:text-zinc-300">Unavailable</p></div>}
-      {canManage && <div className="col-span-2 sm:col-span-1 sm:text-right"><Button size="sm" variant="outline" onClick={() => { setError(''); setEntryOpen((open) => !open); }}>{entryOpen ? 'Close' : 'Record reading'}</Button></div>}
+      {canSeeReadings && !meter.latestReading && <div className="col-span-2 sm:col-span-1"><span className="text-xs text-zinc-500 dark:text-zinc-400">Latest reading</span><p className="font-medium text-zinc-700 dark:text-zinc-300">{copyText('common.unavailable')}</p></div>}
+      {canManage && <div className="col-span-2 sm:col-span-1 sm:text-right"><Button size="sm" variant="outline" onClick={() => { setError(''); setEntryOpen((open) => !open); }}>{entryOpen ? copyText('common.close') : 'Record reading'}</Button></div>}
     </div>
     {entryOpen && canManage && <form onSubmit={submitReading} className="grid gap-3 rounded-lg bg-zinc-50 p-3 sm:col-span-2 sm:grid-cols-3 dark:bg-white/[0.03]">
       <Field label="Reading (kWh)" required><Input type="number" name="value" min="0" max="1000000000" step="0.001" required /></Field>
       <Field label="Reading purpose" required><select name="type" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="manual">Manual observation</option><option value="opening">Move-in opening reading</option><option value="closing">Move-out closing reading</option></select></Field>
-      <Field label="Notes (optional)"><Input name="note" maxLength={500} /></Field>
+      <Field label={copyText('operations.notesOptional')}><Input name="note" maxLength={500} /></Field>
       <p className="text-xs leading-5 text-zinc-500 sm:col-span-3 dark:text-zinc-400">This entry is labelled manual. A move-out closing reading ends the current tenant assignment.</p>
       {error && <p role="alert" className="text-sm text-red-700 sm:col-span-3 dark:text-red-300">{error}</p>}
-      <div className="sm:col-span-3"><Button type="submit" size="sm" disabled={saving}>{saving ? 'Saving…' : 'Save reading'}</Button></div>
+      <div className="sm:col-span-3"><Button type="submit" size="sm" disabled={saving}>{saving ? copyText('common.saving') : 'Save reading'}</Button></div>
     </form>}
   </article>;
 }
 
 function TransactionRow({ transaction, token, busy, onReveal, onCopy }: { transaction: ElectricityTransaction; token?: string; busy: boolean; onReveal: () => void; onCopy: () => void }) {
+  const copyText = useTranslations();
+
   return <div className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
-    <div><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-sm text-zinc-900 dark:text-white">{transaction.reference}</span><StatusPill label={`Payment ${readableStatus(transaction.paymentStatus)}`} tone={transaction.paymentStatus === 'paid' ? 'good' : transaction.paymentStatus === 'failed' ? 'bad' : 'warning'} /></div><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Meter {transaction.meter.meterNumber} · {formattedDate(transaction.createdAt)}</p><p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">Vending: {readableStatus(transaction.vendingStatus)} · Token: {readableStatus(transaction.tokenDeliveryStatus)}</p>{token && <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-zinc-50 p-2 dark:bg-white/[0.04]"><code className="break-all text-sm text-zinc-900 dark:text-white">{token}</code><Button variant="outline" size="sm" onClick={onCopy}><Clipboard className="mr-1.5 h-3.5 w-3.5" />Copy</Button></div>}</div>
+    <div><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-sm text-zinc-900 dark:text-white">{transaction.reference}</span><StatusPill label={`Payment ${readableStatus(transaction.paymentStatus)}`} tone={transaction.paymentStatus === 'paid' ? 'good' : transaction.paymentStatus === 'failed' ? 'bad' : 'warning'} /></div><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Meter {transaction.meter.meterNumber} · {formattedDate(transaction.createdAt)}</p><p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">Vending: {readableStatus(transaction.vendingStatus)} · Token: {readableStatus(transaction.tokenDeliveryStatus)}</p>{token && <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-zinc-50 p-2 dark:bg-white/[0.04]"><code className="break-all text-sm text-zinc-900 dark:text-white">{token}</code><Button variant="outline" size="sm" onClick={onCopy}><Clipboard className="mr-1.5 h-3.5 w-3.5" />{copyText('workflow.copy')}</Button></div>}</div>
     <div className="flex flex-wrap items-center gap-3 sm:justify-end"><p className="font-semibold tabular-nums text-zinc-950 dark:text-white">{transaction.currency} {Number(transaction.amount).toLocaleString()}</p>{transaction.tokenDeliveryStatus === 'delivered' && !token && <Button variant="outline" size="sm" disabled={busy} onClick={onReveal}>{busy ? 'Retrieving…' : 'Retrieve token'}</Button>}</div>
   </div>;
 }
 
 function ProviderConfiguration() {
+  const copyText = useTranslations();
+
   const [providers, setProviders] = useState<Provider[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -547,7 +558,7 @@ function ProviderConfiguration() {
       <Field label="Provider code"><Input name="code" placeholder="provider_code" required pattern="[A-Za-z0-9_-]+" maxLength={40} /></Field>
       <Field label="Provider name"><Input name="name" placeholder="Provider name" required maxLength={100} /></Field>
       <div className="sm:col-span-2"><Field label="Integration status notes"><Input name="integrationNotes" placeholder="Documentation, support, and activation notes" maxLength={2000} /></Field></div>
-      <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Add disconnected provider'}</Button></div>
+      <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? copyText('common.saving') : 'Add disconnected provider'}</Button></div>
     </form>
   </section>;
 }

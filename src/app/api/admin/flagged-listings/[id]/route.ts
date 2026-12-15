@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, successResponse } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -101,6 +102,7 @@ export async function POST(
           title: 'Listing Suspended',
           body: `Your listing "${listing.title}" has been suspended. Reason: ${validated.reason}`,
           data: {
+            alert: alertData('listingPaused', { property: listing.title, reason: validated.reason }),
             listingId,
             reason: validated.reason,
           },
@@ -154,6 +156,7 @@ export async function POST(
           title: 'Account Banned',
           body: `Your account has been banned. Reason: ${validated.reason}`,
           data: {
+            alert: alertData('banned', { reason: validated.reason }),
             reason: validated.reason,
           },
         },

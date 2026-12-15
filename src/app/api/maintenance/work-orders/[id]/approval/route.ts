@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         userId, type: 'maintenance',
         title: body.decision === 'approved' ? 'Maintenance work approved' : 'Maintenance work approval declined',
         body: `${workOrder.reference}: ${body.decision === 'approved' ? 'the estimate has been approved' : 'the estimate was declined'}.`,
-        data: { ticketId: workOrder.ticketId, workOrderId: id, decision: body.decision },
+        data: { alert: alertData(body.decision === 'approved' ? 'approved' : 'declined', { reference: workOrder.reference }), ticketId: workOrder.ticketId, workOrderId: id, decision: body.decision },
       })) });
       return tx.maintenanceWorkOrder.findUniqueOrThrow({
         where: { id }, include: { contractor: { select: { id: true, businessName: true, verifiedAt: true } }, quotes: true, activities: { orderBy: { createdAt: 'asc' } } },

@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       await tx.buildingInspection.update({ where: { id }, data: { maintenanceTicketIds: { push: ticket.id } } });
       await tx.buildingActivity.create({ data: { buildingId: inspection.building.id, actorId: auth.user.id, action: 'inspection.defect_ticket_created', summary: `Maintenance request ${ticket.reference} was created from inspection ${inspection.title}.`, metadata: { inspectionId: id, ticketId: ticket.id } } });
       const staffIds = await getMaintenanceStaffRecipientIds({ id: ticket.id, orgId: ticket.orgId, listingId: ticket.listingId, spaceId: ticket.spaceId, unitId: ticket.unitId, tenantId: ticket.tenantId, raisedBy: ticket.raisedBy, assignedTo: ticket.assignedTo });
-      if (staffIds.length) await tx.notification.createMany({ data: staffIds.map((userId) => ({ userId, type: 'maintenance', title: 'Inspection defect reported', body: `${ticket.reference}: ${ticket.title}`, data: { ticketId: ticket.id, inspectionId: id } })) });
+      if (staffIds.length) await tx.notification.createMany({ data: staffIds.map((userId) => ({ userId, type: 'maintenance', title: 'Inspection defect reported', body: `${ticket.reference}: ${ticket.title}`, data: { alert: alertData('defect', { reference: ticket.reference ?? ticket.id, issue: ticket.title }), ticketId: ticket.id, inspectionId: id } })) });
       return ticket;
     });
     return NextResponse.json({ success: true, data: result }, { status: 201 });

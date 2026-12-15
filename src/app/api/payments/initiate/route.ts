@@ -207,13 +207,10 @@ export async function POST(request: NextRequest) {
     const transaction = transactionResult;
 
     const payeeName = transaction.payee?.fullName || 'Landlord';
-    const managerNote = isManaged ? ` Funds will be held under manager (${managerId}) until disbursed.` : '';
-    const agentNote = agentId && fees.agentCommission ? ` Agent commission: ₦${(fees.agentCommission / 100).toLocaleString()} pending payout.` : '';
     notificationService.notifyUsersForEvent({
       userIds: [transaction.payeeId, ...(agentId ? [agentId] : [])].filter(Boolean),
       type: 'payment',
-      title: 'Payment Initiated',
-      message: `A payment of ₦${(amountKobo / 100).toLocaleString('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 })} has been initiated for ${listing.title}.${managerNote}${agentNote}`,
+      event: { name: 'paymentStarted', property: listing.title, kobo: amountKobo, manager: isManaged ? managerId : null, commissionKobo: agentId ? fees.agentCommission : 0 },
       actionUrl: `/dashboard/transactions?reference=${reference}`,
       metadata: { transactionId: transaction.id, reference, listingId: listing.id, collectionType: validated.collectionType },
       channels: ['inapp'],

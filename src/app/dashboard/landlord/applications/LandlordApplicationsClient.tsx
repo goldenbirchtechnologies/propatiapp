@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -32,6 +33,8 @@ export default function LandlordApplicationsClient({
 }: {
   applications: Application[];
 }) {
+  const copyText = useTranslations();
+
   const [applications, setApplications] = useState(initial);
   const [selected, setSelected] = useState<Application | null>(null);
   const [tab, setTab] = useState('Applicant');
@@ -182,7 +185,7 @@ export default function LandlordApplicationsClient({
   return (
     <div className={s.workspace}>
       <PageHead
-        title="Applications"
+        title={copyText('navigation.applications')}
         description="Review applicants and decide who moves forward."
         actions={<Export onClick={exportCsv} disabled={!filtered.length} />}
       />
@@ -204,7 +207,7 @@ export default function LandlordApplicationsClient({
           { title: 'Rejected', value: stats.rejected, icon: CircleX },
         ]}
       />
-      <section className={d.directory} aria-label="Applications">
+      <section className={d.directory} aria-label={copyText('navigation.applications')}>
         <div className={d.toolbar}>
           <SearchBox
             query={search}
@@ -215,14 +218,14 @@ export default function LandlordApplicationsClient({
             placeholder="Search applicants or properties"
           />
           <Picker
-            label="Status"
+            label={copyText('common.status')}
             value={statusFilter}
             onChange={(v) => {
               setPage(0);
               setStatusFilter(v);
             }}
           >
-            <option value="all">All statuses</option>
+            <option value="all">{copyText('common.allStatuses')}</option>
             {Object.entries(statuses).map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -230,14 +233,14 @@ export default function LandlordApplicationsClient({
             ))}
           </Picker>
           <Picker
-            label="Property"
+            label={copyText('common.property')}
             value={listingFilter}
             onChange={(v) => {
               setPage(0);
               setListingFilter(v);
             }}
           >
-            <option value="all">All properties</option>
+            <option value="all">{copyText('navigation.allProperties')}</option>
             {uniqueListings.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.title}
@@ -250,7 +253,7 @@ export default function LandlordApplicationsClient({
           </button>
           {changed && (
             <button className={s.link} onClick={resetFilters}>
-              Reset
+              {copyText('common.reset')}
             </button>
           )}
         </div>
@@ -286,16 +289,16 @@ export default function LandlordApplicationsClient({
           <Blank
             reset={changed ? resetFilters : undefined}
             icon={ClipboardList}
-            title="No applications yet"
+            title={copyText('workflow.emptyApplications')}
             detail="Share a property listing to start receiving applications from prospective tenants."
           >
             <div className={s.actions}>
               <Link href={root + '/properties'} className={s.btn}>
-                View properties
+                {copyText('workspace.viewProperties')}
               </Link>
               <Link className={s.primary} href={root + '/properties/new'}>
                 <Plus size={15} />
-                Add property
+                {copyText('common.addProperty')}
               </Link>
             </div>
           </Blank>
@@ -304,12 +307,12 @@ export default function LandlordApplicationsClient({
             <table className={d.records}>
               <thead>
                 <tr>
-                  <th>Applicant</th>
-                  <th>Property</th>
-                  <th>Annual income</th>
-                  <th>Applied</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th>{copyText('common.applicant')}</th>
+                  <th>{copyText('common.property')}</th>
+                  <th>{copyText('operations.annualIncome')}</th>
+                  <th>{copyText('operations.applied')}</th>
+                  <th>{copyText('common.status')}</th>
+                  <th>{copyText('common.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -352,7 +355,7 @@ export default function LandlordApplicationsClient({
                           setSelected(a);
                         }}
                       >
-                        {['pending', 'under_review'].includes(a.status) ? 'Review' : 'View'}
+                        {['pending', 'under_review'].includes(a.status) ? copyText('common.review') : copyText('common.view')}
                       </button>
                     </td>
                   </tr>
@@ -368,14 +371,14 @@ export default function LandlordApplicationsClient({
                     disabled={!safePage}
                     onClick={() => setPage(safePage - 1)}
                   >
-                    Previous
+                    {copyText('common.previous')}
                   </button>
                   <button
                     className={s.btn}
                     disabled={safePage + 1 >= pageCount}
                     onClick={() => setPage(safePage + 1)}
                   >
-                    Next
+                    {copyText('common.next')}
                   </button>
                 </div>
               </div>
@@ -410,7 +413,7 @@ export default function LandlordApplicationsClient({
               Guarantor: <Guarantor app={selected} />,
             }}
           />
-          <Panel title="Decision">
+          <Panel title={copyText('operations.decision')}>
             <Decision
               app={selected}
               onDone={(updated) => {

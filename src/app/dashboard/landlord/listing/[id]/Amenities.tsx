@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
   Wifi,
   Car,
@@ -41,10 +42,12 @@ const AMENITY_ICON_MAP: Record<string, React.ReactNode> = {
 };
 
 export default function Amenities({ amenities }: Props) {
+  const copyText = useTranslations();
+
   if (!amenities || amenities.length === 0) {
     return (
       <div>
-        <h2 className="text-xl font-semibold mb-3 text-zinc-900 dark:text-white">Amenities</h2>
+        <h2 className="text-xl font-semibold mb-3 text-zinc-900 dark:text-white">{copyText('common.amenities')}</h2>
         <p className="text-zinc-600 dark:text-zinc-400 text-sm">No amenities listed.</p>
       </div>
     );
@@ -52,7 +55,7 @@ export default function Amenities({ amenities }: Props) {
 
   return (
     <div>
-      <h2 className="text-xl font-semibold mb-4 text-zinc-900 dark:text-white">Amenities</h2>
+      <h2 className="text-xl font-semibold mb-4 text-zinc-900 dark:text-white">{copyText('common.amenities')}</h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
         {amenities.map((amenity) => (
           <div

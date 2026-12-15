@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 import { Building2, Check, Plus, User, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,8 @@ export function SectionLegalOwnership({
   values: LandlordProfileValues;
   onChange: (patch: Partial<LandlordProfileValues>) => void;
 }) {
+  const copyText = useTranslations();
+
   const owners = values.coOwners;
   const update = (i: number, patch: Partial<(typeof owners)[number]>) =>
     onChange({
@@ -107,7 +110,7 @@ export function SectionLegalOwnership({
               ? 'Registered legal name'
               : values.legalEntityType === 'joint'
                 ? 'Legal name on title'
-                : 'Full legal name'
+                : copyText('account.fullLegalName')
           }
           className="sm:col-span-2"
           value={values.legalName}
@@ -128,7 +131,7 @@ export function SectionLegalOwnership({
               <div key={i} className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
                 <div className="flex items-center justify-between text-sm font-medium sm:col-span-2">
                   <span>
-                    Co-owner {i + 1} · {owner.status?.replaceAll('_', ' ') ?? 'New'}
+                    Co-owner {i + 1} · {owner.status?.replaceAll('_', ' ') ?? copyText('account.new')}
                   </span>
                   <Button
                     variant="ghost"
@@ -142,7 +145,7 @@ export function SectionLegalOwnership({
                 <TextField
                   id={'ownerName' + i}
                   required
-                  label="Full name"
+                  label={copyText('common.fullName')}
                   value={owner.fullName}
                   onChange={(fullName) => update(i, { fullName })}
                 />

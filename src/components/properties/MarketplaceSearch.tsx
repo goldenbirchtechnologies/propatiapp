@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
@@ -113,6 +114,8 @@ function Choices({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const copyText = useTranslations();
+
   return (
     <fieldset>
       <legend>{label}</legend>
@@ -125,7 +128,7 @@ function Choices({
             onClick={() => onChange(option)}
             className={styles.choice}
           >
-            {option === 'any' ? 'Any' : option + '+'}
+            {option === 'any' ? copyText('workspace.any') : option + '+'}
           </button>
         ))}
       </div>
@@ -142,6 +145,8 @@ type SearchProps = {
 };
 
 export default function MarketplaceSearch({ tenant, category, applied, count, onApply }: SearchProps) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [filters, setFilters] = useState(applied);
   const [draft, setDraft] = useState(applied);
@@ -168,23 +173,23 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
       (inSheet ? setDraft : setFilters)((prev) => ({ ...prev, [key]: value }));
     }
     const location = (
-      <Field label={stay ? 'Destination' : 'Location'} icon={<MapPin />}>
+      <Field label={stay ? copyText('discovery.destination') : copyText('common.location')} icon={<MapPin />}>
         <input
           type="text"
           value={values.location}
           list="market-locations"
-          placeholder="City or neighbourhood"
+          placeholder={copyText('public.cityOrNeighbourhood')}
           onChange={(event) => update('location', event.target.value)}
         />
       </Field>
     );
     const type = (
-      <Field label="Property type" icon={<Building2 />}>
+      <Field label={copyText('common.propertyType')} icon={<Building2 />}>
         <select
           value={values.propertyType}
           onChange={(event) => update('propertyType', event.target.value)}
         >
-          <option value="all">All types</option>
+          <option value="all">{copyText('common.allTypes')}</option>
           {propertyTypes(category).map((key) => (
             <option key={key} value={key}>
               {labelize(key)}
@@ -196,14 +201,14 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
     );
     const dates = (
       <>
-        <Field label="Check-in" icon={<CalendarDays />}>
+        <Field label={copyText('common.checkIn')} icon={<CalendarDays />}>
           <input
             type="date"
             value={values.checkIn}
             onChange={(event) => update('checkIn', event.target.value)}
           />
         </Field>
-        <Field label="Check-out" icon={<CalendarDays />}>
+        <Field label={copyText('common.checkOut')} icon={<CalendarDays />}>
           <input
             type="date"
             value={values.checkOut}
@@ -211,7 +216,7 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
             onChange={(event) => update('checkOut', event.target.value)}
           />
         </Field>
-        <Field label="Guests" icon={<Users />}>
+        <Field label={copyText('navigation.guests')} icon={<Users />}>
           <select value={values.guests} onChange={(event) => update('guests', event.target.value)}>
             {Array.from({ length: 10 }, (_, index) => (
               <option key={index} value={index + 1}>
@@ -228,7 +233,7 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
       return (
         <>
           {location}
-          <Field label="Category" icon={<KeyRound />}>
+          <Field label={copyText('common.category')} icon={<KeyRound />}>
             <select
               value={category}
               onChange={(event) => {
@@ -257,11 +262,11 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
             ) : (
               <>
                 {land ? (
-                  <Field label="Min size (m²)" icon={<Ruler />}>
+                  <Field label={copyText('discovery.minSizeM')} icon={<Ruler />}>
                     <NumberField
                       value={values.minSize}
                       onChange={(value) => update('minSize', value)}
-                      placeholder="Any size"
+                      placeholder={copyText('discovery.anySize')}
                     />
                   </Field>
                 ) : (
@@ -272,7 +277,7 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
                     min={1}
                     value={values.maxPrice}
                     onChange={(value) => update('maxPrice', value)}
-                    placeholder="Any budget"
+                    placeholder={copyText('public.anyBudget')}
                   />
                 </Field>
               </>
@@ -284,10 +289,10 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
     return (
       <>
         {location}
-        <Field label="Property name or keyword" icon={<Search />}>
+        <Field label={copyText('discovery.propertyNameOrKeyword')} icon={<Search />}>
           <input
             type="text"
-            placeholder="Search titles and descriptions"
+            placeholder={copyText('discovery.searchTitlesAndDescriptions')}
             value={draft.query}
             onChange={(event) => update('query', event.target.value)}
           />
@@ -297,22 +302,22 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
         <fieldset>
           <legend>
             {stay
-              ? 'Nightly budget (₦)'
+              ? copyText('discovery.nightlyBudget')
               : category === 'rent'
-                ? 'Rent budget (₦)'
-                : 'Price range (₦)'}
+                ? copyText('discovery.rentBudget')
+                : copyText('discovery.priceRange')}
           </legend>
           <div className={styles.pair}>
             <NumberField
-              label="Minimum price"
+              label={copyText('discovery.minimumPrice2')}
               value={draft.minPrice}
               placeholder="Min"
               onChange={(value) => update('minPrice', value)}
             />
             <NumberField
-              label="Maximum price"
+              label={copyText('public.maximumPrice')}
               value={draft.maxPrice}
-              placeholder="Max"
+              placeholder={copyText('workspace.max')}
               min={1}
               onChange={(value) => update('maxPrice', value)}
             />
@@ -320,7 +325,7 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
         </fieldset>
         {!land && (
           <Choices
-            label="Bedrooms"
+            label={copyText('common.bedrooms')}
             value={draft.beds}
             onChange={(value) => update('beds', value)}
             options={['1', '2', '3', '4', '5']}
@@ -328,7 +333,7 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
         )}
         {!land && !stay && (
           <Choices
-            label="Bathrooms"
+            label={copyText('common.bathrooms')}
             value={draft.baths}
             onChange={(value) => update('baths', value)}
             options={['1', '2', '3', '4']}
@@ -336,18 +341,18 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
         )}
         {!stay && (
           <fieldset>
-            <legend>{land ? 'Land' : 'Property'} size (m²)</legend>
+            <legend>{land ? copyText('navigation.land') : copyText('common.property')} {copyText('discovery.sizeM')}</legend>
             <div className={styles.pair}>
               <NumberField
-                label="Minimum size"
+                label={copyText('discovery.minimumSize')}
                 value={draft.minSize}
                 placeholder="Min"
                 onChange={(value) => update('minSize', value)}
               />
               <NumberField
-                label="Maximum size"
+                label={copyText('discovery.maximumSize')}
                 value={draft.maxSize}
-                placeholder="Max"
+                placeholder={copyText('workspace.max')}
                 min={1}
                 onChange={(value) => update('maxSize', value)}
               />
@@ -355,14 +360,14 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
           </fieldset>
         )}
         {(category === 'rent' || category === 'all') && (
-          <Field label="Furnishing">
+          <Field label={copyText('common.furnishing')}>
             <select
               value={draft.furnished}
               onChange={(event) => update('furnished', event.target.value)}
             >
-              <option value="any">Any furnishing</option>
-              <option value="furnished">Furnished</option>
-              <option value="unfurnished">Unfurnished</option>
+              <option value="any">{copyText('discovery.anyFurnishing')}</option>
+              <option value="furnished">{copyText('common.furnished')}</option>
+              <option value="unfurnished">{copyText('discovery.unfurnished')}</option>
             </select>
             <ChevronDown />
           </Field>
@@ -374,7 +379,7 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
               checked={draft.verifiedOnly}
               onChange={(event) => update('verifiedOnly', event.target.checked)}
             />
-            Verified listings only
+            {copyText('discovery.verifiedListingsOnly')}
           </label>
           {category === 'buy' && (
             <label>
@@ -383,7 +388,7 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
                 checked={draft.titleReviewed}
                 onChange={(event) => update('titleReviewed', event.target.checked)}
               />
-              Title reviewed
+              {copyText('discovery.titleReviewed')}
             </label>
           )}
           {stay && (
@@ -393,12 +398,12 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
                 checked={draft.instantBook}
                 onChange={(event) => update('instantBook', event.target.checked)}
               />
-              Instant booking
+              {copyText('discovery.instantBooking')}
             </label>
           )}
         </div>
         <fieldset>
-          <legend>Amenities</legend>
+          <legend>{copyText('common.amenities')}</legend>
           <div className={styles.amenities}>
             {amenities.map((item) => (
               <label key={item}>
@@ -431,27 +436,27 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
         ))}
       </datalist>
       <div className={styles.container}>
-        {!tenant && <nav aria-label="Breadcrumb" className={styles.crumbs}>
-          <Link href="/">Home</Link>
+        {!tenant && <nav aria-label={copyText('workspace.breadcrumb')} className={styles.crumbs}>
+          <Link href="/">{copyText('navigation.home')}</Link>
           <ChevronRight />
           {category === 'all' ? (
-            <span aria-current="page">Properties</span>
+            <span aria-current="page">{copyText('navigation.properties')}</span>
           ) : (
             <>
-              <Link href="/properties">Properties</Link>
+              <Link href="/properties">{copyText('navigation.properties')}</Link>
               <ChevronRight />
               <span aria-current="page">{categories[category].label}</span>
             </>
           )}
         </nav>}
         <h1 id="market-heading">
-          {tenant ? 'Search properties' : <>{categories[category].title} <span>in Nigeria</span></>}
+          {tenant ? copyText('navigation.searchProperties') : <>{categories[category].title} <span>{copyText('discovery.inNigeria')}</span></>}
         </h1>
         <form
           className={styles.searchBar}
           data-stay={stay}
           role="search"
-          aria-label="Property search"
+          aria-label={copyText('discovery.propertySearch')}
           onSubmit={(event) => {
             event.preventDefault();
             apply(filters);
@@ -468,13 +473,13 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
           >
             <SheetTrigger className={styles.filterTrigger}>
               <SlidersHorizontal size={18} />
-              <span>Filters</span>
+              <span>{copyText('common.filters')}</span>
               {count > 0 && <b>{count}</b>}
             </SheetTrigger>
             <SheetContent className={`marketplace-page ${styles.sheet}`}>
-              <SheetTitle>Filter properties</SheetTitle>
+              <SheetTitle>{copyText('discovery.filterProperties')}</SheetTitle>
               <SheetDescription className="sr-only">
-                Narrow your search, then select Show results.
+                {copyText('discovery.narrowYourSearchThenSelectShowResults')}
               </SheetDescription>
               <form
                 onSubmit={(event) => {
@@ -493,10 +498,10 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
                       setError('');
                     }}
                   >
-                    Clear all
+                    {copyText('workspace.clearAll')}
                   </button>
                   <button type="submit" className={styles.primary}>
-                    <Check size={17} /> Show results
+                    <Check size={17} /> {copyText('discovery.showResults')}
                   </button>
                 </div>
               </form>
@@ -504,7 +509,7 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
           </Sheet>
           <button type="submit" className={styles.primary}>
             <Search size={19} />
-            Search
+            {copyText('navigation.search')}
           </button>
         </form>
         {!open && error && (

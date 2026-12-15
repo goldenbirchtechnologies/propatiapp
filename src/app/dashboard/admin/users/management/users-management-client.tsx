@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import AppIcon from '@/components/icons/app-icon';
 
@@ -36,6 +37,9 @@ function UsersManagementClient({
   roleFilter: string;
   statusFilter: string;
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const PAGE_SIZE = 20;
 
   const buildHref = (page: number) => {
@@ -130,14 +134,14 @@ function UsersManagementClient({
               className="border border-zinc-200 dark:border-white/[0.08] rounded-lg px-4 py-2 text-body-sm bg-surface focus:ring-2 focus:ring-primary/10 outline-none"
               defaultValue={statusFilter}
             >
-              <option value="">All Statuses</option>
-              <option value="active">Active</option>
+              <option value="">{copyText('common.allStatuses')}</option>
+              <option value="active">{copyText('common.active')}</option>
               <option value="suspended">Suspended</option>
-              <option value="inactive">Inactive</option>
+              <option value="inactive">{copyText('common.inactive')}</option>
             </select>
           </div>
           <span className="text-xs text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
-            Showing{' '}
+            {copyText('common.showing')}{' '}
             <span className="font-bold">
               {(currentPage - 1) * PAGE_SIZE + 1} –{' '}
               {Math.min(currentPage * PAGE_SIZE, totalUsers)}
@@ -197,7 +201,7 @@ function UsersManagementClient({
                         <span
                           className={`font-label-sm ${u.isBanned ? 'text-error' : u.isActive ? 'text-[#006c49]' : 'text-zinc-600 dark:text-zinc-400'}`}
                         >
-                          {u.isBanned ? 'Suspended' : u.isActive ? 'Active' : 'Inactive'}
+                          {u.isBanned ? 'Suspended' : u.isActive ? copyText('common.active') : copyText('common.inactive')}
                         </span>
                       </div>
                     </td>
@@ -205,7 +209,7 @@ function UsersManagementClient({
                       <VerificationBadge user={u} />
                     </td>
                     <td className="px-6 py-4 text-zinc-600 dark:text-zinc-400 text-body-sm">
-                      {u.createdAt.toLocaleDateString('en-NG', {
+                      {u.createdAt.toLocaleDateString(regionTag, {
                         month: 'short',
                         day: 'numeric',
                         year: 'numeric',
@@ -221,7 +225,7 @@ function UsersManagementClient({
         {/* Pagination */}
         <div className="px-6 py-3 border-t border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950 flex items-center justify-between">
           <p className="text-body-sm text-zinc-600 dark:text-zinc-400">
-            Showing{' '}
+            {copyText('common.showing')}{' '}
             <span className="font-bold">
               {(currentPage - 1) * PAGE_SIZE + 1} –{' '}
               {Math.min(currentPage * PAGE_SIZE, totalUsers)}

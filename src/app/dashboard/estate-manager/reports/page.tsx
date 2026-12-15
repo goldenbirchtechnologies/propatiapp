@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { base, Empty, Heading, Metric, Loading, money } from '../_finance/ui';
@@ -104,6 +105,9 @@ interface Summary {
   revenueBreakdown: { label: string; amount: number }[];
 }
 export default function EstateManagerReportsPage() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const { organization: activeOrg, loading: orgLoading } = useActiveOrganization();
   const [period, setPeriod] = useState('month');
   const [reportType, setReportType] = useState<string>('pl');
@@ -239,7 +243,7 @@ export default function EstateManagerReportsPage() {
   if (!activeOrg)
     return (
       <NoOrgState
-        title="No organization selected"
+        title={copyText('workflow.organisation')}
         description="Select or create an organization to view reports."
       />
     );
@@ -247,7 +251,7 @@ export default function EstateManagerReportsPage() {
   return (
     <div className="ef">
       <Heading
-        title="Financial reports"
+        title={copyText('sections.financialReports')}
         description={'Billing, expenses and net income for ' + activeOrg.name + '.'}
       >
         <Link className="ef-btn" href={base + '/reports/revenue-signature'}>
@@ -260,7 +264,7 @@ export default function EstateManagerReportsPage() {
         <div className="ef-tools">
           <h2>Report settings</h2>
           <select
-            aria-label="Reporting period"
+            aria-label={copyText('workflow.period')}
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
           >
@@ -295,7 +299,7 @@ export default function EstateManagerReportsPage() {
 
           <button className="ef-btn ef-primary" onClick={downloadReport} disabled={loading}>
             {loading ? <Loader2 className="animate-spin" /> : <Download />}
-            {loading ? 'Preparing…' : 'Export report'}
+            {loading ? copyText('common.preparing') : copyText('workflow.exportReport')}
           </button>
         </div>
       </div>
@@ -311,13 +315,13 @@ export default function EstateManagerReportsPage() {
           <section className="ef-metrics" aria-label="Performance">
             <Metric
               icon={FileText}
-              label="Billed"
+              label={copyText('workspace.billed')}
               value={pl ? money(pl.totalRevenue) : '—'}
               hint={pl && pl.unitCount + ' units'}
             />
             <Metric
               icon={Wallet}
-              label="Collected"
+              label={copyText('common.collected')}
               value={pl ? money(pl.collected) : '—'}
               hint="Payments received"
             />
@@ -360,7 +364,7 @@ export default function EstateManagerReportsPage() {
                       />
                       <YAxis
                         tickFormatter={(v) =>
-                          new Intl.NumberFormat('en-NG', { notation: 'compact' }).format(v)
+                          new Intl.NumberFormat(regionTag, { notation: 'compact' }).format(v)
                         }
                         tick={{ fontSize: 11 }}
                         tickLine={false}
@@ -431,7 +435,7 @@ export default function EstateManagerReportsPage() {
         <div className="ef-tools">
           <h2>Recent wallet transactions</h2>
           <Link className="ef-btn" href={base + '/ledger'}>
-            View ledger
+            {copyText('workflow.ledger')}
           </Link>
         </div>
         <div className="overflow-x-auto">
@@ -439,13 +443,13 @@ export default function EstateManagerReportsPage() {
             <thead>
               <tr className="border-b border-zinc-200 dark:border-zinc-800">
                 <th className="p-4 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Transactions
+                  {copyText('workspace.transactions')}
                 </th>
                 <th className="p-4 text-right text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Amount
+                  {copyText('common.amount')}
                 </th>
                 <th className="p-4 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Date
+                  {copyText('common.date')}
                 </th>
               </tr>
             </thead>
@@ -497,7 +501,7 @@ export default function EstateManagerReportsPage() {
                       {money(Number(r.amount))}
                     </td>
                     <td className="p-4 text-sm text-zinc-600 dark:text-zinc-400">
-                      {new Date(r.createdAt).toLocaleDateString('en-NG', {
+                      {new Date(r.createdAt).toLocaleDateString(regionTag, {
                         day: 'numeric',
                         month: 'short',
                       })}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -22,12 +23,14 @@ import { PaymentExport, PaymentList, paymentTotal } from '../_rental/PaymentList
 import type { Payments } from '../_rental/payments';
 
 function Settlement() {
+  const copyText = useTranslations();
+
   const { data, isPending } = useAccountSettings();
   const account = data?.settlement?.settlement;
   const verified = account?.state === 'verified';
   const missing = account?.state === 'missing';
   return (
-    <Panel title="Payout account" icon={Landmark} className={r.settlement}>
+    <Panel title={copyText('workspace.payoutAccount')} icon={Landmark} className={r.settlement}>
       {isPending ? (
         <div aria-label="Loading payout account" className={r.skeleton} />
       ) : (
@@ -51,7 +54,7 @@ function Settlement() {
         </div>
       )}
       <Link className={s.primary} href={missing ? root + '?onboarding=1' : root + '/profile'}>
-        {missing ? 'Set up payouts' : 'View profile'}
+        {missing ? 'Set up payouts' : copyText('navigation.viewProfile')}
         <ArrowUpRight size={16} />
       </Link>
     </Panel>
@@ -97,6 +100,8 @@ function Elevation() {
 }
 
 export default function LandlordRentsClient({ payments }: { payments: Payments }) {
+  const copyText = useTranslations();
+
   const [period, setPeriod] = useState('6');
   const [year, month] = currentMonth().split('-').map(Number);
   const months = Array.from({ length: Number(period) }, (_, i) => {
@@ -127,11 +132,11 @@ export default function LandlordRentsClient({ payments }: { payments: Payments }
   return (
     <div className={`${s.workspace} ${r.workspace}`}>
       <PageHead
-        title="Rental overview"
+        title={copyText('sections.rentalOverview')}
         description="Track rent, pending payments and payouts across your properties."
         actions={
           <>
-            <Filter label="Reporting period" value={period} onChange={setPeriod}>
+            <Filter label={copyText('workflow.period')} value={period} onChange={setPeriod}>
               {[3, 6, 12].map((n) => (
                 <option key={n} value={n}>
                   Last {n} months
@@ -158,7 +163,7 @@ export default function LandlordRentsClient({ payments }: { payments: Payments }
           <div className={s.panel}>
             <div>
               <ShieldCheck size={18} />
-              In escrow
+              {copyText('operations.inEscrow')}
             </div>
             <strong>{money(escrow)}</strong>
             <p>Awaiting release</p>
@@ -179,7 +184,7 @@ export default function LandlordRentsClient({ payments }: { payments: Payments }
         <Panel
           title="Monthly rent"
           icon={ChartColumn}
-          action={<span className={r.legend}>Released</span>}
+          action={<span className={r.legend}>{copyText('common.released')}</span>}
         >
           <div className={r.chart}>
             {buckets.map((m) => (

@@ -1,9 +1,12 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Home } from 'lucide-react';
 
 export default function NotFound() {
+  const copyText = useTranslations();
+
   return (
     <div
       style={{
@@ -73,7 +76,7 @@ export default function NotFound() {
             marginBottom: '0.75rem',
           }}
         >
-          Page not found
+          {copyText('errors.pageNotFound')}
         </h1>
 
         <p
@@ -102,7 +105,7 @@ export default function NotFound() {
           }}
         >
           <Home style={{ width: '18px', height: '18px' }} />
-          Back home
+          {copyText('errors.backHome')}
         </Link>
 
         <style>{`

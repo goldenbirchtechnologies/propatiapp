@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { DashboardShell } from '@/components/layout/DashboardShell';
@@ -117,6 +118,8 @@ function formatDate(value: string | null): string {
 }
 
 export default function EstateManagerLeaseReviewPage() {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { organization } = useActiveOrganization();
@@ -185,7 +188,7 @@ export default function EstateManagerLeaseReviewPage() {
                 }}
                 className="mt-4 px-4 py-2 bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90"
               >
-                Back to Agreements
+                {copyText('operations.backToAgreements')}
               </button>
             </div>
           </section>
@@ -262,7 +265,7 @@ export default function EstateManagerLeaseReviewPage() {
             <div>
               <h1 className="text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">Lease Agreement Review</h1>
               <p className="text-zinc-600 dark:text-zinc-400 mt-1">
-                Ref: {agreement.id} · {agreement.listing?.title ?? 'Property Details'}
+                {copyText('workflow.ref')} {agreement.id} · {agreement.listing?.title ?? copyText('common.propertyDetails')}
               </p>
             </div>
             
@@ -275,7 +278,7 @@ export default function EstateManagerLeaseReviewPage() {
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50 text-sm font-medium transition-colors dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 >
                   <Download className="w-4 h-4" />
-                  Download PDF
+                  {copyText('common.downloadPdf')}
                 </a>
               )}
               <button
@@ -309,7 +312,7 @@ export default function EstateManagerLeaseReviewPage() {
               <div className="border-b border-zinc-200 dark:border-white/[0.08] pb-4 mb-6 flex justify-between items-start">
                 <div>
                   <h2 className="font-heading text-xl font-bold text-zinc-900 dark:text-white ">
-                    {TYPE_LABELS[agreement.type] ?? 'Agreement'}
+                    {TYPE_LABELS[agreement.type] ?? copyText('common.agreement')}
                   </h2>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
                     ID: {agreement.id}
@@ -341,8 +344,8 @@ export default function EstateManagerLeaseReviewPage() {
               <div className="space-y-4 text-sm text-zinc-900 dark:text-white leading-relaxed">
                 <p>
                   This Agreement is made between{' '}
-                  <strong>Landlord</strong> ({agreement.landlord?.fullName ?? '—'}) and{' '}
-                  <strong>Tenant</strong> ({agreement.tenant?.fullName ?? '—'}) for the lease of{' '}
+                  <strong>{copyText('navigation.landlord')}</strong> ({agreement.landlord?.fullName ?? '—'}) and{' '}
+                  <strong>{copyText('navigation.tenant')}</strong> ({agreement.tenant?.fullName ?? '—'}) for the lease of{' '}
                   <strong>{agreement.listing?.title ?? 'the property'}</strong>.
                 </p>
 

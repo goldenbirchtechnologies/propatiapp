@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +42,8 @@ export function ConversationCard({
   userRole,
   onClick,
 }: ConversationCardProps) {
+  const copyText = useTranslations();
+
   // Determine the other participant
   const isLandlord = userRole === 'landlord' || conversation.landlord?.id === currentUserId;
   const otherParticipant = isLandlord ? conversation.tenant : conversation.landlord;
@@ -75,7 +78,7 @@ export function ConversationCard({
           <div className="w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100">
             <img
               src={propertyImage}
-              alt={conversation.listing?.title || 'Property'}
+              alt={conversation.listing?.title || copyText('common.property')}
               className="w-full h-full object-cover"
             />
           </div>
@@ -89,7 +92,7 @@ export function ConversationCard({
               <Avatar className="h-8 w-8 flex-shrink-0">
                 <AvatarImage
                   src={otherParticipant?.avatarUrl || undefined}
-                  alt={otherParticipant?.fullName || 'User'}
+                  alt={otherParticipant?.fullName || copyText('common.user')}
                 />
                 <AvatarFallback className="text-xs">
                   {otherParticipant ? getInitials(otherParticipant.fullName) : 'U'}
@@ -138,7 +141,7 @@ export function ConversationCard({
             >
               {conversation.lastMessage
                 ? truncateMessage(conversation.lastMessage, 60)
-                : 'No messages yet'}
+                : copyText('common.noMessagesYet')}
             </p>
 
             {/* Unread Badge */}

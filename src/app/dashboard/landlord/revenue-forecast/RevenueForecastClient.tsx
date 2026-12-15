@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { money } from '../_finance/model';
 
 import { useState } from 'react';
@@ -31,6 +32,8 @@ export default function RevenueForecastClient({
   listings: number;
   transactions: number;
 }) {
+  const copyText = useTranslations();
+
   const [horizon, setHorizon] = useState('3');
   const year = today.slice(0, 4);
   const total = monthly.reduce((a, b) => a + b, 0);
@@ -47,7 +50,7 @@ export default function RevenueForecastClient({
   })).slice(-12);
   return (
     <Finance
-      title="Revenue forecast"
+      title={copyText('sections.revenueForecast')}
       description="Estimate future income from payments released to you this year."
       actions={
         <>
@@ -91,7 +94,7 @@ export default function RevenueForecastClient({
           {transactions ? (
             <>
               <div className={f.legend}>
-                <span>Released</span>
+                <span>{copyText('common.released')}</span>
                 <span>Estimated</span>
               </div>
               <Trend points={points} />

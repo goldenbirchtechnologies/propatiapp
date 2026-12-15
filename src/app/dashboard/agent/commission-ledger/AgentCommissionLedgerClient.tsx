@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { AgentPageHeader, AgentSummary, AgentStatCard, Blank, ClearResults } from '../_lib/operations';
 import { account as ui, Records } from '../_lib/account';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -149,6 +150,8 @@ function buildRows(
 }
 
 export default function AgentCommissionLedgerClient({ summary, agreements, transactions }: Props) {
+  const copyText = useTranslations();
+
   const reference = useSearchParams().get('ref') ?? '';
   const [query, setQuery] = useState(reference);
   const [status, setStatus] = useState('all');
@@ -247,7 +250,7 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
   return (
     <div className={ui.page}>
       <AgentPageHeader
-        title="Commission ledger"
+        title={copyText('navigation.commissionLedger')}
         description="Review commission amounts, release conditions and payout references."
         actions={
           <>
@@ -265,7 +268,7 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
             />
             <FinanceButton variant="primary" disabled={!filtered.length} onClick={exportCsv}>
               <Download size={16} />
-              Export CSV
+              {copyText('common.exportCsv')}
             </FinanceButton>
             <FinanceButton onClick={() => window.location.reload()} aria-label="Refresh ledger">
               <RefreshCw size={16} />
@@ -323,7 +326,7 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
         title="Commission records"
         action={
           <Link href="/dashboard/agent/pipeline" className={ui.link}>
-            View deal pipeline <ChevronRight />
+            {copyText('operations.viewDealPipeline')} <ChevronRight />
           </Link>
         }
       >
@@ -364,7 +367,7 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
                 ]}
               />
               <FinanceButton variant="ghost" onClick={resetFilters}>
-                <SlidersHorizontal className="h-3.5 w-3.5" /> Clear filters
+                <SlidersHorizontal className="h-3.5 w-3.5" /> {copyText('common.clearFilters')}
               </FinanceButton>
             </div>
           </div>
@@ -375,7 +378,7 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
             title="No commission records yet"
             action={
               <Link href="/dashboard/agent/agreements" className={ui.primary}>
-                View agreements <ChevronRight />
+                {copyText('common.viewAgreements')} <ChevronRight />
               </Link>
             }
           >
@@ -390,12 +393,12 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
                 <FinanceTableHead>
                   <FinanceTh>Deal / Property</FinanceTh>
 
-                  <FinanceTh>Client</FinanceTh>
+                  <FinanceTh>{copyText('common.client')}</FinanceTh>
 
-                  <FinanceTh align="right">Net payable</FinanceTh>
-                  <FinanceTh>Status</FinanceTh>
-                  <FinanceTh>Date</FinanceTh>
-                  <FinanceTh align="center">Actions</FinanceTh>
+                  <FinanceTh align="right">{copyText('operations.netPayable')}</FinanceTh>
+                  <FinanceTh>{copyText('common.status')}</FinanceTh>
+                  <FinanceTh>{copyText('common.date')}</FinanceTh>
+                  <FinanceTh align="center">{copyText('common.actions')}</FinanceTh>
                 </FinanceTableHead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                   {visible.map((row) => (
@@ -412,36 +415,36 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
                           {row.propertyRef} · {row.transactionType}
                         </p>
                       </FinanceTd>
-                      <FinanceTd label="Client">
+                      <FinanceTd label={copyText('common.client')}>
                         <span className="max-w-[150px] truncate font-medium text-zinc-900 dark:text-white">
                           {row.client}
                         </span>
                       </FinanceTd>
 
                       <FinanceTd
-                        label="Net payable"
+                        label={copyText('operations.netPayable')}
                         align="right"
                         className="font-mono font-semibold text-primary"
                       >
                         {currency(row.net)}
                       </FinanceTd>
-                      <FinanceTd label="Status">
+                      <FinanceTd label={copyText('common.status')}>
                         <FinanceStatus tone={STATUS_TONE[row.status]}>
                           {STATUS_LABEL[row.status]}
                         </FinanceStatus>
                       </FinanceTd>
                       <FinanceTd
-                        label="Date"
+                        label={copyText('common.date')}
                         className="whitespace-nowrap text-zinc-600 dark:text-zinc-400"
                       >
                         {formatDate(row.date)}
                       </FinanceTd>
-                      <FinanceTd label="Actions" align="center">
+                      <FinanceTd label={copyText('common.actions')} align="center">
                         <button
                           type="button"
                           onClick={() => setSelected(row)}
                           className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/[0.06] dark:hover:text-white"
-                          aria-label={`View ${row.deal}`}
+                          aria-label={copyText('workflow.view', { value: row.deal })}
                         >
                           <Search className="h-4 w-4" />
                         </button>
@@ -470,7 +473,7 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
           <div className="flex items-start gap-3 p-5">
             <Landmark className="shrink-0 text-[var(--action)]" size={20} />
             <div>
-              <h2 className="font-semibold">Settlement account</h2>
+              <h2 className="font-semibold">{copyText('operations.settlementAccount')}</h2>
               <p className={ui.muted}>
                 {summary.walletLocked
                   ? 'Your wallet needs review before payout.'
@@ -501,7 +504,7 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
           <button
             type="button"
             className="absolute inset-0 bg-zinc-950/35"
-            aria-label="Close details"
+            aria-label={copyText('workflow.closeDetails')}
             onClick={() => setSelected(null)}
           />
           <aside
@@ -524,7 +527,7 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
                 type="button"
                 onClick={() => setSelected(null)}
                 className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
-                aria-label="Close details"
+                aria-label={copyText('workflow.closeDetails')}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -539,20 +542,20 @@ export default function AgentCommissionLedgerClient({ summary, agreements, trans
                 </span>
               </div>
               <Detail title="Deal information">
-                <DetailRow label="Transaction type" value={selected.transactionType} />
+                <DetailRow label={copyText('workflow.transaction')} value={selected.transactionType} />
                 <DetailRow
                   label="Mandate / agreement"
                   value={selected.agreement.id.slice(0, 16).toUpperCase()}
                 />
                 <DetailRow label="Assigned agent" value="You" />
-                <DetailRow label="Owner" value={selected.agreement.landlordName ?? 'Not disclosed'} />
+                <DetailRow label={copyText('common.owner')} value={selected.agreement.landlordName ?? 'Not disclosed'} />
               </Detail>
               <Detail title="Commission breakdown">
                 <DetailRow label="Transacted consideration" value={currency(selected.consideration)} />
                 <DetailRow label="Applicable arrangement" value={selected.rate} />
                 <DetailRow label="Gross commission" value={currency(selected.gross)} />
                 <DetailRow label="Itemised deductions" value="None recorded" />
-                <DetailRow label="Net payable" value={currency(selected.net)} />
+                <DetailRow label={copyText('operations.netPayable')} value={currency(selected.net)} />
               </Detail>
               <Detail title="Settlement information">
                 <DetailRow label="Provider" value="Paystack" />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -85,6 +86,8 @@ export default function AgentMaintenanceClient({
   initialTickets: MaintenanceTicketRow[];
   properties: MaintenancePropertyOption[];
 }) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [propertyId, setPropertyId] = useState('all');
   const [priority, setPriority] = useState('all');
@@ -227,14 +230,14 @@ export default function AgentMaintenanceClient({
   return (
     <div className={ops.page}>
       <AgentPageHeader
-        title="Maintenance"
+        title={copyText('navigation.maintenance')}
         description="Log repairs, check priorities and follow up on open requests."
         actions={
           <>
             {!!counts.all && (
               <button className={ops.secondary} disabled={!filtered.length} onClick={exportTickets}>
                 <Download />
-                Export CSV
+                {copyText('common.exportCsv')}
               </button>
             )}
             {!!properties.length && !showNewTicket && (
@@ -248,7 +251,7 @@ export default function AgentMaintenanceClient({
                 }}
               >
                 <Plus />
-                New request
+                {copyText('navigation.newRequest')}
               </button>
             )}
           </>
@@ -261,18 +264,18 @@ export default function AgentMaintenanceClient({
           icon={<ClipboardList />}
           accent="amber"
         />
-        <AgentStatCard label="In progress" value={counts.inProgress} icon={<Wrench />} />
+        <AgentStatCard label={copyText('common.inProgress')} value={counts.inProgress} icon={<Wrench />} />
         <AgentStatCard label="Resolved or closed" value={counts.resolved} icon={<CheckCircle2 />} />
-        <AgentStatCard label="Properties" value={properties.length} icon={<Building2 />} />
+        <AgentStatCard label={copyText('navigation.properties')} value={properties.length} icon={<Building2 />} />
       </AgentSummary>
       {showNewTicket && (
         <section className={ops.panel}>
           <div className={ops.top}>
-            <h2>New maintenance request</h2>
+            <h2>{copyText('operations.newMaintenanceRequest')}</h2>
           </div>
           <form onSubmit={createTicket} className={ops.form}>
             <label>
-              Property
+              {copyText('common.property')}
               <select required name="listingId">
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -286,7 +289,7 @@ export default function AgentMaintenanceClient({
               <input name="unit" maxLength={200} placeholder="Flat 4B" />
             </label>
             <label>
-              Category
+              {copyText('common.category')}
               <select name="category">
                 {categories.map((item) => (
                   <option value={item.value} key={item.value}>
@@ -296,7 +299,7 @@ export default function AgentMaintenanceClient({
               </select>
             </label>
             <label>
-              Priority
+              {copyText('common.priority')}
               <select name="priority" defaultValue="medium">
                 {priorities.map((item) => (
                   <option value={item.value} key={item.value}>
@@ -306,7 +309,7 @@ export default function AgentMaintenanceClient({
               </select>
             </label>
             <label className="col-span-full">
-              Issue title
+              {copyText('workspace.issueTitle')}
               <input
                 name="title"
                 required
@@ -316,7 +319,7 @@ export default function AgentMaintenanceClient({
               />
             </label>
             <label className="col-span-full">
-              Description
+              {copyText('common.description')}
               <textarea
                 name="description"
                 required
@@ -341,20 +344,20 @@ export default function AgentMaintenanceClient({
                   setShowNewTicket(false);
                 }}
               >
-                Cancel
+                {copyText('common.cancel')}
               </button>
               <button className={ops.primary} disabled={busy}>
-                {busy ? 'Saving…' : 'Create request'}
+                {busy ? copyText('common.saving') : copyText('workspace.createRequest')}
               </button>
             </div>
           </form>
         </section>
       )}
       {!showNewTicket && error && <p role="alert">{error}</p>}
-      <section className={ops.panel} aria-label="Maintenance requests">
+      <section className={ops.panel} aria-label={copyText('navigation.maintenanceRequests')}>
         {!counts.all ? (
           <Blank
-            title="No maintenance requests yet"
+            title={copyText('operations.noMaintenanceRequestsYet')}
             icon={Wrench}
             action={!properties.length && <AssignmentsLink />}
           >
@@ -366,7 +369,7 @@ export default function AgentMaintenanceClient({
           <>
             <div className={ops.top}>
               <h2>
-                Requests <span>{filtered.length}</span>
+                {copyText('navigation.requests')} <span>{filtered.length}</span>
               </h2>
               <ToolbarSelect
                 ariaLabel="Request status"
@@ -384,7 +387,7 @@ export default function AgentMaintenanceClient({
               <ToolbarSearch
                 value={query}
                 onChange={filterBy(setQuery)}
-                placeholder="Search requests"
+                placeholder={copyText('operations.searchRequests')}
               />
               <ToolbarSelect
                 ariaLabel="Property"
@@ -437,7 +440,7 @@ export default function AgentMaintenanceClient({
                       aria-label={'Details for ' + t.title}
                       onClick={() => setSelectedId(expanded ? null : t.id)}
                     >
-                      Details
+                      {copyText('common.details')}
                       <ChevronDown className={expanded ? 'rotate-180' : ''} />
                     </button>
                     {expanded && (
@@ -449,11 +452,11 @@ export default function AgentMaintenanceClient({
                           {t.description || 'No description provided.'}
                         </p>
                         <p>
-                          Reported by {t.raisedBy?.fullName || 'Unknown'} ·{' '}
+                          {copyText('operations.reportedBy')} {t.raisedBy?.fullName || copyText('common.unknown')} ·{' '}
                           {t.raisedBy?.phone || t.raisedBy?.email || 'No contact details'}
                         </p>
                         <p>
-                          {t.assignedTo ? 'Assigned to ' + t.assignedTo.fullName : 'Unassigned'} ·{' '}
+                          {t.assignedTo ? 'Assigned to ' + t.assignedTo.fullName : copyText('common.unassigned')} ·{' '}
                           {t.resolvedAt
                             ? 'Resolved ' + formatDate(t.resolvedAt)
                             : t.resolutionDueAt
@@ -490,17 +493,17 @@ export default function AgentMaintenanceClient({
                               )}
                               <button className={ops.primary} disabled={busy}>
                                 {busy
-                                  ? 'Saving…'
+                                  ? copyText('common.saving')
                                   : active
                                     ? 'Mark resolved'
                                     : resolved
-                                      ? 'Reopen request'
+                                      ? copyText('support.reopenRequest')
                                       : 'Start work'}
                               </button>
                             </form>
                           )}
                           <Link className={ops.secondary} href="/dashboard/agent/messages">
-                            Open messages
+                            {copyText('navigation.openMessages')}
                           </Link>
                         </div>
                       </div>

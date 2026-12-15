@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   base,
@@ -107,6 +108,8 @@ function initialsOf(name: string | null | undefined, email?: string): string {
 }
 
 export default function ManagedCollectionsPage() {
+  const copyText = useTranslations();
+
   const [items, setItems] = useState<ManagedTxn[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -244,7 +247,7 @@ export default function ManagedCollectionsPage() {
         />
         <Metric
           icon={Lock}
-          label="In escrow"
+          label={copyText('operations.inEscrow')}
           value={compactNgn(kpis.escrow)}
           hint="Awaiting release"
           tone="warning"
@@ -295,7 +298,7 @@ export default function ManagedCollectionsPage() {
           >
             <p>Rent payments for your managed properties will appear here when tenants pay.</p>
             <Link className="ef-btn" href={base + '/billing'}>
-              View invoices
+              {copyText('workspace.viewInvoices')}
             </Link>
           </Empty>
         ) : (
@@ -303,14 +306,14 @@ export default function ManagedCollectionsPage() {
             <table data-records="" className="w-full text-left">
               <thead>
                 <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-800/40">
-                  <th className={TH}>Reference</th>
-                  <th className={TH}>Property</th>
+                  <th className={TH}>{copyText('common.reference')}</th>
+                  <th className={TH}>{copyText('common.property')}</th>
                   <th className={TH}>Tenant → Landlord</th>
-                  <th className={`${TH} text-right`}>Gross</th>
+                  <th className={`${TH} text-right`}>{copyText('operations.gross')}</th>
                   <th className={`${TH} text-right`}>Landlord share</th>
                   <th className={`${TH} text-right`}>Fees</th>
-                  <th className={`${TH} text-center`}>Status</th>
-                  <th className={`${TH} text-right`}>Actions</th>
+                  <th className={`${TH} text-center`}>{copyText('common.status')}</th>
+                  <th className={`${TH} text-right`}>{copyText('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
@@ -340,10 +343,10 @@ export default function ManagedCollectionsPage() {
                           </div>
                           <div className="flex min-w-0 flex-col">
                             <span className="truncate text-sm font-medium text-zinc-900 dark:text-white">
-                              {t.payer?.fullName ?? 'Payer'}
+                              {t.payer?.fullName ?? copyText('common.payer')}
                             </span>
                             <span className={`truncate ${MUTED}`}>
-                              → {t.payee?.fullName ?? 'Payee'}
+                              → {t.payee?.fullName ?? copyText('operations.payee')}
                             </span>
                           </div>
                         </div>
@@ -381,7 +384,7 @@ export default function ManagedCollectionsPage() {
                         <div className="flex items-center justify-end gap-1">
                           <Link
                             href={`/api/payments/transactions/${t.id}/receipt`}
-                            title="View receipt"
+                            title={copyText('workflow.receipt')}
                             className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-primary dark:hover:bg-zinc-800"
                           >
                             <Eye className="h-[18px] w-[18px]" />
@@ -415,7 +418,7 @@ export default function ManagedCollectionsPage() {
         )}
         {rows.length > 0 && (
           <footer className="ef-footer">
-            Showing {filtered.length} of {rows.length} collections
+            {copyText('common.showing')} {filtered.length} of {rows.length} collections
           </footer>
         )}
       </section>

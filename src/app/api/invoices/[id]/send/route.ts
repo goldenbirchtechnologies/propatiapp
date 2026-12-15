@@ -66,8 +66,7 @@ export async function POST(
       notificationService.notifyUsersForEvent({
         userIds: [updated.tenantId],
         type: 'rent_due',
-        title: 'Invoice Sent',
-        message: `You have a new ${updated.type} invoice for ${updated.listing?.title || 'your property'}. Amount: ${updated.currency} ${Number(updated.amount).toLocaleString()}`,
+        event: { name: 'invoiceSent', property: updated.listing?.title || '', kind: updated.type, amount: Number(updated.amount), currency: updated.currency },
         actionUrl: `/dashboard/tenant/invoices`,
         metadata: { invoiceId: updated.id, invoiceNumber: updated.invoiceNumber },
         channels: ['inapp'],

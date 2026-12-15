@@ -370,8 +370,7 @@ export async function POST(request: NextRequest) {
     notificationService.notifyUsersForEvent({
       userIds: [tenant.id],
       type: 'agreement',
-      title: 'New Agreement Draft',
-      message: `A new ${validated.type} agreement for ${agreement.listing.title} has been created and is ready for your review.`,
+      event: { name: 'draft', property: agreement.listing.title, kind: validated.type },
       actionUrl: `/dashboard/agreements/${agreement.id}`,
       metadata: { agreementId: agreement.id },
       channels: ['inapp'],
@@ -386,8 +385,7 @@ export async function POST(request: NextRequest) {
       notificationService.notifyUsersForEvent({
         userIds: reviewers.map((reviewer) => reviewer.id),
         type: 'agreement',
-        title: 'Agreement review required',
-        message: `${agreement.listing.title} is awaiting ${AGREEMENT_STATUS_LABELS[workflowStatus].toLowerCase()}.`,
+        event: { name: 'review', property: agreement.listing.title, stage: workflowStatus },
         actionUrl: `/dashboard/admin/agreements`,
         metadata: { agreementId: agreement.id },
         channels: ['inapp'],

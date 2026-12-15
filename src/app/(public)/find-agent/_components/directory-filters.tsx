@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from 'next-intl';
 import e from "../../_components/editorial.module.css";
 import Link from "next/link";
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
@@ -59,6 +60,8 @@ function FilterFields({
   facets: AgentDirectoryFacets;
   idPrefix: string;
 }) {
+  const copyText = useTranslations();
+
   const boardCounts = countByValue(facets.boards);
   const classificationCounts = countByValue(facets.classifications);
   const experienceCounts = countByValue(facets.experience);
@@ -83,7 +86,7 @@ function FilterFields({
 
       <div>
         <label htmlFor={`${idPrefix}-territory`} className="text-sm font-medium text-foreground">
-          Location
+          {copyText('common.location')}
         </label>
         <select
           id={`${idPrefix}-territory`}
@@ -91,9 +94,9 @@ function FilterFields({
           defaultValue={current.territory ?? ""}
           className="mt-1.5 h-10 w-full rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value="">All locations</option>
+          <option value="">{copyText('discovery.allLocations')}</option>
           {facets.states.length > 0 ? (
-            <optgroup label="States">
+            <optgroup label={copyText('discovery.states')}>
               {facets.states.map((facet) => (
                 <option key={facet.value} value={facet.value}>
                   {facet.value} ({facet.count})
@@ -102,7 +105,7 @@ function FilterFields({
             </optgroup>
           ) : null}
           {facets.cities.length > 0 ? (
-            <optgroup label="Cities and neighbourhoods">
+            <optgroup label={copyText('discovery.citiesAndNeighbourhoods')}>
               {facets.cities.map((facet) => (
                 <option key={facet.value} value={facet.value}>
                   {facet.value} ({facet.count})
@@ -115,7 +118,7 @@ function FilterFields({
 
       <div>
         <label htmlFor={`${idPrefix}-board`} className="text-sm font-medium text-foreground">
-          Professional credential
+          {copyText('discovery.professionalCredential')}
         </label>
         <select
           id={`${idPrefix}-board`}
@@ -123,7 +126,7 @@ function FilterFields({
           defaultValue={current.board ?? ""}
           className="mt-1.5 h-10 w-full rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value="">All credential statuses</option>
+          <option value="">{copyText('discovery.allCredentialStatuses')}</option>
           {optionList(
             DIRECTORY_CREDENTIAL_OPTIONS.map((option) => ({
               value: option.value,
@@ -139,7 +142,7 @@ function FilterFields({
           htmlFor={`${idPrefix}-classification`}
           className="text-sm font-medium text-foreground"
         >
-          Agent type
+          {copyText('discovery.agentType')}
         </label>
         <select
           id={`${idPrefix}-classification`}
@@ -147,7 +150,7 @@ function FilterFields({
           defaultValue={current.classification ?? ""}
           className="mt-1.5 h-10 w-full rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value="">All agent types</option>
+          <option value="">{copyText('discovery.allAgentTypes')}</option>
           {DIRECTORY_CLASSIFICATIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label} ({classificationCounts.get(option.value) ?? 0})
@@ -158,7 +161,7 @@ function FilterFields({
 
       <div>
         <label htmlFor={`${idPrefix}-experience`} className="text-sm font-medium text-foreground">
-          Experience
+          {copyText('discovery.experience')}
         </label>
         <select
           id={`${idPrefix}-experience`}
@@ -166,7 +169,7 @@ function FilterFields({
           defaultValue={current.experience ?? ""}
           className="mt-1.5 h-10 w-full rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value="">Any experience</option>
+          <option value="">{copyText('discovery.anyExperience')}</option>
           {DIRECTORY_EXPERIENCE_RANGES.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label} ({experienceCounts.get(option.value) ?? 0})
@@ -180,7 +183,7 @@ function FilterFields({
           htmlFor={`${idPrefix}-specialization`}
           className="text-sm font-medium text-foreground"
         >
-          Property specialisation
+          {copyText('discovery.propertySpecialisation')}
         </label>
         <select
           id={`${idPrefix}-specialization`}
@@ -188,7 +191,7 @@ function FilterFields({
           defaultValue={current.specialization ?? ""}
           className="mt-1.5 h-10 w-full rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value="">Any specialisation</option>
+          <option value="">{copyText('discovery.anySpecialisation')}</option>
           {DIRECTORY_SPECIALIZATION_OPTIONS.filter(
             (value) => (specializationCounts.get(value) ?? 0) > 0
           ).map((value) => (
@@ -201,7 +204,7 @@ function FilterFields({
 
       <div>
         <label htmlFor={`${idPrefix}-service`} className="text-sm font-medium text-foreground">
-          Service
+          {copyText('propertyTools.service')}
         </label>
         <select
           id={`${idPrefix}-service`}
@@ -209,7 +212,7 @@ function FilterFields({
           defaultValue={current.service ?? ""}
           className="mt-1.5 h-10 w-full rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value="">Any service</option>
+          <option value="">{copyText('discovery.anyService')}</option>
           {DIRECTORY_SERVICE_OPTIONS.filter((value) => (serviceCounts.get(value) ?? 0) > 0).map(
             (value) => (
               <option key={value} value={value}>
@@ -222,7 +225,7 @@ function FilterFields({
 
       <div>
         <label htmlFor={`${idPrefix}-rating`} className="text-sm font-medium text-foreground">
-          Reviews
+          {copyText('discovery.reviews')}
         </label>
         <select
           id={`${idPrefix}-rating`}
@@ -230,7 +233,7 @@ function FilterFields({
           defaultValue={current.rating ?? ""}
           className="mt-1.5 h-10 w-full rounded-[var(--radius-btn)] border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value="">Any review status</option>
+          <option value="">{copyText('discovery.anyReviewStatus')}</option>
           {DIRECTORY_RATING_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -241,10 +244,10 @@ function FilterFields({
 
       <div className="flex items-end gap-2 pt-1 max-sm:sticky max-sm:-bottom-5 max-sm:-mx-5 max-sm:border-t max-sm:border-border max-sm:bg-popover max-sm:px-5 max-sm:py-3">
         <Button type="submit" className="h-11 flex-1">
-          Apply filters
+          {copyText('discovery.applyFilters')}
         </Button>
         <Button asChild type="button" variant="outline" className="h-11 px-3">
-          <Link href="/find-agent" aria-label="Clear all directory filters">
+          <Link href="/find-agent" aria-label={copyText('discovery.clearAllDirectoryFilters')}>
             <RotateCcw className="size-4" aria-hidden />
           </Link>
         </Button>
@@ -260,6 +263,8 @@ export function DirectoryFilterDialog({
   current: DirectoryCurrentFilters;
   facets: AgentDirectoryFacets;
 }) {
+  const copyText = useTranslations();
+
   const count = activeFilterCount(current);
 
   return (
@@ -267,7 +272,7 @@ export function DirectoryFilterDialog({
       <DialogTrigger asChild>
         <Button type="button" variant="outline" className="h-10 border-border bg-background">
           <SlidersHorizontal className="size-4" aria-hidden />
-          Filters
+          {copyText('common.filters')}
           {count > 0 ? (
             <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
               {count}
@@ -277,9 +282,9 @@ export function DirectoryFilterDialog({
       </DialogTrigger>
       <DialogContent className="max-w-xl max-h-[90dvh] overflow-x-hidden rounded-[14px] p-5 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[18px]">
         <DialogHeader className="-mx-5 -mt-5 px-5 py-4 pr-14">
-          <DialogTitle>Filter agents</DialogTitle>
+          <DialogTitle>{copyText('discovery.filterAgents')}</DialogTitle>
           <DialogDescription>
-            Choose the credential, experience and service details that matter to your search.
+            {copyText('discovery.chooseTheCredentialExperienceAndServiceDetailsThatMatter')}
           </DialogDescription>
         </DialogHeader>
         <form action="/find-agent#directory" method="get">
@@ -297,6 +302,8 @@ export function DirectorySort({
   value: string;
   params: Record<string, string | undefined>;
 }) {
+  const copyText = useTranslations();
+
   return (
     <form action="/find-agent#directory" method="get" className="flex items-center gap-2">
       {Object.entries(params).map(([name, paramValue]) =>
@@ -305,7 +312,7 @@ export function DirectorySort({
         ) : null
       )}
       <label htmlFor="directory-sort" className="shrink-0 text-sm text-muted-foreground">
-        Sort by
+        {copyText('discovery.sortBy')}
       </label>
       <select
         id="directory-sort"
@@ -322,7 +329,7 @@ export function DirectorySort({
       </select>
       <noscript>
         <Button type="submit" variant="outline" className="h-10">
-          Apply
+          {copyText('discovery.apply')}
         </Button>
       </noscript>
     </form>

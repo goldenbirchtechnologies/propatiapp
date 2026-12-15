@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { embedStampCertificate } from '@/lib/stamp-duty';
@@ -120,6 +121,7 @@ export async function POST(request: NextRequest) {
         title: 'Stamp Duty Certificate Issued',
         body: `Your stamp duty has been paid and an e-certificate (${certificateNumber}) has been issued for your tenancy agreement.`,
         data: {
+          alert: alertData('stamp', { certificate: certificateNumber }),
           agreementId: stampDuty.agreementId,
           certificateNumber,
           certificateUrl,

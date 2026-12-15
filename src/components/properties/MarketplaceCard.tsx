@@ -1,3 +1,4 @@
+import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -27,6 +28,10 @@ const transaction: Record<string, string> = {
 };
 
 function PropertySpecs({ listing }: { listing: Listing }) {
+  const copyText = useTranslations();
+
+  const regionTag = useLocale() + '-NG';
+
   const land = listing.propertyType === 'land';
   const stay = listing.listingType === 'short_let';
   const beds = stay ? listing.bedsCount || listing.beds : listing.beds;
@@ -53,10 +58,10 @@ function PropertySpecs({ listing }: { listing: Listing }) {
       {listing.sqm > 0 && (
         <span>
           <Maximize />
-          {listing.sqm.toLocaleString('en-NG')} m²
+          {listing.sqm.toLocaleString(regionTag)} m²
         </span>
       )}
-      {land && !listing.sqm && <span>Land size on request</span>}
+      {land && !listing.sqm && <span>{copyText('discovery.landSizeOnRequest')}</span>}
       {!land && listing.toilets > 0 && (
         <span>
           {listing.toilets} {listing.toilets === 1 ? 'toilet' : 'toilets'}
@@ -83,6 +88,9 @@ export default function PropertyCard({
   onCompare: () => void;
   view: 'grid' | 'list';
 }) {
+  const copyText = useTranslations();
+  const displayTitle = listing.title || copyText('discovery.propertyListing');
+
   const [imageFailed, setImageFailed] = useState(false);
   const href = `/listings/${listing.id}`;
   const period =
@@ -95,31 +103,31 @@ export default function PropertyCard({
   return (
     <article className={cn(styles.card, view === 'list' && styles.listCard)}>
       <div className={styles.photo}>
-        <Link href={href} aria-label={`View ${listing.title}`}>
+        <Link href={href} aria-label={copyText('workflow.view', { value: displayTitle })}>
           {hasPhoto ? (
             <img
               src={listing.image}
-              alt={listing.title}
+              alt={displayTitle}
               loading="lazy"
               onError={() => setImageFailed(true)}
             />
           ) : (
             <span className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
               <Building2 size={32} aria-hidden="true" />
-              Photos pending
+              {copyText('discovery.photosPending')}
             </span>
           )}
         </Link>
         <span className={styles.transaction}>
           {transaction[listing.listingType] || type}
-          {listing.listingType === 'rent' && listing.furnished && ' · Furnished'}
+          {listing.listingType === 'rent' && listing.furnished && copyText('discovery.furnished')}
         </span>
         <button
           type="button"
           className={styles.save}
           onClick={onSave}
           aria-pressed={saved}
-          aria-label={saved ? 'Remove from saved properties' : 'Save property'}
+          aria-label={saved ? copyText('discovery.removeFromSavedProperties') : copyText('discovery.saveProperty')}
         >
           <Heart size={19} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
         </button>
@@ -139,13 +147,13 @@ export default function PropertyCard({
           {listing.verified && (
             <span className={styles.verified}>
               <ShieldCheck size={16} />
-              Verified
+              {copyText('common.verified')}
             </span>
           )}
         </div>
         <h3>
-          <Link href={href} title={listing.title}>
-            {listing.title}
+          <Link href={href} title={displayTitle}>
+            {displayTitle}
           </Link>
         </h3>
         <p className={styles.location}>
@@ -161,14 +169,14 @@ export default function PropertyCard({
             onClick={onCompare}
             disabled={compareDisabled}
             aria-pressed={compared}
-            aria-label={`${compared ? 'Remove' : 'Add'} ${listing.title} ${compared ? 'from' : 'to'} comparison`}
-            title={compareDisabled ? 'Compare up to four properties' : undefined}
+            aria-label={compared ? copyText('discovery.removeNamed', { title: displayTitle }) : copyText('discovery.compareNamed', { title: displayTitle })}
+            title={compareDisabled ? copyText('discovery.compareUpToFourProperties') : undefined}
           >
             {compared ? <Check size={16} /> : <Scale size={16} />}
-            {compared ? 'Added' : 'Compare'}
+            {compared ? copyText('workspace.added') : copyText('navigation.compare')}
           </button>
           <Link href={href}>
-            View property <ArrowUpRight size={17} />
+            {copyText('public.viewProperty')} <ArrowUpRight size={17} />
           </Link>
         </div>
       </div>

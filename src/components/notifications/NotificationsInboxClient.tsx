@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Check, CheckCheck, Mail, Search, SlidersHorizontal, X } from 'lucide-react';
@@ -8,7 +9,8 @@ import styles from './notifications.module.css';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { formatNotificationTimeRelative } from '@/lib/notification-utils';
+import { useStaticLabel } from '@/i18n/labels';
+import { useNotificationText } from '@/i18n/notifications';
 
 export interface InboxNotification {
   id: string;
@@ -22,10 +24,14 @@ export interface InboxNotification {
 }
 
 export default function NotificationsInboxClient({ role = 'landlord' }: { role?: string }) {
+  const copyText = useTranslations();
+
+  const label = useStaticLabel();
+  const localize = useNotificationText();
   const roleSlug = role === 'estate_manager' ? 'estate-manager' : role;
   const [notifications, setNotifications] = useState<InboxNotification[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<'' | 'load' | 'mark'>('');
   const [filter, setFilter] = useState<Filter>('all');
   const [category, setCategory] = useState<Category>('all');
   const [query, setQuery] = useState('');
@@ -43,14 +49,14 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
         else setLoading(true);
         const unreadOnly = filter === 'unread' ? '&unreadOnly=true' : '';
         const response = await fetch(`/api/notifications?page=${pageNumber}&limit=50${unreadOnly}`);
-        if (!response.ok) throw new Error('We could not load your notifications.');
+        if (!response.ok) throw new Error();
         const payload = await response.json();
         const next = Array.isArray(payload.data) ? payload.data : [];
         setNotifications((current) => (append ? [...current, ...next] : next));
         setHasMore(Boolean(payload.pagination?.page < payload.pagination?.totalPages));
         setPage(pageNumber);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'We could not load your notifications.');
+      } catch {
+        setError('load');
       } finally {
         setLoading(false);
         setLoadingMore(false);
@@ -73,7 +79,8 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
     () =>
       notifications.filter((item) => {
         const meta = eventMeta(item);
-        const text = `${meta.title} ${item.title} ${item.body}`.toLowerCase();
+        const display = localize(item, meta.title);
+        const text = `${display.title} ${display.body} ${meta.title} ${item.title} ${item.body}`.toLowerCase();
         return (
           (filter === 'all' ||
             (filter === 'unread' && !item.read) ||
@@ -82,7 +89,7 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
           (!query.trim() || text.includes(query.trim().toLowerCase()))
         );
       }),
-    [notifications, filter, category, query]
+    [notifications, filter, category, query, localize]
   );
 
   const grouped = useMemo(
@@ -121,7 +128,7 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
       setNotifications((current) => current.map((item) => ({ ...item, read: true })));
       window.dispatchEvent(new Event('notifications:inbox-updated'));
     } catch {
-      setError('Could not mark all as read.');
+      setError('mark');
     } finally {
       setBusy(null);
     }
@@ -145,22 +152,22 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
     <main className={styles.inbox}>
       <header className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1>Notifications</h1>
+          <h1>{copyText('navigation.notifications')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Messages, property updates and payments
+            {copyText('inbox.subtitle')}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" asChild>
             <Link href={`/dashboard/${roleSlug}/settings/notifications`}>
               <SlidersHorizontal className="mr-2 h-4 w-4" />
-              Notification settings
+              {copyText('account.notificationSettings')}
             </Link>
           </Button>
           {unreadCount > 0 && (
             <Button size="sm" onClick={markAll} disabled={busy === 'all'}>
               <CheckCheck className="mr-2 h-4 w-4" />
-              {busy === 'all' ? 'Marking…' : 'Mark all as read'}
+              {busy === 'all' ? copyText('inbox.marking') : copyText('dashboard.markAllAsRead')}
             </Button>
           )}
         </div>
@@ -170,7 +177,7 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
           <div className={styles.filters}>
             {(['all', 'unread', 'read'] as Filter[]).map((item) => (
               <button
-                key={item}
+                key={item === 'all' ? copyText('common.all') : copyText(`dashboard.${item}`)}
                 aria-pressed={filter === item}
                 onClick={() => setFilter(item)}
                 className="capitalize"
@@ -186,35 +193,35 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search notifications"
-                aria-label="Search notifications"
+                placeholder={copyText('account.searchNotifications')}
+                aria-label={copyText('account.searchNotifications')}
                 className="pl-9"
               />
             </div>
             <select
-              aria-label="Notification category"
+              aria-label={copyText('account.notificationCategory')}
               value={category}
               onChange={(event) => setCategory(event.target.value as Category)}
               className="h-9 rounded-md border border-zinc-200 bg-white px-3 text-sm text-zinc-700 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
             >
               {CATEGORIES.map((item) => (
                 <option key={item.value} value={item.value}>
-                  {item.label}
+                  {label(item.label)}
                 </option>
               ))}
             </select>
           </div>
           {selected.length > 0 && (
             <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
-              <span>{selected.length} selected</span>
+              <span>{copyText('inbox.selected', {count: selected.length})}</span>
               <Button size="sm" variant="outline" onClick={bulkRead}>
                 <Check className="mr-1.5 h-4 w-4" />
-                Mark as read
+                {copyText('account.markAsRead')}
               </Button>
               <button
                 onClick={() => setSelected([])}
                 className="ml-auto rounded p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                aria-label="Clear selection"
+                aria-label={copyText('account.clearSelection')}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -224,11 +231,11 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
         {error ? (
           <div className="p-10 text-center">
             <p className="font-medium text-zinc-900 dark:text-white">
-              Could not load notifications
+              {copyText('account.couldNotLoadNotifications')}
             </p>
-            <p className="mt-1 text-sm text-zinc-500">{error}</p>
+            <p className="mt-1 text-sm text-zinc-500">{error === 'mark' ? copyText('inbox.markFailed') : copyText('account.couldnTLoadNotificationsPleaseTryAgain')}</p>
             <Button className="mt-4" onClick={() => load()}>
-              Try again
+              {copyText('common.tryAgain')}
             </Button>
           </div>
         ) : loading ? (
@@ -238,15 +245,15 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
             <Bell className="mx-auto h-8 w-8 text-zinc-300 dark:text-zinc-700" />
             <p className="mt-3 font-medium text-zinc-900 dark:text-white">
               {query || category !== 'all'
-                ? 'No matching notifications'
+                ? copyText('account.noMatchingNotifications')
                 : filter === 'unread'
-                  ? 'You are all caught up'
-                  : 'No notifications yet'}
+                  ? copyText('account.youAreAllCaughtUp')
+                  : copyText('dashboard.noNotificationsYet')}
             </p>
             <p className="mt-1 text-sm text-zinc-500">
               {query || category !== 'all'
-                ? 'Try a different search or category.'
-                : 'Activity from your properties and team will appear here.'}
+                ? copyText('inbox.different')
+                : copyText('inbox.activity')}
             </p>
           </div>
         ) : (
@@ -258,7 +265,7 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
                     id={`group-${group.replace(' ', '-')}`}
                     className="px-4 pb-2 pt-5 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400 sm:px-6"
                   >
-                    {group}
+                    {label(group)}
                   </h2>
                   {grouped[group].map((item) => (
                     <NotificationRow
@@ -281,7 +288,7 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
                   onClick={() => load(page + 1, true)}
                   disabled={loadingMore}
                 >
-                  {loadingMore ? 'Loading…' : 'Load more'}
+                  {loadingMore ? copyText('common.loading') : copyText('account.loadMore')}
                 </Button>
               </div>
             )}
@@ -307,7 +314,12 @@ function NotificationRow({
   onOpen: (item: InboxNotification) => void;
   onMarkRead: (id: string, read: boolean) => void;
 }) {
+  const copyText = useTranslations();
+
+  const regionTag = useLocale() + '-NG';
+
   const meta = eventMeta(item);
+  const display = useNotificationText()(item, meta.title);
   const Icon = meta.icon;
 
   return (
@@ -321,7 +333,7 @@ function NotificationRow({
         type="checkbox"
         checked={selected}
         onChange={() => onSelect(item.id)}
-        aria-label={`Select ${meta.title}`}
+        aria-label={copyText('inbox.choose', {title: display.title})}
         className="mt-1 h-4 w-4 rounded border-zinc-300 accent-emerald-600"
       />
       <button
@@ -341,10 +353,10 @@ function NotificationRow({
                   : 'font-semibold text-zinc-950 dark:text-white'
               )}
             >
-              {meta.title}
+              {display.title}
             </strong>
             {!item.read && (
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" aria-label="Unread" />
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" aria-label={copyText('dashboard.unread')} />
             )}
           </span>
           <span
@@ -353,19 +365,19 @@ function NotificationRow({
               item.read ? 'text-zinc-500' : 'text-zinc-600 dark:text-zinc-400'
             )}
           >
-            {item.body}
+            {display.body}
           </span>
           <span className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-            <span>{formatNotificationTimeRelative(item.createdAt)}</span>
+            <span>{display.when}</span>
             <span aria-hidden="true">·</span>
             <time
               dateTime={item.createdAt}
-              title={new Date(item.createdAt).toLocaleString('en-NG')}
+              title={new Date(item.createdAt).toLocaleString(regionTag)}
             >
-              {new Date(item.createdAt).toLocaleDateString('en-NG')}
+              {new Date(item.createdAt).toLocaleDateString(regionTag)}
             </time>
             {hasAction && (
-              <span className="text-emerald-700 dark:text-emerald-400">Open details</span>
+              <span className="text-emerald-700 dark:text-emerald-400">{copyText('inbox.details')}</span>
             )}
           </span>
         </span>
@@ -374,7 +386,7 @@ function NotificationRow({
         <button
           onClick={() => onMarkRead(item.id, !item.read)}
           className="rounded-md p-2 text-muted-foreground sm:opacity-0 transition-opacity hover:bg-zinc-100 hover:text-zinc-700 group-hover:opacity-100 focus:opacity-100 dark:hover:bg-zinc-900 dark:hover:text-zinc-200"
-          aria-label={item.read ? 'Mark as unread' : 'Mark as read'}
+          aria-label={item.read ? copyText('account.markAsUnread') : copyText('account.markAsRead')}
         >
           {item.read ? <Mail className="h-4 w-4" /> : <Check className="h-4 w-4" />}
         </button>

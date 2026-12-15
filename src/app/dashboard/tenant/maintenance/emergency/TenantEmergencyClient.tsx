@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -201,6 +202,8 @@ function SectionHeading({
 }
 
 export default function TenantEmergencyClient() {
+  const copyText = useTranslations();
+
   const submissionKey = useRef('');
   const [locations, setLocations] = useState<Location[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState('');
@@ -438,14 +441,14 @@ export default function TenantEmergencyClient() {
           <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400">
             <ShieldAlert aria-hidden="true" className="h-6 w-6" />
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">Emergency assistance</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">{copyText('navigation.emergencyAssistance')}</h1>
           <p className="mt-2 text-base leading-7 text-zinc-600 dark:text-zinc-300">Find emergency services and facility contacts for your property.</p>
         </div>
         <Link
           href="/dashboard/tenant/maintenance"
           className="inline-flex min-h-10 items-center gap-2 self-start rounded-md px-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
         >
-          Maintenance requests <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          {copyText('navigation.maintenanceRequests')} <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </Link>
       </header>
 
@@ -487,7 +490,7 @@ export default function TenantEmergencyClient() {
                   Nigerian Communications Commission · police, fire, ambulance and other responders
                 </p>
                 <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                  Source:{' '}
+                  {copyText('operations.source2')}{' '}
                   <a
                     className="underline underline-offset-2 hover:text-emerald-700"
                     href={nationalSource}
@@ -514,7 +517,7 @@ export default function TenantEmergencyClient() {
                   Lagos State Government / LASEMA · emergencies within Lagos
                 </p>
                 <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                  Source:{' '}
+                  {copyText('operations.source2')}{' '}
                   <a
                     className="underline underline-offset-2 hover:text-emerald-700"
                     href={lagosSource}
@@ -566,7 +569,7 @@ export default function TenantEmergencyClient() {
                 className="mt-3"
                 onClick={() => void loadContext()}
               >
-                Try again
+                {copyText('common.tryAgain')}
               </Button>
             </div>
           ) : locations.length === 0 ? (
@@ -577,7 +580,7 @@ export default function TenantEmergencyClient() {
           ) : (
             <>
               <div className="mt-5">
-                <Label htmlFor="emergency-location">Property</Label>
+                <Label htmlFor="emergency-location">{copyText('common.property')}</Label>
                 <select
                   id="emergency-location"
                   className={`${fieldClass} mt-2`}
@@ -586,7 +589,7 @@ export default function TenantEmergencyClient() {
                 >
                   {locations.map((location) => (
                     <option key={location.id} value={location.id}>
-                      {location.name ?? location.title ?? 'Registered property'}
+                      {location.name ?? location.title ?? copyText('workflow.property')}
                       {location.unitLabel ? ` · ${location.unitLabel}` : ''}
                     </option>
                   ))}
@@ -758,7 +761,7 @@ export default function TenantEmergencyClient() {
                 />
                 <div>
                   <h3 className="font-semibold">
-                    {selectedLocation.name ?? selectedLocation.title ?? 'Registered property'}
+                    {selectedLocation.name ?? selectedLocation.title ?? copyText('workflow.property')}
                     {selectedLocation.unitLabel && ` · ${selectedLocation.unitLabel}`}
                   </h3>
                   <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
@@ -889,7 +892,7 @@ export default function TenantEmergencyClient() {
                 >
                   {locations.map((location) => (
                     <option key={location.id} value={location.id}>
-                      {location.name ?? location.title ?? 'Registered property'}
+                      {location.name ?? location.title ?? copyText('workflow.property')}
                       {location.unitLabel ? ` · ${location.unitLabel}` : ''}
                     </option>
                   ))}
@@ -1029,7 +1032,7 @@ export default function TenantEmergencyClient() {
                           setEvidenceFiles((current) => current.filter((_, i) => i !== index))
                         }
                       >
-                        <X aria-hidden="true" className="h-4 w-4" /> Remove
+                        <X aria-hidden="true" className="h-4 w-4" /> {copyText('common.remove')}
                       </button>
                     </li>
                   ))}
@@ -1057,14 +1060,14 @@ export default function TenantEmergencyClient() {
                 onClick={() => setReportOpen(false)}
                 disabled={submitting}
               >
-                Cancel
+                {copyText('common.cancel')}
               </Button>
               <Button
                 type="submit"
                 className="min-h-10 bg-emerald-700 text-white hover:bg-emerald-800"
                 disabled={submitting}
               >
-                {submitting ? 'Submitting…' : 'Submit incident report'}
+                {submitting ? copyText('common.submitting') : 'Submit incident report'}
               </Button>
             </div>
           </form>
@@ -1086,7 +1089,7 @@ export default function TenantEmergencyClient() {
                 className="mt-2"
                 onClick={() => void loadIncidents(historyPage)}
               >
-                Try again
+                {copyText('common.tryAgain')}
               </Button>
             </div>
           ) : incidents.length === 0 ? (
@@ -1107,7 +1110,7 @@ export default function TenantEmergencyClient() {
                         incident.category}{' '}
                       ·{' '}
                       {locations.find((location) => location.id === incident.locationId)?.name ??
-                        'Registered property'}
+                        copyText('workflow.property')}
                     </p>
                   </div>
                   <time
@@ -1129,7 +1132,7 @@ export default function TenantEmergencyClient() {
                 className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4 text-sm dark:border-zinc-800"
               >
                 <span className="text-zinc-600 dark:text-zinc-300">
-                  Page {historyPagination.page} of {historyPagination.totalPages} ·{' '}
+                  {copyText('common.page')} {historyPagination.page} of {historyPagination.totalPages} ·{' '}
                   {historyPagination.total} reports
                 </span>
                 <div className="flex gap-2">
@@ -1140,7 +1143,7 @@ export default function TenantEmergencyClient() {
                     disabled={historyPagination.page <= 1}
                     onClick={() => void loadIncidents(historyPagination.page - 1)}
                   >
-                    Previous
+                    {copyText('common.previous')}
                   </Button>
                   <Button
                     type="button"
@@ -1149,7 +1152,7 @@ export default function TenantEmergencyClient() {
                     disabled={historyPagination.page >= historyPagination.totalPages}
                     onClick={() => void loadIncidents(historyPagination.page + 1)}
                   >
-                    Next
+                    {copyText('common.next')}
                   </Button>
                 </div>
               </nav>

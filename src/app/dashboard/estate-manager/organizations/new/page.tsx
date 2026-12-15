@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -96,6 +97,8 @@ const hintBase = 'mt-1.5 text-xs text-zinc-500 dark:text-zinc-400';
 const iconBase = 'absolute right-3 top-3 h-5 w-5 text-zinc-400 pointer-events-none';
 
 export default function CreateOrganizationPage() {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [name, setName] = useState('');
   const [cacNumber, setCacNumber] = useState('');
@@ -161,7 +164,7 @@ export default function CreateOrganizationPage() {
             className="group inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-primary dark:text-zinc-400 dark:hover:bg-zinc-800"
           >
             <ArrowLeft className="h-5 w-5 transition-transform group-hover:-translate-x-1" />
-            Back to Dashboard
+            {copyText('workflow.dashboard')}
           </Link>
           <div className="hidden items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 sm:flex dark:border-zinc-800 dark:bg-zinc-900">
             <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
@@ -178,7 +181,7 @@ export default function CreateOrganizationPage() {
                 <Building2 className="h-5 w-5" />
                 <span className="text-xs font-semibold ">Business Entity Onboarding</span>
               </div>
-              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Create Organization</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{copyText('workspace.createOrganization')}</h1>
               <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                 Set up your estate management organization to start managing properties, units, and residents
                 across Lagos, Abuja, and nationwide.
@@ -443,7 +446,7 @@ export default function CreateOrganizationPage() {
                 </>
               ) : (
                 <>
-                  Create Organization
+                  {copyText('workspace.createOrganization')}
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -8,6 +9,8 @@ import { CheckCircle2, Home, Loader2, ShieldCheck } from 'lucide-react';
 type OwnerInviteDetails = { email: string; listingTitle: string; propertyName: string | null; estateManagerName: string };
 
 export default function OwnerInviteAcceptPage() {
+  const copyText = useTranslations();
+
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
@@ -20,8 +23,8 @@ export default function OwnerInviteAcceptPage() {
   useEffect(() => {
     if (!token) { setError('This invitation link is missing its token.'); setLoading(false); return; }
     fetch(`/api/orgs/${params.id}/owner-invites/accept?token=${encodeURIComponent(token)}`)
-      .then(async (response) => { const json = await response.json(); if (!response.ok) throw new Error(json.error || 'This invitation is no longer available.'); setDetails(json.data); })
-      .catch((requestError) => setError(requestError instanceof Error ? requestError.message : 'This invitation is no longer available.'))
+      .then(async (response) => { const json = await response.json(); if (!response.ok) throw new Error(json.error || copyText('workflow.invitation')); setDetails(json.data); })
+      .catch((requestError) => setError(requestError instanceof Error ? requestError.message : copyText('workflow.invitation')))
       .finally(() => setLoading(false));
   }, [params.id, token]);
 

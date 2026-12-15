@@ -1,3 +1,4 @@
+import { getTranslations, getLocale } from 'next-intl/server';
 import type { Metadata } from "next";
 import type { AgentLicenseBoard } from "@prisma/client";
 import Link from "next/link";
@@ -37,55 +38,15 @@ import { FaqAccordion, type Faq } from "./_components/faq-accordion";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: "Find a real estate agent",
-  alternates: { canonical: "/find-agent" },
-  description:
-    "Compare real estate agents in Nigeria by location, services, experience and professional credentials.",
-};
-
-const FAQS: Faq[] = [
-  {
-    q: "What does it mean to be a verified agent?",
-    a: "The verified badge means the agent has an active account and at least one approved, unexpired professional credential. Other agents can have a public profile without a verified badge.",
-  },
-  {
-    q: "How are professional credentials verified?",
-    a: "Agents submit a credential record through their workspace. The PropatiBox review team checks the submitted record and changes its status only after review. The public directory reads the approved record, issuing body and last review date from that stored verification.",
-  },
-  {
-    q: "Which professional authorities are recognized?",
-    a: "The directory currently supports LASRERA, ESVARBON, NIESV and EAR credential records. The issuing body saved with the approved credential is shown on the agent profile.",
-  },
-  {
-    q: "How can I confirm an agent verification status?",
-    a: "Open the agent profile and review the professional credential section. It shows the credential board, issuing body, registration reference when available, last review date and recorded validity date.",
-  },
-  {
-    q: "How often are credentials reviewed?",
-    a: "Every listed credential must have an approved status and be unexpired. PropatiBox displays the last review date where it is recorded. The directory does not promise a fixed re-check interval for every credential type.",
-  },
-  {
-    q: "What happens when an agent's credentials expire?",
-    a: "An expired credential is not treated as active. The badge stays visible only if another approved credential remains valid.",
-  },
-  {
-    q: "Where do agent ratings and reviews come from?",
-    a: "Ratings come from reviews whose status is verified. Reviews without verification are excluded, and an agent with no verified reviews is shown as having no reviews yet.",
-  },
-  {
-    q: "Are all listed agents attached to agencies?",
-    a: "No. The directory separates individual agents, independent brokers, agencies and agency representatives using the professional profile supplied by each agent.",
-  },
-  {
-    q: "How can I report an agent?",
-    a: "Use the report option on the agent profile or contact PropatiBox with the agent name and the information you believe is incorrect. Our team can review the credential record without exposing private identity documents.",
-  },
-  {
-    q: "How can an agent join the directory?",
-    a: "Create an agent account, complete the professional profile and submit your credential details. An approved agent account may be listed while credential review is pending. The verified badge appears only after a professional credential is approved.",
-  },
-];
+export async function generateMetadata(): Promise<Metadata> {
+  const copyText = await getTranslations();
+  return {
+    title: copyText('discovery.findARealEstateAgent'),
+    alternates: { canonical: "/find-agent" },
+    description:
+      copyText('discovery.compareRealEstateAgentsInNigeriaByLocationServices'),
+  };
+}
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -170,7 +131,8 @@ function credentialName(board: AgentLicenseBoard): string {
 
 function activeFilterLabels(
   current: Record<string, string | undefined>,
-  facets: AgentDirectoryFacets
+  facets: AgentDirectoryFacets,
+  copyText: Awaited<ReturnType<typeof getTranslations<never>>>
 ): Array<{ key: string; label: string }> {
   const credential = current.board ? credentialName(current.board as AgentLicenseBoard) : undefined;
   const classification = DIRECTORY_CLASSIFICATIONS.find(
@@ -183,28 +145,74 @@ function activeFilterLabels(
   const locationFacet = facets.territories.find((entry) => entry.value === current.territory);
 
   return [
-    current.q ? { key: "q", label: `Search: ${current.q}` } : null,
+    current.q ? { key: "q", label: copyText('propertyTools.search', { value: current.q }) } : null,
     current.territory
       ? {
           key: "territory",
-          label: `Location: ${locationFacet?.value ?? current.territory}`,
+          label: copyText('propertyTools.location', { value: locationFacet?.value ?? current.territory }),
         }
       : null,
-    credential ? { key: "board", label: `Credential: ${credential}` } : null,
-    classification ? { key: "classification", label: `Agent type: ${classification}` } : null,
-    experience ? { key: "experience", label: `Experience: ${experience}` } : null,
+    credential ? { key: "board", label: copyText('propertyTools.credential', { value: credential }) } : null,
+    classification ? { key: "classification", label: copyText('propertyTools.agentType', { value: classification }) } : null,
+    experience ? { key: "experience", label: copyText('propertyTools.experience', { value: experience }) } : null,
     current.specialization
       ? {
           key: "specialization",
-          label: `Specialisation: ${current.specialization}`,
+          label: copyText('propertyTools.specialisation', { value: current.specialization }),
         }
       : null,
-    current.service ? { key: "service", label: `Service: ${current.service}` } : null,
-    rating ? { key: "rating", label: `Reviews: ${rating}` } : null,
+    current.service ? { key: "service", label: copyText('propertyTools.serviceFilter', { value: current.service }) } : null,
+    rating ? { key: "rating", label: copyText('propertyTools.reviews', { value: rating }) } : null,
   ].filter((entry): entry is { key: string; label: string } => Boolean(entry));
 }
 
 export default async function FindAgentPage({ searchParams }: { searchParams: SearchParams }) {
+  const copyText = await getTranslations();
+  const FAQS: Faq[] = [
+    {
+      q: "What does it mean to be a verified agent?",
+      a: "The verified badge means the agent has an active account and at least one approved, unexpired professional credential. Other agents can have a public profile without a verified badge.",
+    },
+    {
+      q: "How are professional credentials verified?",
+      a: "Agents submit a credential record through their workspace. The PropatiBox review team checks the submitted record and changes its status only after review. The public directory reads the approved record, issuing body and last review date from that stored verification.",
+    },
+    {
+      q: "Which professional authorities are recognized?",
+      a: "The directory currently supports LASRERA, ESVARBON, NIESV and EAR credential records. The issuing body saved with the approved credential is shown on the agent profile.",
+    },
+    {
+      q: "How can I confirm an agent verification status?",
+      a: "Open the agent profile and review the professional credential section. It shows the credential board, issuing body, registration reference when available, last review date and recorded validity date.",
+    },
+    {
+      q: "How often are credentials reviewed?",
+      a: "Every listed credential must have an approved status and be unexpired. PropatiBox displays the last review date where it is recorded. The directory does not promise a fixed re-check interval for every credential type.",
+    },
+    {
+      q: "What happens when an agent's credentials expire?",
+      a: "An expired credential is not treated as active. The badge stays visible only if another approved credential remains valid.",
+    },
+    {
+      q: "Where do agent ratings and reviews come from?",
+      a: "Ratings come from reviews whose status is verified. Reviews without verification are excluded, and an agent with no verified reviews is shown as having no reviews yet.",
+    },
+    {
+      q: "Are all listed agents attached to agencies?",
+      a: "No. The directory separates individual agents, independent brokers, agencies and agency representatives using the professional profile supplied by each agent.",
+    },
+    {
+      q: "How can I report an agent?",
+      a: "Use the report option on the agent profile or contact PropatiBox with the agent name and the information you believe is incorrect. Our team can review the credential record without exposing private identity documents.",
+    },
+    {
+      q: "How can an agent join the directory?",
+      a: "Create an agent account, complete the professional profile and submit your credential details. An approved agent account may be listed while credential review is pending. The verified badge appears only after a professional credential is approved.",
+    },
+  ];
+
+  const regionTag = await getLocale() + '-NG';
+
   const params = await searchParams;
   const q = first(params.q);
   const territory = first(params.territory);
@@ -275,24 +283,23 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
   }
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
-  const activeFilters = activeFilterLabels(current, facets);
+  const activeFilters = activeFilterLabels(current, facets, copyText);
 
   return (
     <div className={e.page}>
       <section className={e.hero}>
         <div className={e.wrap}>
           <div className={s.copy}>
-            <p className={e.kicker}>Agent directory</p>
+            <p className={e.kicker}>{copyText('workspace.agentDirectory')}</p>
             <h1>
-              Find a <em>local agent.</em>
+              {copyText('discovery.findA')} <em>{copyText('discovery.localAgent')}</em>
             </h1>
             <p className={e.intro}>
-              Compare services, experience and credentials to find someone who knows your
-              neighbourhood.
+              {copyText('discovery.compareServicesExperienceAndCredentialsToFindSomeoneWho')}
             </p>
             <a className={e.link} href="#credentials">
               <BadgeCheck size={18} />
-              How we verify credentials <ArrowRight size={16} />
+              {copyText('discovery.howWeVerifyCredentials')} <ArrowRight size={16} />
             </a>
           </div>
         </div>
@@ -314,14 +321,14 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
           <label>
             <Search size={21} />
             <span>
-              Agent, agency or service
+              {copyText('discovery.agentAgencyOrService')}
               <input
                 id="agent-search"
                 name="q"
                 type="search"
                 list="agent-search-suggestions"
                 defaultValue={q ?? ""}
-                placeholder="Search by name or service"
+                placeholder={copyText('discovery.searchByNameOrService')}
               />
             </span>
             <datalist id="agent-search-suggestions">
@@ -333,11 +340,11 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
           <label>
             <MapPin size={21} />
             <span>
-              Location
+              {copyText('common.location')}
               <select id="agent-search-location" name="territory" defaultValue={territory ?? ""}>
-                <option value="">All states and cities</option>
+                <option value="">{copyText('discovery.allStatesAndCities')}</option>
                 {facets.states.length > 0 ? (
-                  <optgroup label="States">
+                  <optgroup label={copyText('discovery.states')}>
                     {facets.states.map((entry) => (
                       <option key={entry.value} value={entry.value}>
                         {entry.value} ({entry.count})
@@ -346,7 +353,7 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
                   </optgroup>
                 ) : null}
                 {facets.cities.length > 0 ? (
-                  <optgroup label="Cities and neighbourhoods">
+                  <optgroup label={copyText('discovery.citiesAndNeighbourhoods')}>
                     {facets.cities.map((entry) => (
                       <option key={entry.value} value={entry.value}>
                         {entry.value} ({entry.count})
@@ -358,7 +365,7 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
             </span>
           </label>
           <button type="submit" className={e.button}>
-            Search agents <ArrowRight size={17} />
+            {copyText('discovery.searchAgents')} <ArrowRight size={17} />
           </button>
         </form>
       </div>
@@ -366,11 +373,11 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
         <div className={s.toolbar}>
           <h2>
             {unavailable
-              ? "Agent directory"
+              ? copyText('workspace.agentDirectory')
               : activeFilters.length
-                ? "Search results"
-                : "All agents"}
-            {!unavailable && <sup>{total.toLocaleString("en-NG")}</sup>}
+                ? copyText('discovery.searchResults')
+                : copyText('discovery.allAgents')}
+            {!unavailable && <sup>{total.toLocaleString(regionTag)}</sup>}
           </h2>
           <div className={s.controls}>
             <DirectoryFilterDialog current={current} facets={facets} />
@@ -378,7 +385,7 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
           </div>
         </div>
         {activeFilters.length > 0 ? (
-          <div className="mt-5 flex flex-wrap items-center gap-2" aria-label="Active filters">
+          <div className="mt-5 flex flex-wrap items-center gap-2" aria-label={copyText('discovery.activeFilters')}>
             {activeFilters.map((filter) => (
               <Link
                 key={filter.key}
@@ -387,14 +394,14 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
               >
                 {filter.label}
                 <X className="size-3.5 text-muted-foreground" aria-hidden />
-                <span className="sr-only">Remove filter</span>
+                <span className="sr-only">{copyText('discovery.removeFilter')}</span>
               </Link>
             ))}
             <Link
               href="/find-agent"
               className="inline-flex min-h-8 items-center px-2 text-xs font-semibold text-primary hover:underline"
             >
-              Clear all filters
+              {copyText('discovery.clearAllFilters')}
             </Link>
           </div>
         ) : null}
@@ -403,14 +410,13 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
           <div className="mt-8 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-6 py-14 text-center">
             <Users className="mx-auto size-8 text-muted-foreground" aria-hidden />
             <h2 className="mt-4 text-xl font-semibold text-foreground">
-              We could not load the directory
+              {copyText('discovery.weCouldNotLoadTheDirectory')}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-              Something went wrong on our side. Try refreshing this page, or contact us if the
-              problem continues.
+              {copyText('discovery.somethingWentWrongOnOurSideTryRefreshingThis')}
             </p>
             <Button asChild variant="outline" className="mt-5">
-              <Link href="/contact-us">Contact support</Link>
+              <Link href="/contact-us">{copyText('common.contactSupport')}</Link>
             </Button>
           </div>
         ) : agents.length > 0 ? (
@@ -423,21 +429,20 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
           <div className="mt-8 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-6 py-14 text-center">
             <Search className="mx-auto size-8 text-muted-foreground" aria-hidden />
             <h2 className="mt-4 text-xl font-semibold text-foreground">
-              No agents match these filters
+              {copyText('discovery.noAgentsMatchTheseFilters')}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-              Try a different credential, location or service. You can also clear the filters to see
-              everyone who is currently listed.
+              {copyText('discovery.tryADifferentCredentialLocationOrServiceYouCan')}
             </p>
             <Button asChild variant="outline" className="mt-5">
-              <Link href="/find-agent">Clear all filters</Link>
+              <Link href="/find-agent">{copyText('discovery.clearAllFilters')}</Link>
             </Button>
           </div>
         )}
 
         {!unavailable && totalPages > 1 ? (
           <nav
-            aria-label="Agent directory pagination"
+            aria-label={copyText('discovery.agentDirectoryPagination')}
             className="mt-8 flex items-center justify-between gap-4 border-t border-border pt-5"
           >
             <Button
@@ -450,18 +455,18 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
                   page: page > 2 ? String(page - 1) : undefined,
                 })}
               >
-                Previous
+                {copyText('common.previous')}
               </Link>
             </Button>
             <p className="text-sm text-muted-foreground">
-              Page {page} of {totalPages}
+              {copyText('common.pageNumber', { page, total: totalPages })}
             </p>
             <Button
               asChild
               variant="outline"
               className={page >= totalPages ? "pointer-events-none opacity-50" : ""}
             >
-              <Link href={hrefWith(current, { page: String(page + 1) })}>Next</Link>
+              <Link href={hrefWith(current, { page: String(page + 1) })}>{copyText('common.next')}</Link>
             </Button>
           </nav>
         ) : null}
@@ -470,12 +475,12 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
         <section className={s.places}>
           <div className={`${e.wrap} ${s.locations}`}>
             <div>
-              <p className={e.kicker}>Service areas</p>
-              <h2>Browse by location</h2>
+              <p className={e.kicker}>{copyText('discovery.serviceAreas')}</p>
+              <h2>{copyText('discovery.browseByLocation')}</h2>
             </div>
             {[
-              { title: "States", areas: facets.states },
-              { title: "Cities and neighbourhoods", areas: facets.cities },
+              { title: copyText('discovery.states'), areas: facets.states },
+              { title: copyText('discovery.citiesAndNeighbourhoods'), areas: facets.cities },
             ].map(
               ({ title, areas }) =>
                 areas.length > 0 && (
@@ -501,24 +506,21 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
       )}
       <section className={`${e.wrap} ${s.guide}`} id="credentials">
         <div>
-          <p className={e.kicker}>Credential review</p>
+          <p className={e.kicker}>{copyText('discovery.credentialReview')}</p>
           <h2>
-            What does the <em>verified badge</em> mean?
+            {copyText('propertyTools.whatDoesTheVerifiedBadgeMean')}
           </h2>
           <p className={e.intro}>
-            We check the issuing body, registration details and validity of an agent’s professional
-            credentials. Account approval, identity checks and agency verification are separate.
+            {copyText('propertyTools.weCheckTheIssuingBodyRegistrationDetailsAndValidity')}
           </p>
           {!unavailable && (
             <p className={s.count}>
               <BadgeCheck size={18} />
-              {facets.credentialRecords} approved, unexpired{" "}
-              {facets.credentialRecords === 1 ? "credential" : "credentials"} across{" "}
-              {facets.listedAgents} active {facets.listedAgents === 1 ? "profile" : "profiles"}
+              {copyText('propertyTools.credentials', { records: facets.credentialRecords, profiles: facets.listedAgents })}
             </p>
           )}
           <Link href="/contact-us" className={e.link}>
-            Report incorrect information <ArrowRight size={16} />
+            {copyText('discovery.reportIncorrectInformation')} <ArrowRight size={16} />
           </Link>
         </div>
         <FaqAccordion faqs={FAQS} />
@@ -526,18 +528,17 @@ export default async function FindAgentPage({ searchParams }: { searchParams: Se
       <section className={s.join}>
         <div className={e.wrap}>
           <div>
-            <h2>Are you a real estate professional?</h2>
+            <h2>{copyText('discovery.areYouARealEstateProfessional')}</h2>
             <p className={e.intro}>
-              Add your services, areas and credentials so clients can find your listings and get in
-              touch.
+              {copyText('propertyTools.addYourServicesAreasAndCredentialsSoClientsCan')}
             </p>
           </div>
           <div className={e.actions}>
             <Link className={e.button} href="/sign-up?role=agent">
-              Join the directory <ArrowRight size={16} />
+              {copyText('discovery.joinTheDirectory')} <ArrowRight size={16} />
             </Link>
             <Link className={e.link} href="/verification">
-              Learn about verification
+              {copyText('discovery.learnAboutVerification')}
             </Link>
           </div>
         </div>

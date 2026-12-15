@@ -1,3 +1,4 @@
+import { useTranslations, useLocale } from 'next-intl';
 import * as React from 'react';
 import Link from 'next/link';
 import styles from './agent.module.css';
@@ -58,6 +59,8 @@ export function ActivityList({
 }: {
   events: { id: string; title: string; description: string; at: string }[];
 }) {
+  const regionTag = useLocale() + '-NG';
+
   if (!events.length) return <p className={styles.muted}>No activity recorded yet.</p>;
   return (
     <ol className="space-y-5">
@@ -71,7 +74,7 @@ export function ActivityList({
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <strong className="font-semibold">{event.title}</strong>
               <time className="text-xs text-muted-foreground" dateTime={event.at}>
-                {new Date(event.at).toLocaleDateString('en-GB', {
+                {new Date(event.at).toLocaleDateString(regionTag, {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
@@ -91,6 +94,8 @@ export function InfoGrid({
 }: {
   items: { label: string; value: React.ReactNode; hint?: string }[];
 }) {
+  const copyText = useTranslations();
+
   return (
     <dl className={styles.info}>
       {items.map((item) => (
@@ -98,7 +103,7 @@ export function InfoGrid({
           <dt>{item.label}</dt>
           <dd>
             {item.value == null || item.value === '' || item.value === 'Not provided' ? (
-              <span className={styles.unknown} aria-label="Not provided">
+              <span className={styles.unknown} aria-label={copyText('common.notProvided')}>
                 —
               </span>
             ) : (

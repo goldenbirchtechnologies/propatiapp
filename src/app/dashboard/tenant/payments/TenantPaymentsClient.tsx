@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDownToLine, ArrowRight, Info } from 'lucide-react';
@@ -28,6 +29,8 @@ import {
 } from '@/lib/tenant-payments';
 
 export default function TenantPaymentsClient({ data }: { data: TenantFinanceData }) {
+  const copyText = useTranslations();
+
   const search = useSearchParams();
   const [selected, setSelected] = useState<string | null>(search.get('transaction'));
   const [q, setQ] = useState('');
@@ -112,16 +115,16 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
   return (
     <FinanceLayout
       view="payments"
-      title="Payments"
+      title={copyText('navigation.payments')}
       description="Check upcoming bills and track your payment history."
       actions={
         <>
           <button className="finance-button" disabled={!filtered.length} onClick={exportLedger}>
             <ArrowDownToLine size={15} />
-            Export CSV
+            {copyText('common.exportCsv')}
           </button>
           <Link className="finance-button" href="/dashboard/tenant/payments/methods">
-            Payment methods
+            {copyText('navigation.paymentMethods')}
             <ArrowRight size={15} />
           </Link>
         </>
@@ -177,10 +180,10 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
           </p>
         </div>
       )}
-      <section className="finance-panel" aria-label="Payment history">
+      <section className="finance-panel" aria-label={copyText('workspace.paymentHistory')}>
         <div className="finance-panel-title">
           <div>
-            <h2>Payment history</h2>
+            <h2>{copyText('workspace.paymentHistory')}</h2>
             <p>All your property payments, from initiation to confirmation.</p>
           </div>
           <span className="finance-secondary">
@@ -189,7 +192,7 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
         </div>
         <div className="finance-toolbar">
           <label className="finance-field finance-search">
-            Search payments
+            {copyText('operations.searchPayments')}
             <input
               type="search"
               value={q}
@@ -199,9 +202,9 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
           </label>
           <PropertySelect data={data} value={property} onChange={setFilter(setProperty)} />
           <label className="finance-field">
-            Category
+            {copyText('common.category')}
             <select value={category} onChange={(e) => setFilter(setCategory)(e.target.value)}>
-              <option value="">All categories</option>
+              <option value="">{copyText('common.allCategories')}</option>
               {Array.from(new Set(data.payments.map((p) => p.type))).map((type) => (
                 <option key={type} value={type}>
                   {humanizePaymentType(type)}
@@ -210,9 +213,9 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
             </select>
           </label>
           <label className="finance-field">
-            Status
+            {copyText('common.status')}
             <select value={status} onChange={(e) => setFilter(setStatus)(e.target.value)}>
-              <option value="">All statuses</option>
+              <option value="">{copyText('common.allStatuses')}</option>
               {['pending', 'in_escrow', 'commission_held', 'released', 'failed', 'refunded'].map(
                 (s) => (
                   <option key={s} value={s}>
@@ -227,7 +230,7 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
             </select>
           </label>
           <label className="finance-field">
-            From
+            {copyText('common.from')}
             <input
               type="date"
               value={from}
@@ -236,7 +239,7 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
             />
           </label>
           <label className="finance-field">
-            To
+            {copyText('common.to')}
             <input
               type="date"
               value={to}
@@ -246,14 +249,14 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
           </label>
           {(q || property || category || status || from || to) && (
             <button className="finance-button small" onClick={clear}>
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           )}
         </div>
         {!filtered.length ? (
           <EmptyState
             title={
-              data.payments.length ? 'No matching payments' : 'Your payment history starts here'
+              data.payments.length ? copyText('operations.noMatchingPayments') : 'Your payment history starts here'
             }
             description={
               data.payments.length
@@ -263,7 +266,7 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
           >
             {data.payments.length > 0 && (
               <button className="finance-button" onClick={clear}>
-                Clear filters
+                {copyText('common.clearFilters')}
               </button>
             )}
           </EmptyState>
@@ -275,10 +278,10 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
                   <tr>
                     <th>Property / reference</th>
                     <th>Payment date</th>
-                    <th className="optional">Method</th>
-                    <th className="numeric">Amount</th>
-                    <th>Status</th>
-                    <th className="numeric">Details</th>
+                    <th className="optional">{copyText('workflow.method')}</th>
+                    <th className="numeric">{copyText('common.amount')}</th>
+                    <th>{copyText('common.status')}</th>
+                    <th className="numeric">{copyText('common.details')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -308,7 +311,7 @@ export default function TenantPaymentsClient({ data }: { data: TenantFinanceData
                           onClick={() => setSelected(p.id)}
                           aria-label={`View payment for ${p.property}`}
                         >
-                          View
+                          {copyText('common.view')}
                           <ArrowRight size={13} />
                         </button>
                       </td>

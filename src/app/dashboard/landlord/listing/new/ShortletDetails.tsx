@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { e } from '../../_portfolio/Editor';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -69,6 +70,8 @@ export default function ShortletDetails({
   value: ShortletDetailsValue;
   onChange: (next: ShortletDetailsValue) => void;
 }) {
+  const copyText = useTranslations();
+
   const patch = (next: Partial<ShortletDetailsValue>) => onChange({ ...value, ...next });
   const toggle = (
     key: 'bedroom_furnishings' | 'house_rules' | 'highlights',
@@ -141,8 +144,8 @@ export default function ShortletDetails({
               value={value.property_structure ?? 'apartment'}
               onChange={(e) => patch({ property_structure: e.target.value })}
             >
-              <option value="house">House</option>
-              <option value="apartment">Apartment</option>
+              <option value="house">{copyText('common.house')}</option>
+              <option value="apartment">{copyText('common.apartment')}</option>
               <option value="bed_and_breakfast">Bed & breakfast</option>
               <option value="hotel">Hotel</option>
               <option value="barn">Barn / warehouse</option>
@@ -172,7 +175,7 @@ export default function ShortletDetails({
             />
           </label>
           <label>
-            <span className="field-label">Beds</span>
+            <span className="field-label">{copyText('common.beds')}</span>
             <Input
               type="number"
               min="1"
@@ -182,7 +185,7 @@ export default function ShortletDetails({
             />
           </label>
           <label>
-            <span className="field-label">Latitude</span>
+            <span className="field-label">{copyText('operations.latitude')}</span>
             <Input
               type="number"
               step="any"
@@ -200,7 +203,7 @@ export default function ShortletDetails({
             />
           </label>
           <label>
-            <span className="field-label">Longitude</span>
+            <span className="field-label">{copyText('operations.longitude')}</span>
             <Input
               type="number"
               step="any"

@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { releaseEscrowSchema } from '@/lib/validators';
@@ -227,6 +228,7 @@ export async function POST(
         title: 'Funds Released',
         body: `₦${(requestedAmountKobo / 100).toLocaleString()} has been transferred to your account (${accountNumber}).`,
         data: {
+          alert: alertData('escrowTransfer', { amount: requestedAmountKobo / 100, account: accountNumber }),
           transactionId: transaction.id,
           transferReference,
           accountNumber,
@@ -240,7 +242,7 @@ export async function POST(
         type: 'payment',
         title: 'Escrow Released',
         body: `Your payment of ₦${(Number(transaction.amount) / 100).toLocaleString()} for ${transaction.listing?.title || 'property'} has been released to the landlord.`,
-        data: { transactionId: transaction.id },
+        data: { alert: alertData('escrow', { amount: Number(transaction.amount) / 100, property: transaction.listing?.title ?? '' }), transactionId: transaction.id },
       },
     });
 
@@ -251,7 +253,7 @@ export async function POST(
           type: 'payment',
           title: 'Commission Available',
           body: `Your commission of ₦${(agentCommission / 100).toLocaleString()} for ${transaction.listing?.title || 'property'} is now available for withdrawal.`,
-          data: { transactionId: transaction.id, commission: agentCommission },
+          data: { alert: alertData('available', { amount: agentCommission / 100, property: transaction.listing?.title ?? '' }), transactionId: transaction.id, commission: agentCommission },
         },
       });
     }

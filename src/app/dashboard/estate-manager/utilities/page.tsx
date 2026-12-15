@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -68,13 +69,15 @@ function unitName(unit: Unit) {
 }
 
 function AllocationForm({ onSave, onClose }: { onSave: () => void; onClose: () => void }) {
+  const copyText = useTranslations();
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const units = useQuery<Unit[]>({
     queryKey: ['utilities', 'unit-options'],
     queryFn: async () => {
       const response = await fetch('/api/utilities?view=units');
-      if (!response.ok) throw new Error('Could not load units.');
+      if (!response.ok) throw new Error(copyText('workflow.unitsFailed'));
       return (await response.json()).units;
     },
   });
@@ -113,14 +116,14 @@ function AllocationForm({ onSave, onClose }: { onSave: () => void; onClose: () =
   }
 
   if (units.isPending) return <p role="status">Loading units…</p>;
-  if (units.isError) return <LoadError message="Could not load units." retry={units.refetch} />;
+  if (units.isError) return <LoadError message={copyText('workspace.couldNotLoadUnits')} retry={units.refetch} />;
   if (!units.data.length)
     return (
       <div>
         <p className="mb-5">Add a unit to your portfolio before recording a utility charge.</p>
         <Button asChild>
           <Link href={base + '/portfolio?tab=units&addUnit=1'}>
-            Add unit
+            {copyText('common.addUnit')}
             <ArrowRight />
           </Link>
         </Button>
@@ -134,7 +137,7 @@ function AllocationForm({ onSave, onClose }: { onSave: () => void; onClose: () =
       className="grid min-w-0 gap-4 sm:grid-cols-2 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-2 [&_label]:font-medium [&_input]:h-10"
     >
       <label className="sm:col-span-2">
-        Unit
+        {copyText('common.unit')}
         <select name="unitId" required className={selectClass} defaultValue="">
           <option value="" disabled>
             Select a unit
@@ -147,7 +150,7 @@ function AllocationForm({ onSave, onClose }: { onSave: () => void; onClose: () =
         </select>
       </label>
       <label>
-        Utility type
+        {copyText('operations.utilityType')}
         <select name="type" className={selectClass}>
           {Object.entries(utilityTypes).map(([type, label]) => (
             <option key={type} value={type}>
@@ -161,15 +164,15 @@ function AllocationForm({ onSave, onClose }: { onSave: () => void; onClose: () =
         <Input name="reading" type="number" min="0" step="0.01" placeholder="0.00" />
       </label>
       <label className="sm:col-span-2">
-        Amount (₦)
+        {copyText('workspace.amountNaira')}
         <Input name="amount" required type="number" min="0" step="0.01" placeholder="0.00" />
       </label>
       <label>
-        Billing period
+        {copyText('workspace.billingPeriod')}
         <Input name="billingPeriod" required minLength={4} maxLength={20} placeholder="YYYY-MM" />
       </label>
       <label>
-        Due date
+        {copyText('common.dueDate')}
         <Input name="dueDate" type="date" required />
       </label>
       {error && (
@@ -179,10 +182,10 @@ function AllocationForm({ onSave, onClose }: { onSave: () => void; onClose: () =
       )}
       <DialogFooter className="mt-2 sm:col-span-2">
         <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
-          Cancel
+          {copyText('common.cancel')}
         </Button>
         <Button type="submit" disabled={saving}>
-          {saving ? 'Saving…' : 'Create allocation'}
+          {saving ? copyText('common.saving') : 'Create allocation'}
         </Button>
       </DialogFooter>
     </form>
@@ -190,6 +193,9 @@ function AllocationForm({ onSave, onClose }: { onSave: () => void; onClose: () =
 }
 
 export default function UtilitiesPage() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState('all');
   const [type, setType] = useState('all');
@@ -235,7 +241,7 @@ export default function UtilitiesPage() {
   }
   return (
     <Workspace
-      title="Utility allocations"
+      title={copyText('sections.utilityAllocations')}
       description="Assign charges to units and track payment by billing period."
       actions={
         <Dialog open={open} onOpenChange={setOpen}>
@@ -269,16 +275,16 @@ export default function UtilitiesPage() {
         tools={
           <>
             <SearchField placeholder="Search by unit or building" value={query} onChange={setQuery} />
-            <Filter label="Payment status" value={status} onChange={setStatus}>
-              <option value="all">All statuses</option>
+            <Filter label={copyText('common.paymentStatus')} value={status} onChange={setStatus}>
+              <option value="all">{copyText('common.allStatuses')}</option>
               {Object.entries(statuses).map(([value, name]) => (
                 <option key={value} value={value}>
                   {name}
                 </option>
               ))}
             </Filter>
-            <Filter label="Utility type" value={type} onChange={setType}>
-              <option value="all">All types</option>
+            <Filter label={copyText('operations.utilityType')} value={type} onChange={setType}>
+              <option value="all">{copyText('common.allTypes')}</option>
               {Object.entries(utilityTypes).map(([value, name]) => (
                 <option key={value} value={value}>
                   {name}
@@ -307,12 +313,12 @@ export default function UtilitiesPage() {
           <table className="em-table">
             <thead>
               <tr>
-                <th>Unit</th>
+                <th>{copyText('common.unit')}</th>
                 <th>Utility</th>
-                <th>Billing period</th>
-                <th>Due date</th>
-                <th>Status</th>
-                <th>Amount</th>
+                <th>{copyText('workspace.billingPeriod')}</th>
+                <th>{copyText('common.dueDate')}</th>
+                <th>{copyText('common.status')}</th>
+                <th>{copyText('common.amount')}</th>
               </tr>
             </thead>
             <tbody>
@@ -340,7 +346,7 @@ export default function UtilitiesPage() {
                     />
                   </td>
                   <td data-label="Amount" className="font-bold">
-                    {Number(a.amount).toLocaleString('en-NG', {
+                    {Number(a.amount).toLocaleString(regionTag, {
                       style: 'currency',
                       currency: a.currency || 'NGN',
                     })}

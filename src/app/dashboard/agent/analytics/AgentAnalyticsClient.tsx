@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { AgentSummary, AgentStatCard, AgentPageHeader, AgentCard, AgentEmptyState } from '../_lib/agent-ui';
 import Link from 'next/link';
 import { PropertyArt } from '@/components/agent/workspace/property-art';
@@ -15,6 +16,9 @@ type AnalyticsData = {
 };
 
 export default function AgentAnalyticsClient({ data }: { data: AnalyticsData }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const activeListings = data.listings.filter(
     (listing) => listing.status === 'published' || listing.status === 'active'
   ).length;
@@ -36,17 +40,17 @@ export default function AgentAnalyticsClient({ data }: { data: AnalyticsData }) 
   return (
     <div className="space-y-5">
       <AgentPageHeader
-        title="Listing analytics"
+        title={copyText('navigation.listingAnalytics')}
         description="Enquiries and viewing activity for your assigned listings."
         actions={
           <Link className="btn btn-primary" href="/dashboard/agent/listings/new">
             <Plus size={16} />
-            Create listing
+            {copyText('common.createListing')}
           </Link>
         }
       />
       <AgentSummary>
-        <AgentStatCard label="Active listings" icon={<Megaphone />} value={activeListings} />
+        <AgentStatCard label={copyText('common.activeListings')} icon={<Megaphone />} value={activeListings} />
         <AgentStatCard label="Leads this month" icon={<Users />} value={data.leadsThisMonth} />
         <AgentStatCard label="Completed viewings" icon={<Eye />} value={data.completedViewings} />
         <AgentStatCard
@@ -84,7 +88,7 @@ export default function AgentAnalyticsClient({ data }: { data: AnalyticsData }) 
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{listing.title}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Updated {new Date(listing.updatedAt).toLocaleDateString('en-NG')}
+                      {copyText('common.updated')} {new Date(listing.updatedAt).toLocaleDateString(regionTag)}
                     </p>
                   </div>
                   <span className="rounded-md bg-muted px-2 py-1 text-xs capitalize">

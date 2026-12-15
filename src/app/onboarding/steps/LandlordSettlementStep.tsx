@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Landmark, Wallet } from 'lucide-react';
 import { onboardingLandlordSettlementSchema } from '@/lib/validators';
@@ -46,6 +47,8 @@ export default function LandlordSettlementStep({
   onSubmit: (payload: unknown) => Promise<void>;
   onError: (message: string) => void;
 }) {
+  const copyText = useTranslations();
+
   const [bankCode, setBankCode] = useState('');
   const [accountName, setAccountName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
@@ -96,27 +99,27 @@ export default function LandlordSettlementStep({
 
   return (
     <form id="landlord-settlement" onSubmit={handleSubmit}>
-      <DCallout icon={<Landmark className="h-4 w-4" />} title="Settlement account" className="mb-5">
+      <DCallout icon={<Landmark className="h-4 w-4" />} title={copyText('operations.settlementAccount')} className="mb-5">
         Rent is collected into a protected collection account and swept to this NUBAN. Use the
         account name that matches the verified owner.
       </DCallout>
 
       <DGrid cols={2}>
         <DField
-          label="Bank"
+          label={copyText('common.bank')}
           required
           note={banksLoading ? 'Loading…' : undefined}
           error={fieldErrors.bankName ?? fieldErrors.bankCode}
           hint={banksError ?? undefined}
         >
           <DSelect
-            aria-label="Bank"
+            aria-label={copyText('common.bank')}
             value={bankCode}
             onChange={(e) => {
               setAccountName('');
               setBankCode(e.target.value);
             }}
-            placeholder={banksLoading ? 'Loading banks…' : 'Select your bank'}
+            placeholder={banksLoading ? copyText('workspace.loadingBanks') : copyText('workflow.bank')}
             disabled={banksLoading || banks.length === 0}
           >
             {banks.map((b) => (
@@ -127,9 +130,9 @@ export default function LandlordSettlementStep({
           </DSelect>
         </DField>
 
-        <DField label="Account name" required error={fieldErrors.accountName}>
+        <DField label={copyText('common.accountName')} required error={fieldErrors.accountName}>
           <DInput
-            aria-label="Account name"
+            aria-label={copyText('common.accountName')}
             value={accountName}
             onChange={(e) => setAccountName(e.target.value)}
             placeholder="As it appears on the statement"
@@ -137,13 +140,13 @@ export default function LandlordSettlementStep({
         </DField>
 
         <DField
-          label="Account number"
+          label={copyText('common.accountNumber')}
           required
           note="NUBAN · 10–12 digits"
           error={fieldErrors.accountNumber}
         >
           <DInput
-            aria-label="Account number"
+            aria-label={copyText('common.accountNumber')}
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 12))}
             placeholder="0123456789"
@@ -193,7 +196,7 @@ export default function LandlordSettlementStep({
         </DField>
 
         <DField
-          label="Security deposit"
+          label={copyText('workflow.deposit')}
           note="₦"
           error={fieldErrors.securityDeposit}
           hint="Ring-fenced, not released to you at intake."

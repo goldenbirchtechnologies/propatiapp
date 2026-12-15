@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import * as Menu from '@radix-ui/react-dropdown-menu';
@@ -79,6 +80,8 @@ export function SectionMenu({
 }
 
 export function WorkspaceNav({ items, label }: { items: WorkspaceNavItem[]; label: string }) {
+  const copyText = useTranslations();
+
   const pathname = usePathname();
   // Keep the first two links visible at every width. The menu always names
   // the current section when it falls outside the visible set.
@@ -100,7 +103,7 @@ export function WorkspaceNav({ items, label }: { items: WorkspaceNavItem[]; labe
         const active = extra.find((item) => item.href === pathname);
         return (
           <div key={limit} className={limit === 2 ? styles.smallMenu : styles.wideMenu}>
-            <SectionMenu items={extra} current={active?.href} label={active?.label ?? 'More'} />
+            <SectionMenu items={extra} current={active?.href} label={active?.label ?? copyText('navigation.more')} />
           </div>
         );
       })}

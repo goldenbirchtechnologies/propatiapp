@@ -4,7 +4,7 @@ import { ActiveOrganizationProvider } from '@/contexts/ActiveOrganizationContext
 import Agreements from '@/app/dashboard/estate-manager/agreements/EstateManagerAgreementsClient';
 import Subscription from '@/app/dashboard/estate-manager/subscription/page';
 import { getSubscriptionPlans } from '@/lib/subscription';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup } from './render-localized';
 
 describe('estate manager records', () => {
   it('offers creation without empty search and export controls', () => {

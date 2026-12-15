@@ -1,46 +1,51 @@
+import { getTranslations } from 'next-intl/server';
+import { useTranslations } from 'next-intl';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { ArrowUpRight, ChevronDown, Download, Mail } from 'lucide-react';
 import { CopyOverview } from './copy-overview';
 
-const description = 'Company information, official brand assets and media contacts for PropatiBox.';
 const illustration = '/images/press/lagos-waterfront.webp';
 const pressEmail = 'press@propati.ng';
 const contact = `mailto:${pressEmail}?subject=Press%20enquiry`;
 
-export const metadata: Metadata = {
-  title: 'Newsroom',
-  description,
-  alternates: { canonical: '/press' },
-  openGraph: {
-    title: 'PropatiBox Newsroom',
+export async function generateMetadata(): Promise<Metadata> {
+  const copyText = await getTranslations();
+  const description = copyText('publicInfo.press');
+  return {
+    title: copyText('discovery.newsroom'),
     description,
-    url: '/press',
-    images: [{ url: illustration, alt: 'The Lekki–Ikoyi Link Bridge in Lagos' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'PropatiBox Newsroom',
-    description,
-    images: [illustration],
-  },
-};
-
-const overview = [
-  'PropatiBox is a Nigerian property marketplace founded in Lagos. It connects tenants, landlords, agents and estate managers through verified listings.',
-  'A listing earns a certified badge after five checks covering property documents, the owner’s identity, a live video tour, an on-site inspection and a final review.',
-  'The platform holds payments until handover is confirmed. Both parties can sign and stamp tenancy agreements online.',
-];
-
-const logos = [
-  { label: 'Light background', src: '/brand/propatibox-logo-light.png' },
-  { label: 'Dark background', src: '/brand/propatibox-logo-dark.png' },
-];
+    alternates: { canonical: '/press' },
+    openGraph: {
+      title: copyText('discovery.propatiboxNewsroom'),
+      description,
+      url: '/press',
+      images: [{ url: illustration, alt: copyText('publicInfo.bridge') }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: copyText('discovery.propatiboxNewsroom'),
+      description,
+      images: [illustration],
+    },
+  };
+}
 
 const container = 'mx-auto w-full max-w-[1264px] px-5 sm:px-8 lg:px-12';
 const heading = 'text-[1.4rem] font-semibold leading-tight tracking-[-0.04em] min-[360px]:text-[1.65rem] sm:text-3xl';
 
 export default function PressPage() {
+  const copyText = useTranslations();
+  const overview = [
+    copyText('discovery.propatiboxIsANigerianPropertyMarketplaceFoundedInLagos'),
+    copyText('marketing.pressChecks'),
+    copyText('marketing.pressPay'),
+  ];
+  const logos = [
+    { label: copyText('discovery.lightBackground'), src: '/brand/propatibox-logo-light.png' },
+    { label: copyText('discovery.darkBackground'), src: '/brand/propatibox-logo-dark.png' },
+  ];
+
   return (
     <div className="bg-card text-foreground [&_:focus-visible]:outline-primary [&_:focus-visible]:outline-offset-4">
       <section className="relative isolate overflow-hidden border-b border-border bg-[#f4f8f2] dark:bg-[#0b201b]">
@@ -48,13 +53,13 @@ export default function PressPage() {
           <div className="pt-10 sm:pt-14 md:w-[49%] md:pb-16 lg:pb-20 lg:pt-16">
             <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.17em] text-primary">
               <span aria-hidden="true" className="h-px w-8 bg-current" />
-              Press &amp; media
+              {copyText('discovery.pressMedia')}
             </p>
             <h1 className="mt-4 font-serif text-[clamp(3.25rem,15.5vw,5rem)] font-normal leading-none tracking-[-0.04em] text-[#102e25] dark:text-[#eefaf2] md:text-[clamp(4rem,7.6vw,6.5rem)]">
-              Newsroom
+              {copyText('discovery.newsroom')}
             </h1>
             <p className="mt-5 max-w-[25rem] text-pretty text-base leading-relaxed text-[#41564f] dark:text-[#c1d6cd] lg:text-lg">
-              {description}
+              {copyText('publicInfo.press')}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold min-[375px]:gap-x-5 min-[375px]:text-sm sm:gap-x-7">
               <a
@@ -63,13 +68,13 @@ export default function PressPage() {
                 className="pressable inline-flex min-h-12 items-center justify-center gap-2 rounded bg-primary px-3 text-primary-foreground hover:bg-[#005638] hover:text-primary-foreground min-[375px]:px-4 sm:px-5 dark:hover:bg-[#79edb8]"
               >
                 <Download className="size-[1.125rem]" aria-hidden="true" />
-                Download press kit<span className="sr-only"> (ZIP)</span>
+                {copyText('discovery.downloadPressKit')}<span className="sr-only"> (ZIP)</span>
               </a>
               <a
                 href={contact}
                 className="group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-primary hover:underline hover:underline-offset-4"
               >
-                Contact press
+                {copyText('discovery.contactPress')}
                 <ArrowUpRight className="size-[1.125rem] motion-safe:transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
               </a>
             </div>
@@ -89,7 +94,7 @@ export default function PressPage() {
         <div className="grid gap-10 py-10 sm:py-14 lg:grid-cols-[1.08fr_1fr] lg:gap-[8%] lg:py-16">
           <section aria-labelledby="overview-title">
             <div className="flex flex-wrap items-center justify-between gap-x-3">
-              <h2 id="overview-title" className={heading}>About PropatiBox</h2>
+              <h2 id="overview-title" className={heading}>{copyText('navigation.aboutPropatibox')}</h2>
               <CopyOverview text={overview.join('\n\n')} />
             </div>
             <div className="mt-5 max-w-[66ch] space-y-4 text-pretty text-base leading-7 text-[#46524e] dark:text-zinc-300">
@@ -99,14 +104,14 @@ export default function PressPage() {
 
           <section aria-labelledby="assets-title" className="border-t border-border pt-9 lg:border-0 lg:pt-0">
             <div className="flex flex-wrap items-center justify-between gap-x-3">
-              <h2 id="assets-title" className={heading}>Brand assets</h2>
+              <h2 id="assets-title" className={heading}>{copyText('discovery.brandAssets')}</h2>
               <a
                 href="/brand/propatibox-logo.svg"
                 download
                 className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-semibold text-primary hover:underline hover:underline-offset-4"
               >
                 <Download className="size-4" aria-hidden="true" />
-                Download SVG
+                {copyText('discovery.downloadSVG')}
               </a>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
@@ -115,7 +120,7 @@ export default function PressPage() {
                   key={src}
                   href={src}
                   download
-                  aria-label={`Download PropatiBox logo on ${label.toLowerCase()} (PNG)`}
+                  aria-label={copyText('marketing.download', { value: label.toLowerCase() })}
                   className="group overflow-hidden rounded-md border border-border text-foreground transition-colors hover:border-primary hover:text-primary"
                 >
                   <Image src={src} width={1800} height={900} alt="" className="w-full" />
@@ -131,13 +136,13 @@ export default function PressPage() {
             </div>
             <details className="group mt-4 border-b border-border open:scroll-mt-24">
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold transition-colors hover:text-primary [&::-webkit-details-marker]:hidden">
-                Brand guidelines
+                {copyText('discovery.brandGuidelines')}
                 <ChevronDown className="size-[1.125rem] motion-safe:transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <ul className="list-disc space-y-2 pb-5 pl-5 text-sm leading-6 text-muted-foreground marker:text-primary">
-                <li>Write PropatiBox as one word with a capital P and B.</li>
-                <li>Keep the original colours and proportions of the logo.</li>
-                <li>Leave at least the height of the “P” clear on every side.</li>
+                <li>{copyText('discovery.writePropatiBoxAsOneWordWithACapitalP')}</li>
+                <li>{copyText('discovery.keepTheOriginalColoursAndProportionsOfTheLogo')}</li>
+                <li>{copyText('discovery.leaveAtLeastTheHeightOfThePClear')}</li>
               </ul>
             </details>
           </section>
@@ -145,10 +150,9 @@ export default function PressPage() {
 
         <section className="flex flex-col items-start justify-between gap-5 border-t border-border pb-14 pt-10 md:flex-row md:items-center md:gap-12 lg:pb-20 lg:pt-12">
           <div className="max-w-xl">
-            <h2 className={heading}>Media enquiries</h2>
+            <h2 className={heading}>{copyText('discovery.mediaEnquiries')}</h2>
             <p className="mt-3 text-pretty text-base leading-7 text-[#46524e] dark:text-zinc-300">
-              For interviews or past coverage, email us with your publication, topic and deadline.
-              We reply within one business day.
+              {copyText('marketing.pressContact')}
             </p>
           </div>
           <a

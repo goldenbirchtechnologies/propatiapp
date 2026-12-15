@@ -1,5 +1,7 @@
 'use client';
 
+import { useStaticLabel } from '@/i18n/labels';
+import { useTranslations } from 'next-intl';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,6 +30,9 @@ export function OnboardingOverlay({ inline = false }: { inline?: boolean } = {})
 }
 
 function DashboardOnboarding({ inline }: { inline: boolean }) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const requested = useSearchParams().get('onboarding') === '1';
   const router = useRouter();
   const pathname = usePathname();
@@ -192,26 +197,26 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
 
     return (
       <>
-        <section aria-label="Business verification reminder" className="em-reminder mb-5 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card p-4">
+        <section aria-label={copyText('setup.businessVerificationReminder')} className="em-reminder mb-5 flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card p-4">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Business verification · {estateManagerSnapshot.progress}% complete</p>
-            <span className="sr-only">{estateManagerSnapshot.stages.filter((stage) => !stage.complete).map((stage) => stage.shortTitle).join(' · ') || 'Your application is awaiting review.'}</span>
-            <progress aria-label="Business verification progress" value={estateManagerSnapshot.progress} max={100} className="mt-2 h-1.5 w-full max-w-sm accent-emerald-700" />
+            <p className="text-sm font-semibold">{copyText('setup.businessVerificationValueComplete', { value: estateManagerSnapshot.progress })}</p>
+            <span className="sr-only">{estateManagerSnapshot.stages.filter((stage) => !stage.complete).map((stage) => localLabel(stage.shortTitle)).join(' · ') || copyText('setup.yourApplicationIsAwaitingReview')}</span>
+            <progress aria-label={copyText('setup.businessVerificationProgress')} value={estateManagerSnapshot.progress} max={100} className="mt-2 h-1.5 w-full max-w-sm accent-emerald-700" />
           </div>
           <button
             type="button"
             onClick={() => setEstateManagerModalOpen(true)}
-            aria-label={`Open business verification, ${estateManagerSnapshot.progress}% complete`}
+            aria-label={copyText('setup.openBusinessVerificationValueComplete', { value: estateManagerSnapshot.progress })}
             className="ml-auto flex h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950"
           >
             <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900" />
             </span>
-            <span>Continue verification</span>
+            <span>{copyText('setup.continueVerification')}</span>
             <ChevronUp className="h-3.5 w-3.5 text-zinc-400" />
           </button>
-          <button type="button" aria-label="Dismiss verification reminder" onClick={() => setBusinessReminderDismissed(true)} className="rounded-md p-2 text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><X className="h-4 w-4" /></button>
+          <button type="button" aria-label={copyText('setup.dismissVerificationReminder')} onClick={() => setBusinessReminderDismissed(true)} className="rounded-md p-2 text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><X className="h-4 w-4" /></button>
         </section>
         <EstateManagerOnboardingModal
           open={estateManagerModalOpen}
@@ -256,8 +261,8 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
         aria-modal="true"
         aria-label={
           status.role === 'agent'
-            ? 'Set up your agent workspace'
-            : 'Complete your onboarding report'
+            ? copyText('setup.setUpYourAgentWorkspace')
+            : copyText('setup.completeYourOnboardingReport')
         }
       >
         <div
@@ -303,17 +308,17 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
       {checklistOpen && (
         <section
           id="onboarding-checklist"
-          aria-label="Onboarding checklist"
+          aria-label={copyText('setup.onboardingChecklist')}
           className="mb-2 w-[min(21rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_12px_32px_-16px_rgba(0,0,0,0.3)] dark:border-zinc-700 dark:bg-zinc-900"
         >
           <div className="border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-zinc-950 dark:text-white">
-                  Onboarding checklist
+                  {copyText('setup.onboardingChecklist')}
                 </p>
                 <p className="mt-0.5 text-xs capitalize text-zinc-500 dark:text-zinc-400">
-                  {status.role.replaceAll('_', ' ')} workspace
+                  {copyText('setup.roleWorkspace', { role: localLabel(status.role.replaceAll('_', ' '))! })}
                 </p>
               </div>
               <span className="text-xs font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">
@@ -326,7 +331,7 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress}
-              aria-label={`${progress}% of onboarding complete`}
+              aria-label={copyText('setup.valueOfOnboardingComplete', { value: progress })}
             >
               <div
                 className="h-full rounded-full bg-emerald-700 transition-[width] duration-200 dark:bg-emerald-400"
@@ -341,7 +346,7 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
                 <summary className="cursor-pointer list-none rounded-md text-xs font-semibold text-zinc-600 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-zinc-400 dark:hover:text-white">
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
-                    Completed ({completedSteps.length})
+                    {copyText('setup.completedCount', { count: completedSteps.length })}
                     <ArrowRight className="h-3 w-3 transition-transform group-open:rotate-90" />
                   </span>
                 </summary>
@@ -352,7 +357,7 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
                       className="flex items-start gap-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400"
                     >
                       <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
-                      <span>{step.title}</span>
+                      <span>{localLabel(step.title)}</span>
                     </li>
                   ))}
                 </ul>
@@ -360,7 +365,7 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
             )}
 
             <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
-              Remaining ({remainingSteps.length})
+              {copyText('setup.remainingCount', { count: remainingSteps.length })}
             </p>
             <ul className="mt-2 space-y-2">
               {remainingSteps.map((step) => (
@@ -371,11 +376,11 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
                   <Circle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
                   <span>
                     <span className="font-medium text-zinc-900 dark:text-white">
-                      {step.title}
+                      {localLabel(step.title)}
                     </span>
                     {step.skipped && (
                       <span className="ml-1 text-amber-700 dark:text-amber-300">
-                        · Deferred
+                        {copyText('setup.deferred2')}
                       </span>
                     )}
                   </span>
@@ -390,14 +395,14 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
               onClick={openWizard}
               className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
             >
-              {status.role === 'landlord' && !remainingSteps.length ? 'View submission' : 'Continue onboarding'}
+              {status.role === 'landlord' && !remainingSteps.length ? copyText('onboarding.viewSubmission') : copyText('onboarding.continueOnboarding')}
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </section>
       )}
 
-      {inline && <button type="button" className="float-right ml-2 rounded-lg p-2 text-muted-foreground hover:bg-muted" aria-label="Dismiss onboarding reminder" onClick={() => { setIndicatorDismissed(true); if (status?.role) window.localStorage.setItem(`propati:onboarding-dismissed:${status.role}`, 'true'); }}><X size={16} /></button>}
+      {inline && <button type="button" className="float-right ml-2 rounded-lg p-2 text-muted-foreground hover:bg-muted" aria-label={copyText('setup.dismissOnboardingReminder')} onClick={() => { setIndicatorDismissed(true); if (status?.role) window.localStorage.setItem(`propati:onboarding-dismissed:${status.role}`, 'true'); }}><X size={16} /></button>}
       <button
         type="button"
         onClick={() => setChecklistOpen((current) => !current)}
@@ -410,7 +415,7 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
           <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900" />
         </span>
         <span>
-          {status.landlordState && status.landlordState!=='draft'?stateLabels[status.landlordState]:'Onboarding '+completedSteps.length+'/'+totalSteps}
+          {status.landlordState && status.landlordState!=='draft'?localLabel(stateLabels[status.landlordState]):copyText('setup.progress', { done: completedSteps.length, total: totalSteps })}
         </span>
         <ChevronUp
           className={cn(

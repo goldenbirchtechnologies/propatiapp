@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { money } from '../../_finance/model';
 
 import { useState } from 'react';
@@ -50,6 +51,8 @@ type Invoice = {
 };
 
 function Draft({ saved }: { saved: () => void }) {
+  const copyText = useTranslations();
+
   const agreements = useRecords<Agreement[]>(
     '/api/agreements?status=fully_signed&limit=100',
     [],
@@ -106,28 +109,28 @@ function Draft({ saved }: { saved: () => void }) {
           <label>
             Charge
             <select name="type">
-              <option value="rent">Rent</option>
-              <option value="service">Service charge</option>
-              <option value="utility">Utilities</option>
-              <option value="agreement">Agreement fee</option>
-              <option value="other">Other</option>
+              <option value="rent">{copyText('navigation.rent')}</option>
+              <option value="service">{copyText('common.serviceCharge')}</option>
+              <option value="utility">{copyText('common.utilities')}</option>
+              <option value="agreement">{copyText('workflow.agreement')}</option>
+              <option value="other">{copyText('common.other')}</option>
             </select>
           </label>
           <label>
-            Description
+            {copyText('common.description')}
             <input name="description" type="text" required pattern=".*\S.*" maxLength={180} />
           </label>
           <label>
-            Amount (₦)
+            {copyText('workspace.amountNaira')}
             <input type="number" name="amount" step="0.01" min="0.01" required />
           </label>
           <label>
-            Due date
+            {copyText('common.dueDate')}
             <input name="due" type="date" required />
           </label>
           {error && <p role="alert">{error}</p>}
           <button className={s.primary} disabled={busy}>
-            {busy ? 'Saving…' : 'Save draft'}
+            {busy ? copyText('common.saving') : copyText('common.saveDraft')}
           </button>
         </form>
       ) : (
@@ -137,7 +140,7 @@ function Draft({ saved }: { saved: () => void }) {
             invoice.
           </p>
           <Link className={s.btn} href={root + '/agreements'}>
-            View agreements
+            {copyText('common.viewAgreements')}
           </Link>
         </div>
       )}
@@ -146,6 +149,8 @@ function Draft({ saved }: { saved: () => void }) {
 }
 
 function InvoiceDetails({ invoice: i, done }: { invoice: Invoice; done: () => void }) {
+  const copyText = useTranslations();
+
   const [action, setAction] = useState<'send' | 'paid' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -211,17 +216,17 @@ function InvoiceDetails({ invoice: i, done }: { invoice: Invoice; done: () => vo
           </strong>
           <div className={s.actions}>
             <button className={s.btn} disabled={busy} onClick={() => setAction(null)}>
-              Cancel
+              {copyText('common.cancel')}
             </button>
             <button className={s.primary} disabled={busy} onClick={confirm}>
-              {busy ? 'Updating…' : action === 'paid' ? 'Confirm payment' : 'Confirm send'}
+              {busy ? copyText('workflow.updating') : action === 'paid' ? 'Confirm payment' : 'Confirm send'}
             </button>
           </div>
         </div>
       ) : (
         <div className={s.actions}>
           <button className={s.btn} disabled={busy} onClick={pdf}>
-            Download PDF
+            {copyText('common.downloadPdf')}
           </button>
           {!['paid', 'cancelled'].includes(i.status) && (
             <>
@@ -242,6 +247,8 @@ function InvoiceDetails({ invoice: i, done }: { invoice: Invoice; done: () => vo
 }
 
 export default function LandlordInvoicesClient() {
+  const copyText = useTranslations();
+
   const params = useSearchParams();
   const [dialog, setDialog] = useState<'new' | Invoice | null>(
     params.get('new') === '1' ? 'new' : null,
@@ -282,7 +289,7 @@ export default function LandlordInvoicesClient() {
   }
   return (
     <Finance
-      title="Invoices"
+      title={copyText('navigation.invoices')}
       description="Create drafts, send invoices and track tenant payments."
       actions={
         <>
@@ -303,7 +310,7 @@ export default function LandlordInvoicesClient() {
           />
           <button className={s.primary} onClick={() => setDialog('new')}>
             <Plus size={17} />
-            Create invoice
+            {copyText('workspace.createInvoice')}
           </button>
         </>
       }
@@ -389,7 +396,7 @@ export default function LandlordInvoicesClient() {
               ) : (
                 <Blank
                   icon={ReceiptText}
-                  title="No invoices yet"
+                  title={copyText('workflow.emptyInvoices')}
                   detail="Create a draft for rent or a property charge. You can review it before sending it to your tenant."
                 />
               )
@@ -406,7 +413,7 @@ export default function LandlordInvoicesClient() {
       >
         <DialogContent className={s.popup + ' ' + f.dialog}>
           <DialogHeader>
-            <DialogTitle>{dialog === 'new' ? 'Create invoice' : dialog?.invoiceNumber}</DialogTitle>
+            <DialogTitle>{dialog === 'new' ? copyText('workspace.createInvoice') : dialog?.invoiceNumber}</DialogTitle>
             <DialogDescription>
               {dialog === 'new'
                 ? 'Save a draft to review before sending.'

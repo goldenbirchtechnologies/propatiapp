@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -41,6 +42,8 @@ const container = 'mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12';
 const textLink = 'inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:text-primary hover:underline';
 
 export default function AgreementsPage() {
+  const copyText = useTranslations();
+
   return (
     <div className="marketplace-page bg-card text-foreground [&_:focus-visible]:outline-primary [&_:focus-visible]:outline-offset-4">
       <section
@@ -69,11 +72,11 @@ export default function AgreementsPage() {
               className="h-12 gap-3 px-4 font-semibold hover:bg-[var(--market-accent-strong)] hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 max-[359px]:gap-1.5 max-[359px]:px-3 sm:px-5"
             >
               <Link href="/agreements/mine" prefetch={false}>
-                My agreements <ArrowRight aria-hidden="true" />
+                {copyText('navigation.myAgreements')} <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
             <a href="#how-it-works" className={textLink}>
-              How it works <ArrowDown className="size-4" aria-hidden="true" />
+              {copyText('navigation.howItWorks')} <ArrowDown className="size-4" aria-hidden="true" />
             </a>
           </div>
         </div>
@@ -126,10 +129,10 @@ export default function AgreementsPage() {
           </p>
           <div className="flex flex-wrap items-center gap-x-7">
             <Link href="/properties/rent" className={textLink}>
-              Browse rentals <ArrowUpRight className="size-4" aria-hidden="true" />
+              {copyText('discovery.browseRentals')} <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
             <Link href="/verification" className={textLink}>
-              How verification works <ArrowUpRight className="size-4" aria-hidden="true" />
+              {copyText('navigation.howVerificationWorks')} <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
         </div>

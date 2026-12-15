@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
@@ -166,6 +167,8 @@ function MultiSelectDropdown({
   icon?: React.ComponentType<{ className?: string }>;
   className?: string;
 }) {
+  const copyText = useTranslations();
+
   const handleCheckboxChange = (value: string, checked: boolean) => {
     const next = checked ? [...selectedValues, value] : selectedValues.filter((v) => v !== value);
     onChange(next);
@@ -182,7 +185,7 @@ function MultiSelectDropdown({
             {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
             <span className="flex-1 truncate font-medium text-sm">
               {selectedValues.length > 0
-                ? `${selectedValues.length} selected`
+                ? copyText('workflow.selected', { value: selectedValues.length })
                 : placeholder}
             </span>
             {selectedValues.length > 0 && (
@@ -219,7 +222,7 @@ function MultiSelectDropdown({
               inset
             >
               <X className="mr-2 h-3 w-3" />
-              Clear all
+              {copyText('workspace.clearAll')}
             </DropdownMenuItem>
           </>
         )}
@@ -241,6 +244,8 @@ function PriceRangeSlider({
   onChange: (values: [number, number]) => void;
   currency?: string;
 }) {
+  const copyText = useTranslations();
+
   const formatPrice = (value: number) => {
     if (value >= 1e9) return `₦${(value / 1e9).toFixed(1)}B`;
     if (value >= 1e6) return `₦${(value / 1e6).toFixed(1)}M`;
@@ -273,7 +278,7 @@ function PriceRangeSlider({
         />
         <Input
           type="number"
-          placeholder="Max"
+          placeholder={copyText('workspace.max')}
           value={values[1] || ''}
           onChange={(e) => onChange([values[0], Number(e.target.value) || max])}
           className="w-1/2"
@@ -294,6 +299,8 @@ export function SearchFilters({
   isLoading = false,
   totalResults = 0,
 }: SearchFiltersProps) {
+  const copyText = useTranslations();
+
   const [expandedSections, setExpandedSections] = React.useState<Record<string, boolean>>({
     location: true,
     price: true,
@@ -371,19 +378,19 @@ export function SearchFilters({
         </div>
         <div className="flex items-center gap-2">
           <MultiSelectDropdown
-            label="Listing Type"
+            label={copyText('workflow.listingType')}
             options={listingTypeOptions}
             selectedValues={filters.listingType && filters.listingType !== 'all' ? [filters.listingType] : []}
             onChange={(v) => onChange({ listingType: (v[0] ?? 'all') as NonNullable<SearchFiltersData['listingType']> })}
-            placeholder="All Types"
+            placeholder={copyText('common.allTypes')}
             icon={Home}
           />
           <MultiSelectDropdown
-            label="Property Type"
+            label={copyText('common.propertyType')}
             options={propertyTypeOptions}
             selectedValues={filters.propertyType || []}
             onChange={(v) => onChange({ propertyType: v })}
-            placeholder="All Types"
+            placeholder={copyText('common.allTypes')}
             icon={Building}
           />
           <DropdownMenu>
@@ -395,7 +402,7 @@ export function SearchFilters({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Sort By</DropdownMenuLabel>
+              <DropdownMenuLabel>{copyText('discovery.sortBy')}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {sortOptions.map((option) => (
                 <DropdownMenuItem
@@ -413,7 +420,7 @@ export function SearchFilters({
           {hasActiveFilters && onReset && (
             <Button variant="ghost" size="icon" onClick={handleReset} className="text-destructive hover:text-destructive">
               <X className="h-4 w-4" />
-              <span className="sr-only">Clear filters</span>
+              <span className="sr-only">{copyText('common.clearFilters')}</span>
             </Button>
           )}
         </div>
@@ -427,7 +434,7 @@ export function SearchFilters({
         <div className="flex items-center gap-3">
           <Filter className="h-5 w-5" style={{ color: 'var(--accent)' }} />
           <h2 className="font-heading font-semibold" style={{ color: 'var(--text)' }}>
-            Filters
+            {copyText('common.filters')}
             {activeFilterCount > 0 && (
               <Badge variant="secondary" className="ml-2 text-xs">{activeFilterCount}</Badge>
             )}
@@ -436,7 +443,7 @@ export function SearchFilters({
         {hasActiveFilters && onReset && (
           <Button variant="ghost" size="sm" onClick={handleReset} className="text-accent hover:text-accent/80">
             <X className="mr-1 h-3.5 w-3.5" />
-            Clear all
+            {copyText('workspace.clearAll')}
           </Button>
         )}
       </div>
@@ -458,14 +465,14 @@ export function SearchFilters({
 
         {/* Location Filters */}
         <FilterSection
-          title="Location"
+          title={copyText('common.location')}
           icon={MapPin}
           isOpen={expandedSections.location}
           onToggle={() => toggleSection('location')}
         >
           <div className="space-y-3 pt-3">
             <div>
-              <Label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted)' }}>State</Label>
+              <Label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted)' }}>{copyText('common.state')}</Label>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -479,7 +486,7 @@ export function SearchFilters({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-64 max-h-60">
-                  <DropdownMenuLabel>Select State</DropdownMenuLabel>
+                  <DropdownMenuLabel>{copyText('operations.selectState')}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onSelect={() => onChange({ state: undefined, city: undefined, area: undefined })}
@@ -507,7 +514,7 @@ export function SearchFilters({
               <>
                 <div>
                   <Label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted)' }}>
-                    {filters.state === 'Lagos' ? 'Area' : 'City'}
+                    {filters.state === 'Lagos' ? copyText('common.area') : copyText('common.city')}
                   </Label>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -578,26 +585,26 @@ export function SearchFilters({
 
         {/* Property Type & Listing Type */}
         <FilterSection
-          title="Property Type"
+          title={copyText('common.propertyType')}
           icon={Home}
           isOpen={expandedSections.property}
           onToggle={() => toggleSection('property')}
         >
           <div className="space-y-3 pt-3">
             <MultiSelectDropdown
-              label="Listing Type"
+              label={copyText('workflow.listingType')}
               options={listingTypeOptions}
               selectedValues={filters.listingType && filters.listingType !== 'all' ? [filters.listingType] : []}
               onChange={(v) => onChange({ listingType: (v[0] ?? 'all') as NonNullable<SearchFiltersData['listingType']> })}
-              placeholder="All Types"
+              placeholder={copyText('common.allTypes')}
               icon={Home}
             />
             <MultiSelectDropdown
-              label="Property Type"
+              label={copyText('common.propertyType')}
               options={propertyTypeOptions}
               selectedValues={filters.propertyType || []}
               onChange={(v) => onChange({ propertyType: v })}
-              placeholder="All Types"
+              placeholder={copyText('common.allTypes')}
               icon={Building}
             />
           </div>
@@ -613,7 +620,7 @@ export function SearchFilters({
           <div className="space-y-3 pt-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted)' }}>Bedrooms</Label>
+                <Label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted)' }}>{copyText('common.bedrooms')}</Label>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -621,13 +628,13 @@ export function SearchFilters({
                       className={cn('w-full justify-between h-auto py-2', filters.bedrooms && filters.bedrooms > 0 && 'bg-accent/5 border-accent/20')}
                     >
                       <span className="truncate font-medium text-sm">
-                        {bedroomOptions.find((o) => o.value === filters.bedrooms)?.label || 'Any'}
+                        {bedroomOptions.find((o) => o.value === filters.bedrooms)?.label || copyText('workspace.any')}
                       </span>
                       <ChevronDown className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Bedrooms</DropdownMenuLabel>
+                    <DropdownMenuLabel>{copyText('common.bedrooms')}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {bedroomOptions.map((option) => (
                       <DropdownMenuItem
@@ -644,7 +651,7 @@ export function SearchFilters({
                 </DropdownMenu>
               </div>
               <div>
-                <Label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted)' }}>Bathrooms</Label>
+                <Label className="text-xs font-medium mb-1.5 block" style={{ color: 'var(--muted)' }}>{copyText('common.bathrooms')}</Label>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -652,13 +659,13 @@ export function SearchFilters({
                       className={cn('w-full justify-between h-auto py-2', filters.bathrooms && filters.bathrooms > 0 && 'bg-accent/5 border-accent/20')}
                     >
                       <span className="truncate font-medium text-sm">
-                        {bathroomOptions.find((o) => o.value === filters.bathrooms)?.label || 'Any'}
+                        {bathroomOptions.find((o) => o.value === filters.bathrooms)?.label || copyText('workspace.any')}
                       </span>
                       <ChevronDown className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Bathrooms</DropdownMenuLabel>
+                    <DropdownMenuLabel>{copyText('common.bathrooms')}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {bathroomOptions.map((option) => (
                       <DropdownMenuItem
@@ -689,7 +696,7 @@ export function SearchFilters({
                 />
                 <Input
                   type="number"
-                  placeholder="Max"
+                  placeholder={copyText('workspace.max')}
                   value={filters.maxArea || ''}
                   onChange={(e) => onChange({ maxArea: Number(e.target.value) || undefined })}
                   className="w-1/2"
@@ -712,13 +719,13 @@ export function SearchFilters({
 
         {/* Verification Tier */}
         <FilterSection
-          title="Verification"
+          title={copyText('navigation.verification')}
           icon={Shield}
           isOpen={expandedSections.verification}
           onToggle={() => toggleSection('verification')}
         >
           <MultiSelectDropdown
-            label="Verification Tier"
+            label={copyText('discovery.verificationTier')}
             options={verificationTierOptions}
             selectedValues={filters.verificationTier || []}
             onChange={(v) => onChange({ verificationTier: v as NonNullable<SearchFiltersData['verificationTier']> })}
@@ -729,13 +736,13 @@ export function SearchFilters({
 
         {/* Amenities */}
         <FilterSection
-          title="Amenities"
+          title={copyText('common.amenities')}
           icon={Square}
           isOpen={expandedSections.more}
           onToggle={() => toggleSection('more')}
         >
           <MultiSelectDropdown
-            label="Amenities"
+            label={copyText('common.amenities')}
             options={amenityOptions.map((a) => ({ value: a, label: a.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) }))}
             selectedValues={filters.amenities || []}
             onChange={(v) => onChange({ amenities: v })}
@@ -769,6 +776,8 @@ export function SearchFiltersMobileBottomSheet({
   isOpen: boolean;
   onClose: () => void;
 }) {
+  const copyText = useTranslations();
+
   if (!isOpen) return null;
 
   return (
@@ -776,7 +785,7 @@ export function SearchFiltersMobileBottomSheet({
       <div className="fixed inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
       <div className="relative flex-1 flex flex-col bg-surface text-on-surface rounded-t-[20px] rounded-t-[20px] max-h-full">
         <div className="flex items-center justify-between p-4 border-b border-border sticky top-0 bg-surface-elevated z-10 rounded-t-[20px]">
-          <h2 className="font-heading font-semibold text-lg" style={{ color: 'var(--text)' }}>Filters</h2>
+          <h2 className="font-heading font-semibold text-lg" style={{ color: 'var(--text)' }}>{copyText('common.filters')}</h2>
           <div className="flex items-center gap-2">
             {totalResults > 0 && (
               <Badge variant="secondary" className="text-xs">
@@ -800,7 +809,7 @@ export function SearchFiltersMobileBottomSheet({
         </div>
         <div className="p-4 border-t border-border sticky bottom-0 bg-surface-elevated z-10">
           <Button className="w-full" size="lg" onClick={onClose}>
-            Apply Filters
+            {copyText('discovery.applyFilters')}
           </Button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup } from './render-localized';
 import { describe, expect, it, vi } from 'vitest';
 import TenantDashboard from '@/app/dashboard/tenant/TenantDashboard';
 import { loadTenantOverview, type TenantOverview } from '@/app/dashboard/tenant/overview';

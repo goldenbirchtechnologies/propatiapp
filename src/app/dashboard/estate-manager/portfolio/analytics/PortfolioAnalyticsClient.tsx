@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { Building2, Receipt, Wrench, TrendingUp, AlertTriangle, LayoutList, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -71,13 +72,16 @@ export default function PortfolioAnalyticsClient({
   expiredLeases = 0,
   listingCount = 0,
 }: PortfolioAnalyticsClientProps) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const collectionRate = billedServiceCharges > 0 ? Math.round((collectedServiceCharges / billedServiceCharges) * 100) : 0;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-headline-sm font-semibold text-zinc-900 dark:text-white tracking-tight">Portfolio Analytics</h1>
+          <h1 className="text-2xl font-headline-sm font-semibold text-zinc-900 dark:text-white tracking-tight">{copyText('navigation.portfolioAnalytics')}</h1>
           <p className="text-xs font-label-sm " style={{ color: 'text-zinc-600 dark:text-zinc-400', marginTop: 'mt-1' }}>
             {hasRealData ? `Portfolio overview for ${orgName || 'your organization'}` : 'Portfolio overview (no organization data available)'}
           </p>
@@ -102,7 +106,7 @@ export default function PortfolioAnalyticsClient({
         <div className="glass-card p-4 border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-white dark:bg-zinc-950/50">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp className="w-4 h-4 text-[#006c49]" />
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">Occupancy Rate</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">{copyText('workspace.occupancyRate')}</p>
           </div>
           <p className="text-2xl font-bold text-[#006c49] font-mono">{occupancyRate.toFixed(1)}%</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">{Object.values(unitsByStatus).reduce((a, b) => a + b, 0) || totalUnits} total units</p>
@@ -202,14 +206,14 @@ export default function PortfolioAnalyticsClient({
           <div className="p-6 p-0">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-zinc-600 dark:text-zinc-400">Billed</span>
+                <span className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('workspace.billed')}</span>
                 <span className="text-sm font-mono text-[#006c49]">₦{billedServiceCharges.toLocaleString()}</span>
               </div>
               <div className="w-full h-2 bg-white dark:bg-zinc-900/10 rounded-full overflow-hidden">
                 <div className="h-full bg-success/60 rounded-full" style={{ width: `${collectionRate}%` }} />
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-zinc-600 dark:text-zinc-400">Collected</span>
+                <span className="text-sm text-zinc-600 dark:text-zinc-400">{copyText('common.collected')}</span>
                 <span className="text-sm font-mono text-zinc-600 dark:text-zinc-400">₦{collectedServiceCharges.toLocaleString()}</span>
               </div>
               <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-2">{collectionRate}% collection rate</p>
@@ -230,11 +234,11 @@ export default function PortfolioAnalyticsClient({
           <Table>
             <TableHeader>
               <TableRow className="border-zinc-200 dark:border-white/[0.08] hover:bg-transparent">
-                <TableHead className="text-zinc-600 dark:text-zinc-400">Title</TableHead>
-                <TableHead className="text-zinc-600 dark:text-zinc-400">Category</TableHead>
-                <TableHead className="text-zinc-600 dark:text-zinc-400">Priority</TableHead>
-                <TableHead className="text-zinc-600 dark:text-zinc-400">Status</TableHead>
-                <TableHead className="text-zinc-600 dark:text-zinc-400">Reported</TableHead>
+                <TableHead className="text-zinc-600 dark:text-zinc-400">{copyText('common.title')}</TableHead>
+                <TableHead className="text-zinc-600 dark:text-zinc-400">{copyText('common.category')}</TableHead>
+                <TableHead className="text-zinc-600 dark:text-zinc-400">{copyText('common.priority')}</TableHead>
+                <TableHead className="text-zinc-600 dark:text-zinc-400">{copyText('common.status')}</TableHead>
+                <TableHead className="text-zinc-600 dark:text-zinc-400">{copyText('operations.reported')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -260,7 +264,7 @@ export default function PortfolioAnalyticsClient({
                       </span>
                     </TableCell>
                     <TableCell className="text-zinc-600 dark:text-zinc-400 text-sm">
-                      {new Date(issue.createdAt).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {new Date(issue.createdAt).toLocaleDateString(regionTag, { day: '2-digit', month: 'short', year: 'numeric' })}
                     </TableCell>
                   </TableRow>
                 ))

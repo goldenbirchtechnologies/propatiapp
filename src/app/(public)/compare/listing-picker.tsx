@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { Check, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,8 @@ export function ListingPicker({ ids, onAdd, onCancel }: {
   onAdd: (extra: string[]) => void;
   onCancel?: () => void;
 }) {
+  const copyText = useTranslations();
+
   const [filters, setFilters] = React.useState(initial);
   const [expanded, setExpanded] = React.useState(false);
   const [pending, setPending] = React.useState<string[]>([]);
@@ -38,10 +41,10 @@ export function ListingPicker({ ids, onAdd, onCancel }: {
       try {
         const response = await fetch('/api/listings?' + query, { signal: controller.signal });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Search failed');
+        if (!response.ok) throw new Error(data.error || copyText('discovery.searchFailed'));
         setResults(data.listings || []);
       } catch (reason) {
-        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Search failed');
+        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : copyText('discovery.searchFailed'));
       } finally {
         if (!controller.signal.aborted) setSearching(false);
       }
@@ -67,42 +70,42 @@ export function ListingPicker({ ids, onAdd, onCancel }: {
       <div className="flex items-center gap-2">
         <div className="relative min-w-0 flex-1">
           <Search aria-hidden="true" className="absolute left-3 top-3 size-4 text-muted-foreground" />
-          <input type="search" aria-label="Name, reference or address" placeholder="Search listings" {...bind('q')} className={cn(field, 'pl-9')} />
+          <input type="search" aria-label={copyText('discovery.nameReferenceOrAddress')} placeholder={copyText('discovery.searchListings')} {...bind('q')} className={cn(field, 'pl-9')} />
         </div>
         <Button variant="outline" size="lg" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}>
-          <SlidersHorizontal /> Filters {filterCount > 0 && '(' + filterCount + ')'}
+          <SlidersHorizontal /> {copyText('common.filters')} {filterCount > 0 && '(' + filterCount + ')'}
         </Button>
       </div>
       {expanded && (
         <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-          <label>Property type
+          <label>{copyText('common.propertyType')}
             <select className={cn(field, 'mt-1')} {...bind('propertyType')}>
-              <option value="">All types</option>
+              <option value="">{copyText('common.allTypes')}</option>
               {['apartment', 'house', 'duplex', 'land', 'office', 'shop', 'warehouse'].map(x => <option key={x} value={x}>{humanise(x)}</option>)}
             </select>
           </label>
-          <label>Location<input {...bind('location')} className={cn(field, 'mt-1')} placeholder="City, area or state" /></label>
-          <label>Minimum price (₦)<input type="number" min="0" {...bind('minPrice')} className={cn(field, 'mt-1')} /></label>
-          <label>Maximum price (₦)<input type="number" min="0" {...bind('maxPrice')} className={cn(field, 'mt-1')} /></label>
-          <label>Verification tier
+          <label>{copyText('common.location')}<input {...bind('location')} className={cn(field, 'mt-1')} placeholder={copyText('discovery.cityAreaOrState')} /></label>
+          <label>{copyText('discovery.minimumPrice')}<input type="number" min="0" {...bind('minPrice')} className={cn(field, 'mt-1')} /></label>
+          <label>{copyText('discovery.maximumPrice')}<input type="number" min="0" {...bind('maxPrice')} className={cn(field, 'mt-1')} /></label>
+          <label>{copyText('discovery.verificationTier')}
             <select {...bind('verificationTier')} className={cn(field, 'mt-1')}>
-              <option value="">Any status</option>
+              <option value="">{copyText('discovery.anyStatus')}</option>
               {['basic', 'verified', 'inspected', 'certified'].map(x => <option key={x} value={x}>{humanise(x)}</option>)}
             </select>
           </label>
-          <label>Availability
+          <label>{copyText('navigation.availability')}
             <select {...bind('availability')} className={cn(field, 'mt-1')}>
-              <option value="">Any active listing</option>
-              <option value="now">Available now</option>
-              <option value="upcoming">Upcoming</option>
+              <option value="">{copyText('discovery.anyActiveListing')}</option>
+              <option value="now">{copyText('discovery.availableNow')}</option>
+              <option value="upcoming">{copyText('discovery.upcoming')}</option>
             </select>
           </label>
         </div>
       )}
       <div className={cn('mt-4 overflow-y-auto border-y border-border', onCancel ? 'max-h-72' : 'max-h-[50dvh] min-h-[16rem] md:grid md:grid-cols-2 md:content-start md:gap-x-6 md:[&>p]:col-span-2')} aria-busy={searching}>
-        {searching ? <p role="status" className="py-8 text-center text-sm">Loading properties…</p>
+        {searching ? <p role="status" className="py-8 text-center text-sm">{copyText('discovery.loadingProperties')}</p>
           : error ? <p role="alert" className="py-6 text-sm text-destructive">{error}</p>
-          : !results.length ? <p className="py-6 text-center text-sm">No properties match your search.</p>
+          : !results.length ? <p className="py-6 text-center text-sm">{copyText('discovery.noPropertiesMatchYourSearch')}</p>
           : results.map(listing => {
             const already = ids.includes(listing.id);
             const checked = already || pending.includes(listing.id);
@@ -125,8 +128,8 @@ export function ListingPicker({ ids, onAdd, onCancel }: {
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
         <span className="mr-auto text-xs text-muted-foreground" aria-live="polite">{ids.length + pending.length} of {MAX_COMPARE_LISTINGS} selected</span>
-        {onCancel && <Button variant="outline" onClick={onCancel}>Cancel</Button>}
-        <Button disabled={!pending.length} onClick={() => onAdd(pending)}>{onCancel ? 'Add selected properties' : 'Compare selected'}</Button>
+        {onCancel && <Button variant="outline" onClick={onCancel}>{copyText('common.cancel')}</Button>}
+        <Button disabled={!pending.length} onClick={() => onAdd(pending)}>{onCancel ? copyText('discovery.addSelectedProperties') : copyText('discovery.compareSelected')}</Button>
       </div>
     </div>
   );

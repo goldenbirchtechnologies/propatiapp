@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from 'next-intl';
 import { useSearchParams } from "next/navigation";
 import { SignIn } from "@clerk/nextjs";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,8 @@ import {
 } from "@/components/ui/field";
 
 export default function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
+  const copyText = useTranslations();
+
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get("redirect_url") || "/dashboard";
 
@@ -24,7 +27,7 @@ export default function LoginForm({ className, ...props }: React.ComponentProps<
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">Welcome back</CardTitle>
+          <CardTitle className="text-xl">{copyText('authentication.welcomeBack')}</CardTitle>
           <CardDescription>Sign in to your PropatiBox account</CardDescription>
         </CardHeader>
         <CardContent>

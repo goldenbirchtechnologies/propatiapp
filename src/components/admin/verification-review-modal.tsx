@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import React, { useState } from 'react';
 import {
   Dialog,
@@ -63,6 +64,8 @@ export function VerificationReviewModal({
   onApprove,
   onReject,
 }: VerificationReviewModalProps) {
+  const copyText = useTranslations();
+
   const [notes, setNotes] = useState('');
   const [showApproveDialog, setShowApproveDialog] = useState(false);
   const [showRejectDialog, setShowRejectDialog] = useState(false);
@@ -153,7 +156,7 @@ export function VerificationReviewModal({
                   </p>
                 </div>
                 <Badge className={getStatusColor(verification.overallStatus)}>
-                  Layer {verification.currentLayer}
+                  {copyText('common.layer')} {verification.currentLayer}
                 </Badge>
               </div>
 
@@ -247,7 +250,7 @@ export function VerificationReviewModal({
                                 {doc.documentType.replace('_', ' ')}
                               </span>
                             </div>
-                            <Badge className={getStatusColor('uploaded')}>Uploaded</Badge>
+                            <Badge className={getStatusColor('uploaded')}>{copyText('workspace.uploaded')}</Badge>
                           </div>
                           <a
                             href={doc.url}
@@ -263,7 +266,7 @@ export function VerificationReviewModal({
                     </div>
                   ) : (
                     <p className="text-sm" style={{ color: 'var(--muted)' }}>
-                      No documents uploaded yet.
+                      {copyText('workflow.emptyUploads')}
                     </p>
                   )}
                 </TabsContent>
@@ -274,9 +277,9 @@ export function VerificationReviewModal({
                   </h4>
                   <div className="p-4 rounded-lg" style={{ background: 'var(--surface)' }}>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm" style={{ color: 'var(--muted)' }}>Status:</span>
+                      <span className="text-sm" style={{ color: 'var(--muted)' }}>{copyText('workspace.statusCaption')}</span>
                       <Badge className={getStatusColor(verification.layer2Status || 'pending')}>
-                        {verification.layer2Status || 'Pending'}
+                        {verification.layer2Status || copyText('common.pending')}
                       </Badge>
                     </div>
                     <p className="text-sm mt-2" style={{ color: 'var(--text)' }}>
@@ -301,7 +304,7 @@ export function VerificationReviewModal({
                       </video>
                       <div className="mt-2">
                         <Badge className={getStatusColor(verification.layer3Status || 'pending')}>
-                          {verification.layer3Status || 'Pending Review'}
+                          {verification.layer3Status || copyText('common.pendingReview')}
                         </Badge>
                       </div>
                     </div>
@@ -323,7 +326,7 @@ export function VerificationReviewModal({
                       </p>
                       <div className="mt-3">
                         <Badge className={getStatusColor(verification.layer4Status || 'pending')}>
-                          {verification.layer4Status || 'Pending Review'}
+                          {verification.layer4Status || copyText('common.pendingReview')}
                         </Badge>
                       </div>
                     </div>
@@ -429,7 +432,7 @@ export function VerificationReviewModal({
                 className="flex-1 bg-green-600 hover:bg-green-700"
               >
                 <CheckCircle2 className="h-4 w-4 mr-2" />
-                Approve
+                {copyText('common.approve')}
               </InteractiveHoverButton>
               <Button
                 onClick={() => setShowRejectDialog(true)}
@@ -438,7 +441,7 @@ export function VerificationReviewModal({
                 className="flex-1"
               >
                 <XCircle className="h-4 w-4 mr-2" />
-                Reject
+                {copyText('common.reject')}
               </Button>
             </div>
           </div>

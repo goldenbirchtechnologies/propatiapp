@@ -1,3 +1,4 @@
+import { signupLanguage } from '@/i18n/config';
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { Webhook } from 'svix';
@@ -133,6 +134,7 @@ async function handleUserCreated(data: Record<string, unknown>) {
     },
     create: {
       clerkId,
+      preferredLanguage: signupLanguage(data.unsafe_metadata),
       email,
       fullName: `${firstName || ''} ${lastName || ''}`.trim(),
       avatarUrl: imageUrl,

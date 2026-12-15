@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUserWithProfile } from '@/lib/auth';
@@ -18,6 +19,8 @@ function formatBytes(value: bigint | null): string {
 }
 
 export default async function EstateManagerLeaseNegotiationPage() {
+  const copyText = await getTranslations();
+
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'estate_manager') redirect('/dashboard');
 
@@ -106,7 +109,7 @@ export default async function EstateManagerLeaseNegotiationPage() {
     <ErrorBoundary>
       <div className="em-work">
         <WorkspaceHeading
-          title="Lease negotiation"
+          title={copyText('sections.leaseNegotiation')}
           description={
             agreement?.listing.title ??
             'Compare the latest draft with the original listing and review supporting documents.'
@@ -121,7 +124,7 @@ export default async function EstateManagerLeaseNegotiationPage() {
             </Link>
           ) : (
             <Link className="ew-button ew-primary" href="/dashboard/estate-manager/agreements/new">
-              <Plus size={18} /> Create agreement
+              <Plus size={18} /> {copyText('workspace.createAgreement')}
             </Link>
           )}
         </WorkspaceHeading>

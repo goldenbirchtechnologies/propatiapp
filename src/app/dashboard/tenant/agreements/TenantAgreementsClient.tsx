@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -187,6 +188,8 @@ export default function TenantAgreementsClient({
   agreements: AgreementRow[];
   loadError?: string | null;
 }) {
+  const copyText = useTranslations();
+
   const [filter, setFilter] = useState<AgreementFilter>('all');
   const [query, setQuery] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -282,7 +285,7 @@ export default function TenantAgreementsClient({
 
       <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-3xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">Agreements</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">{copyText('navigation.agreements')}</h1>
           <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">Review tenancy dates, documents and signatures.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -290,7 +293,7 @@ export default function TenantAgreementsClient({
             <FileText className="mr-2 h-4 w-4" /> How to add an agreement
           </Button>
           {agreements.length > 0 && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
-            <Link href="/dashboard/tenant/search"><Building2 className="mr-2 h-4 w-4" /> View properties</Link>
+            <Link href="/dashboard/tenant/search"><Building2 className="mr-2 h-4 w-4" /> {copyText('workspace.viewProperties')}</Link>
           </Button>}
         </div>
       </header>
@@ -299,19 +302,19 @@ export default function TenantAgreementsClient({
         <section className="rounded-xl border border-red-200 bg-red-50 p-5 dark:border-red-500/20 dark:bg-red-500/[0.08]" role="alert">
           <h2 className="font-semibold text-zinc-900 dark:text-white">Agreements couldn’t be loaded</h2>
           <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">{loadError}</p>
-          <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => router.refresh()}>Try again</Button>
+          <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => router.refresh()}>{copyText('common.tryAgain')}</Button>
         </section>
       ) : (
         <>
           {agreements.length > 0 && (
             <section className="grid grid-cols-3 gap-3" aria-label="Agreement overview">
-              <Metric title="Awaiting signature" count={counts.awaitingSignature} caption="Tenant signature is not recorded" selected={filter === 'signature'} onClick={() => setActiveFilter(filter === 'signature' ? 'all' : 'signature')} icon={Signature} />
+              <Metric title={copyText('operations.awaitingSignature')} count={counts.awaitingSignature} caption="Tenant signature is not recorded" selected={filter === 'signature'} onClick={() => setActiveFilter(filter === 'signature' ? 'all' : 'signature')} icon={Signature} />
               <Metric title="Active tenancies" count={counts.active} caption="Fully signed agreements within their tenancy dates" selected={filter === 'active'} onClick={() => setActiveFilter(filter === 'active' ? 'all' : 'active')} icon={CheckCircle2} />
               <Metric title="Past agreements" count={counts.past} caption="Expired or terminated agreement records" selected={filter === 'past'} onClick={() => setActiveFilter(filter === 'past' ? 'all' : 'past')} icon={Clock3} />
             </section>
           )}
 
-          <section className="space-y-4" aria-label="Agreements">
+          <section className="space-y-4" aria-label={copyText('navigation.agreements')}>
             {agreements.length > 0 && (
               <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/[0.08] dark:bg-zinc-900">
                 <div className="flex flex-col gap-3">
@@ -340,7 +343,7 @@ export default function TenantAgreementsClient({
                   </div>
                   <div className="grid items-end gap-3 md:grid-cols-[minmax(190px,1fr)_160px_160px_auto]">
                     <label className="relative block">
-                      <span className="sr-only">Search agreements</span>
+                      <span className="sr-only">{copyText('operations.searchAgreements')}</span>
                       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
                       <Input
                         value={query}
@@ -356,7 +359,7 @@ export default function TenantAgreementsClient({
                       <Input type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(1); }} className="h-10" aria-label="Tenancy starts through" />
                     </label>
                     <Button type="button" variant="outline" className="h-10" onClick={exportCsv} disabled={filtered.length === 0}>
-                      <ArrowDownToLine className="mr-2 h-4 w-4" /> Export
+                      <ArrowDownToLine className="mr-2 h-4 w-4" /> {copyText('common.export')}
                     </Button>
                   </div>
                 </div>
@@ -368,13 +371,13 @@ export default function TenantAgreementsClient({
                   <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 dark:bg-white/[0.08] dark:text-zinc-300">
                     <FileText className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">No agreements yet</h2>
+                  <h2 className="mt-4 text-lg font-semibold text-zinc-950 dark:text-white">{copyText('operations.noAgreementsYet')}</h2>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
                     When your landlord shares an agreement, you can review the terms and check signing progress here.
                   </p>
                   <div className="mt-5 flex flex-wrap justify-center gap-2">
                     <Button asChild className="bg-primary text-white hover:bg-primary/90">
-                      <Link href="/dashboard/tenant/search">Browse properties <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                      <Link href="/dashboard/tenant/search">{copyText('discovery.browseProperties')} <ArrowRight className="ml-2 h-4 w-4" /></Link>
                     </Button>
                     <Button asChild variant="outline">
                       <Link href="/agreements">Learn about agreements</Link>
@@ -386,7 +389,7 @@ export default function TenantAgreementsClient({
                   <Search className="mx-auto h-5 w-5 text-zinc-500" aria-hidden="true" />
                   <h2 className="mt-3 font-semibold text-zinc-900 dark:text-white">No agreements match these filters</h2>
                   <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Adjust your search or tenancy start date range to see more records.</p>
-                  <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => { setQuery(''); setFromDate(''); setToDate(''); setActiveFilter('all'); }}>Clear filters</Button>
+                  <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => { setQuery(''); setFromDate(''); setToDate(''); setActiveFilter('all'); }}>{copyText('common.clearFilters')}</Button>
                 </section>
               )
             ) : (
@@ -396,14 +399,14 @@ export default function TenantAgreementsClient({
                     <table className="w-full min-w-[1200px] text-left text-sm">
                       <thead className="bg-zinc-50 text-xs font-medium text-zinc-600 dark:bg-white/[0.04] dark:text-zinc-400">
                         <tr>
-                          <th className="px-4 py-3">Reference</th>
-                          <th className="px-4 py-3">Property</th>
-                          <th className="px-4 py-3">Landlord</th>
+                          <th className="px-4 py-3">{copyText('common.reference')}</th>
+                          <th className="px-4 py-3">{copyText('common.property')}</th>
+                          <th className="px-4 py-3">{copyText('navigation.landlord')}</th>
                           <th className="px-4 py-3">Tenancy period</th>
-                          <th className="px-4 py-3 text-right">Rent</th>
-                          <th className="px-4 py-3">Signing status</th>
-                          <th className="px-4 py-3">Tenancy status</th>
-                          <th className="px-4 py-3 text-right">Actions</th>
+                          <th className="px-4 py-3 text-right">{copyText('navigation.rent')}</th>
+                          <th className="px-4 py-3">{copyText('operations.signingStatus')}</th>
+                          <th className="px-4 py-3">{copyText('workflow.tenancy')}</th>
+                          <th className="px-4 py-3 text-right">{copyText('common.actions')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
@@ -430,7 +433,7 @@ export default function TenantAgreementsClient({
                                 </div>
                               </td>
                               <td className="px-4 py-4">
-                                <p className="max-w-[165px] truncate font-medium text-zinc-800 dark:text-zinc-200">{item.landlord?.fullName || 'Not provided'}</p>
+                                <p className="max-w-[165px] truncate font-medium text-zinc-800 dark:text-zinc-200">{item.landlord?.fullName || copyText('common.notProvided')}</p>
                                 {item.landlord?.email && <a href={'mailto:' + item.landlord.email} className="mt-1 block max-w-[165px] truncate text-xs text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400">{item.landlord.email}</a>}
                               </td>
                               <td className="whitespace-nowrap px-4 py-4">
@@ -450,9 +453,9 @@ export default function TenantAgreementsClient({
                               <td className="whitespace-nowrap px-4 py-4 text-right">
                                 <div className="flex justify-end gap-2">
                                   <Button asChild variant="outline" size="sm">
-                                    <Link href={'/dashboard/tenant/agreements/' + item.id}>View</Link>
+                                    <Link href={'/dashboard/tenant/agreements/' + item.id}>{copyText('common.view')}</Link>
                                   </Button>
-                                  {canSign && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>Signing details</Link></Button>}
+                                  {canSign && <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>{copyText('sections.signingDetails')}</Link></Button>}
                                   {item.pdfUrl && <Button asChild variant="ghost" size="sm"><a href={item.pdfUrl} target="_blank" rel="noopener noreferrer">PDF</a></Button>}
                                 </div>
                               </td>
@@ -487,17 +490,17 @@ export default function TenantAgreementsClient({
                           <span className={'inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium dark:bg-white/[0.06] ' + tenancyTone(tenancy)}>{tenancy}</span>
                         </div>
                         <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-zinc-100 pt-3 text-sm dark:border-white/[0.06]">
-                          <div><p className="text-xs text-zinc-500">Landlord</p><p className="mt-1 truncate text-zinc-800 dark:text-zinc-200">{item.landlord?.fullName || 'Not provided'}</p></div>
-                          <div><p className="text-xs text-zinc-500">Agreement type</p><p className="mt-1 capitalize text-zinc-800 dark:text-zinc-200">{item.type.replace(/_/g, ' ')}</p></div>
+                          <div><p className="text-xs text-zinc-500">{copyText('navigation.landlord')}</p><p className="mt-1 truncate text-zinc-800 dark:text-zinc-200">{item.landlord?.fullName || copyText('common.notProvided')}</p></div>
+                          <div><p className="text-xs text-zinc-500">{copyText('operations.agreementType')}</p><p className="mt-1 capitalize text-zinc-800 dark:text-zinc-200">{item.type.replace(/_/g, ' ')}</p></div>
                           <div><p className="text-xs text-zinc-500">Tenancy period</p><p className="mt-1 text-zinc-800 dark:text-zinc-200">{formatDate(item.startDate)} – {formatDate(item.endDate)}</p></div>
-                          <div><p className="text-xs text-zinc-500">Rent</p><p className="mt-1 font-medium text-zinc-900 dark:text-white">{formatNairaFull(item.rentAmount)}</p></div>
+                          <div><p className="text-xs text-zinc-500">{copyText('navigation.rent')}</p><p className="mt-1 font-medium text-zinc-900 dark:text-white">{formatNairaFull(item.rentAmount)}</p></div>
                         </div>
                         {item.stampDuty && <p className="mt-3 text-xs text-zinc-600 dark:text-zinc-400">Stamp duty record: {item.stampDuty.status.replace(/_/g, ' ')}</p>}
                         <div className="mt-4 flex flex-wrap gap-2">
                           <Button asChild size="sm" className="bg-primary text-white hover:bg-primary/90">
-                            <Link href={'/dashboard/tenant/agreements/' + item.id}>View agreement <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                            <Link href={'/dashboard/tenant/agreements/' + item.id}>{copyText('dashboard.viewAgreement')} <ArrowRight className="ml-2 h-4 w-4" /></Link>
                           </Button>
-                          {canSign && <Button asChild variant="outline" size="sm"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>Signing details</Link></Button>}
+                          {canSign && <Button asChild variant="outline" size="sm"><Link href={'/dashboard/tenant/agreements/' + item.id + '/sign'}>{copyText('sections.signingDetails')}</Link></Button>}
                           {item.pdfUrl && <Button asChild variant="outline" size="sm"><a href={item.pdfUrl} target="_blank" rel="noopener noreferrer">Open PDF</a></Button>}
                         </div>
                       </article>
@@ -509,11 +512,11 @@ export default function TenantAgreementsClient({
 
             {filtered.length > 0 && (
               <div className="flex flex-col gap-3 text-sm text-zinc-600 dark:text-zinc-400 sm:flex-row sm:items-center sm:justify-between">
-                <p>Showing {rangeStart}–{rangeEnd} of {filtered.length} matching agreements</p>
+                <p>{copyText('common.showing')} {rangeStart}–{rangeEnd} of {filtered.length} matching agreements</p>
                 <div className="flex items-center gap-2">
-                  <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
-                  <span aria-live="polite" className="min-w-16 text-center text-xs">Page {page} of {pageCount}</span>
-                  <Button type="button" variant="outline" size="sm" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</Button>
+                  <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>{copyText('common.previous')}</Button>
+                  <span aria-live="polite" className="min-w-16 text-center text-xs">{copyText('common.page')} {page} of {pageCount}</span>
+                  <Button type="button" variant="outline" size="sm" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>{copyText('common.next')}</Button>
                 </div>
               </div>
             )}

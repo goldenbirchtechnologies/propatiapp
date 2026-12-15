@@ -135,7 +135,7 @@ export async function POST(request: NextRequest, { params }: RouteProps) {
       type: 'message',
       title: 'Reservation conversation started',
       body: `A message thread was opened for reservation ${booking.id}.`,
-      data: { conversationId: conversation.id, listingId: booking.listing.id, bookingId: booking.id },
+      data: { messageKey: 'reservation', reference: booking.id, conversationId: conversation.id, listingId: booking.listing.id, bookingId: booking.id },
     },
   });
 

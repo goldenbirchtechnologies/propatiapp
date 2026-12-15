@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -60,6 +61,8 @@ function deedRef(id: string) { return `APP-${id.slice(-8).toUpperCase()}`; }
 function initials(name: string) { return name.split(' ').filter(Boolean).slice(0,2).map(s=>s[0]?.toUpperCase()).join('') || '—'; }
 
 export default function TenantApplicationDetailClient({ application: initial }: { application: Application }) {
+  const copyText = useTranslations();
+
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -82,7 +85,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
         toast.success('Application withdrawn.');
         router.push('/dashboard/tenant/applications');
         router.refresh();
-      } catch { toast.error('Something went wrong'); } finally { setConfirmOpen(false); }
+      } catch { toast.error(copyText('common.somethingWentWrong')); } finally { setConfirmOpen(false); }
     });
   };
 
@@ -118,16 +121,16 @@ export default function TenantApplicationDetailClient({ application: initial }: 
               </div>
             </div>
             <Button asChild variant="outline" size="sm"><Link href={`/listings/${initial.listing.id}`}><ExternalLink className="mr-1 h-4 w-4" /> View Public Listing</Link></Button>
-            {isWithdrawable && <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10" onClick={()=>setConfirmOpen(true)}><XCircle className="mr-1 h-4 w-4" /> Withdraw</Button>}
+            {isWithdrawable && <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10" onClick={()=>setConfirmOpen(true)}><XCircle className="mr-1 h-4 w-4" /> {copyText('workspace.withdraw')}</Button>}
           </div>
         </div>
 
         <Tabs defaultValue="overview" className="mt-5 w-full">
           <TabsList aria-label="Application sections">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="documents">Documents <Badge variant="secondary" className="ml-1 text-[11px]">{docs.length}</Badge></TabsTrigger>
-            <TabsTrigger value="timeline">Activity</TabsTrigger>
-            <TabsTrigger value="notes">Notes</TabsTrigger>
+            <TabsTrigger value="overview">{copyText('navigation.overview')}</TabsTrigger>
+            <TabsTrigger value="documents">{copyText('navigation.documents')} <Badge variant="secondary" className="ml-1 text-[11px]">{docs.length}</Badge></TabsTrigger>
+            <TabsTrigger value="timeline">{copyText('workspace.activity')}</TabsTrigger>
+            <TabsTrigger value="notes">{copyText('workspace.notes')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
@@ -160,11 +163,11 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                   </div>
                   <div className="mx-4 mb-4 flex flex-col gap-4 rounded-xl bg-zinc-50 dark:bg-white/[0.04] p-4 md:flex-row md:items-center md:justify-between">
                     <div>
-                      <p className="text-[11px] font-semibold text-zinc-500">ADVERTISED RENT</p>
+                      <p className="text-[11px] font-semibold text-zinc-500">{copyText('workflow.rent')}</p>
                       <p className="mt-0.5 font-mono text-xl font-bold text-primary dark:text-[#4edea3]">{formatNairaFull(initial.listing.price)} <span className="text-sm font-normal text-zinc-500">/ {initial.listing.pricePeriod ?? 'annum'}</span></p>
                     </div>
                     <div className="flex gap-6 text-sm">
-                      <div><p className="text-[11px] text-zinc-500">LISTING TYPE</p><p className="font-semibold capitalize text-zinc-900 dark:text-white">{initial.listing.listingType.replace(/_/g,' ')}</p></div>
+                      <div><p className="text-[11px] text-zinc-500">{copyText('workflow.listingType')}</p><p className="font-semibold capitalize text-zinc-900 dark:text-white">{initial.listing.listingType.replace(/_/g,' ')}</p></div>
                       <div><p className="text-[11px] text-zinc-500">AREA</p><p className="font-semibold text-zinc-900 dark:text-white">{initial.listing.area}</p></div>
                     </div>
                   </div>
@@ -193,14 +196,14 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                 {/* Tenant dossier */}
                 <div className="rounded-xl border border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-zinc-900/50 p-5">
                   <div className="flex items-center justify-between">
-                    <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Users className="h-5 w-5 text-primary" /> Application details</h2>
+                    <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><Users className="h-5 w-5 text-primary" /> {copyText('sections.applicationDetails')}</h2>
                   </div>
                   <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Validated financial metrics &amp; tenancy occupancy declaration</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">APPLICATION STATUS</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{cfg.label}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Status from the application record</p></div>
-                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">SCREENING DETAILS</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{screening && Object.keys(screening).length ? 'Details recorded' : 'No details recorded'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Only saved screening details are shown</p></div>
-                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">APPLIED</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{formatDateLong(initial.createdAt)}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{deedRef(initial.id)}</p></div>
-                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">GUARANTOR</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{guarantor?.name ? String(guarantor.name) : 'Not yet provided'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{guarantor?.relationship ? String(guarantor.relationship) : '—'}</p></div>
+                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">{copyText('sections.screeningDetails')}</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{screening && Object.keys(screening).length ? 'Details recorded' : 'No details recorded'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Only saved screening details are shown</p></div>
+                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">{copyText('operations.applied')}</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{formatDateLong(initial.createdAt)}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{deedRef(initial.id)}</p></div>
+                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">{copyText('common.guarantor')}</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{guarantor?.name ? String(guarantor.name) : 'Not yet provided'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{guarantor?.relationship ? String(guarantor.relationship) : '—'}</p></div>
                   </div>
                   {guarantor && (guarantor.name || guarantor.phone || guarantor.email) && (
                     <div className="mt-4 grid gap-3 sm:grid-cols-3 text-sm">
@@ -248,8 +251,8 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                       <p className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4 text-center text-sm text-zinc-600 dark:text-zinc-400">No applicant documents uploaded yet.</p>
                     ) : docs.map((d, i) => (
                       <div key={i} className="flex items-center justify-between rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-3">
-                        <span className="flex min-w-0 items-center gap-3"><FileText className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0"><p className="truncate text-sm font-medium text-zinc-900 dark:text-white">{d.name ?? d.fileName ?? `Document ${i+1}`}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{d.type ?? 'Type not recorded'} · {d.url ? 'Uploaded' : 'No file attached'}</p></span></span>
-                        {d.url ? <Button asChild variant="ghost" size="sm"><a href={d.url} target="_blank" rel="noreferrer" aria-label={`Open ${d.name ?? d.fileName ?? `document ${i+1}`}`}><ExternalLink className="h-4 w-4" /></a></Button> : <Badge variant="outline" className="text-[11px]">No file</Badge>}
+                        <span className="flex min-w-0 items-center gap-3"><FileText className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0"><p className="truncate text-sm font-medium text-zinc-900 dark:text-white">{d.name ?? d.fileName ?? `Document ${i+1}`}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{d.type ?? 'Type not recorded'} · {d.url ? copyText('workspace.uploaded') : 'No file attached'}</p></span></span>
+                        {d.url ? <Button asChild variant="ghost" size="sm"><a href={d.url} target="_blank" rel="noreferrer" aria-label={copyText('support.openValue', { value: d.name ?? d.fileName ?? `document ${i+1}` })}><ExternalLink className="h-4 w-4" /></a></Button> : <Badge variant="outline" className="text-[11px]">No file</Badge>}
                       </div>
                     ))}
                   </div>
@@ -289,9 +292,9 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                   <thead>
                     <tr className="bg-zinc-50 dark:bg-white/[0.04] text-[11px] text-zinc-500">
                       <th className="px-3 py-2">Document Title</th>
-                      <th className="px-3 py-2">Type</th>
+                      <th className="px-3 py-2">{copyText('common.type')}</th>
                       <th className="px-3 py-2">Record status</th>
-                      <th className="px-3 py-2 text-right">Actions</th>
+                      <th className="px-3 py-2 text-right">{copyText('common.actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
@@ -301,7 +304,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                       <tr key={i} className="hover:bg-zinc-50/70 dark:hover:bg-white/[0.03]">
                         <td className="px-3 py-3 font-medium text-zinc-900 dark:text-white">{d.name ?? d.fileName ?? `Document ${i+1}`}</td>
                         <td className="px-3 py-3 text-zinc-600 dark:text-zinc-400">{d.type ?? '—'}</td>
-                        <td className="px-3 py-3"><Badge variant="outline" className="text-[11px]">{d.verified ? 'Marked verified' : d.url ? 'Uploaded' : 'Status not recorded'}</Badge></td>
+                        <td className="px-3 py-3"><Badge variant="outline" className="text-[11px]">{d.verified ? 'Marked verified' : d.url ? copyText('workspace.uploaded') : 'Status not recorded'}</Badge></td>
                         <td className="px-3 py-3 text-right">{d.url ? <Button asChild variant="ghost" size="sm"><a href={d.url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /></a></Button> : <span className="text-xs text-zinc-500">No file</span>}</td>
                       </tr>
                     ))}
@@ -342,7 +345,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                   </div>
                 )}
                 <div className="flex items-center justify-between py-4">
-                  <span className="flex items-center gap-3"><Clock className="h-5 w-5 text-zinc-500" /><span><p className="text-sm font-semibold text-zinc-900 dark:text-white">Last Updated</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{initial.status.replace(/_/g,' ')}</p></span></span>
+                  <span className="flex items-center gap-3"><Clock className="h-5 w-5 text-zinc-500" /><span><p className="text-sm font-semibold text-zinc-900 dark:text-white">{copyText('common.lastUpdated')}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{initial.status.replace(/_/g,' ')}</p></span></span>
                   <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{formatDateLong(initial.updatedAt)}</span>
                 </div>
               </div>
@@ -388,13 +391,13 @@ export default function TenantApplicationDetailClient({ application: initial }: 
             <DialogDescription>Withdraw your application for <strong className="text-zinc-900 dark:text-white">{initial.listing.title}</strong>? The application status will change to withdrawn.</DialogDescription>
           </DialogHeader>
           <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4 text-sm">
-            <p className="font-semibold text-zinc-900 dark:text-white">Payment status</p>
+            <p className="font-semibold text-zinc-900 dark:text-white">{copyText('common.paymentStatus')}</p>
             <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">This action updates the application record. Any payment or refund is handled according to the payment provider and applicable terms.</p>
             <p className="mt-2 font-mono text-xs font-semibold text-primary dark:text-[#4edea3]">Tracking ID: #{deedRef(initial.id)}</p>
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={()=>setConfirmOpen(false)}>Keep Application</Button>
-            <Button variant="destructive" onClick={handleWithdraw} disabled={isPending}>{isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <XCircle className="mr-1 h-4 w-4" />} Confirm Withdrawal</Button>
+            <Button variant="destructive" onClick={handleWithdraw} disabled={isPending}>{isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <XCircle className="mr-1 h-4 w-4" />} {copyText('workspace.confirmWithdrawal')}</Button>
           </div>
         </DialogContent>
       </Dialog>

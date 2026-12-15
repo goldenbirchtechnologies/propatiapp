@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Settings2, History, LockKeyhole, ArrowRight } from 'lucide-react';
@@ -17,6 +18,9 @@ type Setting = {
 };
 
 export default function MaintenanceSettingsWorkspace() {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const qc = useQueryClient();
   const { toast } = useToast();
   const [values, setValues] = useState<Record<string, string>>({});
@@ -64,7 +68,7 @@ export default function MaintenanceSettingsWorkspace() {
         <div role="alert" className="mm-failure">
           {query.error.message}
           <Button variant="outline" onClick={() => query.refetch()}>
-            Retry
+            {copyText('common.retry')}
           </Button>
         </div>
       ) : query.isLoading ? (
@@ -95,7 +99,7 @@ export default function MaintenanceSettingsWorkspace() {
                       <h3>{setting.name}</h3>
                       <p>
                         Current limit · ₦
-                        {Number(setting.maintenanceApprovalThreshold).toLocaleString('en-NG')}
+                        {Number(setting.maintenanceApprovalThreshold).toLocaleString(regionTag)}
                       </p>
                     </div>
                   </div>
@@ -119,7 +123,7 @@ export default function MaintenanceSettingsWorkspace() {
                       </label>
                       <Button type="submit" disabled={!!saving || !value || !changed}>
                         {saving === setting.id ? (
-                          'Saving…'
+                          copyText('common.saving')
                         ) : (
                           <>
                             <Check aria-hidden />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations, useLocale } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, FileText, Hourglass, Printer, Receipt } from 'lucide-react';
@@ -62,6 +63,9 @@ export default function InvoiceRecords({
   rows: InvoiceRow[];
   receipts?: boolean;
 }) {
+  const copyText = useTranslations();
+  const regionTag = useLocale() + '-NG';
+
   const [query, setQuery] = useState('');
   const [record, setRecord] = useState<InvoiceRow | null>(null);
   const [bucket, setBucket] = useState<Bucket>('all');
@@ -145,7 +149,7 @@ export default function InvoiceRecords({
   return (
     <div className="ef">
       <Heading
-        title={receipts ? 'Receipts' : 'Billing & invoices'}
+        title={receipts ? copyText('navigation.receipts') : 'Billing & invoices'}
         description={
           receipts
             ? 'Review payment status and download receipts for settled invoices.'
@@ -158,7 +162,7 @@ export default function InvoiceRecords({
           href={base + (receipts ? '/billing' : '/service-charges')}
         >
           <FileText />
-          {receipts ? 'View invoices' : 'Service charges'}
+          {receipts ? copyText('workspace.viewInvoices') : copyText('common.serviceCharges')}
         </Link>
       </Heading>
       <section className="ef-metrics" aria-label="Invoice summary">
@@ -174,20 +178,20 @@ export default function InvoiceRecords({
         />
         <Metric
           icon={CheckCircle2}
-          label="Paid"
+          label={copyText('common.paid')}
           value={total('paid')}
           hint={counts.paid + ' settled'}
         />
         <Metric
           icon={Hourglass}
-          label="Pending"
+          label={copyText('common.pending')}
           value={total('pending')}
           hint={counts.pending + ' draft or sent'}
           tone="warning"
         />
         <Metric
           icon={AlertTriangle}
-          label="Overdue"
+          label={copyText('common.overdue')}
           value={total('overdue')}
           hint={counts.overdue + ' past due'}
           tone="bad"
@@ -202,11 +206,11 @@ export default function InvoiceRecords({
           />
           {options.size > 1 && (
             <select
-              aria-label={receipts ? 'Tenant' : 'Property'}
+              aria-label={receipts ? copyText('navigation.tenant') : copyText('common.property')}
               value={scope}
               onChange={(e) => setScope(e.target.value)}
             >
-              <option value="all">{receipts ? 'All tenants' : 'All properties'}</option>
+              <option value="all">{receipts ? 'All tenants' : copyText('navigation.allProperties')}</option>
               {Array.from(options, ([id, name]) => (
                 <option key={id} value={id}>
                   {name}
@@ -236,13 +240,13 @@ export default function InvoiceRecords({
             <table data-records="" className="min-w-[860px]">
               <thead>
                 <tr>
-                  <th>Reference</th>
-                  <th>Tenant</th>
-                  <th>Property</th>
-                  <th>Amount</th>
+                  <th>{copyText('common.reference')}</th>
+                  <th>{copyText('navigation.tenant')}</th>
+                  <th>{copyText('common.property')}</th>
+                  <th>{copyText('common.amount')}</th>
                   <th>Due or paid</th>
-                  <th>Status</th>
-                  <th>Document</th>
+                  <th>{copyText('common.status')}</th>
+                  <th>{copyText('common.document')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -271,13 +275,13 @@ export default function InvoiceRecords({
                         <small>
                           {paid && r.paidAt
                             ? 'Paid ' +
-                              new Date(r.paidAt).toLocaleTimeString('en-NG', {
+                              new Date(r.paidAt).toLocaleTimeString(regionTag, {
                                 hour: '2-digit',
                                 minute: '2-digit',
                                 timeZone: 'Africa/Lagos',
                               }) +
                               ' WAT'
-                            : 'Due date'}
+                            : copyText('common.dueDate')}
                         </small>
                       </td>
                       <td data-label="Status">
@@ -303,7 +307,7 @@ export default function InvoiceRecords({
                             onClick={() => setRecord(r)}
                             aria-label={'View ' + r.invoiceNumber}
                           >
-                            View
+                            {copyText('common.view')}
                           </button>
                         )}
                       </td>
@@ -316,7 +320,7 @@ export default function InvoiceRecords({
         )}
         {rows.length > 0 && (
           <footer className="ef-footer">
-            Showing {filtered.length} of {rows.length} {label}
+            {copyText('common.showing')} {filtered.length} of {rows.length} {label}
             {rows.length === 300 ? ' · Latest 300 records' : ''}
           </footer>
         )}
@@ -361,7 +365,7 @@ export default function InvoiceRecords({
             </dl>
             <button className="ef-btn ef-primary mt-4" onClick={() => window.print()}>
               <Printer />
-              Print / Save PDF
+              {copyText('operations.printSavePDF')}
             </button>
           </DialogContent>
         )}

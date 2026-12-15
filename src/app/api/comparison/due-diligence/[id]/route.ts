@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -14,7 +15,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!existing) return NextResponse.json({ error: 'Request not found.' }, { status: 404 });
     const updated = await prisma.$transaction(async tx => {
       const record = await tx.dueDiligenceRequest.update({ where: { id }, data: { status: input.status, quoteAmount: input.quoteAmount, estimatedDays: input.estimatedDays, requiredDocuments: input.requiredDocuments, responseNote: input.responseNote } });
-      await tx.notification.create({ data: { userId: existing.requesterId, type: 'system', title: 'Due diligence request updated', body: `Your ${existing.service.replace(/_/g, ' ')} request is ${input.status.replace(/_/g, ' ')}.`, data: { dueDiligenceRequestId: id } } });
+      await tx.notification.create({ data: { userId: existing.requesterId, type: 'system', title: 'Due diligence request updated', body: `Your ${existing.service.replace(/_/g, ' ')} request is ${input.status.replace(/_/g, ' ')}.`, data: { alert: alertData('diligence', { service: existing.service, status: input.status }), dueDiligenceRequestId: id } } });
       return record;
     });
     return NextResponse.json({ request: { ...updated, quoteAmount: updated.quoteAmount == null ? null : Number(updated.quoteAmount) } });

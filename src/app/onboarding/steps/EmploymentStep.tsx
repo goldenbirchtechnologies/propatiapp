@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Briefcase } from 'lucide-react';
 import { onboardingEmploymentSchema } from '@/lib/validators';
@@ -38,6 +39,8 @@ const TYPES = [
  * so income is captured as an annual figure and echoed back formatted.
  */
 export default function EmploymentStep({ facts, onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [employmentStatus, setEmploymentStatus] = useState(facts.employmentStatus ?? '');
   const [employmentType, setEmploymentType] = useState('');
   const [employerName, setEmployerName] = useState(facts.employerName ?? '');
@@ -106,7 +109,7 @@ export default function EmploymentStep({ facts, onSaved }: StepProps) {
           <DSelect
             value={employmentType}
             onChange={(e) => setEmploymentType(e.target.value)}
-            placeholder={requiresType ? 'Select type' : 'Not applicable'}
+            placeholder={requiresType ? 'Select type' : copyText('common.notApplicable')}
             disabled={!requiresType}
           >
             {TYPES.map((t) => (
@@ -136,7 +139,7 @@ export default function EmploymentStep({ facts, onSaved }: StepProps) {
         </DField>
 
         <DField
-          label="Annual income"
+          label={copyText('operations.annualIncome')}
           required
           note="₦ / annum"
           error={fieldErrors.yearlyIncome}

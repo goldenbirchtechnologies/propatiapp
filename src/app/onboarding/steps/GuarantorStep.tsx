@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Handshake } from 'lucide-react';
 import { onboardingGuarantorSchema } from '@/lib/validators';
@@ -18,6 +19,8 @@ import type { StepProps } from './types';
  * for stamp duty, so the relationship and contact are both required.
  */
 export default function GuarantorStep({ facts, onSaved }: StepProps) {
+  const copyText = useTranslations();
+
   const [guarantorName, setGuarantorName] = useState(facts.guarantorName ?? '');
   const [guarantorPhone, setGuarantorPhone] = useState('');
   const [guarantorRelationship, setGuarantorRelationship] = useState(
@@ -82,7 +85,7 @@ export default function GuarantorStep({ facts, onSaved }: StepProps) {
           />
         </DField>
 
-        <DField label="Relationship" required error={fieldErrors.guarantorRelationship}>
+        <DField label={copyText('common.relationship')} required error={fieldErrors.guarantorRelationship}>
           <DInput
             value={guarantorRelationship}
             onChange={(e) => setGuarantorRelationship(e.target.value)}

@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useTranslations } from 'next-intl';
 import AppIcon from '@/components/icons/app-icon';
 import React from 'react';
 import Link from 'next/link';
@@ -12,6 +13,8 @@ interface EmptySearchStateProps {
 }
 
 export default function EmptySearchState({ onResetFilters }: EmptySearchStateProps) {
+  const copyText = useTranslations();
+
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
       {/* SVG Icon */}
@@ -51,12 +54,12 @@ export default function EmptySearchState({ onResetFilters }: EmptySearchStatePro
 
       {/* Heading */}
       <h2 className="text-2xl font-bold text-foreground mb-3">
-        No properties found
+        {copyText('discovery.noPropertiesFound')}
       </h2>
 
       {/* Description */}
       <p className="text-muted-foreground mb-8 max-w-md">
-        We couldn&apos;t find any properties matching your current filters. Try adjusting your search criteria or browse all available properties.
+        {copyText('discovery.weCouldntFindAnyPropertiesMatchingYourCurrentFilters')}
       </p>
 
       {/* Action Buttons */}
@@ -65,20 +68,20 @@ export default function EmptySearchState({ onResetFilters }: EmptySearchStatePro
           onClick={onResetFilters}
           className="px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-colors duration-200"
         >
-          Reset Filters
+          {copyText('common.resetFilters')}
         </InteractiveHoverButton>
         <Link
           href="/listings"
           className="px-6 py-3 bg-surface-elevated border-border font-medium rounded-lg hover:bg-muted transition-colors duration-200"
         >
-          Browse all properties
+          {copyText('discovery.browseAllProperties')}
         </Link>
       </div>
 
       {/* Search Tips */}
       <div className="max-w-2xl">
         <h3 className="text-sm font-semibold text-foreground mb-4 uppercase tracking-wide">
-          Search Tips
+          {copyText('discovery.searchTips')}
         </h3>
         <ul className="text-left text-sm text-muted-foreground space-y-2">
           <li className="flex items-start">
@@ -109,7 +112,7 @@ export default function EmptySearchState({ onResetFilters }: EmptySearchStatePro
                 clipRule="evenodd"
               />
             </svg>
-            <span>Consider adjusting the number of bedrooms or bathrooms</span>
+            <span>{copyText('discovery.considerAdjustingTheNumberOfBedroomsOrBathrooms')}</span>
           </li>
           <li className="flex items-start">
             <svg
@@ -124,7 +127,7 @@ export default function EmptySearchState({ onResetFilters }: EmptySearchStatePro
                 clipRule="evenodd"
               />
             </svg>
-            <span>Check if you&apos;ve selected multiple property types</span>
+            <span>{copyText('discovery.checkIfYouveSelectedMultiplePropertyTypes')}</span>
           </li>
           <li className="flex items-start">
             <svg
@@ -139,7 +142,7 @@ export default function EmptySearchState({ onResetFilters }: EmptySearchStatePro
                 clipRule="evenodd"
               />
             </svg>
-            <span>Remove optional filters like amenities or features</span>
+            <span>{copyText('discovery.removeOptionalFiltersLikeAmenitiesOrFeatures')}</span>
           </li>
         </ul>
       </div>

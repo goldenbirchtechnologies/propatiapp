@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -37,6 +38,8 @@ interface Task {
 const isPriority = (task: Task) => ['high', 'urgent'].includes(task.priority);
 
 export default function TurnoverQueue({ tasks }: { tasks: Task[] }) {
+  const copyText = useTranslations();
+
   const [view, setView] = useState('all');
   const [query, setQuery] = useState('');
   const open = tasks.filter((t) => !['completed', 'cancelled'].includes(t.status));
@@ -60,7 +63,7 @@ export default function TurnoverQueue({ tasks }: { tasks: Task[] }) {
 
   return (
     <Workspace
-      title="Turnover"
+      title={copyText('navigation.turnover')}
       description="Track move-out inspections, open tasks and completed handovers."
       actions={
         <Button variant="outline" asChild>
@@ -93,10 +96,10 @@ export default function TurnoverQueue({ tasks }: { tasks: Task[] }) {
             <SearchField value={query} onChange={setQuery} placeholder="Search by listing or assignee" />
             <Filter label="Handover view" value={view} onChange={setView}>
               <option value="all">All tasks</option>
-              <option value="open">Open</option>
-              <option value="completed">Completed</option>
-              <option value="priority">High priority</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="open">{copyText('common.open')}</option>
+              <option value="completed">{copyText('common.completed')}</option>
+              <option value="priority">{copyText('support.highPriority')}</option>
+              <option value="cancelled">{copyText('common.cancelled')}</option>
             </Filter>
           </>
         }
@@ -117,7 +120,7 @@ export default function TurnoverQueue({ tasks }: { tasks: Task[] }) {
             >
               <Button variant="outline" asChild>
                 <Link href={base + '/portfolio?tab=units'}>
-                  View units
+                  {copyText('workspace.viewUnits')}
                   <ArrowRight />
                 </Link>
               </Button>
@@ -127,11 +130,11 @@ export default function TurnoverQueue({ tasks }: { tasks: Task[] }) {
           <table className="em-table">
             <thead>
               <tr>
-                <th>Listing</th>
-                <th>Assigned to</th>
-                <th>Scheduled</th>
-                <th>Priority</th>
-                <th>Status</th>
+                <th>{copyText('common.listing')}</th>
+                <th>{copyText('common.assignedTo')}</th>
+                <th>{copyText('common.scheduled')}</th>
+                <th>{copyText('common.priority')}</th>
+                <th>{copyText('common.status')}</th>
                 <th>Checklist</th>
               </tr>
             </thead>

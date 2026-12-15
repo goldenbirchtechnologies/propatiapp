@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import type { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
@@ -184,6 +185,7 @@ export async function PATCH(
           title: 'Inspection Assignment',
           body: `You have been assigned to inspect ${(verification.listing?.title ?? 'Property')}`,
           data: {
+            alert: alertData('assigned', { property: verification.listing?.title ?? '' }),
             verificationId,
             listingId: verification.listingId,
             layer: 4,

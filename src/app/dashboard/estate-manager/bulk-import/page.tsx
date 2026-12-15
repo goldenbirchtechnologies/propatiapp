@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Building2, DoorOpen, FileSpreadsheet, Download, UploadCloud, Check } from 'lucide-react';
@@ -21,6 +22,8 @@ function download(name: string, text: string) {
 function csv(value: string) { return `"${value.replace(/"/g, '""')}"`; }
 
 export default function EstateManagerBulkImportPage() {
+  const copyText = useTranslations();
+
   const { orgId, loading } = useActiveOrganizationId();
   const params = useSearchParams();
   const [kind, setKind] = useState<Kind>(params.get('type') === 'units' ? 'units' : 'buildings');
@@ -68,7 +71,7 @@ export default function EstateManagerBulkImportPage() {
   return <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName="Manager">
     <main className="em-import space-y-5">
       <header className="em-heading">
-        <div><h1>Bulk import</h1><p>Add buildings or units from a spreadsheet.</p></div>
+        <div><h1>{copyText('navigation.bulkImport')}</h1><p>Add buildings or units from a spreadsheet.</p></div>
         <ol className="em-steps">
           {['Upload', 'Review', 'Import'].map((label, i) => (
             <li key={label} aria-current={step === i+1 ? 'step' : undefined} data-done={step > i+1}>
@@ -87,7 +90,7 @@ export default function EstateManagerBulkImportPage() {
                   if (kind !== type) { reset(); setKind(type); }
                 }}>
                   {type === 'buildings' ? <Building2 size={19} /> : <DoorOpen size={19} />}
-                  {type === 'buildings' ? 'Buildings' : 'Units'}
+                  {type === 'buildings' ? copyText('navigation.buildings') : copyText('common.units')}
                   {kind === type && <Check size={16} className="ml-auto" />}
                 </button>)}
             </div>
@@ -96,7 +99,7 @@ export default function EstateManagerBulkImportPage() {
               onDragLeave={() => setDragging(false)}
               onDrop={e => { e.preventDefault(); setDragging(false); if (!busy) void upload(e.dataTransfer.files[0]); }}>
               <UploadCloud size={36} strokeWidth={1.5} />
-              <strong>{busy ? 'Processing…' : fileName || 'Drop your spreadsheet here'}</strong>
+              <strong>{busy ? copyText('operations.processing') : fileName || 'Drop your spreadsheet here'}</strong>
               <span>CSV or XLSX · Up to 2 MB and 500 rows</span>
               <span className={primaryButtonClass}>{fileName ? 'Replace file' : 'Choose a file'}</span>
               <input className="sr-only" aria-label="Choose a file" type="file" accept=".csv,.xlsx" disabled={busy || !orgId} onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} />

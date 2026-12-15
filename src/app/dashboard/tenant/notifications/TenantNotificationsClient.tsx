@@ -1,5 +1,7 @@
 'use client';
 
+import { useNotificationText } from '@/i18n/notifications';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
@@ -34,7 +36,7 @@ type Notification = {
   type: NotificationType;
   title: string;
   body: string;
-  data?: { detail?: string; actionUrl?: string };
+  data?: Record<string, unknown> & { detail?: string; actionUrl?: string };
   read: boolean;
   createdAt: string;
 };
@@ -48,16 +50,16 @@ type NotificationsResponse = {
 // ─── Status config ────────────────────────────────────────────────────────────
 const typeConfig: Record<
   NotificationType,
-  { icon: React.ElementType; color: 'green' | 'amber' | 'red' | 'blue' | 'slate'; label: string }
+  { icon: React.ElementType; color: 'green' | 'amber' | 'red' | 'blue' | 'slate' }
 > = {
-  payment_received: { icon: CreditCard, color: 'green', label: 'Payment' },
-  agreement_signed: { icon: CheckCircle2, color: 'blue', label: 'Agreement' },
-  rent_due: { icon: AlertTriangle, color: 'red', label: 'Rent Due' },
-  maintenance_update: { icon: Info, color: 'amber', label: 'Maintenance' },
-  listing_update: { icon: Megaphone, color: 'blue', label: 'Listing' },
-  system: { icon: Bell, color: 'slate', label: 'System' },
-  dispute_alert: { icon: ShieldAlert, color: 'red', label: 'Dispute' },
-  verification_update: { icon: CheckCircle2, color: 'green', label: 'Verification' },
+  payment_received: { icon: CreditCard, color: 'green' },
+  agreement_signed: { icon: CheckCircle2, color: 'blue' },
+  rent_due: { icon: AlertTriangle, color: 'red' },
+  maintenance_update: { icon: Info, color: 'amber' },
+  listing_update: { icon: Megaphone, color: 'blue' },
+  system: { icon: Bell, color: 'slate' },
+  dispute_alert: { icon: ShieldAlert, color: 'red' },
+  verification_update: { icon: CheckCircle2, color: 'green' },
 };
 
 const colorMap: Record<string, string> = {
@@ -88,16 +90,18 @@ const SkeletonRow = () => (
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 function NoNotifications({ filter }: { filter: string }) {
+  const copyText = useTranslations();
+
   return (
     <EmptyState
       variant="bordered"
       size="lg"
       icon={<Bell className="h-5 w-5" />}
-      title={filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}
+      title={filter === 'unread' ? copyText('account.noUnreadNotifications') : copyText('dashboard.noNotificationsYet')}
       description={
         filter === 'unread'
-          ? "You're all caught up!"
-          : 'You will see alerts here when there is activity on your account.'
+          ? copyText('operations.allCaughtUp')
+          : copyText('inbox.emptyTenant')
       }
     />
   );
@@ -111,9 +115,13 @@ function NotificationRow({
   notification: Notification;
   onMarkRead: (id: string, read: boolean) => void;
 }) {
+  const copyText = useTranslations();
+
+  const display = useNotificationText()(notification);
+  const region = useLocale() + '-NG';
   const cfg = typeConfig[notification.type] || typeConfig.system;
   const Icon = cfg.icon;
-  const timeStr = new Date(notification.createdAt).toLocaleString('en-NG', {
+  const timeStr = new Date(notification.createdAt).toLocaleString(region, {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
@@ -142,20 +150,20 @@ function NotificationRow({
                     if (!notification.read) onMarkRead(notification.id, true);
                   }}
                 >
-                  {notification.title}
+                  {display.title}
                 </Link>
               ) : (
-                notification.title
+                display.title
               )}
             </p>
             <span className="text-xs flex-shrink-0 text-zinc-600 dark:text-zinc-400">{timeStr}</span>
           </div>
-          <p className="text-sm break-words text-zinc-600 dark:text-zinc-400">{notification.body}</p>
+          <p className="text-sm break-words text-zinc-600 dark:text-zinc-400">{display.body}</p>
 
           {!notification.read && (
             <div className="mt-2 flex items-center justify-between">
               <Badge variant="secondary" className="text-xs px-2 py-0.5">
-                New
+                {copyText('account.new')}
               </Badge>
               <Button
                 variant="ghost"
@@ -166,7 +174,7 @@ function NotificationRow({
                   onMarkRead(notification.id, true);
                 }}
               >
-                Mark read
+                {copyText('account.markRead')}
               </Button>
             </div>
           )}
@@ -178,16 +186,18 @@ function NotificationRow({
 
 // ─── Client Page Component ────────────────────────────────────────────────────
 export default function TenantNotificationsClient() {
+  const copyText = useTranslations();
+
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
+  const [error, setError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -197,7 +207,7 @@ export default function TenantNotificationsClient() {
           '/api/notifications?limit=20&page=' + page + '&unreadOnly=' + (filter === 'unread'),
           { signal: controller.signal }
         );
-        if (!response.ok) throw new Error('Couldn’t load notifications. Please try again.');
+        if (!response.ok) throw new Error();
         const data: NotificationsResponse = await response.json();
         if (controller.signal.aborted) return;
         setTotal(data.pagination.total);
@@ -205,10 +215,10 @@ export default function TenantNotificationsClient() {
         if (page > Math.max(1, data.pagination.totalPages))
           setPage(Math.max(1, data.pagination.totalPages));
         setNotifications(data.data);
-        setError(null);
+        setError(false);
       } catch {
         if (!controller.signal.aborted)
-          setError(new Error('Please check your connection and try again.'));
+          setError(true);
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -224,7 +234,7 @@ export default function TenantNotificationsClient() {
 
   async function markRead(id?: string) {
     if (busy) return;
-    setNotice('');
+    setNotice(false);
     setBusy(true);
     try {
       const response = await fetch(
@@ -240,7 +250,7 @@ export default function TenantNotificationsClient() {
       if (!response.ok) throw new Error();
       setRetryCount((count) => count + 1);
     } catch {
-      setNotice('Couldn’t mark as read. Try again.');
+      setNotice(true);
     } finally {
       setBusy(false);
     }
@@ -250,22 +260,22 @@ export default function TenantNotificationsClient() {
     <div className="mx-auto max-w-4xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1>Notifications</h1>
+          <h1>{copyText('navigation.notifications')}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Updates about your applications, payments and repairs.
+            {copyText('inbox.tenantSummary')}
           </p>
         </div>
         <Link
           href="/dashboard/tenant/settings?section=notifications"
           className="text-sm font-semibold text-primary hover:underline"
         >
-          Notification preferences
+          {copyText('navigation.notificationPreferences')}
         </Link>
       </header>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div
           role="group"
-          aria-label="Show notifications"
+          aria-label={copyText('account.showNotifications')}
           className="flex gap-1 rounded-xl border border-border bg-card p-1"
         >
           {(['all', 'unread'] as const).map((value) => (
@@ -278,7 +288,7 @@ export default function TenantNotificationsClient() {
               }}
               className="min-h-9 rounded-lg px-4 text-sm font-medium capitalize aria-pressed:bg-[var(--tint)] aria-pressed:text-primary"
             >
-              {value}
+              {value === 'all' ? copyText('common.all') : copyText('dashboard.unread')}
               {filter === value && !error && !loading ? ' (' + total + ')' : ''}
             </button>
           ))}
@@ -288,24 +298,24 @@ export default function TenantNotificationsClient() {
           disabled={busy || loading || !!error || !total}
           onClick={() => markRead()}
         >
-          Mark all as read
+          {copyText('dashboard.markAllAsRead')}
         </Button>
       </div>
       {notice && (
         <p role="alert" className="text-sm text-destructive">
-          {notice}
+          {copyText('inbox.readFailed')}
         </p>
       )}
       {loading ? (
-        <div className="space-y-3" role="status" aria-label="Loading notifications">
+        <div className="space-y-3" role="status" aria-label={copyText('dashboard.loadingNotifications')}>
           {[1, 2, 3].map((i) => (
             <SkeletonRow key={i} />
           ))}
         </div>
       ) : error ? (
         <FailureState
-          title="Unable to load notifications"
-          description={error.message}
+          title={copyText('account.unableToLoadNotifications')}
+          description={copyText('errors.pleaseCheckYourConnectionAndTryAgain')}
           onRetry={() => setRetryCount((count) => count + 1)}
         />
       ) : !notifications.length ? (
@@ -318,13 +328,13 @@ export default function TenantNotificationsClient() {
         </div>
       )}
       {totalPages > 1 && (
-        <nav aria-label="Notification pages" className="flex items-center justify-between text-sm">
+        <nav aria-label={copyText('account.notificationPages')} className="flex items-center justify-between text-sm">
           <Button variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>
-            Previous
+            {copyText('common.previous')}
           </Button>
           {page} / {totalPages}
           <Button variant="outline" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
-            Next
+            {copyText('common.next')}
           </Button>
         </nav>
       )}

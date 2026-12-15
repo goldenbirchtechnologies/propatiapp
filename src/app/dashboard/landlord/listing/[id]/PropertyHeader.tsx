@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { MapPin } from 'lucide-react';
 
 type Props = {
@@ -13,10 +14,12 @@ type Props = {
 };
 
 function VerificationBadge({ verification }: { verification: Props['verification'] }) {
+  const copyText = useTranslations();
+
   if (!verification) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-zinc-50 dark:bg-white dark:bg-zinc-900 px-2.5 py-0.5 text-xs font-bold text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-white/[0.08]">
-        Not Started
+        {copyText('common.notStarted')}
       </span>
     );
   }
@@ -25,7 +28,7 @@ function VerificationBadge({ verification }: { verification: Props['verification
     case 'not_started':
       return (
         <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-white/[0.08]">
-          Not Started
+          {copyText('common.notStarted')}
         </span>
       );
     case 'in_progress':
@@ -49,13 +52,13 @@ function VerificationBadge({ verification }: { verification: Props['verification
     case 'certified':
       return (
         <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-[#4edea3] border border-primary/20 dark:bg-primary/20 dark:text-[#4edea3] dark:border-primary/40">
-          Certified
+          {copyText('common.certified')}
         </span>
       );
     case 'rejected':
       return (
         <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-bold text-red-500 border border-red-500/20 dark:bg-red-950/40 dark:text-red-500 dark:border-red-800">
-          Rejected
+          {copyText('common.rejected')}
         </span>
       );
     default:

@@ -1,3 +1,4 @@
+import { alertData } from '@/i18n/alert-data';
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { MaintenanceCategory, MaintenancePriority, Prisma } from '@prisma/client';
@@ -269,13 +270,13 @@ export async function POST(request: NextRequest) {
       if (user.role === 'tenant') await tx.notification.create({ data: {
         userId: user.id, type: 'maintenance', title: 'Maintenance request received',
         body: `${reference} was submitted. You can follow updates in Maintenance Requests.`,
-        data: { ticketId: saved.id, reference },
+        data: { ticketId: saved.id, reference, messageKey: 'repair' },
       } });
       if (staffIds.length) await tx.notification.createMany({ data: staffIds.map((userId) => ({
         userId, type: 'maintenance',
         title: body.priority === 'urgent' ? 'Urgent maintenance response required' : 'Maintenance request submitted',
         body: body.priority === 'urgent' ? `${reference} is marked urgent. Review the safety risk and dispatch path now.` : `${reference} needs review.`,
-        data: { ticketId: saved.id, reference, priority: body.priority, escalated: body.priority === 'urgent' },
+        data: { alert: alertData(body.priority === 'urgent' ? 'urgent' : 'repair', { reference }), ticketId: saved.id, reference, priority: body.priority, escalated: body.priority === 'urgent' },
       })) });
       return saved;
     });

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -41,6 +42,8 @@ const docLabels: Record<DocumentType, string> = {
 };
 
 function Step1DocumentsClient(props: Props) {
+  const copyText = useTranslations();
+
   const [uploading, setUploading] = useState(false);
   const [documents, setDocuments] = useState(props.documents);
 
@@ -151,7 +154,7 @@ function Step1DocumentsClient(props: Props) {
                   )}
                   <h3 className="text-lg font-semibold text-zinc-900 dark:text-white text-base">{docLabels[type]}</h3>
                 </div>
-                <Badge variant={hasDoc ? 'default' : 'outline'}>{hasDoc ? 'Uploaded' : 'Required'}</Badge>
+                <Badge variant={hasDoc ? 'default' : 'outline'}>{hasDoc ? copyText('workspace.uploaded') : copyText('workspace.required')}</Badge>
               </div>
               <div className="p-6">
                 <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 mb-3">
@@ -160,7 +163,7 @@ function Step1DocumentsClient(props: Props) {
                 {!isReadOnly && (
                   <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-zinc-900 dark:text-white cursor-pointer hover:opacity-90 transition">
                     <Upload className="h-4 w-4" />
-                    <span className="text-sm font-medium">{uploading ? 'Uploading...' : 'Upload'}</span>
+                    <span className="text-sm font-medium">{uploading ? copyText('workspace.uploading') : copyText('onboarding.upload')}</span>
                     <input
                       type="file"
                       accept=".pdf,.png,.jpg,.jpeg"
@@ -186,7 +189,7 @@ function Step1DocumentsClient(props: Props) {
           className="min-w-[160px]"
         >
           {uploading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-          Submit for Review
+          {copyText('workspace.submitForReview')}
         </Button>
       </div>
     </div>

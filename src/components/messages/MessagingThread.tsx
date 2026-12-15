@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { MessageInput } from '@/components/messages/message-input';
 import { ConversationCard } from '@/components/messages/conversation-card';
@@ -48,6 +49,8 @@ export function MessagingThread({
   onSendMessage,
   className,
 }: MessagingThreadProps) {
+  const copyText = useTranslations();
+
   const activeConversation = conversations.find((c) => c.id === activeConversationId);
 
   return (
@@ -55,7 +58,7 @@ export function MessagingThread({
       {/* Conversation List */}
       <div className="w-full md:w-80 lg:w-96 border-r border-default bg-raised flex flex-col">
         <div className="p-4 border-b border-default">
-          <h2 className="text-lg font-semibold text-primary">Messages</h2>
+          <h2 className="text-lg font-semibold text-primary">{copyText('navigation.messages')}</h2>
         </div>
         <div className="flex-1 overflow-y-auto">
           {conversations.length === 0 ? (
@@ -90,7 +93,7 @@ export function MessagingThread({
         {activeConversation ? (
           <>
             <div className="p-4 border-b border-default">
-              <h3 className="font-semibold text-foreground">Conversation</h3>
+              <h3 className="font-semibold text-foreground">{copyText('workspace.conversation')}</h3>
               {activeConversation.listing && (
                 <p className="text-sm text-muted-foreground truncate">{activeConversation.listing.title}</p>
               )}

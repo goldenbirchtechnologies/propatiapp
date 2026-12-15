@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import {
@@ -40,6 +41,8 @@ export function SectionEmergencyContacts({
   error?: string;
   onSave: (values: ContactEntry[]) => void;
 }) {
+  const copyText = useTranslations();
+
   const [rows, setRows] = useState<ContactEntry[]>(initial);
 
   const patch = (index: number, key: keyof ContactEntry, value: string | null) =>
@@ -78,14 +81,14 @@ export function SectionEmergencyContacts({
               <div className="grid gap-3 sm:grid-cols-2">
                 <TextField
                   id={`ec-name-${index}`}
-                  label="Full name"
+                  label={copyText('common.fullName')}
                   value={row.name}
                   onChange={(v) => patch(index, 'name', v)}
                   required
                 />
                 <TextField
                   id={`ec-rel-${index}`}
-                  label="Relationship"
+                  label={copyText('common.relationship')}
                   value={row.relationship}
                   placeholder="Sister"
                   onChange={(v) => patch(index, 'relationship', v)}
@@ -93,7 +96,7 @@ export function SectionEmergencyContacts({
                 />
                 <TextField
                   id={`ec-phone-${index}`}
-                  label="Phone"
+                  label={copyText('common.phone')}
                   type="tel"
                   value={row.phone}
                   placeholder="+234 809 876 5432"
@@ -102,14 +105,14 @@ export function SectionEmergencyContacts({
                 />
                 <TextField
                   id={`ec-email-${index}`}
-                  label="Email"
+                  label={copyText('common.email')}
                   type="email"
                   value={row.email ?? ''}
                   onChange={(v) => patch(index, 'email', v || null)}
                 />
                 <TextAreaField
                   id={`ec-addr-${index}`}
-                  label="Address"
+                  label={copyText('common.address')}
                   className="sm:col-span-2"
                   rows={2}
                   value={row.address ?? ''}

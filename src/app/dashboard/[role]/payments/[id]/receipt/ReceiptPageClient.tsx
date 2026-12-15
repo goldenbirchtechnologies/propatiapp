@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useParams, useRouter } from 'next/navigation';
@@ -11,6 +12,8 @@ interface ReceiptPageClientProps {
 }
 
 export default function ReceiptPageClient({ transactionId }: ReceiptPageClientProps) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { role } = useParams<{ role: string }>();
   const { data: transaction, isLoading } = useTransaction(transactionId);
@@ -46,7 +49,7 @@ export default function ReceiptPageClient({ transactionId }: ReceiptPageClientPr
         <div className="mb-6 no-print">
           <Button variant="ghost" onClick={() => router.back()}>
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
+            {copyText('common.back')}
           </Button>
         </div>
         <Receipt transaction={transaction} />

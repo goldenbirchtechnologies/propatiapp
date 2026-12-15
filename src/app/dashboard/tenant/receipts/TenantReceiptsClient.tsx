@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowDownToLine, ArrowRight, Info } from 'lucide-react';
@@ -25,6 +26,8 @@ import {
 } from '@/lib/tenant-payments';
 
 export default function TenantReceiptsClient({ data }: { data: TenantFinanceData }) {
+  const copyText = useTranslations();
+
   const [currency, setCurrency] = useState('NGN');
   const [property, setProperty] = useState('');
   const [q, setQ] = useState('');
@@ -71,7 +74,7 @@ export default function TenantReceiptsClient({ data }: { data: TenantFinanceData
   return (
     <FinanceLayout
       view="receipts"
-      title="Receipts"
+      title={copyText('navigation.receipts')}
       description="Find and download receipts for confirmed payments."
       actions={
         <button
@@ -98,7 +101,7 @@ export default function TenantReceiptsClient({ data }: { data: TenantFinanceData
         >
           <ArrowDownToLine size={15} />
           {busy
-            ? 'Preparing…'
+            ? copyText('common.preparing')
             : selectedVisible.length
               ? `Download selected (${selectedVisible.length})`
               : 'Select receipts to download'}
@@ -147,7 +150,7 @@ export default function TenantReceiptsClient({ data }: { data: TenantFinanceData
           </label>
           <PropertySelect data={data} value={property} onChange={change(setProperty)} />
           <label className="finance-field">
-            From
+            {copyText('common.from')}
             <input
               type="date"
               value={from}
@@ -156,7 +159,7 @@ export default function TenantReceiptsClient({ data }: { data: TenantFinanceData
             />
           </label>
           <label className="finance-field">
-            To
+            {copyText('common.to')}
             <input
               type="date"
               value={to}
@@ -165,15 +168,15 @@ export default function TenantReceiptsClient({ data }: { data: TenantFinanceData
             />
           </label>
           <label className="finance-field">
-            Sort by
+            {copyText('discovery.sortBy')}
             <select value={sort} onChange={(e) => change(setSort)(e.target.value)}>
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
+              <option value="newest">{copyText('common.newestFirst')}</option>
+              <option value="oldest">{copyText('workspace.oldestFirst')}</option>
             </select>
           </label>
           {(q || property || from || to) && (
             <button className="finance-button small" onClick={clear}>
-              Clear filters
+              {copyText('common.clearFilters')}
             </button>
           )}
         </div>
@@ -190,7 +193,7 @@ export default function TenantReceiptsClient({ data }: { data: TenantFinanceData
           >
             {receipts.length ? (
               <button className="finance-button" onClick={clear}>
-                Clear filters
+                {copyText('common.clearFilters')}
               </button>
             ) : (
               <Link className="finance-button primary" href="/dashboard/tenant/payments">
@@ -210,8 +213,8 @@ export default function TenantReceiptsClient({ data }: { data: TenantFinanceData
                     </th>
                     <th>Property / receipt</th>
                     <th>Confirmed on</th>
-                    <th className="numeric">Amount</th>
-                    <th className="numeric">Actions</th>
+                    <th className="numeric">{copyText('common.amount')}</th>
+                    <th className="numeric">{copyText('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -248,7 +251,7 @@ export default function TenantReceiptsClient({ data }: { data: TenantFinanceData
                       <td>
                         <div className="finance-actions justify-end">
                           <button className="finance-button small" onClick={() => setPreview(p.id)}>
-                            View receipt
+                            {copyText('workflow.receipt')}
                           </button>
                           <DownloadButton
                             href={`/api/payments/transactions/${p.id}/receipt`}

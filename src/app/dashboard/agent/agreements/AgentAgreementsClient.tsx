@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import biz from '@/components/agent/workspace/business.module.css';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -235,6 +236,8 @@ function SigningProgress({ signed, total, progress }: { signed: number; total: n
 }
 
 export default function AgentAgreementsClient({ agreements }: { agreements: AgreementRecord[] }) {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const { toast } = useToast();
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
@@ -417,7 +420,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
   return (
     <div className="space-y-5">
       <AgentPageHeader
-        title="Agreements"
+        title={copyText('navigation.agreements')}
         description="Track drafts, approvals and signatures across your properties."
 
         actions={
@@ -425,14 +428,14 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
             icon={<FilePlus2 className="h-4 w-4" />}
             onClick={() => router.push('/dashboard/agent/agreements/new')}
           >
-            New agreement
+            {copyText('workspace.newAgreement')}
           </PrimaryAction>
         }
       />
 
       <AgentSummary label="Agreement overview">
         <AgentStatCard
-          label="Agreements"
+          label={copyText('navigation.agreements')}
           value={displayAgreements.length}
           icon={<FileText />}
           sublabel={`Across ${properties.length} propert${properties.length === 1 ? 'y' : 'ies'}`}
@@ -445,7 +448,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
           sublabel="Drafts and reviews"
         />
         <AgentStatCard
-          label="Awaiting signature"
+          label={copyText('operations.awaitingSignature')}
           value={awaitingSignature}
           icon={<PenLine />}
           sublabel="Issued or partly signed"
@@ -541,13 +544,13 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
           <div className="border-b border-zinc-200 p-4 dark:border-white/[0.08]">
             <div className={biz.toolbar}>
               <label className="relative min-w-0 flex-1">
-                <span className="sr-only">Search agreements</span>
+                <span className="sr-only">{copyText('operations.searchAgreements')}</span>
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
                 <input
                   type="search"
                   value={filters.search}
                   onChange={(event) => patchFilters('search', event.target.value)}
-                  placeholder="Search agreements"
+                  placeholder={copyText('operations.searchAgreements')}
                   className="h-10 w-full rounded-lg border border-zinc-200 bg-zinc-50 pl-9 pr-9 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-500 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-zinc-800/50 dark:text-white dark:focus:bg-zinc-900"
                 />
                 {filters.search ? (
@@ -555,7 +558,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                     type="button"
                     onClick={() => patchFilters('search', '')}
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-700 dark:hover:text-white"
-                    aria-label="Clear search"
+                    aria-label={copyText('workspace.clearSearch')}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -570,7 +573,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                   }
                   className="h-10 min-w-0 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-200"
                 >
-                  <option value="all">All categories</option>
+                  <option value="all">{copyText('common.allCategories')}</option>
                   {AGREEMENT_CATEGORIES.map((category) => (
                     <option key={category.id} value={category.id}>
                       {category.shortLabel}
@@ -583,7 +586,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                   onChange={(event) => patchFilters('status', event.target.value as FilterState['status'])}
                   className="h-10 min-w-0 rounded-lg border border-zinc-200 bg-white px-3 text-[13px] font-medium text-zinc-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-white/[0.08] dark:bg-zinc-900 dark:text-zinc-200"
                 >
-                  <option value="all">All statuses</option>
+                  <option value="all">{copyText('common.allStatuses')}</option>
                   {Object.entries(AGREEMENT_STATUS_LABELS).map(([value, label]) => (
                     <option key={value} value={value}>
                       {label} ({statusCounts[value as AgreementWorkflowStatus]})
@@ -601,7 +604,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                   }`}
                 >
                   <SlidersHorizontal className="h-4 w-4" />
-                  Filters
+                  {copyText('common.filters')}
                   {activeFilterCount > 0 ? (
                     <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                       {activeFilterCount}
@@ -614,7 +617,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
             {showFilters ? (
               <div className="mt-4 grid gap-3 border-t border-zinc-200 pt-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/[0.08]">
                 <FilterSelect
-                  label="Agreement type"
+                  label={copyText('operations.agreementType')}
                   value={filters.type}
                   onChange={(value) => patchFilters('type', value)}
                   options={[
@@ -623,7 +626,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                   ]}
                 />
                 <FilterSelect
-                  label="Property"
+                  label={copyText('common.property')}
                   value={filters.property}
                   onChange={(value) => patchFilters('property', value)}
                   options={[
@@ -644,7 +647,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                   ]}
                 />
                 <FilterSelect
-                  label="Transaction type"
+                  label={copyText('workflow.transaction')}
                   value={filters.transactionType}
                   onChange={(value) => patchFilters('transactionType', value)}
                   options={[
@@ -656,7 +659,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                   ]}
                 />
                 <FilterSelect
-                  label="Signing status"
+                  label={copyText('operations.signingStatus')}
                   value={filters.signing}
                   onChange={(value) => patchFilters('signing', value as FilterState['signing'])}
                   options={[
@@ -706,7 +709,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
             <AgentEmptyState
               icon={<FolderOpen className="h-8 w-8" />}
               title={
-                displayAgreements.length === 0 ? 'No agreements yet' : 'No agreements match these filters'
+                displayAgreements.length === 0 ? copyText('operations.noAgreementsYet') : 'No agreements match these filters'
               }
               description={
                 displayAgreements.length === 0
@@ -719,11 +722,11 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                     onClick={() => router.push('/dashboard/agent/agreements/new')}
                     icon={<FilePlus2 className="h-4 w-4" />}
                   >
-                    Create agreement
+                    {copyText('workspace.createAgreement')}
                   </PrimaryAction>
                 ) : (
                   <Button variant="outline" onClick={clearFilters}>
-                    Clear filters
+                    {copyText('common.clearFilters')}
                   </Button>
                 )
               }
@@ -742,7 +745,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                           scope="col"
                           className="px-4 py-3 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400"
                         >
-                          {heading || <span className="sr-only">Actions</span>}
+                          {heading || <span className="sr-only">{copyText('common.actions')}</span>}
                         </th>
                       )
                     )}
@@ -778,11 +781,11 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                           {agreement.tenant?.fullName || 'Party not assigned'}
                         </p>
                         <p className="mt-1 truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-                          Owner: {agreement.landlord?.fullName || 'Property owner'}
+                          Owner: {agreement.landlord?.fullName || copyText('common.propertyOwner')}
                         </p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-xs">
-                        <p>Created {readableDate(agreement.createdAt)}</p>
+                        <p>{copyText('common.created')} {readableDate(agreement.createdAt)}</p>
                         <p className="mt-1 text-muted-foreground">
                           {agreement.endDate
                             ? 'Expires ' + readableDate(agreement.endDate)
@@ -804,7 +807,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                           type="button"
                           onClick={() => openAgreement(agreement)}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 opacity-80 transition-colors hover:bg-zinc-100 hover:text-zinc-950 group-hover:opacity-100 dark:hover:bg-zinc-700 dark:hover:text-white"
-                          aria-label={`Actions for ${agreement.title}`}
+                          aria-label={copyText('workflow.actions', { value: agreement.title })}
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </button>
@@ -834,7 +837,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                       type="button"
                       onClick={() => openAgreement(agreement)}
                       className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                      aria-label={`Actions for ${agreement.title}`}
+                      aria-label={copyText('workflow.actions', { value: agreement.title })}
                     >
                       <MoreHorizontal className="h-4 w-4" />
                     </button>
@@ -847,25 +850,25 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                   </div>
                   <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
                     <div>
-                      <dt className="text-zinc-500 dark:text-zinc-400">Property</dt>
+                      <dt className="text-zinc-500 dark:text-zinc-400">{copyText('common.property')}</dt>
                       <dd className="mt-1 truncate font-medium text-zinc-800 dark:text-zinc-200">
                         {agreement.listing.title}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-zinc-500 dark:text-zinc-400">Counterparty</dt>
+                      <dt className="text-zinc-500 dark:text-zinc-400">{copyText('operations.counterparty')}</dt>
                       <dd className="mt-1 truncate font-medium text-zinc-800 dark:text-zinc-200">
-                        {agreement.tenant?.fullName || 'Not assigned'}
+                        {agreement.tenant?.fullName || copyText('common.notAssigned')}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-zinc-500 dark:text-zinc-400">Created</dt>
+                      <dt className="text-zinc-500 dark:text-zinc-400">{copyText('common.created')}</dt>
                       <dd className="mt-1 font-medium text-zinc-800 dark:text-zinc-200">
                         {readableDate(agreement.createdAt)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-zinc-500 dark:text-zinc-400">Expires</dt>
+                      <dt className="text-zinc-500 dark:text-zinc-400">{copyText('common.expires')}</dt>
                       <dd className="mt-1 font-medium text-zinc-800 dark:text-zinc-200">
                         {readableDate(agreement.endDate)}
                       </dd>
@@ -881,7 +884,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                       href={`/dashboard/agent/agreements/${agreement.id}`}
                       className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
                     >
-                      Open <ArrowUpRight className="h-3.5 w-3.5" />
+                      {copyText('common.open')} <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
                 </article>
@@ -892,7 +895,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
 
         <div className="flex flex-col gap-2 border-t border-zinc-200 px-4 py-3 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.08] dark:text-zinc-400">
           <span>
-            Showing {filtered.length} of {displayAgreements.length} agreements
+            {copyText('common.showing')} {filtered.length} of {displayAgreements.length} agreements
           </span>
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5" />
@@ -976,7 +979,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                     {['draft', 'extraction_review'].includes(selected.workflowStatus) ? (
                       <ActionRow
                         icon={<Send className="h-4 w-4" />}
-                        label="Submit for review"
+                        label={copyText('workspace.submitForReview')}
                         description="Route to the owner, legal team or company as required."
                         onClick={() => void runWorkflow('submit_review')}
                         disabled={Boolean(busyAction)}
@@ -1015,7 +1018,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                     ) ? (
                       <ActionRow
                         icon={<Upload className="h-4 w-4" />}
-                        label="Request correction"
+                        label={copyText('workflow.correction')}
                         description="Return the document for a tracked correction."
                         onClick={() => setCorrectionOpen(true)}
                       />
@@ -1035,7 +1038,7 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                     ) ? (
                       <ActionRow
                         icon={<Ban className="h-4 w-4" />}
-                        label="Cancel agreement"
+                        label={copyText('operations.cancelAgreement')}
                         description="Cancel this workflow. The audit history remains available."
                         onClick={() => void runWorkflow('cancel', 'Cancelled by agent')}
                         destructive
@@ -1056,19 +1059,19 @@ export default function AgentAgreementsClient({ agreements }: { agreements: Agre
                 {correctionOpen ? (
                   <>
                     <Button type="button" variant="outline" onClick={() => setCorrectionOpen(false)}>
-                      Back
+                      {copyText('common.back')}
                     </Button>
                     <Button
                       type="button"
                       onClick={() => void runWorkflow('request_correction', correctionNote)}
                       disabled={!correctionNote.trim() || Boolean(busyAction)}
                     >
-                      Request correction
+                      {copyText('workflow.correction')}
                     </Button>
                   </>
                 ) : (
                   <Button type="button" variant="outline" onClick={() => setSelected(null)}>
-                    Close
+                    {copyText('common.close')}
                   </Button>
                 )}
               </DialogFooter>

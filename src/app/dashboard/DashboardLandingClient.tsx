@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -7,6 +8,8 @@ import { Loader2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function DashboardLandingClient() {
+  const copyText = useTranslations();
+
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -111,9 +114,9 @@ export default function DashboardLandingClient() {
           </p>
         )}
         <div className="flex gap-3 mt-6">
-          <Button onClick={() => window.location.reload()}>Try again</Button>
+          <Button onClick={() => window.location.reload()}>{copyText('common.tryAgain')}</Button>
           <Button variant="outline" asChild>
-            <Link href="/sign-in">Back to sign in</Link>
+            <Link href="/sign-in">{copyText('authentication.backToSignIn')}</Link>
           </Button>
         </div>
       </div>

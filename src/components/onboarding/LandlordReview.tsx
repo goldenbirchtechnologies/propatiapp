@@ -1,3 +1,5 @@
+import { useStaticLabel } from '@/i18n/labels';
+import { useTranslations } from 'next-intl';
 import type { LandlordWorkspace } from '@/lib/landlord-profile/types';
 import { DOCUMENT_CATEGORY_LABELS } from '@/lib/landlord-profile/types';
 import { Check, CircleAlert } from 'lucide-react';
@@ -22,6 +24,9 @@ export default function LandlordReview({
   consent: Declaration;
   onConsent: (next: Declaration) => void;
 }) {
+  const copyText = useTranslations();
+  const localLabel = useStaticLabel();
+
   const { profile: p, portfolio, settlement, platformFees: fees, onboarding: o } = workspace;
   const summaries: Record<string, (string | number | null | undefined)[]> = {
     landlordPersonal: [p.fullName, p.primaryPhone, p.contactEmail],
@@ -49,12 +54,12 @@ export default function LandlordReview({
       p.taxJurisdiction,
     ],
     landlordPortfolio: [
-      portfolio.ownsProperties === false ? 'No properties yet' : portfolio.propertyCount,
+      portfolio.ownsProperties === false ? copyText('setup.noPropertiesYet') : portfolio.propertyCount,
       ...portfolio.portfolioCategories,
       ...portfolio.services,
     ],
     identity: [
-      o.identityVerified ? 'Identity verified' : 'Identity check pending',
+      o.identityVerified ? copyText('setup.identityVerified') : copyText('setup.identityCheckPending'),
       ...workspace.documents.map(
         (d) => DOCUMENT_CATEGORY_LABELS[d.category] + ' (' + d.status.replaceAll('_', ' ') + ')'
       ),
@@ -63,7 +68,7 @@ export default function LandlordReview({
       settlement.bankName,
       settlement.accountNumberMasked,
       settlement.accountName,
-      settlement.state === 'verified' ? 'Verified' : 'Payouts on hold',
+      settlement.state === 'verified' ? copyText('setup.verified') : copyText('setup.payoutsOnHold'),
       p.managementFeeType &&
         'Management fee ' +
           (p.managementFeeType === 'fixed'
@@ -80,18 +85,17 @@ export default function LandlordReview({
         role="status"
         className="rounded-xl bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100"
       >
-        <p className="font-semibold">{stateLabels[o.state]}</p>
+        <p className="font-semibold">{localLabel(stateLabels[o.state])}</p>
         {missing.length > 0 ? (
-          <p>Finish {missing.map((s) => s.title).join(', ')} to submit.</p>
+          <p>{copyText('setup.finishSectionsToSubmit', { sections: missing.map((s) => localLabel(s.title)).join(', ') })}</p>
         ) : o.pending.length ? (
           <p>
-            Still pending — {o.pending.join(', ')}. You can use your dashboard while we check these
-            details.
+            {copyText('setup.stillPendingItemsYouCanUseYourDashboardWhile', { items: o.pending.map(localLabel).join(', ') })}
           </p>
         ) : submitted ? (
-          <p>Your landlord profile is verified.</p>
+          <p>{copyText('setup.yourLandlordProfileIsVerified')}</p>
         ) : (
-          <p>Check each section and confirm your details below.</p>
+          <p>{copyText('setup.checkEachSectionAndConfirmYourDetailsBelow')}</p>
         )}
       </div>
       <div className="divide-y divide-zinc-200 dark:divide-white/10">
@@ -105,27 +109,29 @@ export default function LandlordReview({
                   <CircleAlert size={16} className="mt-1 shrink-0 text-amber-600" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-semibold">{step.title}</h3>
+                  <h3 className="text-sm font-semibold">{localLabel(step.title)}</h3>
                   <p className="mt-1 break-words text-sm text-muted-foreground">
-                    {summaries[step.id]?.filter(Boolean).join(' · ') || 'Details required'}
+                    {summaries[step.id]?.filter(Boolean).join(' · ') || copyText('setup.detailsRequired')}
                   </p>
                 </div>
                 <button
                   type="button"
-                  aria-label={'Edit ' + step.title}
+                  aria-label={copyText('setupSteps.editSection', { section: localLabel(step.title)! })}
                   className="rounded-md px-2 py-1 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950"
                   onClick={() => edit(i)}
                 >
-                  {step.done ? 'Edit' : 'Finish'}
+                  {step.done ? copyText('common.edit') : copyText('workflow.finish')}
                 </button>
               </div>
             )
         )}
       </div>
       <p className="rounded-lg bg-muted p-4 text-sm leading-relaxed">
-        Agency fee {Number((fees.agencyFeeRate * 100).toFixed(2))}% · Agreement fee{' '}
-        {Number((fees.agreementFeeRate * 100).toFixed(2))}% · Maintenance reserve{' '}
-        {fees.reservePercent}%. No fee is charged at submission.
+        {copyText('setup.agencyAgencyAgreementFeeAgreementMaintenanceReserveReserveNo', {
+                agency: Number((fees.agencyFeeRate * 100).toFixed(2)),
+                agreement: Number((fees.agreementFeeRate * 100).toFixed(2)),
+                reserve: fees.reservePercent,
+              })}
       </p>
       {!submitted && !missing.length && (
         <div className="grid gap-3 text-sm">
@@ -139,20 +145,20 @@ export default function LandlordReview({
               />
               <span>
                 {key === 'accurate' ? (
-                  'I confirm these details are accurate and I am authorised to submit them.'
+                  copyText('setup.iConfirmTheseDetailsAreAccurateAndIAm')
                 ) : key === 'terms' ? (
                   <>
-                    I agree to the{' '}
+                    {copyText('authentication.iAgreeToThe')}{' '}
                     <a className={link} href="/terms-of-agreement" target="_blank" rel="noreferrer">
-                      terms of agreement
+                      {copyText('setup.termsOfAgreement')}
                     </a>
                     .
                   </>
                 ) : (
                   <>
-                    I have read the{' '}
+                    {copyText('setup.iHaveReadThe')}{' '}
                     <a className={link} href="/privacy-policy" target="_blank" rel="noreferrer">
-                      privacy policy
+                      {copyText('setup.privacyPolicy')}
                     </a>
                     .
                   </>

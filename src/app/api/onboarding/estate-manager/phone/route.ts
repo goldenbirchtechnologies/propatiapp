@@ -1,3 +1,4 @@
+import { phoneCode } from '@/i18n/communication';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
         update: { onboardingDetails: next as Prisma.InputJsonValue },
       });
       try {
-        await sendSMS({ to: toSmsFormat(phone), message: `Your PropatiBox business phone code is ${code}. It expires in 5 minutes.` });
+        await sendSMS({ to: toSmsFormat(phone), message: await phoneCode(userId, code, 5, true) });
       } catch (error) {
         console.error('[estate-manager-onboarding] business phone SMS failed:', error);
         return NextResponse.json({ success: false, error: 'We could not send the verification code.' }, { status: 502 });

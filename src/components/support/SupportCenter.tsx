@@ -1,4 +1,6 @@
 'use client';
+import { supportStatuses, departmentLabel, supportPriority } from '@/i18n/support';
+import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -23,7 +25,7 @@ import {
   BriefcaseBusiness,
 } from 'lucide-react';
 import Architecture from '@/app/dashboard/landlord/_portfolio/Architecture';
-import { getDepartmentLabel, SUPPORT_DEPARTMENTS } from '@/lib/support';
+import { SUPPORT_DEPARTMENTS } from '@/lib/support';
 import s from './support.module.css';
 
 type TicketSummary = {
@@ -60,25 +62,7 @@ const icons = [
   ShieldCheck,
   Flag,
 ];
-const actions = [
-  { href: '/support/tickets/new', label: 'Create a ticket', icon: Ticket },
-  { href: '/support/tickets', label: 'Track requests', icon: FileText },
-  { href: '/support/contact', label: 'Contact support', icon: MessageSquare },
-  {
-    href: '/support/tickets/new?department=safety_fraud_disputes',
-    label: 'Report a problem',
-    icon: Flag,
-  },
-];
-const statusLabel: Record<string, string> = {
-  open: 'Open',
-  awaiting_support: 'Awaiting support',
-  awaiting_user: 'Awaiting your reply',
-  in_progress: 'In progress',
-  escalated: 'Escalated',
-  resolved: 'Resolved',
-  closed: 'Closed',
-};
+
 const priorityClass: Record<string, string> = {
   low: 'text-zinc-500',
   normal: 'text-zinc-600 dark:text-zinc-300',
@@ -95,6 +79,21 @@ export default function SupportCenter({
   articles: ArticleSummary[];
   faqs: FaqSummary[];
 }) {
+  const copyText = useTranslations();
+  const statusLabel = supportStatuses(copyText);
+  const actions = [
+    { href: '/support/tickets/new', label: copyText('workspace.createATicket'), icon: Ticket },
+    { href: '/support/tickets', label: copyText('support.trackRequests'), icon: FileText },
+    { href: '/support/contact', label: copyText('common.contactSupport'), icon: MessageSquare },
+    {
+      href: '/support/tickets/new?department=safety_fraud_disputes',
+      label: copyText('support.reportAProblem'),
+      icon: Flag,
+    },
+  ];
+
+  const regionTag = useLocale() + '-NG';
+
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [showResults, setShowResults] = useState(false);
@@ -121,9 +120,9 @@ export default function SupportCenter({
         <div className={s.intro}>
           <p>
             <LifeBuoy size={16} />
-            Support centre
+            {copyText('support.supportCentre')}
           </p>
-          <h1>How can we help?</h1>
+          <h1>{copyText('support.howCanWeHelp')}</h1>
           <form
             role="search"
             onSubmit={submitSearch}
@@ -143,10 +142,10 @@ export default function SupportCenter({
                 setQuery(event.target.value);
                 setShowResults(true);
               }}
-              aria-label="Search support"
-              placeholder="Search articles and guides"
+              aria-label={copyText('support.searchSupport')}
+              placeholder={copyText('support.searchArticlesAndGuides')}
             />
-            <button type="submit" disabled={!query.trim()} aria-label="Search">
+            <button type="submit" disabled={!query.trim()} aria-label={copyText('navigation.search')}>
               <ArrowRight size={19} />
             </button>
             {showResults && query.trim() && (
@@ -158,13 +157,13 @@ export default function SupportCenter({
                   </Link>
                 ))}
                 <Link href={'/support/knowledge-base?q=' + encodeURIComponent(query.trim())}>
-                  Search all guides for “{query.trim()}”<ArrowRight size={15} />
+                  {copyText('support.searchAllGuidesForValue', { value: query.trim() })}<ArrowRight size={15} />
                 </Link>
               </div>
             )}
           </form>
         </div>
-        <nav aria-label="Support actions" className={s.actions}>
+        <nav aria-label={copyText('support.supportActions')} className={s.actions}>
           {actions.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href}>
               <Icon size={18} />
@@ -177,7 +176,7 @@ export default function SupportCenter({
       <div className={s.columns}>
         <div>
           <section aria-labelledby="topics">
-            <h2 id="topics">Browse by topic</h2>
+            <h2 id="topics">{copyText('support.browseByTopic')}</h2>
             <div className={s.topics}>
               {SUPPORT_DEPARTMENTS.map((d, i) => {
                 const Icon = icons[i];
@@ -187,8 +186,8 @@ export default function SupportCenter({
                       <Icon size={18} />
                     </span>
                     <div>
-                      <h3>{d.label}</h3>
-                      <p>{d.description}</p>
+                      <h3>{copyText(`helpTopics.${d.key}`)}</h3>
+                      <p>{copyText(`helpTopics.${d.key}_description`)}</p>
                     </div>
                     <ChevronRight size={15} />
                   </Link>
@@ -198,9 +197,9 @@ export default function SupportCenter({
           </section>
           <section>
             <div className={s.heading}>
-              <h2>Common questions</h2>
+              <h2>{copyText('support.commonQuestions')}</h2>
               <Link href="/support/faqs">
-                All FAQs <ArrowRight size={15} />
+                {copyText('support.allFAQs')} <ArrowRight size={15} />
               </Link>
             </div>
             <div className={s.list}>
@@ -219,9 +218,9 @@ export default function SupportCenter({
         <aside>
           <section>
             <div className={s.heading}>
-              <h2>My requests</h2>
+              <h2>{copyText('support.myRequests')}</h2>
               <Link href="/support/tickets">
-                View all <ArrowRight size={15} />
+                {copyText('common.viewAll')} <ArrowRight size={15} />
               </Link>
             </div>
             <div className={s.list}>
@@ -231,8 +230,8 @@ export default function SupportCenter({
                     <div>
                       <h3>{ticket.subject}</h3>
                       <p>
-                        {ticket.reference} · {getDepartmentLabel(ticket.department)} ·{' '}
-                        {new Date(ticket.updatedAt).toLocaleDateString('en-NG', {
+                        {ticket.reference} · {departmentLabel(copyText, ticket.department)} ·{' '}
+                        {new Date(ticket.updatedAt).toLocaleDateString(regionTag, {
                           day: '2-digit',
                           month: 'short',
                         })}
@@ -240,7 +239,7 @@ export default function SupportCenter({
                       <p>
                         <strong>{statusLabel[ticket.status] ?? ticket.status}</strong> ·{' '}
                         <span className={priorityClass[ticket.priority]}>
-                          {ticket.priority} priority
+                          {copyText('common.priority')} · {supportPriority(copyText, ticket.priority)}
                         </span>
                       </p>
                     </div>
@@ -250,10 +249,10 @@ export default function SupportCenter({
               ) : (
                 <div className={s.empty}>
                   <Ticket size={26} />
-                  <h3>No support requests yet</h3>
-                  <p>Track replies and updates here after you submit a ticket.</p>
+                  <h3>{copyText('support.noSupportRequestsYet')}</h3>
+                  <p>{copyText('support.trackRepliesAndUpdatesHereAfterYouSubmitA')}</p>
                   <Link href="/support/tickets/new">
-                    Create a ticket <ArrowRight size={15} />
+                    {copyText('workspace.createATicket')} <ArrowRight size={15} />
                   </Link>
                 </div>
               )}
@@ -261,9 +260,9 @@ export default function SupportCenter({
           </section>
           <section>
             <div className={s.heading}>
-              <h2>Popular guides</h2>
+              <h2>{copyText('support.popularGuides')}</h2>
               <Link href="/support/knowledge-base">
-                Browse all <ArrowRight size={15} />
+                {copyText('support.browseAll')} <ArrowRight size={15} />
               </Link>
             </div>
             <div className={s.list}>
@@ -276,8 +275,8 @@ export default function SupportCenter({
                     <div>
                       <h3>{article.title}</h3>
                       <p>
-                        {article.readingTimeMinutes} min read ·{' '}
-                        {getDepartmentLabel(article.department)}
+                        {article.readingTimeMinutes} {copyText('support.minRead') + ' ·'}{' '}
+                        {departmentLabel(copyText, article.department)}
                       </p>
                     </div>
                   </Link>

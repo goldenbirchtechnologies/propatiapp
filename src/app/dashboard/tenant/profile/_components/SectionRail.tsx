@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { TenantSectionId, TenantSectionSummary } from '@/lib/tenant-profile/completion';
 import { sectionInfo, selectedSection } from '../profileSections';
@@ -12,12 +13,14 @@ interface SectionRailProps {
 }
 
 export function SectionRail({ completion, activeId, onSelect }: SectionRailProps) {
+  const copyText = useTranslations();
+
   const { completedCount, sections, percent } = completion;
   return (
-    <nav aria-label="Profile sections" className={styles.rail}>
+    <nav aria-label={copyText('discovery.profileSections')} className={styles.rail}>
       <div className={styles.railHeader}>
-        <p><strong>Profile completion</strong><span>{completedCount} of {sections.length}</span></p>
-        <progress aria-label="Profile completion" max={100} value={percent} />
+        <p><strong>{copyText('workspace.profileCompletion')}</strong><span>{completedCount} of {sections.length}</span></p>
+        <progress aria-label={copyText('workspace.profileCompletion')} max={100} value={percent} />
       </div>
       <ol>
         {sections.map(({ sectionId, done }) => {
@@ -32,7 +35,7 @@ export function SectionRail({ completion, activeId, onSelect }: SectionRailProps
               >
                 <Icon size={17} aria-hidden />
                 {label}
-                <span className="sr-only">{done ? 'Complete' : 'Incomplete'}</span>
+                <span className="sr-only">{done ? copyText('common.complete') : 'Incomplete'}</span>
                 <Status size={15} aria-hidden className={done ? styles.done : styles.pending} />
               </button>
             </li>

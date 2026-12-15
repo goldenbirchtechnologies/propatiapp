@@ -1,4 +1,5 @@
 'use client';
+import { useTranslations } from 'next-intl';
 import { AgentPageHeader, AgentSummary, AgentStatCard, Blank, ClearResults } from '../_lib/operations';
 import { account as ui, Records } from '../_lib/account';
 import Link from 'next/link';
@@ -52,6 +53,8 @@ type StatementRow = {
 };
 
 export default function AgentStatementsClient({ summary, platformTxns, walletTxns }: Props) {
+  const copyText = useTranslations();
+
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [period, setPeriod] = useState('90');
@@ -216,7 +219,7 @@ export default function AgentStatementsClient({ summary, platformTxns, walletTxn
   return (
     <div className={ui.page}>
       <AgentPageHeader
-        title="Statements"
+        title={copyText('navigation.statements')}
         description="Review credits, deductions and running balances for the selected period."
         actions={
           <>
@@ -224,10 +227,10 @@ export default function AgentStatementsClient({ summary, platformTxns, walletTxn
               <RefreshCw size={16} />
             </FinanceButton>
             <FinanceButton disabled={!filtered.length} onClick={exportCsv}>
-              <Download size={16} /> Export CSV
+              <Download size={16} /> {copyText('common.exportCsv')}
             </FinanceButton>
             <FinanceButton variant="primary" disabled={!filtered.length} onClick={() => window.print()}>
-              <Printer size={16} /> Print / Save PDF
+              <Printer size={16} /> {copyText('operations.printSavePDF')}
             </FinanceButton>
           </>
         }
@@ -315,7 +318,7 @@ export default function AgentStatementsClient({ summary, platformTxns, walletTxn
                   setPage(1);
                 }}
               >
-                <RefreshCw className="h-3.5 w-3.5" /> Reset
+                <RefreshCw className="h-3.5 w-3.5" /> {copyText('common.reset')}
               </FinanceButton>
             </div>
           </div>
@@ -346,10 +349,10 @@ export default function AgentStatementsClient({ summary, platformTxns, walletTxn
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <FinanceTableHead>
-                  <FinanceTh>Date / Reference</FinanceTh>
-                  <FinanceTh>Description</FinanceTh>
-                  <FinanceTh>Category</FinanceTh>
-                  <FinanceTh>Channel</FinanceTh>
+                  <FinanceTh>{copyText('operations.dateReference')}</FinanceTh>
+                  <FinanceTh>{copyText('common.description')}</FinanceTh>
+                  <FinanceTh>{copyText('common.category')}</FinanceTh>
+                  <FinanceTh>{copyText('common.channel')}</FinanceTh>
                   <FinanceTh align="right">Credit (NGN)</FinanceTh>
                   <FinanceTh align="right">Debit (NGN)</FinanceTh>
                   <FinanceTh align="right">Balance (NGN)</FinanceTh>
@@ -357,7 +360,7 @@ export default function AgentStatementsClient({ summary, platformTxns, walletTxn
                 <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                   {visible.map((r) => (
                     <FinanceTableRow key={r.key}>
-                      <FinanceTd label="Date / Reference">
+                      <FinanceTd label={copyText('operations.dateReference')}>
                         <div className="whitespace-nowrap font-medium text-zinc-900 dark:text-white">
                           {formatDate(r.date)}
                         </div>
@@ -365,17 +368,17 @@ export default function AgentStatementsClient({ summary, platformTxns, walletTxn
                           {r.reference}
                         </div>
                       </FinanceTd>
-                      <FinanceTd label="Description">
+                      <FinanceTd label={copyText('common.description')}>
                         <div className="max-w-[240px] truncate text-zinc-700 dark:text-zinc-300">
                           {r.description}
                         </div>
                       </FinanceTd>
-                      <FinanceTd label="Category">
+                      <FinanceTd label={copyText('common.category')}>
                         <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-white/[0.06] dark:text-zinc-300">
                           {r.category}
                         </span>
                       </FinanceTd>
-                      <FinanceTd label="Channel">
+                      <FinanceTd label={copyText('common.channel')}>
                         <div className="flex items-center gap-1.5">
                           <span className="h-2 w-2 rounded-full bg-primary" />
                           <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
@@ -435,8 +438,8 @@ export default function AgentStatementsClient({ summary, platformTxns, walletTxn
         <table>
           <thead>
             <tr>
-              <th>Date / Reference</th>
-              <th>Description</th>
+              <th>{copyText('operations.dateReference')}</th>
+              <th>{copyText('common.description')}</th>
               <th>Credit</th>
               <th>Debit</th>
               <th>Balance</th>

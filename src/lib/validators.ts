@@ -5,7 +5,17 @@ export const emailSchema = z.string().email('Invalid email address');
 export const phoneSchema = z.string().regex(/^\+?[0-9\s-]{10,15}$/, 'Invalid phone number');
 export const passwordSchema = z.string().min(8, 'Password must be at least 8 characters');
 export const urlSchema = z.string().url('Invalid URL');
-export const uuidSchema = z.string().uuid('Invalid ID format');
+/**
+ * IDs for records stored by Prisma. The current schema uses CUIDs, while
+ * UUIDs are accepted for backwards compatibility with older records.
+ */
+export const recordIdSchema = z.union([
+  z.string().cuid('Invalid ID format'),
+  z.string().uuid('Invalid ID format'),
+]);
+
+/** @deprecated Use recordIdSchema for database record IDs. */
+export const uuidSchema = recordIdSchema;
 export const paginationSchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),

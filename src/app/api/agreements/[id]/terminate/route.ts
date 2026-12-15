@@ -5,9 +5,10 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { AgreementStatus } from '@prisma/client';
 import { paystack } from '@/lib/paystack';
+import { recordIdSchema } from '@/lib/validators';
 
 const terminateAgreementSchema = z.object({
-  agreementId: z.string().uuid(),
+  agreementId: recordIdSchema,
   reason: z.string().min(10).max(500),
   noticeDays: z.number().int().positive().optional(),
 });

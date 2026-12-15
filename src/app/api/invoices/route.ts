@@ -3,6 +3,7 @@ import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { InvoiceType, InvoiceStatus } from '@prisma/client';
+import { recordIdSchema } from '@/lib/validators';
 
 const invoiceItemSchema = z.object({
   description: z.string().min(1),
@@ -11,9 +12,9 @@ const invoiceItemSchema = z.object({
 });
 
 const createInvoiceSchema = z.object({
-  tenantId: z.string().uuid().or(z.string().cuid()).optional(),
-  listingId: z.string().uuid().or(z.string().cuid()).optional(),
-  agreementId: z.string().uuid().optional(),
+  tenantId: recordIdSchema.optional(),
+  listingId: recordIdSchema.optional(),
+  agreementId: recordIdSchema.optional(),
   type: z.enum(['rent', 'service', 'utility', 'agreement', 'other']).default('rent'),
   amount: z.number().positive(),
   currency: z.string().default('NGN'),

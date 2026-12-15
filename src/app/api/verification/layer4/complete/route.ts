@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { z } from 'zod';
 import { verificationService } from '@/lib/verification';
+import { recordIdSchema } from '@/lib/validators';
 
 const completeInspectionSchema = z.object({
-  listingId: z.string().uuid(),
+  listingId: recordIdSchema,
   reportUrl: z.string().url(),
 });
 

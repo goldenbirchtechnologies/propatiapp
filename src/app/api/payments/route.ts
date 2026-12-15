@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
-import { paginationSchema } from '@/lib/validators';
+import { paginationSchema, recordIdSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
 import { TransactionStatus, TransactionType, UserRole } from '@prisma/client';
 import { z } from 'zod';
@@ -16,8 +16,8 @@ export async function GET(request: NextRequest) {
     const { page, limit, sort, order, ...filters } = paginationSchema.extend({
       status: z.enum(Object.values(TransactionStatus) as [string, ...string[]]).optional(),
       type: z.enum(Object.values(TransactionType) as [string, ...string[]]).optional(),
-      listingId: z.string().uuid().optional(),
-      agreementId: z.string().uuid().optional(),
+      listingId: recordIdSchema.optional(),
+      agreementId: recordIdSchema.optional(),
     }).parse(params);
 
     const skip = (page - 1) * limit;

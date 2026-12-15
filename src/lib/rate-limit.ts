@@ -1,17 +1,4 @@
-// Simple in-memory rate limiter for development
-// Can be swapped for @vercel/rate-limiter + @vercel/kv in production
-
-// ===========================================================================
-// PRODUCTION WARNING: The in-memory Map is invalid in serverless / edge
-// runtimes (Vercel Edge Functions, Node.js Workers, Lambda, Cloud Run, etc.).
-// Each invocation may land on a fresh isolate with no shared memory, so the
-// limit state is lost after every request.
-//
-// To harden for production, swap the underlying store without changing the
-// consumer API by using the exported stub createRateLimiterVercelKV() below
-// (or an Upstash / Redis equivalent).  No new external dependencies are
-// introduced in this file until you are ready to deploy.
-// ===========================================================================
+import { kv } from '@vercel/kv';
 
 interface RateLimitRecord {
   count: number;
@@ -19,20 +6,17 @@ interface RateLimitRecord {
 }
 
 const rateLimitStore = new Map<string, RateLimitRecord>();
-
-// Cleanup old entries every 5 minutes
-setInterval(() => {
+const cleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [key, record] of rateLimitStore.entries()) {
-    if (record.resetTime < now) {
-      rateLimitStore.delete(key);
-    }
+    if (record.resetTime < now) rateLimitStore.delete(key);
   }
 }, 5 * 60 * 1000);
+cleanupTimer.unref?.();
 
 export interface RateLimiterConfig {
-  windowMs: number; // Time window in milliseconds
-  max: number;      // Max requests per window
+  windowMs: number;
+  max: number;
 }
 
 export interface RateLimitResult {
@@ -50,118 +34,96 @@ export function createRateLimiter(config: RateLimiterConfig) {
       const record = rateLimitStore.get(key);
 
       if (!record || record.resetTime < now) {
-        // New window
-        rateLimitStore.set(key, {
-          count: 1,
-          resetTime: now + config.windowMs,
-        });
-        return {
-          success: true,
-          limit: config.max,
-          remaining: config.max - 1,
-          reset: now + config.windowMs,
-        };
+        rateLimitStore.set(key, { count: 1, resetTime: now + config.windowMs });
+        return { success: true, limit: config.max, remaining: config.max - 1, reset: now + config.windowMs };
       }
 
       if (record.count >= config.max) {
-        return {
-          success: false,
-          limit: config.max,
-          remaining: 0,
-          reset: record.resetTime,
-        };
+        return { success: false, limit: config.max, remaining: 0, reset: record.resetTime };
       }
 
       record.count++;
-      return {
-        success: true,
-        limit: config.max,
-        remaining: config.max - record.count,
-        reset: record.resetTime,
-      };
+      return { success: true, limit: config.max, remaining: config.max - record.count, reset: record.resetTime };
     },
   };
 }
 
-// ---------------------------------------------------------------------------
-// ── Vercel KV stub (drop-in production replacement) ────────────────────────
-// Install: npm install @vercel/kv
-// Configure your Vercel KV store in the Vercel dashboard.
-//
-// Returns the same `{ limit(): Promise<RateLimitResult> }` shape as
-// createRateLimiter, so withRateLimit can pivot between drivers with a
-// single env flag (e.g. RATE_LIMIT_DRIVER=vercel_kv) without changing
-// downstream call sites.
-// ---------------------------------------------------------------------------
-
 export type RateLimiterDriver = 'memory' | 'vercel_kv';
 
-export async function createRateLimiterVercelKV(config: RateLimiterConfig) {
-  // Documented production stub: keep this as a drop-in replacement once
-  // `@vercel/kv` is installed. Until then it intentionally throws so call
-  // sites can migrate to it behind an env flag without silent failures.
-  //
-  //   return {
-  //     async limit(key: string): Promise<RateLimitResult> {
-  //       const redisKey = `rate-limit:${key}`;
-  //       const current = await kv.get<number>(redisKey) ?? 0;
-  //
-  //       if (current >= config.max) {
-  //         const ttl = await kv.ttl(redisKey);
-  //         return {
-  //           success: false,
-  //           limit: config.max,
-  //           remaining: 0,
-  //           reset: Date.now() + (ttl ?? config.windowMs / 1000) * 1000,
-  //         };
-  //       }
-  //
-  //       const remaining = config.max - current - 1;
-  //       if (current === 0) {
-  //         await kv.set(redisKey, 1, { ex: Math.ceil(config.windowMs / 1000) });
-  //       } else {
-  //         await kv.incr(redisKey);
-  //       }
-  //
-  //       return {
-  //         success: true,
-  //         limit: config.max,
-  //         remaining,
-  //         reset: Date.now() + config.windowMs,
-  //       };
-  //     },
-  //   };
-  //
-  throw new Error(
-    'Vercel KV rate limiter not yet implemented — install @vercel/kv and uncomment the example above.'
-  );
+export function createRateLimiterVercelKV(config: RateLimiterConfig) {
+  const redisKey = (key: string) => `propati:rate-limit:${config.windowMs}:${config.max}:${key}`;
+  const failClosed = (reset = Date.now() + config.windowMs): RateLimitResult => ({
+    success: false,
+    limit: config.max,
+    remaining: 0,
+    reset,
+  });
+
+  return {
+    async limit(key: string): Promise<RateLimitResult> {
+      const now = Date.now();
+      try {
+        // INCR is atomic in Redis. The first request establishes the window;
+        // subsequent requests only increment the existing counter.
+        const keyName = redisKey(key);
+        const count = Number(await kv.incr(keyName));
+        let ttl = Number(await kv.ttl(keyName));
+        if (count === 1 || ttl < 0) {
+          await kv.expire(keyName, Math.ceil(config.windowMs / 1000));
+          ttl = Math.ceil(config.windowMs / 1000);
+        }
+        const reset = now + Math.max(ttl, 1) * 1000;
+
+        if (count > config.max) return failClosed(reset);
+        return {
+          success: true,
+          limit: config.max,
+          remaining: Math.max(config.max - count, 0),
+          reset,
+        };
+      } catch (error) {
+        console.error('[rate-limit] Vercel KV request failed:', error);
+        // Never silently fall back to per-instance memory in production.
+        if (process.env.NODE_ENV === 'production') return failClosed();
+        return { success: true, limit: config.max, remaining: config.max - 1, reset: now + config.windowMs };
+      }
+    },
+  };
 }
 
-// General API rate limiter: 100 requests per minute
-export const apiRateLimiter = createRateLimiter({
-  windowMs: 60 * 1000, // 1 minute
-  max: 100,
-});
+function createUnavailableRateLimiter(config: RateLimiterConfig) {
+  return {
+    async limit(): Promise<RateLimitResult> {
+      return { success: false, limit: config.max, remaining: 0, reset: Date.now() + config.windowMs };
+    },
+  };
+}
 
-// Stricter rate limiter for auth endpoints: 10 requests per minute
-export const authRateLimiter = createRateLimiter({
-  windowMs: 60 * 1000, // 1 minute
-  max: 10,
-});
+function createConfiguredRateLimiter(config: RateLimiterConfig) {
+  const driver = process.env.RATE_LIMIT_DRIVER as RateLimiterDriver | undefined;
+  const hasKv = Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
 
-// Webhook rate limiter: 50 requests per minute
-export const webhookRateLimiter = createRateLimiter({
-  windowMs: 60 * 1000,
-  max: 50,
-});
+  if (driver === 'vercel_kv' || hasKv) return createRateLimiterVercelKV(config);
+  if (process.env.NODE_ENV === 'production') {
+    console.error('[rate-limit] Production KV is not configured; rejecting rate-limited requests.');
+    return createUnavailableRateLimiter(config);
+  }
+  return createRateLimiter(config);
+}
+
+export const apiRateLimiter = createConfiguredRateLimiter({ windowMs: 60 * 1000, max: 100 });
+export const authRateLimiter = createConfiguredRateLimiter({ windowMs: 60 * 1000, max: 10 });
+export const webhookRateLimiter = createConfiguredRateLimiter({ windowMs: 60 * 1000, max: 50 });
 
 export async function withRateLimit(
   request: Request,
-  limiter: ReturnType<typeof createRateLimiter> = apiRateLimiter
+  limiter: ReturnType<typeof createRateLimiter> = apiRateLimiter,
 ): Promise<RateLimitResult> {
-  const ip = request.headers.get('x-forwarded-for') || 
-             request.headers.get('x-real-ip') || 
-             'anonymous';
+  const ip = (
+    request.headers.get('x-real-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0] ||
+    'anonymous'
+  ).trim();
   return limiter.limit(ip);
 }
 

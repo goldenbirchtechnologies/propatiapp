@@ -22,6 +22,9 @@
 | `CLOUDINARY_API_SECRET` | ❌ Never | ✅ Server only — can delete all files |
 | `DATABASE_URL` | ❌ Never | ✅ Server only — direct DB access |
 | `CLERK_WEBHOOK_SECRET` | ❌ Never | ✅ Server only |
+| `CRON_SECRET` | ❌ Never | ✅ Server only — protects scheduled jobs |
+| `KV_REST_API_TOKEN` | ❌ Never | ✅ Server only — shared rate-limit state |
+| `NEXT_PUBLIC_SENTRY_DSN` | ✅ Yes | ✅ Sentry DSN is designed to be public |
 
 **Rule:** Only variables prefixed `NEXT_PUBLIC_` reach the browser. All secrets are server-side only. Your codebase is clean — no hardcoded secrets found in any source file.
 
@@ -131,6 +134,12 @@ NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL  = /onboarding
 PAYSTACK_SECRET_KEY
 NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY
 PAYSTACK_WEBHOOK_SECRET
+CRON_SECRET
+RATE_LIMIT_DRIVER                  = vercel_kv
+KV_REST_API_URL
+KV_REST_API_TOKEN
+NEXT_PUBLIC_SENTRY_DSN
+SENTRY_TRACES_SAMPLE_RATE          = 0.1
 CLOUDINARY_CLOUD_NAME                = dvukqxabs
 CLOUDINARY_API_KEY                   = 341375281211525
 CLOUDINARY_API_SECRET                = (your secret)
@@ -155,6 +164,14 @@ Set scope: **Production** for live keys, **Preview** for test keys.
 
 ### 4.4 Deploy
 Click **Deploy**. First deploy ~3 minutes.
+
+### 4.5 Production security controls
+
+- Confirm `/api/health` returns `200` and reports `database: "ok"`.
+- Confirm `KV_REST_API_URL` and `KV_REST_API_TOKEN` are set in the Production environment; without them, rate-limited requests fail closed.
+- In Vercel Firewall/WAF, enable the managed ruleset and review the Events tab after the first production traffic window. Add an explicit rule for abusive `/api/*` traffic without blocking Paystack webhooks.
+- Confirm the response headers include HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Permissions-Policy`.
+- Confirm no `Access-Control-Allow-Origin: *` header is present on production responses.
 
 ---
 
@@ -205,6 +222,11 @@ Paystack → **Settings → API Keys & Webhooks**:
 - [ ] Test card: `5078 5078 5078 5078`, any future expiry, CVV `000`
 - [ ] Webhook fires → transaction status updates to `in_escrow`
 - [ ] Admin can release escrow
+
+### Scheduled jobs
+- [ ] `/api/cron/subscriptions` runs daily at `00:15 UTC` with the `CRON_SECRET` bearer token.
+- [ ] `/api/cron/paystack-reconcile` runs daily at `00:00 UTC` with the `CRON_SECRET` bearer token.
+- [ ] Vercel Function logs show both jobs completing successfully.
 
 ### Admin
 - [ ] `/admin` loads for admin role

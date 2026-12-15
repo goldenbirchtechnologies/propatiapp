@@ -1,4 +1,6 @@
 const withNextIntl = require('next-intl/plugin')('./src/i18n/request.ts');
+const { withSentryConfig } = require('@sentry/nextjs/config');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -37,4 +39,7 @@ const nextConfig = {
   },
 };
 
-module.exports = withNextIntl(nextConfig);
+module.exports = withSentryConfig(withNextIntl(nextConfig), {
+  silent: true,
+  disableLogger: true,
+});

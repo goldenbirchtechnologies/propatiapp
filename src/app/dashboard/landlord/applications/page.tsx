@@ -1,3 +1,4 @@
+import { verifiedTenantIds } from '@/lib/billing';
 import { attachments } from './attachments';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
@@ -86,6 +87,7 @@ export default async function LandlordApplicationsPage() {
     );
   }
 
+  const verifiedIds = await verifiedTenantIds(applications.map(a => a.tenant.id));
   const serialized = applications
     .filter((app) => app && app.listing && app.tenant)
     .map((app) => ({
@@ -109,6 +111,7 @@ export default async function LandlordApplicationsPage() {
       },
       tenant: {
         id: app.tenant?.id || '',
+        verifiedTenant: verifiedIds.has(app.tenant.id),
         fullName: app.tenant?.fullName || 'Tenant',
         email: app.tenant?.email || '',
         phone: app.tenant?.phone || null,

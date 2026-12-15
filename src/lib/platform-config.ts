@@ -5,38 +5,6 @@ const kobo = z.number().int().nonnegative();
 const rate = z.number().min(0).max(1);
 const rateRange = z.object({ default: rate, min: rate, max: rate });
 
-const tierSchema = z.object({
-  planId: z.string(),
-  name: z.string(),
-  priceMonthlyKobo: kobo.nullable(),
-  perUnitTiers: z
-    .array(
-      z.object({
-        minUnits: z.number().int(),
-        maxUnits: z.number().int().nullable(),
-        pricePerUnitMonthlyKobo: kobo.nullable(),
-        label: z.string(),
-      })
-    )
-    .optional(),
-  limits: z.record(z.number().nullable()),
-  features: z.record(z.boolean()),
-});
-
-const roleSchema = z.object({
-  free: tierSchema,
-  pro: tierSchema.optional(),
-  addOns: z
-    .record(
-      z.object({
-        name: z.string(),
-        priceOneTimeKobo: kobo.nullable(),
-        description: z.string(),
-      })
-    )
-    .optional(),
-});
-
 export const platformConfigSchema = z.object({
   version: z.number().int().positive(),
   currency: z.literal('NGN'),
@@ -99,16 +67,10 @@ export const platformConfigSchema = z.object({
       feeCapKobo: kobo,
     }),
   }),
-  entitlements: z.object({
-    landlord: roleSchema,
-    agent: roleSchema,
-    tenant: roleSchema,
-    estate_manager: roleSchema,
-  }),
+
 });
 
 export type PlatformConfig = z.infer<typeof platformConfigSchema>;
-export type RoleKey = keyof PlatformConfig['entitlements'];
 export type Vertical = keyof PlatformConfig['transactionFees'];
 
 export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = platformConfigSchema.parse(defaults);

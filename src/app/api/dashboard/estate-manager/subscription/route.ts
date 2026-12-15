@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { currentPlan, price } from '@/lib/plans';
 import { getSubscriptionPlans } from '@/lib/subscription';
 
 export async function GET(request: NextRequest) {
@@ -21,7 +22,11 @@ export async function GET(request: NextRequest) {
           select: { orgId: true, org: { select: { id: true } } },
         });
 
-    const orgId = request.nextUrl.searchParams.get('orgId') || ownedOrg?.id || membership?.orgId || membership?.org?.id;
+    const orgId =
+      request.nextUrl.searchParams.get('orgId') ||
+      ownedOrg?.id ||
+      membership?.orgId ||
+      membership?.org?.id;
 
     if (!orgId) {
       return NextResponse.json({
@@ -50,49 +55,10 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const [org, subscription, unitCount, teamMemberCount, billingTransactions] =
-      await Promise.all([
-        prisma.organisation.findUnique({
-          where: { id: orgId },
-          select: {
-            id: true,
-            name: true,
-            planTier: true,
-            maxUnits: true,
-            maxSeats: true,
-            billingEmail: true,
-            createdAt: true,
-          },
-        }),
-        prisma.orgSubscription.findUnique({
-          where: { orgId },
-        }),
-        prisma.unit.count({
-          where: { organizationId: orgId },
-        }),
-        prisma.orgMember.count({
-          where: { orgId, status: 'active', userId: { not: null } },
-        }),
-        prisma.transaction.findMany({
-          where: {
-            payerId: user.id,
-            type: 'subscription',
-            status: 'released',
-          },
-          orderBy: { createdAt: 'desc' },
-          take: 12,
-          select: {
-            id: true,
-            reference: true,
-            amount: true,
-            currency: true,
-            status: true,
-            createdAt: true,
-            description: true,
-          },
-        }),
-      ]);
-
+    const org = await prisma.organisation.findUnique({
+      where: { id: orgId },
+      select: { id: true, name: true, ownerId: true, billingEmail: true },
+    });
     if (!org) {
       return NextResponse.json({
         noOrg: true,
@@ -106,52 +72,59 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Map tier to plan key (growth -> professional)
-    const planKey = org.planTier === 'growth' ? 'professional' : org.planTier;
-    const planDetails = getSubscriptionPlans().find((p) => p.id === planKey) || null;
-
-    // Only settled transactions are receipts. A subscription record is not proof of payment.
-    const billingFromTransactions = billingTransactions.map((txn) => ({
-      id: txn.id,
-      date: txn.createdAt,
-      plan: subscription?.plan || org.planTier,
-      amount: Number(txn.amount) / 100,
-      status: txn.status === 'released' ? 'paid' : txn.status,
-      reference: txn.reference,
-      currency: txn.currency,
-      description: txn.description,
-      createdAt: txn.createdAt,
-    }));
-
-    const billingHistory = billingFromTransactions;
-
+    const userId = org.ownerId;
+    const [account, unitCount, teamMemberCount, invoices] = await Promise.all([
+      prisma.billingAccount.findUnique({ where: { userId } }),
+      prisma.unit.count({ where: { organizationId: orgId } }),
+      prisma.orgMember.count({ where: { orgId, status: 'active', userId: { not: null } } }),
+      userId === user.id || user.role === 'admin'
+        ? prisma.billingInvoice.findMany({
+            where: { userId, status: 'paid' },
+            orderBy: { createdAt: 'desc' },
+            take: 12,
+          })
+        : [],
+    ]);
+    const key = currentPlan('estate_manager', account)!;
+    const availablePlans = getSubscriptionPlans();
+    const planDetails = availablePlans.find((p) => p.id === key.slice(7).toLowerCase())!;
     return NextResponse.json({
       noOrg: false,
       org: {
-        id: org.id,
-        name: org.name,
-        planTier: org.planTier,
-        maxUnits: org.maxUnits,
-        maxSeats: org.maxSeats,
-        billingEmail: org.billingEmail,
+        ...org,
+        planTier: planDetails.id,
+        maxSeats: planDetails.maxTeamMembers,
+        maxUnits: planDetails.maxUnits,
       },
-      subscription: subscription
-        ? {
-            id: subscription.id,
-            plan: subscription.plan,
-            status: subscription.status,
-            amount: Number(subscription.amount) / 100,
-            currentPeriodStart: subscription.currentPeriodStart.toISOString(),
-            currentPeriodEnd: subscription.currentPeriodEnd.toISOString(),
-            nextBillingDate: subscription.nextBillingDate.toISOString(),
-            createdAt: subscription.createdAt.toISOString(),
-          }
-        : null,
       planDetails,
       unitCount,
       teamMemberCount,
-      billingHistory,
-      availablePlans: getSubscriptionPlans(),
+      availablePlans,
+      subscription:
+        account && key === account.plan
+          ? {
+              plan: key,
+              status:
+                account.cadence === 'trial'
+                  ? 'trialing'
+                  : account.end < new Date()
+                    ? 'past_due'
+                    : 'active',
+              amount: account.cadence === 'trial' ? 0 : price(key, account.cadence) / 100,
+              currentPeriodStart: account.start,
+              currentPeriodEnd: account.end,
+              nextBillingDate: account.autoRenew ? account.end : null,
+            }
+          : null,
+      billingHistory: invoices.map((b) => ({
+        id: b.reference,
+        reference: b.reference,
+        date: b.paidAt,
+        amount: (b.amount + b.vat) / 100,
+        currency: 'NGN',
+        status: 'paid',
+        plan: b.plan,
+      })),
     });
   } catch (error) {
     console.error('Estate Manager Subscription API error:', error);

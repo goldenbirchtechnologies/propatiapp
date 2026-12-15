@@ -1,3 +1,4 @@
+import { verifiedTenantIds } from '@/lib/billing';
 import { publicationIssues } from '@/lib/public-listing';
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile } from '@/lib/auth';
@@ -138,6 +139,7 @@ export default async function AgentApplicationsPage() {
     });
   }
 
+  const verifiedIds = await verifiedTenantIds(applications.map(a => a.tenant.id));
   const initialApplications: ApplicationRow[] = applications.map((a) => ({
     id: a.id,
     status: a.status,
@@ -163,6 +165,7 @@ export default async function AgentApplicationsPage() {
       : null,
     tenant: {
       id: a.tenant.id,
+      verifiedTenant: verifiedIds.has(a.tenant.id),
       fullName: a.tenant.fullName,
       email: a.tenant.email,
       phone: a.tenant.phone,

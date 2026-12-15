@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
 import { NextRequest, NextResponse } from 'next/server';
@@ -216,28 +217,6 @@ export async function PATCH(
       if (issues.length) return NextResponse.json({ error: 'Complete the listing before publication', issues }, { status: 422 });
     }
 
-    if (validated.status === 'active' && listing.status !== 'active') {
-      const activeListingCount = await prisma.listing.count({
-        where: { ownerId: user.id, status: 'active', id: { not: id } },
-      });
-
-      const subscription = await prisma.userSubscription.findFirst({
-        where: { userId: user.id, status: 'active' },
-        include: { plan: { select: { id: true, name: true, maxListings: true } } },
-        orderBy: { createdAt: 'desc' },
-      });
-
-      if (subscription && subscription.plan && subscription.plan.maxListings > 0 && activeListingCount >= subscription.plan.maxListings) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: `Active listing limit reached. Your ${subscription.plan.name} plan allows up to ${subscription.plan.maxListings} active listings.`,
-          },
-          { status: 403 }
-        );
-      }
-    }
-
     // Support partial updates for shortlet fields.
     // Flatten nested master-payload structures (floor_plan, pricing, location)
     // into top-level Prisma fields if provided.
@@ -282,22 +261,15 @@ export async function PATCH(
         },
       });
     } catch (error: unknown) {
+      const limitResponse = quotaError(error);
+      if (limitResponse) return limitResponse;
       console.warn('Shortlet listing update warning (missing Prisma fields?):', error);
-      const {
-        guests_count,
-        beds_count,
-        privacy_type,
-        property_structure,
-        booking_model,
-        weekend_pricing,
-        discounts,
-        highlights,
-        house_rules,
-        safety_disclosures,
-        kyc_compliance,
-        photos,
-        ...safeData
-      } = prismaData;
+      const safeData = { ...prismaData };
+      for (const field of [
+        'guests_count', 'beds_count', 'privacy_type', 'property_structure', 'booking_model',
+        'weekend_pricing', 'discounts', 'highlights', 'house_rules', 'safety_disclosures',
+        'kyc_compliance', 'photos',
+      ]) delete safeData[field];
       console.warn('Falling back to legacy fields only for shortlet listing update');
       updated = await prisma.listing.update({
         where: { id },
@@ -338,6 +310,8 @@ export async function PATCH(
       data: updated,
     });
   } catch (error: unknown) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('PATCH /api/listings/[id] error:', error);
 
     // Handle validation errors
@@ -472,6 +446,8 @@ export async function DELETE(
       message: `Listing "${listing.title}" deleted successfully`,
     });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('DELETE /api/listings/[id] error:', error);
     return NextResponse.json(
       { success: false, error: 'Internal server error' },

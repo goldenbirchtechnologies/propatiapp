@@ -6,6 +6,9 @@ node_modules
 # Testing
 coverage
 
+# Local billing QA includes database files and generated clients
+/tmp/billing-qa-1215/
+
 # Next.js
 .next/
 .next-*/

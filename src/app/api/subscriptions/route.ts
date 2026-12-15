@@ -1,167 +1,224 @@
-import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { withAuth, type AuthenticatedRequest, successResponse, errorResponse } from '@/lib/api-auth';
-import { SubscriptionStatus } from '@prisma/client';
+import { change, checkout, effectivePlan, usage, verifyBill } from '@/lib/billing';
+import { quotaError, BillingError, quote } from '@/lib/plans';
 
-/**
- * GET /api/subscriptions
- * Returns the current user's active subscription with plan details.
- */
+const roles = ['landlord', 'estate_manager', 'tenant', 'agent'] as const;
+const invoiceSelect = {
+  reference: true,
+  plan: true,
+  cadence: true,
+  amount: true,
+  vat: true,
+  status: true,
+  createdAt: true,
+  paidAt: true,
+  start: true,
+  end: true,
+};
+
 export async function GET(request: NextRequest) {
-  const authResult = await withAuth(request);
-  if (authResult instanceof NextResponse) return authResult;
-
-  try {
-    const subscription = await prisma.userSubscription.findFirst({
-      where: { userId: authResult.user.id },
-      include: {
-        plan: {
-          select: {
-            id: true,
-            name: true,
-            description: true,
-            priceMonthly: true,
-            priceYearly: true,
-            currency: true,
-            features: true,
-            maxListings: true,
-            maxUsers: true,
-            maxProperties: true,
-            supportLevel: true,
-          },
-        },
-      },
+  const auth = await withAuth(request, [...roles, 'admin']);
+  if (auth instanceof NextResponse) return auth;
+  const { id: userId, role } = auth.user;
+  if (role === 'admin') {
+    const invoices = await prisma.billingInvoice.findMany({
+      select: invoiceSelect,
       orderBy: { createdAt: 'desc' },
+      take: 100,
     });
-
-    return successResponse({ subscription });
-  } catch (error) {
-    console.error('User subscription fetch error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    const totals = await prisma.billingInvoice.groupBy({
+      by: ['plan'],
+      where: { status: 'paid' },
+      _sum: { amount: true, vat: true },
+      _count: true,
+    });
+    return NextResponse.json({ role, invoices, totals });
   }
+  const [account, current, counts, invoices, pending, searches, targets] = await Promise.all([
+    prisma.billingAccount.findUnique({
+      where: { userId },
+      select: {
+        plan: true,
+        cadence: true,
+        start: true,
+        end: true,
+        autoRenew: true,
+        authorization: true,
+        nextPlan: true,
+        nextCadence: true,
+        revision: true,
+      },
+    }),
+    effectivePlan(userId),
+    usage(userId),
+    prisma.billingInvoice.findMany({
+      where: { userId },
+      select: invoiceSelect,
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    }),
+    prisma.billingInvoice.findFirst({
+      where: { userId, status: 'pending' },
+      select: { reference: true, checkout: true, recurring: true, createdAt: true },
+    }),
+    role === 'tenant' ? prisma.savedSearch.findMany({ where: { userId } }) : [],
+    role === 'agent'
+      ? prisma.agentAssignment.findMany({
+          where: {
+            agentId: userId,
+            status: 'active',
+            listing: { status: 'active' },
+            AND: [
+              { OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: new Date() } }] },
+              { OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
+            ],
+          },
+          select: { listing: { select: { id: true, title: true } } },
+        })
+      : [],
+  ]);
+  return NextResponse.json({
+    role,
+    account: account && {
+      plan: account.plan,
+      cadence: account.cadence,
+      start: account.start,
+      end: account.end,
+      autoRenew: account.autoRenew,
+      canSchedule: !!account.authorization,
+      nextPlan: account.nextPlan,
+      nextCadence: account.nextCadence,
+    },
+    current,
+    counts,
+    invoices,
+    pending,
+    searches,
+    targets: targets.map((t) => t.listing),
+  });
 }
-
-/**
- * POST /api/subscriptions
- * Actions: create | upgrade | cancel
- * Body: { action: 'create', planId?: string } or { action: 'cancel' } or { action: 'upgrade', planId?: string }
- */
+const schema = z.object({
+  action: z.enum([
+    'trial',
+    'cancel',
+    'schedule',
+    'quote',
+    'checkout',
+    'verify',
+    'close',
+    'boost',
+    'save',
+    'remove',
+  ]),
+  plan: z.string().default(''),
+  cadence: z.string().default('monthly'),
+  maximum: z.number().int().nonnegative().default(0),
+  auto: z.boolean().default(false),
+  reference: z.string().max(150).default(''),
+  revision: z.number().int().default(0),
+  name: z.string().trim().max(80).default(''),
+  url: z.string().max(1000).default(''),
+});
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request);
-  if (authResult instanceof NextResponse) return authResult;
-
+  const auth = await withAuth(request, [...roles]);
+  if (auth instanceof NextResponse) return auth;
+  const user = auth.user,
+    userId = user.id;
   try {
-    const body = await request.json();
-    const action = body.action;
-
+    const { action, plan, cadence, auto, reference, revision, name, url, maximum } = schema.parse(
+      await request.json().catch(() => null),
+    );
     switch (action) {
-      case 'create':
-      case 'upgrade': {
-        const { planId } = body;
-        if (!planId || typeof planId !== 'string') {
-          return errorResponse('planId is required', 400);
-        }
-
-        const plan = await prisma.subscriptionPlan.findUnique({
-          where: { id: planId },
+      case 'verify':
+        return NextResponse.json({ status: await verifyBill(reference, userId) });
+      case 'close': {
+        const closed = await prisma.billingInvoice.updateMany({
+          where: { reference, userId, status: 'pending', checkout: { not: null } },
+          data: { status: 'closed', checkout: null },
         });
-
-        if (!plan) {
-          return errorResponse('Plan not found', 404);
-        }
-
-        if (!plan.isActive) {
-          return errorResponse('This plan is no longer active', 400);
-        }
-
-        const existingSub = await prisma.userSubscription.findFirst({
-          where: { userId: authResult.user.id },
-          orderBy: { createdAt: 'desc' },
+        if (!closed.count) throw new BillingError('This payment is already being processed.');
+        break;
+      }
+      case 'quote': {
+        const account = await prisma.billingAccount.findUnique({ where: { userId } });
+        const result = quote(user.role, account, plan, cadence, new Date());
+        return NextResponse.json({ ...result, revision: account?.revision ?? 0 });
+      }
+      case 'checkout':
+        return NextResponse.json(await checkout(user, plan, cadence, auto, revision, maximum));
+      case 'save': {
+        if (
+          user.role !== 'tenant' ||
+          !name ||
+          !/^\/(properties|listings|search|dashboard\/tenant\/search)(\?[^\\#]*)?$/.test(url)
+        )
+          throw new BillingError('Use a Propati search link and a name.');
+        await prisma.savedSearch.upsert({
+          where: { userId_url: { userId, url } },
+          create: { userId, url, name },
+          update: { name },
         });
-
-        // If upgrading, mark current as cancelled/ended
-        if (existingSub && action === 'upgrade') {
-          await prisma.userSubscription.update({
-            where: { id: existingSub.id },
-            data: {
-              status: SubscriptionStatus.cancelled,
-              cancelledAt: new Date(),
-              endedAt: new Date(),
-              cancelAtPeriodEnd: false,
+        break;
+      }
+      case 'remove':
+        await prisma.savedSearch.deleteMany({ where: { userId, id: reference } });
+        break;
+      case 'boost': {
+        if (user.role !== 'agent') throw new BillingError('Agents only.');
+        await prisma.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM listings WHERE id=${reference} FOR UPDATE`;
+          const now = new Date();
+          const assigned = await tx.agentAssignment.findFirst({
+            where: {
+              listingId: reference,
+              agentId: userId,
+              status: 'active',
+              listing: { status: 'active' },
             },
           });
-        }
-
-        const now = new Date();
-        const periodEnd = new Date();
-        periodEnd.setMonth(periodEnd.getMonth() + 1);
-
-        const subscription = await prisma.userSubscription.create({
-          data: {
-            userId: authResult.user.id,
-            planId: plan.id,
-            status: SubscriptionStatus.active,
-            currentPeriodStart: now,
-            currentPeriodEnd: periodEnd,
-            cancelAtPeriodEnd: false,
-          },
-          include: {
-            plan: {
-              select: {
-                id: true,
-                name: true,
-                description: true,
-                priceMonthly: true,
-                priceYearly: true,
-                currency: true,
-                features: true,
-              },
+          if (
+            !assigned ||
+            (assigned.effectiveFrom && assigned.effectiveFrom > now) ||
+            (assigned.effectiveUntil && assigned.effectiveUntil <= now)
+          )
+            throw new BillingError('An active assignment is required.');
+          if (
+            await tx.listingBoost.findFirst({
+              where: { listingId: reference, expiresAt: { gt: now } },
+            })
+          )
+            throw new BillingError('Already featured.');
+          await tx.listingBoost.create({
+            data: {
+              agentId: userId,
+              listingId: reference,
+              expiresAt: new Date(+now + 7 * 86400000),
             },
-          },
+          });
         });
-
-        return NextResponse.json(
-          { subscription },
-          { status: 201, statusText: action === 'upgrade' ? 'Plan upgraded successfully' : 'Subscription created successfully' }
-        );
+        break;
       }
-
-      case 'cancel': {
-        const existingSub = await prisma.userSubscription.findFirst({
-          where: { userId: authResult.user.id },
-          orderBy: { createdAt: 'desc' },
-        });
-
-        if (!existingSub) {
-          return errorResponse('No subscription found', 404);
-        }
-
-        if (existingSub.status === SubscriptionStatus.cancelled) {
-          return errorResponse('Subscription is already cancelled', 400);
-        }
-
-        const updated = await prisma.userSubscription.update({
-          where: { id: existingSub.id },
-          data: {
-            status: SubscriptionStatus.cancelled,
-            cancelledAt: new Date(),
-            endedAt: new Date(),
-            cancelAtPeriodEnd: false,
-          },
-        });
-
-        return successResponse({ subscription: updated }, 'Subscription cancelled');
-      }
-
       default:
-        return errorResponse('Invalid action. Use create, upgrade, or cancel.', 400);
+        await change(user, action, plan, cadence);
     }
-  } catch (error: unknown) {
-    console.error('User subscription action error:', error);
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      return errorResponse('You already have an active subscription for this plan', 409);
-    }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ success: true });
+  } catch (e) {
+    return (
+      quotaError(e) ??
+      NextResponse.json(
+        {
+          error:
+            e instanceof BillingError
+              ? e.message
+              : e instanceof z.ZodError
+                ? 'Invalid request.'
+                : 'Unable to confirm your request. Check your payment status before retrying.',
+        },
+        { status: e instanceof BillingError || e instanceof z.ZodError ? 400 : 503 },
+      )
+    );
   }
 }

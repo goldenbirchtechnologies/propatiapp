@@ -82,6 +82,7 @@ export type ApplicationRow = {
     listingType: string;
   } | null;
   tenant: {
+    verifiedTenant?: boolean;
     id: string;
     fullName: string;
     email: string;
@@ -485,7 +486,7 @@ export default function AgentApplicationsClient({
                                 </span>
                                 <div className="flex flex-col min-w-0">
                                   <span className="font-medium text-zinc-900 dark:text-white truncate flex items-center gap-1.5">
-                                    {a.tenant.fullName}
+                                    {a.tenant.fullName} {a.tenant.verifiedTenant && <span className="text-xs text-primary">Verified Tenant</span>}
                                     <BadgeCheck className="h-3.5 w-3.5 text-primary dark:text-[#4edea3] shrink-0" />
                                   </span>
                                   <span className="text-xs text-zinc-500 dark:text-zinc-400 truncate">

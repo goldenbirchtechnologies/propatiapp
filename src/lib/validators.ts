@@ -396,7 +396,6 @@ export const transactionTypeSchema = z.enum([
   'caution',
   'sale',
   'short_let',
-  'subscription',
   'service_charge',
 ]);
 export const transactionStatusSchema = z.enum(['pending', 'in_escrow', 'released', 'failed', 'refunded']);
@@ -556,7 +555,7 @@ export const createOrganisationSchema = z.object({
   billingEmail: emailSchema.optional(),
   address: z.string().optional(),
   cacNumber: z.string().optional(),
-  planTier: orgPlanTierSchema.default('starter'),
+
 });
 
 export const subscribeOrgSchema = z.object({

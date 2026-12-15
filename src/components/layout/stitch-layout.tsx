@@ -60,6 +60,7 @@ const footerGroups = [
       ["Mortgage calculators", "/mortgage-calculator"],
       ["Find an agent", "/find-agent"],
       ["Verification", "/verification"],
+      ["Pricing", "/pricing"],
       ["How it works", "/how-it-works"],
     ],
   },
@@ -114,6 +115,7 @@ function isActive(pathname: string, href: string) {
 }
 
 const resources = [
+  { href: "/pricing", label: "Pricing", icon: Calculator },
   { href: "/verification", label: "Property verification", icon: BadgeCheck },
   { href: "/how-it-works", label: "How it works", icon: BookOpen },
   { href: "/compare", label: "Compare properties", icon: Scale },

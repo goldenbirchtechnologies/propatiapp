@@ -1,3 +1,4 @@
+import { requirePlan } from '@/lib/entitlements';
 import { ElectricityAssignmentKind, Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -225,6 +226,13 @@ export async function POST(request: NextRequest) {
   if (!location) return NextResponse.json({ error: 'Property access could not be verified' }, { status: 403 });
 
   try {
+    if (user.role === 'estate_manager') {
+      const unit = location.unitId ? await prisma.unit.findUnique({
+        where: {id: location.unitId}, select:{organization:{select:{ownerId:true}}}
+      }) : null;
+      const denied = await requirePlan(unit?.organization?.ownerId ?? user.id, 'ESTATE_GROWTH');
+      if (denied) return denied;
+    }
     const duplicate = await prisma.electricityMeter.findFirst({ where: { meterNumber, disco } });
     if (duplicate) return NextResponse.json({ error: 'This meter number is already registered for this DisCo' }, { status: 409 });
 

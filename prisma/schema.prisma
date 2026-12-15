@@ -234,6 +234,7 @@ enum NotificationType {
 }
 
 enum OrgPlanTier {
+  free
   starter
   growth
   enterprise
@@ -1755,9 +1756,9 @@ model Organisation {
   cacNumber          String?     @map("cac_number")
   verified           Boolean     @default(false)
   verifiedAt         DateTime?   @map("verified_at")
-  planTier           OrgPlanTier @default(starter) @map("plan_tier")
-  maxUnits           Int         @default(20) @map("max_units")
-  maxSeats           Int         @default(1) @map("max_seats")
+  planTier           OrgPlanTier @default(free) @map("plan_tier")
+  maxUnits           Int         @default(15) @map("max_units")
+  maxSeats           Int         @default(2) @map("max_seats")
   maintenanceApprovalThreshold Decimal @default(0) @map("maintenance_approval_threshold") @db.Decimal(12, 2)
   paystackCustomerId String?     @map("paystack_customer_id")
   createdAt          DateTime    @default(now()) @map("created_at")
@@ -3416,6 +3417,65 @@ model LawyerDocument {
 
   @@unique([engagementId, documentId])
   @@map("lawyer_documents")
+}
+
+/// One payer per portfolio. Old subscription records remain available for audit.
+model BillingAccount {
+  userId String @id
+  plan String
+  cadence String
+  start DateTime @db.Timestamptz(3)
+  end DateTime @db.Timestamptz(3)
+  trialUsed Boolean @default(false)
+  autoRenew Boolean @default(false)
+  nextPlan String?
+  nextCadence String?
+  authorization String?
+  email String?
+  customer String?
+  revision Int @default(0)
+  @@index([autoRenew, end])
+  @@map("billing_accounts")
+}
+
+model BillingInvoice {
+  reference String @id
+  userId String
+  plan String
+  cadence String
+  amount Int
+  vat Int
+  start DateTime @db.Timestamptz(3)
+  end DateTime @db.Timestamptz(3)
+  status String @default("pending")
+  revision Int
+  email String
+  recurring Boolean
+  providerId String? @unique
+  checkout String?
+  paidAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+  @@map("billing_invoices")
+}
+
+model SavedSearch {
+  id String @id @default(cuid())
+  userId String
+  url String
+  name String
+  @@unique([userId,url])
+  @@map("saved_searches")
+}
+
+model ListingBoost {
+  id String @id @default(cuid())
+  agentId String
+  listingId String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  @@index([agentId, createdAt])
+  @@map("listing_boosts")
 }
 
 model SubscriptionPlan {

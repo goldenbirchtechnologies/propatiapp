@@ -200,6 +200,7 @@ export default function AddListingClient({
   const [submitting, setSubmitting] = useState(false);
   const [photosFailed, setPhotosFailed] = useState(false);
   const [errorDialog, setErrorDialog] = useState<string | null>(null);
+  const [planLimit, setPlanLimit] = useState(false);
   const [successRoute, setSuccessRoute] = useState<string | null>(null);
 
   const [showReviewErrors, setShowReviewErrors] = useState(false);
@@ -599,6 +600,7 @@ export default function AddListingClient({
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => null);
+      setPlanLimit(data?.code === 'FEATURE_GATED');
       if (!res.ok)
         throw new Error(data?.message || data?.error || 'We could not save this listing.');
       if (images.length) await uploadImages(data.id).catch(() => setPhotosFailed(true));
@@ -1397,9 +1399,9 @@ export default function AddListingClient({
       </Editor>
       <ErrorDialog
         open={Boolean(errorDialog)}
-        onOpenChange={(open) => !open && setErrorDialog(null)}
+        onOpenChange={(open) => { if (!open) { setErrorDialog(null); setPlanLimit(false); } }}
         title="Could not save listing"
-        description={errorDialog || 'Review the listing details and try again.'}
+        description={planLimit ? <>{errorDialog} <a className="underline" href="/subscription" target="_blank" rel="noopener noreferrer">Review plans</a></> : errorDialog || 'Review the listing details and try again.'}
       />
       <SuccessDialog
         open={Boolean(successRoute)}

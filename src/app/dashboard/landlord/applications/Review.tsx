@@ -45,6 +45,7 @@ export interface Application {
     images: { url: string }[];
   };
   tenant: {
+    verifiedTenant?: boolean;
     id: string;
     fullName: string;
     email: string;

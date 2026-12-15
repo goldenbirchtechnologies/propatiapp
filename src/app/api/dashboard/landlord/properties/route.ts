@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { assertOnboarded } from '@/lib/onboarding/guard';
@@ -128,6 +129,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: listing }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Landlord properties POST error:', error);
     if (error instanceof Error && error.name === 'ZodError') {
       return NextResponse.json({ error: 'Invalid request body', details: error }, { status: 400 });

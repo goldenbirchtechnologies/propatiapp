@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ActiveOrganizationProvider } from '@/contexts/ActiveOrganizationContext';
 import Agreements from '@/app/dashboard/estate-manager/agreements/EstateManagerAgreementsClient';
 import Subscription from '@/app/dashboard/estate-manager/subscription/page';
-import { getSubscriptionPlans } from '@/lib/subscription';
 import { renderToStaticMarkup } from './render-localized';
 
 describe('estate manager records', () => {
@@ -59,15 +58,11 @@ describe('estate manager records', () => {
       maxUnits: 50,
     };
     const client = new QueryClient();
-    const availablePlans = getSubscriptionPlans();
-    client.setQueryData(['estate-settings', 'subscription', org.id], {
-      org,
-      unitCount: 12,
-      teamMemberCount: 3,
-      availablePlans,
-      planDetails: availablePlans.find((plan) => plan.id === 'professional'),
-      subscription: { amount: 60000, status: 'active' },
-      billingHistory: [],
+    client.setQueryData(['my-billing', 'test_user'], {
+      role: 'estate_manager',
+      current: 'ESTATE_GROWTH',
+      counts: { units: 12, seats: 3 },
+      invoices: [],
     });
     const html = renderToStaticMarkup(
       <QueryClientProvider client={client}>
@@ -76,7 +71,8 @@ describe('estate manager records', () => {
         </ActiveOrganizationProvider>
       </QueryClientProvider>
     );
-    expect(html).toMatch(/data-current="true"[^>]*><header><h3>Professional/);
+    expect(html).toContain('Growth')
+    expect(html).toContain('12 / 250')
     expect(html).toContain('No settled subscription payments yet.');
     expect(html).not.toContain('/payments/');
   });

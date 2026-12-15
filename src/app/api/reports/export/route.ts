@@ -1,3 +1,4 @@
+import {requirePlan} from '@/lib/entitlements'
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { z } from 'zod';
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
     const raw = Object.fromEntries(searchParams.entries());
 
     const validated = reportExportSchema.parse(raw);
+    if(user.role==='landlord'){const denied=await requirePlan(user.id,'LANDLORD_PRO');if(denied)return denied}
 
     const fromDate = new Date(validated.from);
     const toDate = new Date(validated.to);
@@ -60,7 +62,7 @@ export async function GET(request: NextRequest) {
 
     // PDF
     const pdfBuffer = await buildPDFBuffer(report);
-    return new NextResponse(pdfBuffer, {
+    return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',

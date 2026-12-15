@@ -1,3 +1,5 @@
+import {requirePlan} from '@/lib/entitlements'
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -51,6 +53,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'The selected unit is outside your assignment scope' }, { status: 403 });
       }
     }
+    if(input.nextFollowUpAt){const denied=await requirePlan(user.id,'AGENT_PRO');if(denied)return denied}
     const lead = await prisma.agentLead.create({
       data: {
         agentId: user.id,
@@ -71,6 +74,8 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ success: true, data: lead }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     if (error instanceof z.ZodError) return NextResponse.json({ error: 'Invalid lead details', details: error.flatten() }, { status: 400 });
     console.error('Agent lead create error:', error);
     return NextResponse.json({ error: 'Unable to create lead' }, { status: 500 });

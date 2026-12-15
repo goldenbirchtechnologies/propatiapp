@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -29,6 +30,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     return NextResponse.json({ success: true, data: { id: invite.id, email: invite.email, role: invite.role, organisationName: invite.org.name, permissions: invite.permissions, scope: invite.scope, propertyIds: invite.propertyIds, includeFutureProperties: invite.includeFutureProperties, message: invite.invitationMessage, expiresAt: invite.invitationExpiresAt } });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Organization invitation GET error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
@@ -58,6 +61,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     });
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Organization invitation accept error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

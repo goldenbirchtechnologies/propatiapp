@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { z } from 'zod';
@@ -120,18 +121,11 @@ export async function PATCH(
       website: z.string().url().or(z.literal('')).nullable().optional(),
       description: z.string().max(2000).nullable().optional(),
       cacNumber: z.string().optional(),
-      planTier: z.enum(['starter', 'growth', 'enterprise']).optional(),
     });
 
     const validated = updateSchema.parse(body);
 
-    // Calculate new limits if plan changed
-    const updateData: Record<string, unknown> = { ...validated };
-    if (validated.planTier) {
-      updateData.maxUnits = validated.planTier === 'starter' ? 20 : validated.planTier === 'growth' ? 100 : -1;
-      updateData.maxSeats = validated.planTier === 'starter' ? 1 : validated.planTier === 'growth' ? 5 : -1;
-    }
-
+    const updateData = validated;
     const updated = await prisma.organisation.update({
       where: { id },
       data: updateData,
@@ -139,6 +133,8 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Org PATCH error:', error);
     if (error instanceof Error && error.name === 'ZodError') {
       return NextResponse.json({ error: 'Invalid request body', details: error }, { status: 400 });

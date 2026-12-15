@@ -65,6 +65,17 @@ export async function POST(request: NextRequest) {
 
   try {
     const reference = event.data?.reference;
+    if (typeof reference === 'string' && reference.startsWith('PBILL-')) {
+      if (event.event === 'charge.success' || event.event === 'charge.failed') {
+        const { verifyBill } = await import('@/lib/billing');
+        // Late failure notifications must not override a settled payment.
+        const status = await verifyBill(reference);
+        if (status === 'pending') {
+          return NextResponse.json({ received: false }, { status: 503 });
+        }
+      }
+      return NextResponse.json({ received: true });
+    }
     if (typeof reference === 'string' && canCheckStatus(reference)) {
       const deposit = reference.startsWith('wdep-');
       const prefix = deposit ? 'charge.' : 'transfer.';

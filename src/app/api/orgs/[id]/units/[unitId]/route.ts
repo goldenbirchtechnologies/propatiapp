@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { z } from 'zod';
@@ -63,13 +64,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     prisma.unitInventoryItem.findMany({ where: { unitId }, select: { id: true, name: true, category: true, quantity: true, condition: true, serialNumber: true, acquiredAt: true, replacementNotes: true }, orderBy: [{ category: 'asc' }, { name: 'asc' }], take: 100 }),
   ]);
   const publication = await Promise.all(listings.map(async (listing) => {
-    const [otherActive, subscription] = await Promise.all([
-      prisma.listing.count({ where: { unitId, status: 'active', id: { not: listing.id } } }),
-      prisma.userSubscription.findFirst({ where: { userId: listing.ownerId, status: 'active' }, include: { plan: { select: { maxListings: true, name: true } } }, orderBy: { createdAt: 'desc' } }),
-    ]);
-    const activeByOwner = subscription?.plan && subscription.plan.maxListings > 0
-      ? await prisma.listing.count({ where: { ownerId: listing.ownerId, status: 'active', id: { not: listing.id } } })
-      : 0;
+    const otherActive=await prisma.listing.count({ where: { unitId, status: 'active', id: { not: listing.id } } });
     const readinessIssues = [
       ...publicationIssues(listing),
       ...(!listing.images.length ? ['Add at least one listing photograph.'] : []),
@@ -77,11 +72,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ...(!unit.building || unit.building.isArchived || unit.building.operationalStatus !== 'operational' || unit.occupancy !== 'VACANT' || unit.status !== 'AVAILABLE' || !['vacant', 'available'].includes(unit.occupancyState) ? ['Make the unit vacant and available in an operational building.'] : []),
       ...(['rejected', 'frozen'].includes(listing.verification?.overallStatus || '') ? ['Resolve listing verification before publication.'] : []),
       ...(listing.status !== 'active' && otherActive ? ['Another listing for this unit is already published.'] : []),
-      ...(listing.status !== 'active' && subscription?.plan && subscription.plan.maxListings > 0 && activeByOwner >= subscription.plan.maxListings ? [`Active listing limit reached for the ${subscription.plan.name} plan.`] : []),
     ];
     // Seven shared field checks plus photo, unit, availability, verification,
-    // active listing and subscription checks; shortlets and rent add their terms.
-    const readinessTotal = 13 + (listing.listingType === 'short_let' ? 2 : listing.listingType === 'rent' ? 1 : 0);
+    // and another active listing. Shortlets and rent add their own terms.
+    const readinessTotal = 12 + (listing.listingType === 'short_let' ? 2 : listing.listingType === 'rent' ? 1 : 0);
     const { ownerId: _ownerId, owner: _owner, agent: _agent, ...publicListing } = listing;
     return { ...publicListing, imageCount: listing.images.length, readinessIssues, readinessTotal, readinessPercent: Math.round(Math.max(0, readinessTotal - readinessIssues.length) / readinessTotal * 100) };
   }));
@@ -245,6 +239,8 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Units PATCH error:', error);
     if ((error as { code?: string })?.code === 'P2002') {
       return NextResponse.json(

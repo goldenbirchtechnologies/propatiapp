@@ -1,3 +1,4 @@
+import {requirePlan} from '@/lib/entitlements'
 import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const parsed = rentScenarioSchema.parse(body);
+    if(user.role==='landlord'){const denied=await requirePlan(user.id,'LANDLORD_PRO');if(denied)return denied}
 
     const scenario = await prisma.rentScenario.create({
       data: {

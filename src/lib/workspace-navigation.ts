@@ -136,12 +136,14 @@ const LANDLORD_WORKSPACE: WorkspaceDefinition = {
     {
       label: 'Account / Profile',
       match: [
+        '/dashboard/landlord/subscription',
         '/dashboard/landlord/profile',
         '/dashboard/landlord/verification',
         '/dashboard/landlord/verify',
         '/dashboard/landlord/onboarding',
       ],
       tabs: [
+        { label:'Subscription',href:'/dashboard/landlord/subscription' },
         { label: 'Profile', href: '/dashboard/landlord/profile' },
         { label: 'Verification', href: '/dashboard/landlord/verification' },
         { label: 'Property verification', href: '/dashboard/landlord/verify' },

@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
@@ -90,6 +91,8 @@ export async function POST(request: NextRequest, { params }: Context) {
     });
     return NextResponse.json({ success: true });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     const message = error instanceof Error ? error.message : '';
     const known = /Listing not found|Only the listing owner|already linked or archived|estate or shared property|no longer available|already has a listing|Resolve verification|Complete the active listing|linked by another request/.test(message);
     if (!known) console.error('Link legacy listing:', error);

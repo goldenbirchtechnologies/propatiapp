@@ -117,6 +117,7 @@ export const TENANT_NAVIGATION: Array<NavItem | NavSection> = [
   {
     title: 'Account',
     items: [
+      {label:'Subscription', href:'/dashboard/tenant/subscription',icon:<Wallet />},
       {
         label: 'My profile', href: '/dashboard/tenant/profile', icon: <User className="h-5 w-5" />,
         children: [
@@ -243,6 +244,7 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
   {
     title: 'Account',
     items: [
+      {label:'Subscription', href:'/dashboard/agent/subscription',icon:<Wallet />},
       {
         label: 'Account',
         href: '/dashboard/agent/profile',
@@ -270,6 +272,7 @@ export const ADMIN_NAVIGATION: NavItem[] = [
   { label: 'Due diligence', href: '/dashboard/admin/due-diligence', icon: <ShieldCheck className="h-5 w-5" /> },
   { label: 'Reports', href: '/dashboard/admin/reports', icon: <FileText className="h-5 w-5" /> },
   { label: 'Revenue', href: '/dashboard/admin/revenue', icon: <DollarSign className="h-5 w-5" /> },
+  { label:'Subscription',href:'/dashboard/admin/subscription',icon:<Wallet />},
   { label: 'Settings', href: '/dashboard/admin/settings', icon: <Cog className="h-5 w-5" /> },
   { label: 'MFA Settings', href: '/dashboard/admin/settings/mfa', icon: <ShieldCheck className="h-5 w-5" /> },
   { label: 'Support operations', href: '/dashboard/admin/support', icon: <LifeBuoy className="h-5 w-5" /> },

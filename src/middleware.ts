@@ -10,11 +10,13 @@ import { hashTrustedDeviceToken, MFA_SESSION_COOKIE, TRUSTED_DEVICE_COOKIE, veri
 
 const isPublic = createRouteMatcher([
   '/',
+  '/pricing',
   '/properties(.*)',
   '/listing(.*)',
   '/listings(.*)',
   '/api/listings(.*)',
   '/api/webhook(.*)',
+  '/api/cron/subscriptions',
   '/sign-in(.*)',
   '/sign-up(.*)',
   '/login(.*)',

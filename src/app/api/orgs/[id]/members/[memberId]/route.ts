@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -87,6 +88,8 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Org Member PATCH error:', error);
     if (error instanceof Error && error.name === 'ZodError') {
       return NextResponse.json({ error: 'Invalid request body', details: error }, { status: 400 });
@@ -160,6 +163,8 @@ export async function DELETE(
 
     return NextResponse.json({ success: true, message: 'Member removed' });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Org Member DELETE error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

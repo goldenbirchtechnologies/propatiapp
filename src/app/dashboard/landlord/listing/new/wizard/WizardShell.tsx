@@ -85,6 +85,7 @@ export default function WizardShell({ onComplete }: Props) {
 
   const [currentStep, setCurrentStep] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
+  const [planLimit, setPlanLimit] = useState(false);
   const [saved, setSaved] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
@@ -244,6 +245,7 @@ export default function WizardShell({ onComplete }: Props) {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        setPlanLimit(data.code === 'FEATURE_GATED');
         throw new Error(data?.error || 'Failed to create listing');
       }
 
@@ -314,6 +316,7 @@ export default function WizardShell({ onComplete }: Props) {
                     <li key={idx}>{err}</li>
                   ))}
                 </ul>
+                {planLimit && <Link className="text-sm underline" href="/subscription" target="_blank" rel="noopener noreferrer">Review plans</Link>}
               </div>
             )}
 

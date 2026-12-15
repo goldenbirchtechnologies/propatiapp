@@ -1,0 +1,223 @@
+{
+  "LANDLORD_FREE": {
+    "role": "landlord",
+    "name": "Free",
+    "monthly": 0,
+    "limits": {
+      "properties": 2,
+      "propertyDrafts": 5,
+      "listings": 2,
+      "drafts": 5,
+      "seats": 1,
+      "assignments": 1
+    },
+    "features": [
+      "Rent reminders and receipts",
+      "Basic reports"
+    ],
+    "feeBps": 0,
+    "cap": 0
+  },
+  "LANDLORD_PRO": {
+    "role": "landlord",
+    "name": "Landlord Pro",
+    "monthly": 5000,
+    "limits": {
+      "properties": 25,
+      "propertyDrafts": 50,
+      "listings": 50,
+      "drafts": 50,
+      "seats": 5,
+      "assignments": 10
+    },
+    "features": [
+      "Maintenance ledger and tax reports",
+      "Revenue forecasts",
+      "Delegated management"
+    ],
+    "feeBps": 0,
+    "cap": 0
+  },
+  "LANDLORD_PORTFOLIO": {
+    "role": "landlord",
+    "name": "Portfolio",
+    "monthly": 15000,
+    "limits": {
+      "properties": 100,
+      "propertyDrafts": 250,
+      "listings": 250,
+      "drafts": 250,
+      "seats": 15,
+      "assignments": 50
+    },
+    "features": [
+      "All Pro tools",
+      "Portfolio reporting",
+      "Dedicated onboarding"
+    ],
+    "feeBps": 0,
+    "cap": 0
+  },
+  "AGENT_FREE": {
+    "role": "agent",
+    "name": "Free",
+    "monthly": 0,
+    "limits": {
+      "listings": 20,
+      "leads": 30,
+      "boosts": 0,
+      "seats": 1
+    },
+    "features": [
+      "Lead inbox and inspections",
+      "Commission tracking"
+    ],
+    "feeBps": 0,
+    "cap": 0
+  },
+  "AGENT_PRO": {
+    "role": "agent",
+    "name": "Agent Pro",
+    "monthly": 3500,
+    "limits": {
+      "listings": 100,
+      "leads": 250,
+      "boosts": 2,
+      "seats": 3
+    },
+    "features": [
+      "Follow-up reminders",
+      "Listing analytics",
+      "Delegated team access"
+    ],
+    "feeBps": 0,
+    "cap": 0
+  },
+  "AGENT_AGENCY": {
+    "role": "agent",
+    "name": "Agency",
+    "monthly": 15000,
+    "limits": {
+      "listings": 500,
+      "leads": 1000,
+      "boosts": 10,
+      "seats": 10
+    },
+    "features": [
+      "Pro tools for teams",
+      "Team reporting",
+      "Priority onboarding"
+    ],
+    "feeBps": 0,
+    "cap": 0
+  },
+  "ESTATE_FREE": {
+    "role": "estate_manager",
+    "name": "Free",
+    "monthly": 0,
+    "limits": {
+      "estates": 1,
+      "buildings": 3,
+      "units": 15,
+      "seats": 2,
+      "residents": 25,
+      "listings": 15
+    },
+    "features": [
+      "Resident directory",
+      "Basic invoices and tickets"
+    ],
+    "feeBps": 150,
+    "cap": 2500
+  },
+  "ESTATE_STARTER": {
+    "role": "estate_manager",
+    "name": "Starter",
+    "monthly": 25000,
+    "limits": {
+      "estates": 2,
+      "buildings": 15,
+      "units": 75,
+      "seats": 4,
+      "residents": 150,
+      "listings": 75
+    },
+    "features": [
+      "Bulk imports",
+      "Automated billing and reminders",
+      "Maintenance workflows"
+    ],
+    "feeBps": 100,
+    "cap": 1500
+  },
+  "ESTATE_GROWTH": {
+    "role": "estate_manager",
+    "name": "Growth",
+    "monthly": 60000,
+    "limits": {
+      "estates": 5,
+      "buildings": 50,
+      "units": 250,
+      "seats": 10,
+      "residents": 750,
+      "listings": 250
+    },
+    "features": [
+      "Starter tools",
+      "Utilities and short lets",
+      "Owner statements and advanced reports"
+    ],
+    "feeBps": 75,
+    "cap": 1000
+  },
+  "ESTATE_BUSINESS": {
+    "role": "estate_manager",
+    "name": "Business",
+    "monthly": 150000,
+    "limits": {
+      "estates": 10,
+      "buildings": 100,
+      "units": 500,
+      "seats": 25,
+      "residents": 1500,
+      "listings": 500
+    },
+    "features": [
+      "Growth tools",
+      "Dedicated onboarding",
+      "Contact us for larger portfolios"
+    ],
+    "feeBps": 50,
+    "cap": 750
+  },
+  "TENANT_FREE": {
+    "role": "tenant",
+    "name": "Free",
+    "monthly": 0,
+    "limits": {
+      "searches": 5,
+      "applications": 3
+    },
+    "features": [
+      "Search and apply",
+      "Payments, maintenance and receipts"
+    ],
+    "feeBps": 0,
+    "cap": 0
+  },
+  "TENANT_VERIFIED": {
+    "role": "tenant",
+    "name": "Verified Tenant",
+    "monthly": 2500,
+    "limits": {
+      "searches": 20,
+      "applications": 10
+    },
+    "features": [
+      "Identity badge after verification",
+      "Additional searches and applications"
+    ],
+    "feeBps": 0,
+    "cap": 0
+  }
+}

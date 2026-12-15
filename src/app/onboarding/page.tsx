@@ -1,3 +1,4 @@
+import { rolePlans } from '@/lib/plans';
 import { redirect } from 'next/navigation';
 import { getCurrentUser, getRoleRedirectPath } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic';
 export default async function OnboardingPage({
   searchParams,
 }: {
-  searchParams: { role?: string };
+  searchParams: Promise<{ role?: string; plan?: string; cadence?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect('/sign-in');
@@ -26,7 +27,8 @@ export default async function OnboardingPage({
   // the redirect URL. It is validated here on the server; Clerk metadata is
   // never trusted for authorization.
   const allowedRoles: UserRole[] = ['landlord', 'tenant', 'agent', 'estate_manager'];
-  const requestedRole = searchParams.role as UserRole | undefined;
+  const { role, plan, cadence } = await searchParams;
+  const requestedRole = role as UserRole | undefined;
   if (
     requestedRole &&
     allowedRoles.includes(requestedRole) &&
@@ -41,6 +43,11 @@ export default async function OnboardingPage({
   if (!snapshot) redirect('/sign-in');
 
   const target = getRoleRedirectPath(user.role);
-  if (snapshot.role === 'landlord' && snapshot.required && snapshot.landlordState === 'draft') redirect(target + '?onboarding=1');
+  if (plan && rolePlans(user.role).includes(plan)) {
+    const interval = user.role === 'tenant' ? 'once' : cadence === 'annual' ? 'annual' : 'monthly';
+    redirect(target + '/subscription?' + new URLSearchParams({ plan, cadence: interval }));
+  }
+  if (snapshot.role === 'landlord' && snapshot.required && snapshot.landlordState === 'draft')
+    redirect(target + '?onboarding=1');
   redirect(target);
 }

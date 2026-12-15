@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -137,6 +138,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: { ...member, inviteToken: undefined }, permissions, scope: validated.scope, propertyIds }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Property manager invite POST error:', error);
     if (error instanceof z.ZodError) return NextResponse.json({ error: error.issues[0]?.message || 'Invalid request body' }, { status: 400 });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

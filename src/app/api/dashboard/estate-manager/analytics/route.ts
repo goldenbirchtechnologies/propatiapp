@@ -1,3 +1,4 @@
+import {requirePlan} from '@/lib/entitlements'
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -26,6 +27,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Unit distribution by type
+    if(user.role==='estate_manager'){const denied=await requirePlan(user.id,'ESTATE_GROWTH');if(denied)return denied}
     const units = await prisma.unit.findMany({
       where: { organizationId: orgId },
       select: { type: true, occupancy: true, status: true },

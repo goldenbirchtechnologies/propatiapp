@@ -1,0 +1,308 @@
+.page {
+  width: min(1240px, 92%);
+  margin: auto;
+  padding: clamp(28px, 4vw, 64px) 0 88px;
+  --quiet: color-mix(in srgb, var(--foreground) 72%, var(--background));
+  --tint: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+.page :is(button, summary, select) {
+  cursor: pointer;
+}
+.page :is(button, a, input, select, summary):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.page a,
+.page button,
+.page summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.page a:not(.cta),
+.estimate {
+  color: var(--primary);
+}
+.page a:not(.cta):hover {
+  text-decoration: underline;
+}
+.hero,
+.calc,
+.faq {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 6%;
+  align-items: center;
+}
+.hero h1 {
+  font-size: clamp(36px, 4.9vw, 72px);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.06;
+}
+.hero p,
+.calc p,
+.faq p {
+  color: var(--quiet);
+  margin: 14px 0 20px;
+  line-height: 1.6;
+  max-width: 46ch;
+}
+.hero p {
+  font-size: clamp(16px, 1.35vw, 19px);
+}
+.photo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  height: clamp(165px, 17vw, 245px);
+}
+.bar,
+.roles,
+.toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bar {
+  justify-content: space-between;
+  gap: 18px;
+  margin: 44px 0 22px;
+}
+.roles {
+  gap: 6px;
+}
+.roles button,
+.toggle button {
+  padding: 11px 14px;
+  border-radius: 9px;
+  color: var(--quiet);
+}
+.roles button:hover,
+.roles [aria-pressed='true'] {
+  color: var(--primary);
+  background: var(--tint);
+}
+.roles [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.toggle {
+  padding: 4px;
+  background: var(--muted);
+  border-radius: 12px;
+}
+.toggle button {
+  padding: 8px 12px;
+}
+.toggle span {
+  color: var(--primary);
+  font-size: 12px;
+}
+.toggle [aria-pressed='true'] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 4px #0001;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.cards[data-size='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cards[data-size='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cards article,
+.calc {
+  padding: clamp(18px, 2vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+.cards [data-primary='true'] {
+  border-color: var(--primary);
+  background: var(--tint);
+}
+.page h2 {
+  font-size: clamp(26px, 2.6vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+.cards h2 {
+  font-size: 21px;
+}
+.price {
+  color: var(--quiet);
+  font-size: 14px;
+  margin-top: 20px;
+}
+.price strong {
+  color: var(--foreground);
+  font-size: clamp(26px, 2.35vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+.note,
+.caption {
+  font-size: 14px;
+  color: var(--quiet);
+  margin-top: 6px;
+}
+.page .cta {
+  width: 100%;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  margin: 20px 0;
+  background: var(--background);
+}
+[data-primary='true'] .cta,
+.page .cta:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.page dl div,
+.page li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+  padding: 5px 0;
+}
+.page dl div {
+  justify-content: space-between;
+}
+.page dt {
+  color: var(--quiet);
+}
+.page dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.page ul {
+  margin: 16px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--border);
+}
+.page li svg,
+.faq svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.estimate,
+.caption {
+  margin-top: 18px;
+}
+.calc {
+  margin: 64px 0;
+  scroll-margin-top: 100px;
+  padding: clamp(22px, 4vw, 60px);
+  background: var(--tint);
+}
+.calc label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin-top: 14px;
+}
+.calc input,
+.calc select {
+  background: var(--card);
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 6px;
+  font-weight: 400;
+  color: var(--foreground);
+}
+.result dl div {
+  padding: 10px 0;
+  flex-wrap: wrap;
+}
+.result dl div:last-child {
+  font-size: 20px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 20px;
+}
+.faq {
+  align-items: start;
+  grid-template-columns: 1fr 1.7fr;
+}
+.faq details {
+  border-bottom: 1px solid var(--border);
+}
+.faq summary {
+  width: 100%;
+  justify-content: space-between;
+  padding: 18px 0;
+  list-style: none;
+  font-size: 16px;
+}
+.faq details[open] svg {
+  transform: rotate(45deg);
+}
+.faq a {
+  margin-top: 24px;
+}
+@media (max-width: 1050px) {
+  .cards[data-size='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 790px) {
+  .hero,
+  .calc,
+  .faq,
+  .page .cards[data-size] {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .photo {
+    height: 145px;
+  }
+  .bar {
+    margin: 26px 0 16px;
+  }
+  .roles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .roles button {
+    justify-content: center;
+    padding: 12px 4px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .calc {
+    margin: 38px 0;
+  }
+  .page {
+    width: calc(100% - 32px);
+  }
+  .toggle {
+    width: 100%;
+  }
+  .toggle button {
+    flex: 1;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 9px 6px;
+  }
+  .calc select {
+    font-size: 13px;
+  }
+  .price strong {
+    font-size: 32px;
+  }
+}

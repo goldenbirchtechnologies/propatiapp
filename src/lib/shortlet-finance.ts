@@ -21,7 +21,10 @@ export async function getScopedShortletListing(userId: string, role: string, lis
       ownerId: true,
       propertyId: true,
       unitId: true,
-      orgListings: { take: 1, select: { orgId: true } },
+      orgListings: {
+        where: role === 'admin' ? {} : { orgId: { in: organizationIds } },
+        take: 1, select: { orgId: true, org: { select: { ownerId: true } } },
+      },
     },
   });
 }

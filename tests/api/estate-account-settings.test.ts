@@ -8,9 +8,9 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   organisation: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
   orgMember: { findFirst: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
-  orgSubscription: { findUnique: vi.fn() },
+  billingAccount: { findUnique: vi.fn() },
   unit: { count: vi.fn() },
-  transaction: { findMany: vi.fn() },
+  billingInvoice: { findMany: vi.fn() },
   verification: { findMany: vi.fn() },
   businessVerification: { findMany: vi.fn() },
 }));
@@ -36,8 +36,8 @@ beforeEach(() => {
   mocks.orgMember.findUnique.mockResolvedValue({ role: 'manager', status: 'active' });
   mocks.orgMember.count.mockResolvedValue(2);
   mocks.unit.count.mockResolvedValue(3);
-  mocks.orgSubscription.findUnique.mockResolvedValue(null);
-  mocks.transaction.findMany.mockResolvedValue([]);
+  mocks.billingAccount.findUnique.mockResolvedValue(null);
+  mocks.billingInvoice.findMany.mockResolvedValue([]);
   mocks.verification.findMany.mockResolvedValue([]);
   mocks.businessVerification.findMany.mockResolvedValue([]);
 });
@@ -48,8 +48,8 @@ describe('selected organization access', () => {
       req('/api/dashboard/estate-manager/subscription?orgId=org-selected')
     );
     expect(response.status).toBe(200);
-    expect(mocks.orgSubscription.findUnique).toHaveBeenCalledWith({
-      where: { orgId: 'org-selected' },
+    expect(mocks.billingAccount.findUnique).toHaveBeenCalledWith({
+      where: { userId: 'user-1' },
     });
     expect(mocks.orgMember.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -66,7 +66,7 @@ describe('selected organization access', () => {
     expect(
       (await subscription(req('/api/dashboard/estate-manager/subscription?orgId=other'))).status
     ).toBe(403);
-    expect(mocks.orgSubscription.findUnique).not.toHaveBeenCalled();
+    expect(mocks.billingAccount.findUnique).not.toHaveBeenCalled();
   });
 
   it('rejects unrelated organization verification access before fetching records', async () => {
@@ -121,11 +121,10 @@ describe('selected organization access', () => {
 describe('subscription receipts', () => {
   it('does not fabricate a paid receipt from an active subscription', async () => {
     const date = new Date('2026-12-01T00:00:00Z');
-    mocks.orgSubscription.findUnique.mockResolvedValue({
-      id: 'sub-1',
-      plan: 'starter',
+    mocks.billingAccount.findUnique.mockResolvedValue({
+      plan: 'ESTATE_STARTER',cadence:'monthly',start:date,end:new Date('2099-01-01'),
       status: 'active',
-      amount: 2500000n,
+      amount: BigInt(2500000),
       currentPeriodStart: date,
       currentPeriodEnd: date,
       nextBillingDate: date,
@@ -139,11 +138,11 @@ describe('subscription receipts', () => {
   });
 
   it('uses settled transaction references, amounts, and currencies for receipts', async () => {
-    mocks.transaction.findMany.mockResolvedValue([
+    mocks.billingInvoice.findMany.mockResolvedValue([
       {
-        id: 'txn-1',
+        vat:0,
         reference: 'PAY-1',
-        amount: 2500000n,
+        amount: 2500000,
         currency: 'NGN',
         status: 'released',
         createdAt: new Date('2026-12-01'),
@@ -155,15 +154,15 @@ describe('subscription receipts', () => {
     ).json();
     expect(result.billingHistory).toHaveLength(1);
     expect(result.billingHistory[0]).toMatchObject({
-      id: 'txn-1',
+      id: 'PAY-1',
       reference: 'PAY-1',
       amount: 25000,
       currency: 'NGN',
       status: 'paid',
     });
-    expect(mocks.transaction.findMany).toHaveBeenCalledWith(
+    expect(mocks.billingInvoice.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { payerId: 'user-1', type: 'subscription', status: 'released' },
+        where: { userId:'user-1',status:'paid' },
       })
     );
   });

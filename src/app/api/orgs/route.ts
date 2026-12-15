@@ -1,9 +1,9 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { paginationSchema, createOrganisationSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
-import { paystack } from '@/lib/paystack';
-import { OrgPlanTier, OrgMemberRole } from '@prisma/client';
+import { effectivePlan,syncPortfolio } from '@/lib/billing';
 import { z } from 'zod';
 
 export async function GET(request: NextRequest) {
@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager','admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
@@ -87,42 +87,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validated = createOrganisationSchema.parse(body);
 
-    const organisation = await prisma.organisation.create({
-      data: {
-        ...validated,
-        ownerId: user.id,
-        // Set limits based on plan
-        maxUnits: validated.planTier === 'starter' ? 20 : validated.planTier === 'growth' ? 100 : -1,
-        maxSeats: validated.planTier === 'starter' ? 1 : validated.planTier === 'growth' ? 5 : -1,
-      },
-    });
-
-    // Add owner as member
-    await prisma.orgMember.create({
-      data: {
-        orgId: organisation.id,
-        userId: user.id,
-        role: 'manager',
-        status: 'active',
-        joinedAt: new Date(),
-      },
-    });
-
-    // Create Paystack customer for billing
-    try {
-      await paystack.createCustomer({
-        email: user.email,
-        first_name: user.fullName.split(' ')[0],
-        last_name: user.fullName.split(' ').slice(1).join(' ') || '',
-        phone: undefined,
-        metadata: { orgId: organisation.id, userId: user.id },
-      });
-    } catch (e) {
-      console.warn('Failed to create Paystack customer:', e);
-    }
-
+    const organisation=await prisma.$transaction(async tx=>{
+      const org=await tx.organisation.create({data:{...validated,ownerId:user.id,members:{create:{userId:user.id,role:'manager',status:'active',joinedAt:new Date()}}}})
+      const plan=await effectivePlan(user.id,tx)
+      if(plan)await syncPortfolio(tx,user.id,plan)
+      return tx.organisation.findUniqueOrThrow({where:{id:org.id}})
+    })
     return NextResponse.json({ success: true, data: organisation }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Orgs POST error:', error);
     if (error instanceof Error && error.name === 'ZodError') {
       return NextResponse.json({ error: 'Invalid request body', details: error }, { status: 400 });

@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { ListingType, Prisma } from '@prisma/client';
@@ -345,6 +346,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: marketingListing }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Invalid listing details', details: error.flatten() }, { status: 400 });
     }

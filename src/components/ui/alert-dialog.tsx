@@ -209,7 +209,7 @@ export function ErrorDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title?: string;
-  description: string;
+  description: React.ReactNode;
   actionLabel?: string;
 }) {
   return (

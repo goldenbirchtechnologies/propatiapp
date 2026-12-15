@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -105,6 +106,8 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ property }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     if (error instanceof z.ZodError) return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 400 });
     console.error('POST /api/properties error:', error);
     return NextResponse.json({ error: 'Could not save property' }, { status: 500 });

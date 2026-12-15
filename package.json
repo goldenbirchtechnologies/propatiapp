@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
+    "billing:check": "node scripts/check-billing.cjs",
     "start": "next start",
     "lint": "eslint src/ tests/ --ext .ts --ext .tsx --max-warnings 1000 --cache --cache-location .eslintcache",
     "db:generate": "prisma generate",

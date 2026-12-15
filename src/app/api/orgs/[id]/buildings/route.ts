@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { PropertyType } from '@prisma/client';
 import { z } from 'zod';
@@ -483,6 +484,8 @@ export async function POST(
 
     return NextResponse.json({ success: true, data: building }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Buildings POST error:', error);
     if (error instanceof Error && error.message === 'A matching building already exists.') return NextResponse.json({ error: error.message }, { status: 409 });
     if ((error as { code?: string })?.code === 'P2002') {

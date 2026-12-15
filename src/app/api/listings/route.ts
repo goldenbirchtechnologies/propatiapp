@@ -1,11 +1,11 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { z, ZodError } from 'zod';
 import { randomBytes } from 'crypto';
 import { prisma } from '@/lib/prisma';
-import { withAuth, errorResponse } from '@/lib/api-auth';
+import { withAuth } from '@/lib/api-auth';
 import { listingFilterSchema } from '@/lib/validators';
 import { formatCurrencyKobo } from '@/lib/fees';
-import { enforceFeatureAccess } from '@/lib/entitlements';
 import { withRateLimit, apiRateLimiter, getRateLimitHeaders } from '@/lib/rate-limit';
 import { assertOnboarded } from '@/lib/onboarding/guard';
 import { publicListingWhere, publicationIssues } from '@/lib/public-listing';
@@ -66,7 +66,10 @@ export async function GET(request: NextRequest) {
     }
 
     if (filters.listingType) where.listingType = filters.listingType;
-    if (filters.collection === 'featured') where.isFeatured = true;
+    if (filters.collection === 'featured') {
+      const boosts=await prisma.listingBoost.findMany({where:{expiresAt:{gt:new Date()}},select:{listingId:true}})
+      where.AND=[...(Array.isArray(where.AND)?where.AND:[]),{OR:[{isFeatured:true},{id:{in:boosts.map(b=>b.listingId)}}]}]
+    }
     if (filters.collection === 'land') where.propertyType = 'land';
     if (filters.collection === 'commercial') where.AND = [{ OR: [
       { listingType: 'commercial' },
@@ -228,42 +231,12 @@ export async function POST(request: NextRequest) {
 
     const userId = auth.user.id;
 
-    const [listingCount, subscription] = await Promise.all([
-      prisma.listing.count({ where: { ownerId: userId } }),
-      prisma.userSubscription.findFirst({
-        where: { userId, status: 'active' },
-        include: { plan: { select: { id: true, name: true, maxListings: true } } },
-        orderBy: { createdAt: 'desc' },
-      }),
-    ]);
-
     const unitId = (body as any)?.unitId as string | undefined;
     if (auth.user.role === 'estate_manager' && publishRequested) {
       return NextResponse.json({ error: 'Publish unit listings from the estate portfolio workspace.' }, { status: 400 });
     }
 
-if (subscription && subscription.plan && subscription.plan.maxListings > 0 && listingCount >= subscription.plan.maxListings && !unitId) {
-      return NextResponse.json(
-        {
-          error: `Listing limit reached. Your ${subscription.plan.name} plan allows up to ${subscription.plan.maxListings} listings.`,
-        },
-        { status: 403 }
-      );
-    }
-
-
-// Publishing a unit updates its parent building, so it does not consume a
- // property slot. Only a genuinely new listing is subject to the free cap.
- if (!unitId) {
- const featureGate = await enforceFeatureAccess(
- { id: userId, role: auth.user.role },
- 'listing.create',
- { current: listingCount }
- );
- if (featureGate) return featureGate;
- }
-
-let listing;
+    let listing;
 
     if (unitId) {
       // `Unit` hangs off `Listing`, not a `property` relation: the parent
@@ -457,22 +430,15 @@ let listing;
       try {
         listing = await prisma.listing.create({ data: prismaData } as any);
       } catch (error) {
+        const blocked = quotaError(error);
+        if (blocked) return blocked;
         console.warn('Shortlet listing create warning (missing Prisma fields?):', error);
-        const {
-          guests_count,
-          beds_count,
-          privacy_type,
-          property_structure,
-          booking_model,
-          weekend_pricing,
-          discounts,
-          highlights,
-          house_rules,
-          safety_disclosures,
-          kyc_compliance,
-          photos,
-          ...safeData
-        } = prismaData;
+        const safeData = { ...prismaData };
+        for (const field of [
+          'guests_count', 'beds_count', 'privacy_type', 'property_structure', 'booking_model',
+          'weekend_pricing', 'discounts', 'highlights', 'house_rules', 'safety_disclosures',
+          'kyc_compliance', 'photos',
+        ]) delete safeData[field];
         console.warn('Falling back to legacy fields only for shortlet listing create');
         listing = await prisma.listing.create({ data: safeData } as any);
       }
@@ -522,6 +488,8 @@ let listing;
 
     return NextResponse.json(listing, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     const diagnostic = error instanceof Error ? error.message : String(error);
     const code = typeof error === 'object' && error !== null && 'code' in error
       ? String((error as { code?: unknown }).code)

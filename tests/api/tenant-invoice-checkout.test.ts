@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { collectionFees } from '@/lib/collection-fees';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mock = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -9,6 +10,7 @@ const mock = vi.hoisted(() => ({
   lock: vi.fn(),
 }));
 vi.mock('@/lib/api-auth', () => ({ withAuth: mock.auth }));
+vi.mock('@/lib/billing', () => ({ effectivePlan: async () => 'ESTATE_GROWTH' }));
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     $transaction: (fn: (tx: unknown) => unknown) =>
@@ -53,6 +55,24 @@ beforeEach(() => {
   });
 });
 describe('invoice checkout', () => {
+  it('preserves the capped public estimate when a resident resumes checkout', async () => {
+    mock.invoice.mockResolvedValue({
+      id: 'inv', landlordId: 'owner', invoiceNumber: 'INV-1', amount: 1000000,
+      currency: 'NGN', status: 'sent', type: 'service',
+    });
+    const fees = collectionFees('service_charge', 100000000, {
+      plan: 'ESTATE_GROWTH',
+      vat: process.env.BILLING_VAT_ENABLED === 'true',
+    });
+    expect(fees.platformFee).toBe(100000);
+    expect((await (await POST(request(), params)).json()).fees).toEqual(fees);
+    expect(mock.initialize).toHaveBeenCalledWith(expect.objectContaining({ amount: fees.amount }));
+    const payment = mock.create.mock.calls[0][0].data;
+    expect(payment.paystackData.fees).toEqual(fees);
+    mock.existing.mockResolvedValue(payment);
+    expect((await (await POST(request(), params)).json()).fees).toEqual(fees);
+    expect(mock.initialize).toHaveBeenCalledTimes(1);
+  });
   it('uses the issued invoice amount and recipient, ignoring browser overrides', async () => {
     expect((await POST(request(), params)).status).toBe(200);
     expect(mock.auth).toHaveBeenCalledWith(expect.anything(), ['tenant']);

@@ -3,7 +3,8 @@ import { randomBytes } from 'crypto';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { paystack } from '@/lib/paystack';
-import { computeFees } from '@/lib/fees';
+import { collectionFees } from '@/lib/collection-fees';
+import { effectivePlan } from '@/lib/billing';
 import { getAppUrl } from '@/lib/urls';
 import { jsonRecord } from '@/lib/tenant-payments';
 
@@ -18,7 +19,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await tx.$queryRaw`SELECT id FROM invoices WHERE id = ${id} FOR UPDATE`;
         const invoice = await tx.invoice.findFirst({
           where: { id, tenantId: auth.user.id },
-          include: { listing: { select: { propertyId: true, spaceId: true } } },
+          include: {
+            listing: {
+              select: {
+                propertyId: true,
+                spaceId: true,
+                unit: { select: { organization: { select: { ownerId: true } } } },
+              },
+            },
+          },
         });
         if (!invoice) return { error: 'Invoice not found.', status: 404 };
         if (!['sent', 'overdue'].includes(invoice.status))
@@ -29,8 +38,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               'Online checkout is available for NGN invoices. Contact your landlord for this currency.',
             status: 422,
           };
-        const amount = Math.round(Number(invoice.amount) * 100);
-        if (!Number.isSafeInteger(amount) || amount <= 0)
+        const base = Math.round(Number(invoice.amount) * 100);
+        if (!Number.isSafeInteger(base) || base <= 0)
           return { error: 'The invoice amount is invalid. Contact your landlord.', status: 422 };
         const existing = await tx.transaction.findFirst({
           where: {
@@ -43,7 +52,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         if (existing) {
           const url = jsonRecord(existing.paystackData).authorizationUrl;
           if (existing.status === 'pending' && typeof url === 'string')
-            return { authorizationUrl: url, reference: existing.reference };
+            return {
+              authorizationUrl: url,
+              reference: existing.reference,
+              fees: jsonRecord(existing.paystackData).fees,
+            };
           return {
             error:
               'A payment already exists for this invoice. Check its status before trying again.',
@@ -52,7 +65,24 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         }
         const reference = `PROPATI_INV_${randomBytes(12).toString('hex').toUpperCase()}`;
         const type = invoice.type === 'rent' ? 'rent' : 'service_charge';
-        const fees = computeFees(type, amount, false);
+        const billingOwner = invoice.listing?.unit?.organization?.ownerId ?? invoice.landlordId;
+        const plan = invoice.type === 'service' ? await effectivePlan(billingOwner, tx) : null;
+        const renewal =
+          invoice.type === 'rent' &&
+          !!invoice.agreementId &&
+          !!(await tx.transaction.findFirst({
+            where: {
+              type: 'rent',
+              status: { in: ['released', 'in_escrow'] },
+              agreements: { some: { id: invoice.agreementId! } },
+            },
+          }));
+        const fees = collectionFees(invoice.type === 'service' ? type : invoice.type, base, {
+          plan: plan?.startsWith('ESTATE_') ? plan : undefined,
+          renewal,
+          vat: process.env.BILLING_VAT_ENABLED === 'true',
+        });
+        const { amount } = fees;
         const initialized = await paystack.initializePayment({
           email: auth.user.email,
           amount,
@@ -86,6 +116,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
             payeeAmount: BigInt(fees.payeeAmount),
             description: `Invoice ${invoice.invoiceNumber}`,
             paystackData: {
+              fees,
               invoiceId: id,
               invoiceNumber: invoice.invoiceNumber,
               authorizationUrl: initialized.data.authorization_url,
@@ -95,7 +126,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
               : {}),
           },
         });
-        return { authorizationUrl: initialized.data.authorization_url, reference };
+        return { authorizationUrl: initialized.data.authorization_url, reference, fees };
       },
       { maxWait: 10000, timeout: 20000 },
     );

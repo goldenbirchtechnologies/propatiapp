@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@prisma/client';
-import { isConfirmedPayment, linkedInvoiceId } from './tenant-payments';
+import { isConfirmedPayment, linkedInvoiceId, jsonRecord } from './tenant-payments';
 
 /** Re-entrant: provider callbacks and manual verification may arrive in either order. */
 export async function reconcilePaidInvoice(
@@ -20,7 +20,12 @@ export async function reconcilePaidInvoice(
       currency: payment.currency || 'NGN',
     },
   });
-  if (!invoice || BigInt(Math.round(Number(invoice.amount) * 100)) !== payment.amount)
+  const fees = jsonRecord(jsonRecord(payment.paystackData).fees);
+  const base =
+    typeof fees.base === 'number' && fees.amount === Number(payment.amount)
+      ? BigInt(fees.base)
+      : payment.amount;
+  if (!invoice || BigInt(Math.round(Number(invoice.amount) * 100)) !== base)
     throw new Error('Invoice payment does not match the issued invoice.');
   await db.invoice.updateMany({
     where: { id: invoiceId, status: { in: ['sent', 'overdue'] } },

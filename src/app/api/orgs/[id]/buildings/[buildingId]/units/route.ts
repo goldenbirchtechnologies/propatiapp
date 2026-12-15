@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { PropertyType } from '@prisma/client';
 import { z } from 'zod';
@@ -97,7 +98,7 @@ export async function POST(
       const duplicateNow = await tx.unit.findFirst({ where: { buildingId, OR: parsed.data.units.map((unit) => ({ unitNumber: { equals: unit.unitNumber, mode: 'insensitive' as const } })) }, select: { id: true } });
       if (!parent || duplicateNow) throw new Error('The building or unit numbers changed. Review and try again.');
       if (access.org.maxUnits > 0 && await tx.unit.count({ where: { organizationId: id } }) + parsed.data.units.length > access.org.maxUnits) throw new Error('The unit plan limit would be exceeded.');
-      const units = [];
+      const units: import('@prisma/client').Unit[] = [];
       for (const unit of parsed.data.units) {
         units.push(await tx.unit.create({
           data: {
@@ -145,6 +146,8 @@ export async function POST(
 
     return NextResponse.json({ success: true, data: created }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Building units POST error:', error);
     if (error instanceof Error && /building or unit numbers changed|unit plan limit/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
     if ((error as { code?: string })?.code === 'P2002') {

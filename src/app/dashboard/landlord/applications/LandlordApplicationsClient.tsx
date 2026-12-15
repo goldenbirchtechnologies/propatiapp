@@ -328,6 +328,7 @@ export default function LandlordApplicationsClient({
                       </Link>
                       <small>
                         {[
+                          a.tenant.verifiedTenant && 'Verified Tenant',
                           a.tenant.idVerified && 'ID verified',
                           a.tenant.ninVerified && 'NIN verified',
                         ]

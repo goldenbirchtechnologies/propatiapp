@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -223,6 +224,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const updated = await prisma.application.update(updateOptions);
     return NextResponse.json({ success: true, data: serialize(updated as any) });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('applications/[id] PATCH error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

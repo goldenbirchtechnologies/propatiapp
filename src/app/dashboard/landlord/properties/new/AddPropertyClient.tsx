@@ -146,6 +146,7 @@ export default function AddPropertyClient({ blocked = false }: { blocked?: boole
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [planLimit, setPlanLimit] = useState(false);
   const [category, setCategory] = useState<Category>('residential');
   const def = CATEGORIES[category];
   const [form, setForm] = useState({
@@ -250,6 +251,7 @@ export default function AddPropertyClient({ blocked = false }: { blocked?: boole
         }),
       });
       const body = await response.json();
+      setPlanLimit(body.code === 'FEATURE_GATED');
       if (!response.ok) throw new Error(body.error || 'Could not save property');
       router.push(`/dashboard/landlord/properties?registered=${body.property?.id || ''}`);
     } catch (e) {
@@ -557,6 +559,7 @@ export default function AddPropertyClient({ blocked = false }: { blocked?: boole
       {error && (
         <p role="alert" className={e.error}>
           {error}
+          {planLimit && <a className="ml-2 underline" href="/subscription" target="_blank" rel="noopener noreferrer">Review plans</a>}
         </p>
       )}
     </Editor>

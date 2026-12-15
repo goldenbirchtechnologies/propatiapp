@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { paginationSchema, inviteOrgMemberSchema } from '@/lib/validators';
@@ -156,7 +157,7 @@ export async function POST(
         const reactAcceptUrl = `${getAppUrl()}/orgs/${id}/invite/accept?token=${updated.inviteToken}`;
         try {
           await sendEmail({
-            to: updated.user.email,
+            to: existingUser.email,
             ...await organisationInvitation(existingUser.preferredLanguage, {
               kind: 'rejoin', name: user.fullName, organisation: org.name, url: reactAcceptUrl,
             }),
@@ -199,6 +200,8 @@ export async function POST(
 
     return NextResponse.json({ success: true, data: member }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Org Members POST error:', error);
     if (error instanceof Error && error.name === 'ZodError') {
       return NextResponse.json({ error: 'Invalid request body', details: error }, { status: 400 });

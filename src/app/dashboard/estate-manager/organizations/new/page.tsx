@@ -26,57 +26,7 @@ import {
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 
-// Mirrors createOrganisationSchema (src/lib/validators.ts:497)
-type PlanTier = 'starter' | 'growth' | 'enterprise';
 
-// Limits applied by POST /api/orgs — starter 20/1, growth 100/5, else unlimited
-const PLANS: Array<{
-  id: PlanTier;
-  name: string;
-  price: string;
-  blurb: string;
-  badge?: string;
-  badgeTone?: 'primary' | 'success';
-  perks: Array<{ icon: typeof DoorClosed; text: string }>;
-}> = [
-  {
-    id: 'starter',
-    name: 'Starter',
-    price: '₦25,000',
-    blurb: 'Ideal for single private estates, duplex courts, and boutique compounds.',
-    perks: [
-      { icon: DoorClosed, text: 'Up to 20 Units' },
-      { icon: BadgeCheck, text: '1 Seat (Manager)' },
-      { icon: Receipt, text: 'Automated Naira Invoices' },
-    ],
-  },
-  {
-    id: 'growth',
-    name: 'Growth',
-    price: '₦85,000',
-    blurb: 'For mid-sized multi-court developments, gated communities, and schemes.',
-    badge: 'Popular',
-    badgeTone: 'primary',
-    perks: [
-      { icon: DoorClosed, text: 'Up to 100 Units' },
-      { icon: Users, text: '5 Seats (Admin/Staff)' },
-      { icon: MessageSquare, text: 'Direct WhatsApp Reminders' },
-    ],
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise',
-    price: '₦240,000',
-    blurb: 'Property firms managing extensive regional portfolios.',
-    badge: 'Full Scale',
-    badgeTone: 'success',
-    perks: [
-      { icon: Landmark, text: 'Unlimited Units' },
-      { icon: Users, text: 'Unlimited Seats' },
-      { icon: Headset, text: 'Dedicated Portfolio Lead' },
-    ],
-  },
-];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -104,7 +54,6 @@ export default function CreateOrganizationPage() {
   const [cacNumber, setCacNumber] = useState('');
   const [address, setAddress] = useState('');
   const [billingEmail, setBillingEmail] = useState('');
-  const [planTier, setPlanTier] = useState<PlanTier>('starter');
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ name?: string; billingEmail?: string }>({});
@@ -138,7 +87,6 @@ export default function CreateOrganizationPage() {
           ...(billingEmail.trim() ? { billingEmail: billingEmail.trim() } : {}),
           ...(address.trim() ? { address: address.trim() } : {}),
           ...(cacNumber.trim() ? { cacNumber: cacNumber.trim() } : {}),
-          planTier,
         }),
       });
       const body = await res.json().catch(() => ({}));
@@ -304,7 +252,7 @@ export default function CreateOrganizationPage() {
                   <h2 className="text-lg font-semibold">Billing &amp; Plan Tier</h2>
                 </div>
                 <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-                  Select your capacity tier. Limits apply immediately on provisioning.
+                  Your subscription covers every organization you own.
                 </p>
               </div>
             </div>
@@ -334,73 +282,7 @@ export default function CreateOrganizationPage() {
               </p>
             </div>
 
-            {/* Plan cards */}
-            <div className="mt-2 flex flex-col gap-2">
-              <span className="text-sm font-medium text-zinc-900 dark:text-white">Select Capacity Tier</span>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                {PLANS.map((plan) => {
-                  const active = planTier === plan.id;
-                  return (
-                    <label
-                      key={plan.id}
-                      className={`relative flex cursor-pointer select-none flex-col justify-between rounded-xl border-2 p-4 transition-all ${
-                        active
-                          ? 'border-primary bg-primary/50 ring-2 ring-primary/20 dark:bg-primary/5'
-                          : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800/50'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="planTier"
-                        value={plan.id}
-                        checked={active}
-                        onChange={() => setPlanTier(plan.id)}
-                        className="sr-only"
-                      />
-                      <div>
-                        <div className="mb-3 flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="text-base font-bold text-zinc-900 dark:text-white">{plan.name}</span>
-                            {plan.badge && (
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                  plan.badgeTone === 'primary'
-                                    ? 'bg-primary text-white'
-                                    : 'bg-[var(--sovereign-container-bg)] text-[var(--sovereign-hover)] dark:bg-primary/15 dark:text-[#4edea3]'
-                                }`}
-                              >
-                                {plan.badge}
-                              </span>
-                            )}
-                          </div>
-                          <span
-                            className={`flex h-5 w-5 items-center justify-center rounded-full ${
-                              active ? 'bg-primary text-white' : 'border border-zinc-300 text-transparent dark:border-zinc-700'
-                            }`}
-                          >
-                            <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                          </span>
-                        </div>
-                        <div className="mb-1 font-mono text-2xl font-bold text-zinc-900 dark:text-white">
-                          {plan.price}
-                          <span className="ml-0.5 text-xs font-normal text-zinc-500 dark:text-zinc-400">/mo</span>
-                        </div>
-                        <p className="mb-4 text-xs text-zinc-500 dark:text-zinc-400">{plan.blurb}</p>
-                      </div>
-                      <div className="flex flex-col gap-1.5 border-t border-zinc-200 pt-3 text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
-                        {plan.perks.map((perk) => (
-                          <div key={perk.text} className="flex items-center gap-2">
-                            <perk.icon className="h-4 w-4 shrink-0 text-primary dark:text-[#4edea3]" />
-                            <span>{perk.text}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
+            <Link href="/dashboard/estate-manager/subscription" className="text-primary underline">Compare plans and check available units</Link>
             {/* Provisions notice — mirrors real backend side effects */}
             <div className="mt-2 flex items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-800/40">
               <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">

@@ -546,6 +546,11 @@ export function PayInvoiceButton({ invoice }: { invoice: InvoiceRecord }) {
                 const response = await fetch(`/api/invoices/${invoice.id}/pay`, { method: 'POST' });
                 const body = await response.json();
                 if (!response.ok) throw new Error(body.error);
+                if(body.fees?.gateway){
+                  const f=body.fees
+                  const format=(v:number)=>'₦'+(v/100).toLocaleString('en-NG')
+                  if(!window.confirm(['Invoice '+format(f.base),'Propati fee '+format(f.platformFee),'VAT '+format(f.vat),'Processing '+format(f.gateway),'Continue to pay '+format(f.amount)+'?'].join('\\n'))){setBusy(false);return}
+                }
                 const url = new URL(body.authorizationUrl);
                 if (
                   url.protocol !== 'https:' ||

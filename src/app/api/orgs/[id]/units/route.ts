@@ -1,6 +1,6 @@
+import { limitReached, quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
-import { enforceFeatureAccess } from '@/lib/entitlements';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { getOrgPropertyAccess } from '@/lib/org-property-access';
@@ -232,26 +232,11 @@ export async function POST(
       return NextResponse.json({ error: 'FORBIDDEN: Insufficient role' }, { status: 403 });
     }
 
-    const featureGate = await enforceFeatureAccess(
-
-      { id: user.id, role: user.role },
-
-      'estate.create_unit',
-
-      { orgId: id }
-
-    );
-
-    if (featureGate) return featureGate;
-
-
     // Check unit limit
     if (org.maxUnits > 0) {
       const currentUnits = await prisma.unit.count({ where: { organizationId: id } });
       if (currentUnits >= org.maxUnits) {
-        return NextResponse.json({
-          error: `Unit limit reached. Current: ${currentUnits}, Max: ${org.maxUnits}`,
-        }, { status: 400 });
+        return limitReached('units', org.maxUnits);
       }
     }
 
@@ -382,6 +367,8 @@ export async function POST(
       data: unit,
     }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Units POST error:', error);
     if (error instanceof Error && error.name === 'ZodError') {
       return NextResponse.json({ error: 'Invalid request body', details: error, step: 'units_body_parse' }, { status: 400 });

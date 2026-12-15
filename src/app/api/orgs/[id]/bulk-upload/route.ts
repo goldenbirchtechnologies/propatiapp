@@ -1,3 +1,5 @@
+import {requirePlan} from '@/lib/entitlements'
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -105,6 +107,7 @@ export async function POST(
 
     // Only owner or manager can bulk upload
     const isOwner = org.ownerId === user.id;
+    if(user.role!=='admin'){const denied=await requirePlan(org.ownerId,'ESTATE_STARTER');if(denied)return denied}
     const allowedRoles = ['manager'];
     if (!isOwner && !allowedRoles.includes(membership.role)) {
       return NextResponse.json({ error: 'FORBIDDEN: Insufficient role' }, { status: 403 });
@@ -138,7 +141,7 @@ export async function POST(
           data: {
             status: 'failed',
             failedRows: parseResult.failed.length,
-            errors: parseResult.failed,
+            errors: parseResult.failed.map(({ row, errors }) => ({ row, errors })),
             completedAt: new Date(),
           },
         });
@@ -310,7 +313,7 @@ export async function POST(
           status: results.created.length > 0 ? 'completed' : 'failed',
           createdRows: results.created.length,
           failedRows: results.failed.length,
-          errors: results.failed,
+          errors: results.failed.map(({ row, errors }) => ({ row, errors })),
           completedAt: new Date(),
         },
       });
@@ -389,6 +392,8 @@ export async function POST(
       }, { status: results.created.length > 0 ? 201 : 400 });
     }
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Org Bulk Upload POST error:', error);
     if (error instanceof Error && error.name === 'ZodError') {
       return NextResponse.json({ error: 'Invalid request body', details: error }, { status: 400 });

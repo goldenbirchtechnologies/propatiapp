@@ -29,6 +29,7 @@
     }
   ],
   "crons": [
+    { "path": "/api/cron/subscriptions", "schedule": "15 0 * * *" },
     { "path": "/api/cron/paystack-reconcile", "schedule": "0 0 * * *" }
   ]
 }

@@ -4,7 +4,7 @@ import { initiatePaymentSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
 import { paystack, PaystackApiError } from '@/lib/paystack';
 import { getAppUrl } from '@/lib/urls';
-import { computeFees } from '@/lib/fees';
+import { collectionFees } from '@/lib/collection-fees';
 import { TransactionType } from '@prisma/client';
 import { notificationService } from '@/lib/notification-service';
 import { randomBytes } from 'crypto';
@@ -18,7 +18,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validated = initiatePaymentSchema.parse(body);
     const payerEmail = validated.email || user.email;
-    if (!payerEmail) return NextResponse.json({ error: 'A valid payment email is required' }, { status: 400 });
+    if (!payerEmail)
+      return NextResponse.json({ error: 'A valid payment email is required' }, { status: 400 });
 
     const listing = await prisma.listing.findUnique({
       where: { id: validated.listingId },
@@ -28,6 +29,8 @@ export async function POST(request: NextRequest) {
         agentId: true,
         title: true,
         price: true,
+        agencyFee: true,
+        cautionDeposit: true,
         listingType: true,
         status: true,
         propertyId: true,
@@ -36,7 +39,8 @@ export async function POST(request: NextRequest) {
     });
 
     if (!listing) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
-    if (listing.status !== 'active') return NextResponse.json({ error: 'Listing is not available for payment' }, { status: 400 });
+    if (listing.status !== 'active')
+      return NextResponse.json({ error: 'Listing is not available for payment' }, { status: 400 });
 
     let agreement: {
       id: string;
@@ -61,9 +65,25 @@ export async function POST(request: NextRequest) {
         },
       });
       if (!agreement) return NextResponse.json({ error: 'Agreement not found' }, { status: 404 });
-      if (agreement.tenantId !== user.id) return NextResponse.json({ error: 'FORBIDDEN: Not the tenant on this agreement' }, { status: 403 });
-      if (agreement.listingId !== listing.id) return NextResponse.json({ error: 'Agreement does not belong to this listing' }, { status: 400 });
-      if (!['pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed', 'fully_signed'].includes(agreement.status)) {
+      if (agreement.tenantId !== user.id)
+        return NextResponse.json(
+          { error: 'FORBIDDEN: Not the tenant on this agreement' },
+          { status: 403 },
+        );
+      if (agreement.listingId !== listing.id)
+        return NextResponse.json(
+          { error: 'Agreement does not belong to this listing' },
+          { status: 400 },
+        );
+      if (
+        ![
+          'pending_landlord',
+          'pending_tenant',
+          'tenant_signed',
+          'landlord_signed',
+          'fully_signed',
+        ].includes(agreement.status)
+      ) {
         return NextResponse.json({ error: 'Agreement not ready for payment' }, { status: 400 });
       }
     }
@@ -71,20 +91,77 @@ export async function POST(request: NextRequest) {
     const amountKobo = Math.round(validated.amount * 100);
     const bookingId = validated.type === 'short_let' ? validated.metadata?.bookingId : undefined;
     if (validated.type === 'short_let' && !bookingId) {
-      return NextResponse.json({ error: 'A shortlet booking is required before payment' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'A shortlet booking is required before payment' },
+        { status: 400 },
+      );
     }
     if (bookingId) {
       const booking = await prisma.booking.findFirst({
-        where: { id: bookingId, guestId: user.id, listingId: listing.id, status: 'pending', paymentStatus: 'pending' },
+        where: {
+          id: bookingId,
+          guestId: user.id,
+          listingId: listing.id,
+          status: 'pending',
+          paymentStatus: 'pending',
+        },
         select: { id: true, totalPrice: true },
       });
-      if (!booking) return NextResponse.json({ error: 'Booking is no longer available for payment' }, { status: 409 });
+      if (!booking)
+        return NextResponse.json(
+          { error: 'Booking is no longer available for payment' },
+          { status: 409 },
+        );
       if (Math.round(Number(booking.totalPrice) * 100) !== amountKobo) {
-        return NextResponse.json({ error: 'Payment amount does not match the booking total' }, { status: 400 });
+        return NextResponse.json(
+          { error: 'Payment amount does not match the booking total' },
+          { status: 400 },
+        );
       }
     }
+    const expectedType =
+      listing.listingType === 'sale'
+        ? 'sale'
+        : listing.listingType === 'short_let'
+          ? 'short_let'
+          : 'rent';
+    if (validated.type !== 'caution' && validated.type !== expectedType)
+      return NextResponse.json(
+        { error: 'Use the matching listing payment type or the issued invoice.' },
+        { status: 400 },
+      );
+    if (validated.type !== 'short_let') {
+      const expected =
+        validated.type === 'caution'
+          ? listing.cautionDeposit
+          : (agreement?.rentAmount ?? listing.price);
+      if (amountKobo !== Math.round(Number(expected) * 100))
+        return NextResponse.json(
+          {
+            error:
+              'Payment amount differs from the listing or agreement. Use the issued invoice for installments.',
+          },
+          { status: 400 },
+        );
+    }
     const hasAgent = !!listing.agentId;
-    const fees = computeFees(validated.type as keyof typeof TransactionType, amountKobo, hasAgent);
+    const renewal =
+      validated.type === 'rent' &&
+      !!agreement &&
+      !!(await prisma.transaction.findFirst({
+        where: {
+          type: 'rent',
+          status: { in: ['released', 'in_escrow'] },
+          agreements: { some: { id: agreement.id } },
+        },
+      }));
+    const fees = collectionFees(validated.type, amountKobo, {
+      renewal,
+      agentFee: hasAgent
+        ? Math.min(Math.round(Number(listing.agencyFee || 0) * 100), Math.round(amountKobo * 0.1))
+        : 0,
+      vat: process.env.BILLING_VAT_ENABLED === 'true',
+    });
 
     // Collection routing
     const isManaged = validated.collectionType === 'managed';
@@ -92,9 +169,20 @@ export async function POST(request: NextRequest) {
     let platformRecipientId: string | null = null;
     if (isManaged) {
       managerId = validated.managedById || null;
-      if (!managerId) return NextResponse.json({ error: 'managedById is required for managed collection' }, { status: 400 });
-      const manager = await prisma.user.findUnique({ where: { id: managerId }, select: { id: true, role: true } });
-      if (!manager || manager.role !== 'estate_manager') return NextResponse.json({ error: 'Invalid manager' }, { status: 400 });
+      if (!managerId)
+        return NextResponse.json(
+          { error: 'managedById is required for managed collection' },
+          { status: 400 },
+        );
+      const manager = await prisma.user.findFirst({
+        where: {
+          id: managerId,
+          ownedOrganisations: { some: { listings: { some: { listingId: listing.id } } } },
+        },
+        select: { id: true, role: true },
+      });
+      if (!manager || manager.role !== 'estate_manager')
+        return NextResponse.json({ error: 'Invalid manager' }, { status: 400 });
       platformRecipientId = managerId;
     }
 
@@ -122,10 +210,18 @@ export async function POST(request: NextRequest) {
         managedById: managerId,
         custom_fields: [
           { display_name: 'Property', variable_name: 'property_title', value: listing.title },
-          { display_name: 'Transaction Type', variable_name: 'transaction_type', value: validated.type },
-          { display_name: 'Collection', variable_name: 'collection_type', value: validated.collectionType },
+          {
+            display_name: 'Transaction Type',
+            variable_name: 'transaction_type',
+            value: validated.type,
+          },
+          {
+            display_name: 'Collection',
+            variable_name: 'collection_type',
+            value: validated.collectionType,
+          },
         ],
-        ...validated.metadata,
+
         ...(bookingId ? { bookingId } : {}),
       },
       channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
@@ -135,71 +231,86 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to initialize payment' }, { status: 502 });
     }
 
-    const transactionResult = await prisma.$transaction(async (tx) => {
-      const newTransaction = await tx.transaction.create({
-        data: {
-          reference,
-          listingId: listing.id,
-          propertyId: listing.propertyId,
-          spaceId: listing.spaceId,
-          payerId: user.id,
-          payeeId: landlordId,
-          agentId: agentId,
-          type: validated.type as TransactionType,
-          status: 'pending',
-          amount: BigInt(amountKobo),
-          platformFee: BigInt(fees.platformFee),
-          agentCommission: BigInt(fees.agentCommission),
-          payeeAmount: BigInt(fees.payeeAmount),
-          description: validated.metadata?.description || `Payment for ${listing.title}`,
-          paystackData: validated.metadata,
-        },
-        include: {
-          listing: { select: { id: true, title: true, area: true } },
-          payer: { select: { id: true, fullName: true, email: true } },
-          payee: { select: { id: true, fullName: true, email: true } },
-          agent: { select: { id: true, fullName: true, email: true } },
-        },
-      });
-
-      if (bookingId) {
-        await tx.booking.update({
-          where: { id: bookingId },
-          data: { transactionId: newTransaction.id },
+    const transactionResult = await prisma.$transaction(
+      async (tx) => {
+        const newTransaction = await tx.transaction.create({
+          data: {
+            reference,
+            listingId: listing.id,
+            propertyId: listing.propertyId,
+            spaceId: listing.spaceId,
+            payerId: user.id,
+            payeeId: landlordId,
+            agentId: agentId,
+            type: validated.type as TransactionType,
+            status: 'pending',
+            amount: BigInt(amountKobo),
+            platformFee: BigInt(fees.platformFee),
+            agentCommission: BigInt(fees.agentCommission),
+            payeeAmount: BigInt(fees.payeeAmount),
+            description: validated.metadata?.description || `Payment for ${listing.title}`,
+            paystackData: { fees, ...(bookingId ? { bookingId } : {}) },
+          },
+          include: {
+            listing: { select: { id: true, title: true, area: true } },
+            payer: { select: { id: true, fullName: true, email: true } },
+            payee: { select: { id: true, fullName: true, email: true } },
+            agent: { select: { id: true, fullName: true, email: true } },
+          },
         });
-      }
 
-      if (validated.type !== 'short_let') {
-        let agreementId = validated.agreementId;
-        if (!agreementId) {
-      const candidate = await tx.agreement.findFirst({
-        where: { listingId: listing.id, tenantId: user.id },
-        orderBy: { createdAt: 'desc' },
-        select: { id: true, status: true },
-      });
-      if (candidate && ['pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed', 'fully_signed'].includes(candidate.status)) {
-        agreementId = candidate.id;
-      }
+        if (bookingId) {
+          await tx.booking.update({
+            where: { id: bookingId },
+            data: { transactionId: newTransaction.id },
+          });
         }
 
-        if (agreementId) {
-      const linkedAgreement = await tx.agreement.findUnique({
-        where: { id: agreementId },
-        select: { id: true, listingId: true },
-      });
-      if (!linkedAgreement || linkedAgreement.listingId !== listing.id) {
-        return NextResponse.json({ error: 'Invalid agreement for this listing' }, { status: 400 });
-      }
+        if (validated.type !== 'short_let') {
+          let agreementId = validated.agreementId;
+          if (!agreementId) {
+            const candidate = await tx.agreement.findFirst({
+              where: { listingId: listing.id, tenantId: user.id },
+              orderBy: { createdAt: 'desc' },
+              select: { id: true, status: true },
+            });
+            if (
+              candidate &&
+              [
+                'pending_landlord',
+                'pending_tenant',
+                'tenant_signed',
+                'landlord_signed',
+                'fully_signed',
+              ].includes(candidate.status)
+            ) {
+              agreementId = candidate.id;
+            }
+          }
 
-      await tx.agreement.update({
-        where: { id: agreementId },
-        data: { transactions: { connect: { id: newTransaction.id } } },
-      });
+          if (agreementId) {
+            const linkedAgreement = await tx.agreement.findUnique({
+              where: { id: agreementId },
+              select: { id: true, listingId: true },
+            });
+            if (!linkedAgreement || linkedAgreement.listingId !== listing.id) {
+              return NextResponse.json(
+                { error: 'Invalid agreement for this listing' },
+                { status: 400 },
+              );
+            }
+
+            await tx.agreement.update({
+              where: { id: agreementId },
+              data: { transactions: { connect: { id: newTransaction.id } } },
+            });
+          }
         }
-      }
 
-      return newTransaction;
-    }, { maxWait: 10000, timeout: 15000 });
+        return newTransaction;
+      },
+      { maxWait: 10000, timeout: 15000 },
+    );
 
     // The callback can bail out with a response (invalid agreement) instead of a
     // transaction, so pass that through rather than treating it as one.
@@ -207,16 +318,31 @@ export async function POST(request: NextRequest) {
     const transaction = transactionResult;
 
     const payeeName = transaction.payee?.fullName || 'Landlord';
-    notificationService.notifyUsersForEvent({
-      userIds: [transaction.payeeId, ...(agentId ? [agentId] : [])].filter(Boolean),
-      type: 'payment',
-      event: { name: 'paymentStarted', property: listing.title, kobo: amountKobo, manager: isManaged ? managerId : null, commissionKobo: agentId ? fees.agentCommission : 0 },
-      actionUrl: `/dashboard/transactions?reference=${reference}`,
-      metadata: { transactionId: transaction.id, reference, listingId: listing.id, collectionType: validated.collectionType },
-      channels: ['inapp'],
-    }).catch(() => undefined);
+    notificationService
+      .notifyUsersForEvent({
+        userIds: [transaction.payeeId, ...(agentId ? [agentId] : [])].filter(Boolean),
+        type: 'payment',
+        event: {
+          name: 'paymentStarted',
+          property: listing.title,
+          kobo: amountKobo,
+          manager: isManaged ? managerId : null,
+          commissionKobo: agentId ? fees.agentCommission : 0,
+        },
+        actionUrl: `/dashboard/transactions?reference=${reference}`,
+        metadata: {
+          transactionId: transaction.id,
+          reference,
+          listingId: listing.id,
+          collectionType: validated.collectionType,
+        },
+        channels: ['inapp'],
+      })
+      .catch(() => undefined);
 
-    console.log(`Payment initiated: ${reference} for user ${user.id} - collection=${validated.collectionType}`);
+    console.log(
+      `Payment initiated: ${reference} for user ${user.id} - collection=${validated.collectionType}`,
+    );
 
     return NextResponse.json({
       success: true,
@@ -227,7 +353,11 @@ export async function POST(request: NextRequest) {
         id: transaction.id,
         reference: paystackResponse.data.reference,
         amount: amountKobo,
-        amountFormatted: (amountKobo / 100).toLocaleString('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }),
+        amountFormatted: (amountKobo / 100).toLocaleString('en-NG', {
+          style: 'currency',
+          currency: 'NGN',
+          minimumFractionDigits: 0,
+        }),
         type: validated.type,
         status: 'pending',
         listing: transaction.listing,
@@ -244,7 +374,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof Error && error.message.startsWith('Paystack is not configured')) {
       return NextResponse.json(
         { error: 'PAYMENTS_UNAVAILABLE', message: error.message },
-        { status: 503 }
+        { status: 503 },
       );
     }
 
@@ -258,13 +388,16 @@ export async function POST(request: NextRequest) {
           message: error.paystackMessage || error.message,
           providerStatus: error.status ?? null,
         },
-        { status: 502 }
+        { status: 502 },
       );
     }
 
     return NextResponse.json(
-      { error: 'Payment initiation failed', message: error instanceof Error ? error.message : undefined },
-      { status: 400 }
+      {
+        error: 'Payment initiation failed',
+        message: error instanceof Error ? error.message : undefined,
+      },
+      { status: 400 },
     );
   }
 }

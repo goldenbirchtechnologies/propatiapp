@@ -1,3 +1,4 @@
+import { requirePlan } from '@/lib/entitlements';
 import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -29,6 +30,10 @@ export async function POST(request: NextRequest) {
     const endDateExclusive = periodEndExclusive.toISOString().slice(0, 10);
     const listing = await getScopedShortletListing(user.id, user.role, input.listingId);
     if (!listing) return errorResponse('You do not have access to this shortlet property.', 403);
+    if (user.role !== 'admin') {
+      const denied = await requirePlan(listing.orgListings[0]?.org.ownerId ?? user.id, 'ESTATE_GROWTH');
+      if (denied) return denied;
+    }
 
     const existing = await prisma.shortletOwnerSettlement.findUnique({
       where: { listingId_periodStart_periodEnd: { listingId: listing.id, periodStart, periodEnd } },

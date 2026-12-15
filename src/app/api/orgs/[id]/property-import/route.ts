@@ -1,3 +1,5 @@
+import {requirePlan} from '@/lib/entitlements'
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createHash } from 'crypto';
@@ -32,6 +34,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id } = await params;
   const access = await getOrgPropertyAccess(auth.user, id, 'manage');
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+    if(auth.user.role!=='admin'){const denied=await requirePlan(access.org.ownerId,'ESTATE_STARTER');if(denied)return denied}
   try {
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: 'Invalid import data. Use at most 500 rows and check field lengths.' }, { status: 400 });
@@ -111,6 +114,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }, { timeout: 60000 });
     return NextResponse.json({ valid: true, errors, created: rows.length });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     console.error('Property import error:', error);
     if (error instanceof Error && /Review expired|already been imported|Records changed since review/.test(error.message)) return NextResponse.json({ error: error.message }, { status: 409 });
     if ((error as { code?: string }).code === 'P2002') return NextResponse.json({ error: 'A record was added since review. Review the file again.' }, { status: 409 });

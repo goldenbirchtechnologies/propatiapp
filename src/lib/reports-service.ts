@@ -1,3 +1,4 @@
+import {plans} from '@/lib/plans'
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import PDFDocument from 'pdfkit';
@@ -142,20 +143,11 @@ export async function getReportData(filters: ReportFilters): Promise<ReportSumma
       })
     : [];
 
-  // ── Fetch Subscription income (e.g. platform subscriptions linked to user)
-  const subscriptions = role === 'admin'
-    ? await prisma.userSubscription.findMany({
-        where: { currentPeriodStart: { lte: toDate }, currentPeriodEnd: { gte: fromDate } },
-        include: { plan: true, user: { select: { fullName: true, email: true } } },
-      })
-    : await prisma.userSubscription.findMany({
-        where: {
-          userId,
-          currentPeriodStart: { lte: toDate },
-          currentPeriodEnd: { gte: fromDate },
-        },
-        include: { plan: true },
-      });
+  // Subscription receipts are platform income, never customer income.
+  const subscriptions = role==='admin'?await prisma.billingInvoice.findMany({
+    where:{status:'paid',paidAt:{gte:fromDate,lte:toDate}},
+    select:{reference:true,plan:true,amount:true,paidAt:true,status:true}
+  }):[];
 
   // ── Build Lines & Totals based on report type ─────────────────────────────
   const lines: ReportLine[] = [];
@@ -216,9 +208,9 @@ export async function getReportData(filters: ReportFilters): Promise<ReportSumma
 
     // Subscriptions
     for (const sub of subscriptions) {
-      const amt = toNaira(sub.plan.priceMonthly);
-      const dt = sub.currentPeriodStart.toISOString().slice(0, 10);
-      lines.push({ label: `Subscription · ${sub.plan.name}`, category: 'Income · Subscription', amount: amt, date: dt, reference: sub.id, status: sub.status });
+      const amt = sub.amount/100;
+      const dt = sub.paidAt!.toISOString().slice(0, 10);
+      lines.push({ label: `Subscription · ${plans[sub.plan].name}`, category: 'Income · Subscription', amount: amt, date: dt, reference: sub.reference, status: sub.status });
       if (type === 'pl') totals['Total Income'] = (totals['Total Income'] || 0) + amt;
       else totals['Net Cash In'] = (totals['Net Cash In'] || 0) + amt;
     }

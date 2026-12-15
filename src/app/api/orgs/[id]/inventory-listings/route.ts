@@ -1,3 +1,4 @@
+import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -141,6 +142,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     });
     return NextResponse.json({ success: true, id: result }, { status: 201 });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     const message = error instanceof Error ? error.message : '';
     if (/Choose an available|already has a listing|Complete the building/.test(message)) return NextResponse.json({ error: message }, { status: 400 });
     console.error('Create inventory listing:', error);
@@ -173,11 +176,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         if (!unit || !eligible(unit)) throw new Error('This unit is no longer available for publication.');
         const other = await tx.listing.count({ where: { unitId: unit.id, status: 'active', id: { not: record.id } } });
         if (other) throw new Error('This unit already has a published listing.');
-        const subscription = await tx.userSubscription.findFirst({ where: { userId: record.ownerId, status: 'active' }, include: { plan: { select: { maxListings: true, name: true } } }, orderBy: { createdAt: 'desc' } });
-        if (subscription?.plan && subscription.plan.maxListings > 0) {
-          const count = await tx.listing.count({ where: { ownerId: record.ownerId, status: 'active', id: { not: record.id } } });
-          if (count >= subscription.plan.maxListings) throw new Error(`Active listing limit reached for the ${subscription.plan.name} plan.`);
-        }
         const issues = publicationIssues(record);
         if (!record.images.length) issues.push('Add at least one listing photograph.');
         if (issues.length) throw new Error(issues.join(' '));
@@ -228,6 +226,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     });
     return NextResponse.json({ success: true });
   } catch (error) {
+    const limitResponse = quotaError(error);
+    if (limitResponse) return limitResponse;
     const message = error instanceof Error ? error.message : '';
     console.error('Update inventory listing:', error);
     const known = /Listing not found|Only the listing owner|Choose a registered unit|no longer available|already has a published|verification is resolved|listing limit reached|Add a descriptive|Add a real property|Choose a transaction|Choose a property|Complete the property|Enter a valid price|Set a nightly|Enter guest|Set the rent|Add a representative/i.test(message);

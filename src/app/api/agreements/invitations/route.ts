@@ -22,7 +22,13 @@ export async function GET(request: NextRequest) {
       },
     },
     orderBy: { updatedAt: 'desc' },
-    select: { id: true, status: true, listing: { select: { title: true } }, templateVars: true },
+    select: {
+      id: true,
+      status: true,
+      stampDuty: { select: { status: true, evidence: { select: { proofKey: true } } } },
+      listing: { select: { title: true } },
+      templateVars: true,
+    },
   });
   const data = agreements.flatMap((a) => {
     const signers = getAgreementWorkflow(a.templateVars).signatories;
@@ -40,7 +46,9 @@ export async function GET(request: NextRequest) {
         role: signers[index].role,
         status:
           a.status === 'fully_signed'
-            ? 'Download signed PDF'
+            ? a.stampDuty?.evidence?.proofKey
+              ? 'Download stamped signed PDF'
+              : 'Signed PDF · Stamp duty ' + (a.stampDuty?.status.replaceAll('_', ' ') || 'review')
             : signers[index].status === 'signed'
               ? 'View signatures'
               : 'Review and sign',

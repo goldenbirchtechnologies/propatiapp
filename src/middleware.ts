@@ -33,6 +33,7 @@ const isPublic = createRouteMatcher([
   '/mortgage-calculator(.*)',
   '/api/contact(.*)',
   '/api/public(.*)',
+  '/api/stamp-duty/verify/(.*)',
 ]);
 
 const isClerkConfigured =

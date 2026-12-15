@@ -147,7 +147,7 @@ export async function generatedPdf(html: string) {
   return Buffer.from(await doc.save());
 }
 
-export async function loadSource(bytes: Buffer) {
+export async function loadSource(bytes: Buffer, certificate = false) {
   try {
     if (!bytes.subarray(0, 5).equals(Buffer.from('%PDF-'))) throw new Error();
     const doc = await PDFDocument.load(bytes, { updateMetadata: false });
@@ -156,7 +156,8 @@ export async function loadSource(bytes: Buffer) {
     if (
       doc.catalog.has(PDFName.of('OpenAction')) ||
       doc.catalog.has(PDFName.of('AA')) ||
-      /\/(?:JavaScript|Launch|ByteRange)\b/.test(bytes.toString('latin1'))
+      /\/(?:JavaScript|Launch)\b/.test(bytes.toString('latin1')) ||
+      (!certificate && /\/ByteRange\b/.test(bytes.toString('latin1')))
     )
       throw new Error();
     for (const [, object] of doc.context.enumerateIndirectObjects()) {
@@ -164,7 +165,7 @@ export async function loadSource(bytes: Buffer) {
         object instanceof PDFDict &&
         (object.has(PDFName.of('JS')) ||
           object.has(PDFName.of('AA')) ||
-          object.has(PDFName.of('ByteRange')) ||
+          (!certificate && object.has(PDFName.of('ByteRange'))) ||
           object.has(PDFName.of('XFA')) ||
           ['/Launch', '/JavaScript', '/SubmitForm', '/ImportData', '/GoToR'].includes(
             String(object.get(PDFName.of('S')))
@@ -176,7 +177,9 @@ export async function loadSource(bytes: Buffer) {
     return doc;
   } catch {
     throw new SigningError(
-      'Choose an unsigned, unencrypted PDF with 1–250 pages and no interactive actions.'
+      certificate
+        ? 'Choose a readable PDF certificate without interactive actions.'
+        : 'Choose an unsigned, unencrypted PDF with 1–250 pages and no interactive actions.'
     );
   }
 }

@@ -1,5 +1,4 @@
-import { getAppUrl } from '@/lib/urls';
-import { Decimal } from '@prisma/client';
+import { SigningError } from './agreements/signing';
 import type {
   AgreementType,
   PayerEntityType,
@@ -7,12 +6,8 @@ import type {
   StampDutyBasis,
   StampDutyInstrument,
 } from '@prisma/client';
-import axios, { AxiosInstance } from 'axios';
-import crypto from 'crypto';
 
-const REMITA_MERCHANT_ID = process.env.REMITA_MERCHANT_ID;
-const REMITA_API_KEY = process.env.REMITA_API_KEY;
-const REMITA_BASE_URL = process.env.REMITA_BASE_URL || 'https://remitademo.net';
+import crypto from 'crypto';
 
 // Values shipped in .env.example — treated as "not configured" so a copied
 // template never looks like a live remittance channel.
@@ -42,15 +37,8 @@ const isPlaceholder = (v: string | undefined): boolean =>
 // them without a code change. The defaults live in stamp-duty-rules.ts —
 // confirm the applicable band for your jurisdiction before going live.
 
-// The statutory arithmetic lives in a dependency-free module so client
-// components can share it — this file's axios/crypto/cloudinary imports are
-// not bundleable for the browser. Re-exported here so existing server-side
-// callers keep importing from '@/lib/stamp-duty'.
-export {
-  assessStampDuty,
-  calculateStampDuty,
-  getStampDutyRule,
-} from './stamp-duty-rules';
+// Keep the calculation shared with client-side estimates.
+export { assessStampDuty, calculateStampDuty, getStampDutyRule } from './stamp-duty-rules';
 export type { StampDutyAssessment, StampDutyRule } from './stamp-duty-rules';
 
 /**
@@ -80,19 +68,14 @@ export function resolveInstrument(params: {
 export function leaseTermMonths(start: Date | null, end: Date | null): number {
   if (!start || !end) return 12;
   const months =
-    (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
-  return Math.max(1, months);
+    (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth();
+  return Math.max(1, months + Number(end.getUTCDate() > start.getUTCDate()));
 }
 
 // ===========================================================================
 // REMITTING AUTHORITY
 // ===========================================================================
 //
-// Stamp duty on land is collected federally by FIRS or by the state internal
-// revenue service, depending on where the instrument is to be stamped. Lagos
-// (LIRS) and the FCT (FIRS) are the two the platform sees most; every other
-// state routes to its own SIRS. Each authority has its own Remita service type.
-
 export interface AuthorityConfig {
   authority: RemittingAuthority;
   label: string;
@@ -100,29 +83,41 @@ export interface AuthorityConfig {
   serviceTypeId: string;
 }
 
-const FALLBACK_SERVICE_TYPE = process.env.REMITA_SERVICE_TYPE_ID || '4430731';
-
-function serviceTypeFor(authority: RemittingAuthority): string {
+function serviceTypeFor(authority: RemittingAuthority, state?: string): string {
   const byAuthority: Record<RemittingAuthority, string | undefined> = {
     FIRS: process.env.REMITA_SERVICE_TYPE_FIRS,
     LIRS: process.env.REMITA_SERVICE_TYPE_LIRS,
-    SIRS: process.env.REMITA_SERVICE_TYPE_SIRS,
+    SIRS: process.env['REMITA_SERVICE_TYPE_SIRS_' + state?.toUpperCase().replace(/\W+/g, '_')],
   };
   const value = byAuthority[authority];
-  return isPlaceholder(value) ? FALLBACK_SERVICE_TYPE : (value as string);
+  return isPlaceholder(value) ? '' : (value as string);
 }
 
 /** Route an instrument to the authority that collects duty for its state. */
-export function resolveAuthority(state: string | null | undefined): AuthorityConfig {
+export function resolveAuthority(
+  state: string | null | undefined,
+  corporate = false
+): AuthorityConfig {
   const normalised = (state ?? '').trim().toLowerCase();
 
+  if (corporate)
+    return {
+      authority: 'FIRS',
+      label: 'Nigeria Revenue Service',
+      serviceTypeId: serviceTypeFor('FIRS'),
+    };
   if (normalised === 'lagos') {
-    return { authority: 'LIRS', label: 'Lagos State Internal Revenue Service (LIRS)', serviceTypeId: serviceTypeFor('LIRS') };
+    return {
+      authority: 'LIRS',
+      label: 'Lagos State Internal Revenue Service (LIRS)',
+      serviceTypeId: serviceTypeFor('LIRS'),
+    };
   }
-  if (normalised === 'fct' || normalised === 'abuja' || normalised === 'federal capital territory') {
-    return { authority: 'FIRS', label: 'Federal Inland Revenue Service (FIRS)', serviceTypeId: serviceTypeFor('FIRS') };
-  }
-  return { authority: 'SIRS', label: 'State Internal Revenue Service (SIRS)', serviceTypeId: serviceTypeFor('SIRS') };
+  return {
+    authority: 'SIRS',
+    label: (state || 'State') + ' Internal Revenue Service',
+    serviceTypeId: serviceTypeFor('SIRS', normalised),
+  };
 }
 
 // ===========================================================================
@@ -143,14 +138,18 @@ export interface PayerIdentity {
 
 export function resolvePayerIdentity(params: {
   person: { fullName: string; email: string; phone?: string | null };
-  businessProfile?: { companyName: string | null; rcNumber: string | null; verified: boolean } | null;
+  businessProfile?: {
+    companyName: string | null;
+    rcNumber: string | null;
+    verified: boolean;
+  } | null;
   agreementType: AgreementType;
   listingType?: string | null;
 }): PayerIdentity {
   const commercialListing = ['commercial', 'office', 'shop', 'warehouse'].includes(
     (params.listingType ?? '').toLowerCase()
   );
-  const wantsCorporate = params.agreementType !== 'short_let' && commercialListing;
+  const wantsCorporate = params.agreementType === 'sale' || commercialListing;
   const hasCompany =
     params.businessProfile?.verified &&
     !!params.businessProfile.companyName &&
@@ -181,7 +180,8 @@ export function resolvePayerIdentity(params: {
 
 export interface StampDutyInitiateParams {
   agreementId: string;
-  amount: number | Decimal;
+  orderId?: string;
+  amount: number | import('@prisma/client').Prisma.Decimal;
   payerName: string;
   payerEmail: string;
   payerPhone: string;
@@ -202,440 +202,132 @@ export interface StampDutyInitiateParams {
 export interface StampDutyInitiateResult {
   rrr: string;
   paymentUrl: string;
-  amount: number | Decimal;
+  amount: number | import('@prisma/client').Prisma.Decimal;
   /** Remita service type the duty was routed to. */
   serviceTypeId?: string;
-  /** True when the result is synthetic (Remita not configured, dev only). */
+  /** True only for explicit sandbox orders. */
   mock?: boolean;
+}
+
+export type PaymentMode = 'sandbox' | 'demo' | 'live';
+export function paymentMode(): PaymentMode | null {
+  if (process.env.REMITA_MOCK === 'true')
+    return process.env.NODE_ENV === 'production' ? null : 'sandbox';
+  if (isPlaceholder(process.env.REMITA_MERCHANT_ID) || isPlaceholder(process.env.REMITA_API_KEY))
+    return null;
+  const base = process.env.REMITA_BASE_URL?.replace(/\/+$/, '');
+  if (base === 'https://remitademo.net' && process.env.NODE_ENV !== 'production') return 'demo';
+  if (base === 'https://login.remita.net' && process.env.REMITA_LIVE_ENABLED === 'true')
+    return 'live';
+  return null;
+}
+
+export function paymentUrl(rrr: string) {
+  const mode = paymentMode();
+  if (!mode || mode === 'sandbox') return '';
+  const template = process.env.REMITA_CHECKOUT_URL;
+  const host = mode === 'live' ? 'https://login.remita.net' : 'https://remitademo.net';
+  if (template?.includes('{rrr}')) {
+    try {
+      const url = new URL(template.replace('{rrr}', encodeURIComponent(rrr)));
+      if (url.origin === host && !url.username && !url.password) return url.href;
+    } catch {
+      /* Fall back to manual RRR entry on Remita. */
+    }
+  }
+  return mode === 'live' ? 'https://www.remita.net/' : host;
+}
+
+function digest(value: string) {
+  return crypto.createHash('sha512').update(value).digest('hex');
+}
+async function remitaRequest(path: string, token: string, payload?: object) {
+  const base = process.env.REMITA_BASE_URL!.replace(/\/+$/, '');
+  try {
+    const response = await fetch(base + '/remita/exapp/api/v1/send/api/echannelsvc/' + path, {
+      method: payload ? 'POST' : 'GET',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization:
+          'remitaConsumerKey=' + process.env.REMITA_MERCHANT_ID + ',remitaConsumerToken=' + token,
+      },
+      body: payload ? JSON.stringify(payload) : undefined,
+    });
+    if (!response.ok) throw new Error();
+    const raw = (await response.text()).trim();
+    return JSON.parse(raw.replace(/^jsonp\s*\(([\s\S]+)\);?$/, '$1'));
+  } catch {
+    throw new SigningError(
+      'Remita did not confirm this request. Retry with the same reference.',
+      502
+    );
+  }
+}
+
+export async function initiateStampDutyPayment(
+  params: StampDutyInitiateParams
+): Promise<StampDutyInitiateResult> {
+  const mode = paymentMode(),
+    serviceTypeId = params.serviceTypeId;
+  if (!mode || isPlaceholder(serviceTypeId))
+    throw new SigningError('Remita is unavailable for this authority.', 503);
+  const orderId = params.orderId ?? params.agreementId;
+  if (mode === 'sandbox')
+    return { rrr: 'TEST-' + orderId, paymentUrl: '', amount: params.amount, mock: true };
+  const merchantId = process.env.REMITA_MERCHANT_ID!,
+    amount = Number(params.amount).toFixed(2);
+  const token = digest(merchantId + serviceTypeId + orderId + amount + process.env.REMITA_API_KEY);
+  const data = await remitaRequest('merchant/api/paymentinit', token, {
+    merchantId,
+    serviceTypeId,
+    orderId,
+    amount,
+    payerName: params.payerName,
+    payerEmail: params.payerEmail,
+    payerPhone: params.payerPhone,
+    description: 'Agreement stamp duty ' + orderId,
+  });
+  const rrr = String(data?.RRR ?? data?.rrr ?? data?.data?.RRR ?? '');
+  if (!/^\d{12}$/.test(rrr) || (data.orderId != null && String(data.orderId) !== orderId))
+    throw new SigningError(
+      'Remita did not return a valid payment reference. Retry this order or contact support.',
+      502
+    );
+  return { rrr, paymentUrl: paymentUrl(rrr), amount: params.amount, serviceTypeId };
 }
 
 export interface StampDutyVerifyResult {
   paid: boolean;
   transactionId?: string;
-  certificateNumber?: string;
-  certificateUrl?: string;
-}
-
-export interface EmbedCertificateParams {
-  agreementId: string;
-  certificateNumber: string;
-  certificateUrl: string;
-  paidAt: Date;
-}
-
-class RemitaClient {
-  private client: AxiosInstance;
-  private allowMock: boolean;
-
-  constructor() {
-    this.allowMock = process.env.NODE_ENV !== 'production';
-    if (!this.isConfigured() && process.env.NODE_ENV !== 'test') {
-      const msg =
-        '[Remita] REMITA_MERCHANT_ID / REMITA_API_KEY are not configured. ' +
-        (this.allowMock
-          ? 'Falling back to MOCK remittance (development only).'
-          : 'Stamp duty remittance is disabled.');
-      console.warn(msg);
-    }
-    this.client = axios.create({
-      baseURL: REMITA_BASE_URL,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    });
-  }
-
-  isConfigured(): boolean {
-    return !isPlaceholder(REMITA_MERCHANT_ID) && !isPlaceholder(REMITA_API_KEY);
-  }
-
-  /** True when the client returns synthetic results instead of calling Remita. */
-  isMockMode(): boolean {
-    return !this.isConfigured() && this.allowMock;
-  }
-
-  private unavailable(operation: string): never {
-    throw new Error(
-      `Remita is not configured: cannot ${operation}. Set REMITA_MERCHANT_ID and REMITA_API_KEY.`
-    );
-  }
-
-  private buildAuthHash(orderId: string, serviceTypeId: string): string {
-    const raw = `${REMITA_MERCHANT_ID}${serviceTypeId}${orderId}${REMITA_API_KEY}`;
-    return crypto.createHash('sha512').update(raw).digest('hex');
-  }
-
-  async generateRRR(params: StampDutyInitiateParams): Promise<StampDutyInitiateResult> {
-    const serviceTypeId = params.serviceTypeId || FALLBACK_SERVICE_TYPE;
-
-    if (!this.isConfigured()) {
-      if (!this.allowMock) this.unavailable('generate a stamp duty RRR');
-      return this.mockGenerateRRR(params, serviceTypeId);
-    }
-
-    const orderId = `PROPATI_SD_${params.agreementId}_${Date.now()}`;
-    const hash = this.buildAuthHash(orderId, serviceTypeId);
-    const amount = Number(params.amount);
-
-    try {
-      const response = await this.client.post(
-        '/remita/exapp/api/v1/send/api/echannelsvc/merchant/api/paymentinit',
-        {
-          serviceTypeId,
-          amount: amount.toFixed(2),
-          orderId,
-          payerName: params.payerName,
-          payerEmail: params.payerEmail,
-          payerPhone: params.payerPhone,
-          description: `Stamp Duty - ${params.propertyAddress}`,
-          merchantId: REMITA_MERCHANT_ID,
-          hash,
-          customFields: [
-            { name: 'tenantName', value: params.tenantName, type: 'ALL' },
-            { name: 'landlordName', value: params.landlordName, type: 'ALL' },
-            { name: 'propertyAddress', value: params.propertyAddress, type: 'ALL' },
-            { name: 'annualRent', value: String(params.annualRent), type: 'ALL' },
-            { name: 'agreementId', value: params.agreementId, type: 'ALL' },
-            { name: 'instrument', value: params.instrument ?? 'residential_tenancy', type: 'ALL' },
-            { name: 'payerType', value: params.payerType ?? 'individual', type: 'ALL' },
-            ...(params.payerRcNumber
-              ? [{ name: 'payerRcNumber', value: params.payerRcNumber, type: 'ALL' }]
-              : []),
-            ...(params.taxableAmount != null
-              ? [{ name: 'taxableAmount', value: String(params.taxableAmount), type: 'ALL' }]
-              : []),
-            ...(params.leaseTermMonths != null
-              ? [{ name: 'leaseTermMonths', value: String(params.leaseTermMonths), type: 'ALL' }]
-              : []),
-          ],
-        }
-      );
-
-      const data = response.data;
-      const rrr: string = data.RRR || data.rrr || data.data?.RRR;
-      if (!rrr) throw new Error('Remita did not return an RRR');
-
-      return {
-        rrr,
-        paymentUrl: `${REMITA_BASE_URL}/remita/onlinepayments/${rrr}`,
-        amount: params.amount,
-        serviceTypeId,
-        mock: false,
-      };
-    } catch (error) {
-      console.error('[Remita] Generate RRR error:', error);
-      throw new Error('Failed to generate stamp duty payment reference. Please try again.');
-    }
-  }
-
-  async verifyRRR(rrr: string): Promise<StampDutyVerifyResult> {
-    if (!this.isConfigured()) {
-      if (!this.allowMock) this.unavailable('verify a stamp duty RRR');
-      return this.mockVerifyRRR(rrr);
-    }
-
-    const verifyHash = crypto
-      .createHash('sha512')
-      .update(`${rrr}${REMITA_API_KEY}${REMITA_MERCHANT_ID}`)
-      .digest('hex');
-
-    try {
-      const response = await this.client.get(
-        `/remita/exapp/api/v1/send/api/echannelsvc/${REMITA_MERCHANT_ID}/${rrr}/${verifyHash}/status.reg`,
-        {
-          headers: {
-            Authorization: `remitaConsumerKey=${REMITA_MERCHANT_ID},remitaConsumerToken=${verifyHash}`,
-          },
-        }
-      );
-
-      const data = response.data;
-      const isPaid = data.status === '00' || data.status === '01';
-      if (!isPaid) return { paid: false };
-
-      const certificateNumber: string =
-        data.firsStampCertNo || data.certificateNumber || `FIRS-${rrr}-${Date.now()}`;
-      const certificateUrl: string =
-        data.certificateUrl || `${REMITA_BASE_URL}/remita/stamp/${certificateNumber}.pdf`;
-
-      return {
-        paid: true,
-        transactionId: data.transactionId || data.paymentId,
-        certificateNumber,
-        certificateUrl,
-      };
-    } catch (error) {
-      console.error('[Remita] Verify RRR error:', error);
-      throw new Error('Failed to verify stamp duty payment. Please try again.');
-    }
-  }
-
-  verifyWebhookSignature(payload: string, signature: string): boolean {
-    if (!REMITA_API_KEY) return false;
-    const expected = crypto
-      .createHash('sha512')
-      .update(`${payload}${REMITA_API_KEY}`)
-      .digest('hex');
-    return expected === signature;
-  }
-
-  private mockGenerateRRR(
-    params: StampDutyInitiateParams,
-    serviceTypeId: string
-  ): StampDutyInitiateResult {
-    console.log('[Remita Mock] Generate RRR:', params.agreementId);
-    const rrr = `${Date.now()}${Math.floor(Math.random() * 1_000_000)}`.slice(0, 12);
-    return {
-      rrr,
-      paymentUrl: `${getAppUrl()}/mock-stamp-payment/${rrr}?amount=${Number(params.amount)}`,
-      amount: params.amount,
-      serviceTypeId,
-      mock: true,
-    };
-  }
-
-  private mockVerifyRRR(rrr: string): StampDutyVerifyResult {
-    console.log('[Remita Mock] Verify RRR:', rrr);
-    const certificateNumber = `FIRS-SD-${Date.now().toString(36).toUpperCase()}-NG`;
-    return {
-      paid: true,
-      transactionId: `TXN_REMITA_${Date.now()}`,
-      certificateNumber,
-      certificateUrl: `${getAppUrl()}/mock-certificates/${certificateNumber}.pdf`,
-    };
-  }
-}
-
-const remita = new RemitaClient();
-
-export async function initiateStampDutyPayment(
-  params: StampDutyInitiateParams
-): Promise<StampDutyInitiateResult> {
-  return remita.generateRRR(params);
+  amount?: number;
+  orderId?: string;
+  failed?: boolean;
 }
 
 export async function verifyStampDutyPayment(rrr: string): Promise<StampDutyVerifyResult> {
-  return remita.verifyRRR(rrr);
+  const mode = paymentMode();
+  if (!mode || mode === 'sandbox' || !/^\d{12}$/.test(rrr))
+    throw new SigningError('Remita verification is unavailable.', 503);
+  const merchant = process.env.REMITA_MERCHANT_ID!;
+  const hash = digest(rrr + process.env.REMITA_API_KEY + merchant);
+  const data = await remitaRequest(merchant + '/' + rrr + '/' + hash + '/status.reg', hash);
+  const status = String(data?.status ?? data?.statuscode ?? '');
+  if (
+    !status ||
+    String(data?.RRR ?? data?.rrr) !== rrr ||
+    (data.merchantId != null && String(data.merchantId) !== merchant) ||
+    (data.currency && data.currency !== 'NGN')
+  )
+    throw new SigningError('Remita returned inconsistent payment details.', 502);
+  return {
+    paid: ['00', '01'].includes(status),
+    failed: ['02', '022', '023'].includes(status),
+    amount: Number(data.amount),
+    orderId: String(data.orderId ?? ''),
+    transactionId: String(data.transactionId || data.paymentId || rrr),
+  };
 }
-
-// ===========================================================================
-// INTEGRITY CHAIN
-// ===========================================================================
-//
-// Admissibility turns on being able to show that the certificate presented is
-// the one issued for this instrument. Three hashes are recorded when a
-// certificate is issued:
-//   agreementPdfHash — the instrument as signed
-//   certificateHash  — the certificate as issued
-//   linkageHash      — both, plus the RRR and amount, bound together
-
-export function sha256(value: string | Buffer): string {
-  return crypto.createHash('sha256').update(value).digest('hex');
-}
-
-export function buildLinkageHash(params: {
-  agreementPdfHash: string | null;
-  certificateHash: string;
-  rrr: string | null;
-  amount: number;
-}): string {
-  return sha256(
-    [
-      params.agreementPdfHash ?? 'no-agreement-pdf',
-      params.certificateHash,
-      params.rrr ?? 'no-rrr',
-      params.amount.toFixed(2),
-    ].join('|')
-  );
-}
-
-/** Hash the signed agreement document. Returns null when no PDF is on file. */
-export async function hashAgreementDocument(agreementId: string): Promise<string | null> {
-  const { prisma } = await import('./prisma');
-  const agreement = await prisma.agreement.findUnique({
-    where: { id: agreementId },
-    select: { pdfUrl: true, id: true, rentAmount: true, startDate: true, endDate: true },
-  });
-  if (!agreement) return null;
-
-  if (agreement.pdfUrl) {
-    try {
-      const res = await fetch(agreement.pdfUrl);
-      if (res.ok) {
-        const buffer = Buffer.from(await res.arrayBuffer());
-        return sha256(buffer);
-      }
-    } catch {
-      // fall through to the canonical payload hash
-    }
-  }
-
-  // No retrievable PDF — bind the canonical agreement facts instead so the
-  // chain still proves which instrument the certificate belongs to.
-  return sha256(
-    [
-      agreement.id,
-      agreement.rentAmount?.toString() ?? '',
-      agreement.startDate?.toISOString() ?? '',
-      agreement.endDate?.toISOString() ?? '',
-    ].join('|')
-  );
-}
-
-/** Hash the issued certificate artifact (falls back to its identifier). */
-export async function hashCertificate(params: {
-  certificateUrl: string;
-  certificateNumber: string;
-}): Promise<string> {
-  try {
-    const res = await fetch(params.certificateUrl);
-    if (res.ok) {
-      const buffer = Buffer.from(await res.arrayBuffer());
-      return sha256(buffer);
-    }
-  } catch {
-    // certificate not retrievable — hash the identifier so the chain is intact
-  }
-  return sha256(params.certificateNumber);
-}
-
-// ===========================================================================
-// CERTIFICATE ENDORSEMENT
-// ===========================================================================
-
-export async function embedStampCertificate(params: EmbedCertificateParams): Promise<string> {
-  const { prisma } = await import('./prisma');
-  const cloudinaryModule = await import('cloudinary');
-  const cloudinary = cloudinaryModule.v2;
-
-  const agreement = await prisma.agreement.findUnique({
-    where: { id: params.agreementId },
-    include: {
-      listing: { select: { title: true, address: true, area: true, state: true } },
-      landlord: { select: { fullName: true } },
-      tenant: { select: { fullName: true } },
-      stampDuty: true,
-    },
-  });
-
-  if (!agreement) throw new Error('Agreement not found');
-
-  const duty = agreement.stampDuty;
-
-  const endorsementHtml = buildEndorsementHtml({
-    certificateNumber: params.certificateNumber,
-    certificateUrl: params.certificateUrl,
-    paidAt: params.paidAt,
-    amount: duty?.amount ? Number(duty.amount) : 0,
-    agreementId: params.agreementId,
-    landlordName: agreement.landlord.fullName,
-    tenantName: agreement.tenant.fullName,
-    instrument: duty?.instrument ?? null,
-    basis: duty?.basis ?? null,
-    taxableAmount: duty?.taxableAmount ? Number(duty.taxableAmount) : null,
-    leaseTermMonths: duty?.leaseTermMonths ?? null,
-    authority: duty?.authority ?? null,
-    authorityState: duty?.authorityState ?? null,
-    payerType: duty?.payerType ?? null,
-    payerName: duty?.payerName ?? null,
-    payerRcNumber: duty?.payerRcNumber ?? null,
-    rrr: duty?.remitaRrr ?? null,
-    linkageHash: duty?.linkageHash ?? null,
-  });
-
-  const publicId = `propati/agreements/${params.agreementId}/stamped`;
-
-  try {
-    const uploadResult = await cloudinary.uploader.upload(
-      `data:text/html;base64,${Buffer.from(endorsementHtml, 'utf-8').toString('base64')}`,
-      { public_id: publicId, resource_type: 'raw', folder: 'propati/agreements', format: 'html' }
-    );
-    return uploadResult.secure_url;
-  } catch (error) {
-    console.error('[StampDuty] Embed certificate error:', error);
-    return params.certificateUrl;
-  }
-}
-
-const INSTRUMENT_LABEL: Record<StampDutyInstrument, string> = {
-  residential_tenancy: 'Residential Tenancy (individual lessee)',
-  commercial_lease: 'Commercial / Corporate Lease',
-  short_let: 'Short-let Tenancy',
-  sale_conveyance: 'Conveyance on Sale',
-};
-
-const AUTHORITY_LABEL: Record<RemittingAuthority, string> = {
-  FIRS: 'Federal Inland Revenue Service (FIRS)',
-  LIRS: 'Lagos State Internal Revenue Service (LIRS)',
-  SIRS: 'State Internal Revenue Service (SIRS)',
-};
-
-function buildEndorsementHtml(data: {
-  certificateNumber: string;
-  certificateUrl: string;
-  paidAt: Date;
-  amount: number;
-  agreementId: string;
-  landlordName: string;
-  tenantName: string;
-  instrument: StampDutyInstrument | null;
-  basis: StampDutyBasis | null;
-  taxableAmount: number | null;
-  leaseTermMonths: number | null;
-  authority: RemittingAuthority | null;
-  authorityState: string | null;
-  payerType: PayerEntityType | null;
-  payerName: string | null;
-  payerRcNumber: string | null;
-  rrr: string | null;
-  linkageHash: string | null;
-}): string {
-  const formattedDate = data.paidAt.toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-  const money = (n: number) =>
-    new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(n);
-
-  const row = (label: string, value: string, shaded = false) => `
-    <tr${shaded ? ' style="background:#d6eaf8;"' : ''}>
-      <td style="padding:8px;font-weight:bold;color:#555;width:42%;">${label}</td>
-      <td style="padding:8px;">${value}</td>
-    </tr>`;
-
-  const basisLabel =
-    data.basis === 'annual_rent'
-      ? "One year's rent"
-      : data.basis === 'total_term_consideration'
-        ? `Total rent over ${data.leaseTermMonths ?? '—'} months`
-        : '—';
-
-  return `
-<div style="margin-top:60px;padding:24px;border:2px solid #1a5276;border-radius:8px;background:#eaf4fb;font-family:Arial,sans-serif;">
-  <h2 style="text-align:center;color:#1a5276;letter-spacing:2px;margin-bottom:4px;">ELECTRONIC STAMP DUTY CERTIFICATE</h2>
-  <p style="text-align:center;color:#555;font-size:12px;margin-top:0;margin-bottom:16px;">
-    Issued under the Stamp Duties Act, CAP S8, LFN 2004
-  </p>
-  <table style="width:100%;border-collapse:collapse;font-size:14px;">
-    ${row('Certificate Number', `<span style="font-family:monospace;color:#1a5276;font-weight:bold;">${data.certificateNumber}</span>`)}
-    ${row('Remita RRR', data.rrr ? `<span style="font-family:monospace;">${data.rrr}</span>` : '—', true)}
-    ${row('Instrument Stamped', data.instrument ? INSTRUMENT_LABEL[data.instrument] : '—')}
-    ${row('Duty Basis', basisLabel, true)}
-    ${row('Taxable Amount', data.taxableAmount != null ? money(data.taxableAmount) : '—')}
-    ${row('Duty Paid', `<strong>${money(data.amount)}</strong>`, true)}
-    ${row('Collecting Authority', data.authority ? `${AUTHORITY_LABEL[data.authority]}${data.authorityState ? ` — ${data.authorityState} State` : ''}` : '—')}
-    ${row('Date of Payment', formattedDate, true)}
-    ${row('Payer', data.payerName ? `${data.payerName}${data.payerRcNumber ? ` (RC ${data.payerRcNumber})` : ''}` : '—')}
-    ${row('Payer Category', data.payerType === 'corporate' ? 'Registered Company' : 'Individual', true)}
-    ${row('Lessor', data.landlordName)}
-    ${row('Lessee', data.tenantName, true)}
-    ${row('Verify Online', `<a href="${data.certificateUrl}" style="color:#1a5276;">${data.certificateUrl}</a>`)}
-    ${data.linkageHash ? row('Integrity Hash', `<span style="font-family:monospace;font-size:10px;word-break:break-all;">${data.linkageHash}</span>`, true) : ''}
-  </table>
-  <p style="margin-top:16px;font-size:12px;color:#555;text-align:center;font-style:italic;">
-    This instrument has been duly stamped. The integrity hash above binds this certificate to the
-    executed agreement and its Remita payment reference.
-  </p>
-</div>`;
-}
-
-export { remita as remitaClient };

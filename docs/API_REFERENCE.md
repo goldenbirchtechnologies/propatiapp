@@ -562,7 +562,7 @@ Auth: Required
 Roles: landlord, admin, estate_manager
 ```
 
-Validates a Nigerian postal code against the NIPOST Postcode API. When `NIPOST_API_KEY` is unset, the system falls back to mock data (same behavior as Resend, Remita, Prembly, Termii when their env vars are unset).
+Validates a Nigerian postal code against the NIPOST Postcode API. When `NIPOST_API_KEY` is unset, the system falls back to mock data (same behavior as Resend, Prembly, Termii when their env vars are unset).
 
 **Query Parameters:**
 
@@ -1508,3 +1508,7 @@ Content-Type: application/json
 - Identity verification system
 - Property management system
 - Enforcement and compliance layer
+
+## Agreement stamping
+
+See [Agreement stamp duty](AGREEMENT_STAMP_DUTY.md) for the Remita routes, authenticated PDF downloads, OCR configuration and public verification endpoint.

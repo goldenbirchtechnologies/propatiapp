@@ -10,7 +10,6 @@ import {
   type PayerIdentity,
 } from '@/lib/stamp-duty';
 import { getVerifiedPayerIdentity } from '@/lib/verified-identity';
-import type { RemittingAuthority } from '@prisma/client';
 
 export interface AgreementStampDutyContext {
   agreement: {
@@ -59,6 +58,7 @@ export async function loadStampDutyContext(
       landlordId: true,
       tenantId: true,
       rentAmount: true,
+      rentPeriod: true,
       startDate: true,
       endDate: true,
       jurisdictionState: true,
@@ -93,7 +93,7 @@ export async function loadStampDutyContext(
 
   if (!agreement) return null;
 
-  const state = agreement.jurisdictionState || agreement.listing.state;
+  const state = agreement.jurisdictionState?.trim() || agreement.listing.state;
   const listingType = agreement.listing.listingType;
 
   // The certificate names a person, so the name on it should be the one the
@@ -122,7 +122,12 @@ export async function loadStampDutyContext(
 
   // A corporate lease is stamped against the company where one is on file;
   // otherwise the tenant is the natural person being assessed.
-  const payer = tenantPayer.type === 'corporate' ? tenantPayer : landlordPayer.type === 'corporate' ? landlordPayer : tenantPayer;
+  const payer =
+    tenantPayer.type === 'corporate'
+      ? tenantPayer
+      : landlordPayer.type === 'corporate'
+        ? landlordPayer
+        : tenantPayer;
 
   const instrument = resolveInstrument({
     agreementType: agreement.type,
@@ -131,15 +136,38 @@ export async function loadStampDutyContext(
   });
 
   const months = leaseTermMonths(agreement.startDate, agreement.endDate);
-  const annualRent = Number(agreement.rentAmount ?? 0);
+  const amount = Number(agreement.rentAmount ?? 0);
+  const period = agreement.rentPeriod?.trim().toLowerCase() || 'annually';
+  const factors: Record<string, number> = {
+    monthly: 12,
+    quarterly: 4,
+    annually: 1,
+    yearly: 1,
+    annual: 1,
+    weekly: 52,
+    nightly: 365,
+    daily: 365,
+  };
+  const nights =
+    agreement.startDate && agreement.endDate
+      ? Math.ceil((agreement.endDate.getTime() - agreement.startDate.getTime()) / 86400000)
+      : 0;
+  const annualRent = agreement.type === 'sale' ? amount : amount * (factors[period] ?? 0);
+  const total =
+    agreement.type === 'sale'
+      ? amount
+      : agreement.type === 'short_let' && ['nightly', 'daily'].includes(period)
+        ? amount * Math.max(0, nights)
+        : undefined;
 
   const assessment = assessStampDuty({
     instrument,
     annualRent,
     leaseTermMonths: months,
+    total,
   });
 
-  const authority = resolveAuthority(state);
+  const authority = resolveAuthority(state, payer.type === 'corporate');
 
   return {
     agreement: {
@@ -177,7 +205,7 @@ export async function loadStampDutyContext(
     propertyAddress: [agreement.listing.address, agreement.listing.area, agreement.listing.state]
       .filter(Boolean)
       .join(', '),
-    alreadyStamped: agreement.stampDuty?.status === 'paid' || agreement.stampDuty?.status === 'issued',
+    alreadyStamped: agreement.stampDuty?.status === 'issued',
     existingStatus: agreement.stampDuty?.status ?? null,
     existingRrr: agreement.stampDuty?.remitaRrr ?? null,
   };
@@ -202,45 +230,5 @@ function withVerifiedIdentity<T extends PersonDetails>(
     fullName: identity.fullName || person.fullName,
     email: identity.email || person.email,
     phone: identity.phone || person.phone,
-  };
-}
-
-/** Shape returned to the client for display. */
-export function toAssessmentPayload(ctx: AgreementStampDutyContext) {
-  return {
-    agreementId: ctx.agreement.id,
-    instrument: ctx.assessment.instrument,
-    basis: ctx.assessment.basis,
-    rate: ctx.assessment.rate,
-    annualRent: ctx.assessment.annualRent,
-    taxableAmount: ctx.assessment.taxableAmount,
-    amount: ctx.assessment.amount,
-    leaseTermMonths: ctx.assessment.leaseTermMonths,
-    authority: ctx.authority.authority as RemittingAuthority,
-    authorityLabel: ctx.authority.label,
-    authorityState: ctx.agreement.jurisdictionState,
-    payerType: ctx.payer.type,
-    payerName: ctx.payer.name,
-    payerRcNumber: ctx.payer.rcNumber,
-    payers: {
-      landlord: {
-        type: ctx.payers.landlord.type,
-        name: ctx.payers.landlord.name,
-        rcNumber: ctx.payers.landlord.rcNumber,
-        verified: ctx.identityVerified.landlord,
-      },
-      tenant: {
-        type: ctx.payers.tenant.type,
-        name: ctx.payers.tenant.name,
-        rcNumber: ctx.payers.tenant.rcNumber,
-        verified: ctx.identityVerified.tenant,
-      },
-    },
-    propertyAddress: ctx.propertyAddress,
-    alreadyStamped: ctx.alreadyStamped,
-    existingStatus: ctx.existingStatus,
-    existingRrr: ctx.existingRrr,
-    /** False when the agreement is not yet executable or duty is nil. */
-    payable: ctx.agreement.status === 'fully_signed' && ctx.assessment.amount > 0 && !ctx.alreadyStamped,
   };
 }

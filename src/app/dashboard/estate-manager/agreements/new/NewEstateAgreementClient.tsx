@@ -172,7 +172,7 @@ type UploadedDocument = {
 };
 
 type ExtractionResult = {
-  mode: 'ocr' | 'manual' | 'fallback';
+  mode: 'text' | 'ocr' | 'manual' | 'fallback';
   fields: Record<string, string>;
   confidence: Record<string, number>;
   warnings: string[];
@@ -489,6 +489,7 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
           startDate: current.startDate || result.extraction?.fields.commencementDate || '',
           endDate: current.endDate || result.extraction?.fields.expirationDate || '',
           rentAmount: current.rentAmount || result.extraction?.fields.amount || '',
+          rentPeriod: !current.rentAmount && result.extraction?.fields.rentPeriod ? result.extraction.fields.rentPeriod as typeof current.rentPeriod : current.rentPeriod,
           cautionDeposit: current.cautionDeposit || result.extraction?.fields.securityDeposit || '',
           details: {
             ...current.details,
@@ -781,7 +782,7 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
                       ) : (
                         <div className="flex items-start gap-3">
                           <FileText className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
-                          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-zinc-950 dark:text-white">{uploadedDocument.name}</p><p className="mt-1 text-xs text-zinc-500">Original preserved · {extraction?.mode === 'ocr' ? 'OCR extraction completed' : 'Manual verification required'}</p></div>
+                          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-zinc-950 dark:text-white">{uploadedDocument.name}</p><p className="mt-1 text-xs text-zinc-500">Original preserved · {extraction?.providerMessage || 'Manual verification required'}</p></div>
                           <button type="button" onClick={() => { setUploadedDocument(null); setExtraction(null); }} className="text-xs font-medium text-rose-600 hover:underline">{copyText('common.remove')}</button>
                         </div>
                       )}

@@ -70,7 +70,13 @@ export async function POST(request: NextRequest) {
             `propati/agreements/${user.id}/${kind}`,
             file.type === 'application/pdf' || !file.type.startsWith('image/') ? 'raw' : 'image'
           ),
-      extractAgreementDocument(file),
+      supporting
+        ? null
+        : extractAgreementDocument(
+            new File([new Uint8Array(converted ?? original!)], file.name, {
+              type: 'application/pdf',
+            })
+          ),
     ]);
 
     const document = await prisma.document.create({

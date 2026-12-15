@@ -1,83 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { verifyEvidence } from '@/lib/stamp-duty-service';
+import { signingFailure } from '@/lib/agreements/signing-service';
 
-/**
- * GET /api/stamp-duty/verify/{linkageHash}
- *
- * Public attestation. Given the integrity hash printed on a stamped instrument,
- * confirms that the certificate exists, who collected the duty, what it was
- * assessed on, and when it was paid — without disclosing the parties or the
- * property. This is what lets a court, opposing counsel or a registry check an
- * instrument's stamp without an account.
- */
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ hash: string }> }
-) {
-  const { hash } = await params;
-
-  if (!hash || hash.length < 32) {
-    return NextResponse.json({ error: 'A valid integrity hash is required' }, { status: 400 });
-  }
-
-  const duty = await prisma.stampDuty.findFirst({
-    where: { linkageHash: hash },
-    select: {
-      status: true,
-      instrument: true,
-      basis: true,
-      rate: true,
-      taxableAmount: true,
-      amount: true,
-      leaseTermMonths: true,
-      authority: true,
-      authorityState: true,
-      certificateNumber: true,
-      certificateUrl: true,
-      remitaRrr: true,
-      paidAt: true,
-      issuedAt: true,
-      agreementPdfHash: true,
-      certificateHash: true,
-      linkageHash: true,
-      payerType: true,
-    },
-  });
-
-  if (!duty) {
-    return NextResponse.json(
-      { valid: false, error: 'No stamped instrument matches this integrity hash' },
-      { status: 404 }
-    );
-  }
-
-  // A hash only attests once the certificate has actually issued.
-  const attested = duty.status === 'issued' && !!duty.certificateNumber;
-
-  return NextResponse.json({
-    valid: attested,
-    status: duty.status,
-    attestation: attested
-      ? {
-          certificateNumber: duty.certificateNumber,
-          certificateUrl: duty.certificateUrl,
-          instrument: duty.instrument,
-          basis: duty.basis,
-          rate: duty.rate ? Number(duty.rate) : null,
-          taxableAmount: duty.taxableAmount ? Number(duty.taxableAmount) : null,
-          dutyPaid: Number(duty.amount),
-          leaseTermMonths: duty.leaseTermMonths,
-          collectingAuthority: duty.authority,
-          authorityState: duty.authorityState,
-          payerCategory: duty.payerType,
-          remitaRrr: duty.remitaRrr,
-          paidAt: duty.paidAt?.toISOString() ?? null,
-          issuedAt: duty.issuedAt?.toISOString() ?? null,
-          agreementPdfHash: duty.agreementPdfHash,
-          certificateHash: duty.certificateHash,
-          linkageHash: duty.linkageHash,
-          stampedUnder: 'Stamp Duties Act, CAP S8, LFN 2004',
+export async function GET(request: NextRequest, { params }: { params: Promise<{ hash: string }> }) {
+  try {
+    const { e, d } = await verifyEvidence((await params).hash);
+    const sample = e.mode !== 'live';
+    const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' };
+    if (request.headers.get('accept')?.includes('text/html')) {
+      return new NextResponse(
+        `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>PropatiBox | Stamp duty verification</title>
+ <main style="max-width:38rem;margin:12vh auto;padding:20px;font:17px/1.6 system-ui;color:#142c35;overflow-wrap:anywhere">
+ <strong>PropatiBox / Agreement verification</strong><h1>${sample ? 'Sample only · No tax paid' : 'Certificate on file'}</h1>
+ <p>Recorded ${d.issuedAt!.toISOString().slice(0, 10)}. Compare the SHA-256 digest of your complete PDF with the stored copy below.</p>
+ <code>${e.stampedHash}</code><p>This check confirms the files recorded by PropatiBox. Contact the issuing authority to validate the certificate.</p></main></html>`,
+        {
+          headers: {
+            ...headers,
+            'Content-Type': 'text/html; charset=utf-8',
+            'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+          },
         }
-      : null,
-  });
+      );
+    }
+    return NextResponse.json(
+      { verified: !sample, sample, issuedAt: d.issuedAt, stampedHash: e.stampedHash },
+      { headers }
+    );
+  } catch (error) {
+    return signingFailure(error);
+  }
 }

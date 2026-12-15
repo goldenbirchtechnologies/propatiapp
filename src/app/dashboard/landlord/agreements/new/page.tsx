@@ -1,5 +1,6 @@
 'use client';
 
+import type { AgreementExtractionResult } from '@/lib/agreements/document-intelligence';
 import { useTranslations } from 'next-intl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHead, s } from '../../_portfolio/Workspace';
@@ -130,6 +131,7 @@ export default function NewAgreementPage() {
     if (stepRef.current && stepRef.current.getBoundingClientRect().top < 68)
       stepRef.current.scrollIntoView({ block: 'start' });
   }, [step]);
+  const [extraction,setExtraction]=useState<AgreementExtractionResult|null>(null);
   const [form, setForm] = useState<FormState>(initialForm);
   const [listings, setListings] = useState<Listing[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -249,6 +251,18 @@ export default function NewAgreementPage() {
         id: result.document.id,
         url: result.document.url,
       });
+      const suggestions:AgreementExtractionResult|null=result.extraction;
+      setExtraction(suggestions);
+      if(suggestions){
+        const fields=suggestions.fields;
+        setForm(current=>({...current,
+          startDate:current.startDate||fields.commencementDate||'',
+          endDate:current.endDate||fields.expirationDate||'',
+          rentAmount:current.rentAmount||fields.amount||'',
+          rentPeriod:!current.rentAmount&&fields.rentPeriod?fields.rentPeriod as FormState['rentPeriod']:current.rentPeriod,
+          cautionDeposit:current.cautionDeposit||fields.securityDeposit||'',
+        }));
+      }
       toast({ title: 'Agreement uploaded', description: 'The file is ready for review.' });
     } catch (error) {
       setUploaded(null);
@@ -268,6 +282,7 @@ export default function NewAgreementPage() {
         ...(form.source === 'upload' && uploaded?.status === 'uploaded'
           ? {
               sourceDocumentId: uploaded.id,
+              extraction:extraction??undefined,
               sourceDocumentUrl: uploaded.url,
               sourceDocumentName: uploaded.name,
             }
@@ -548,6 +563,12 @@ export default function NewAgreementPage() {
                   <h2 className="text-lg font-semibold text-zinc-950 dark:text-white">
                     Terms and pricing
                   </h2>
+                  {form.source==='upload'&&uploaded?.status==='uploaded'&&<div className="my-3 space-y-2 rounded-lg border p-3 text-sm">
+                    <strong>Review extracted terms</strong>
+                    <p>{extraction?.providerMessage||'Enter and verify the terms manually.'}</p>
+                    {extraction?.fields.amount&&<p>Detected amount · NGN {extraction.fields.amount} {extraction.fields.rentPeriod}</p>}
+                    <a href={uploaded.url} target="_blank" rel="noreferrer" className="font-semibold text-primary underline">Open original agreement</a>
+                  </div>}
                   <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                     Enter the agreed rent, dates and any additional charges.
                   </p>

@@ -40,7 +40,7 @@ const actionSchema = z.object({
       fields: z.record(z.string()),
       confidence: z.record(z.number()).optional(),
       warnings: z.array(z.string()).optional(),
-      mode: z.enum(['ocr', 'manual', 'fallback']).optional(),
+      mode: z.enum(['text', 'ocr', 'manual', 'fallback']).optional(),
     })
     .optional(),
 });

@@ -132,7 +132,7 @@ type UploadedDocument = {
 };
 
 type ExtractionResult = {
-  mode: 'ocr' | 'manual' | 'fallback';
+  mode: 'text' | 'ocr' | 'manual' | 'fallback';
   fields: Record<string, string>;
   confidence: Record<string, number>;
   warnings: string[];
@@ -505,11 +505,14 @@ export default function AgentAgreementNewClient({
           if (payload.extraction.fields.title) {
             setTitle(payload.extraction.fields.title);
           }
+          const extracted=payload.extraction.fields;
+          const amountField=(detectedType??selectedType).category==='sales'?'purchasePrice':(detectedType??selectedType).category==='short_let'?'nightlyRate':'rentAmount';
           setDetails((current) => ({
             ...current,
+            [amountField]: current[amountField]||extracted.amount||'',
             ...Object.fromEntries(
               Object.entries(payload.extraction?.fields ?? {}).filter(
-                ([, value]) => Boolean(value)
+                ([key, value]) => !current[key]&&Boolean(value)
               )
             ),
           }));
@@ -517,7 +520,7 @@ export default function AgentAgreementNewClient({
         toast({
           title: 'Document uploaded',
           description:
-            payload.extraction?.mode === 'ocr'
+            payload.extraction?.mode === 'ocr'||payload.extraction?.mode==='text'
               ? 'Review the extracted fields against the original.'
               : 'Automated extraction is limited. Confirm the fields manually.',
         });

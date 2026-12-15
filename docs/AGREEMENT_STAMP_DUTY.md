@@ -1,0 +1,42 @@
+# Agreement stamp duty
+
+## Dashboard workflow
+
+Open Agreements and select the signed file. All five dashboards use the same signing room. The principal parties can initiate payment after the last signature. The first person to create the order becomes its payer. Remita returns one retrieval reference (RRR) for that order. Use that reference to complete payment, then select **Check payment**. An administrator can also reconcile an RRR from **Stamp duty follow-up**. Invited signers and authorized agents and managers can monitor progress and download the final files.
+
+Payment confirmation leaves a live order in **Payment verified**. Obtain the authority PDF through the relevant authority process. In Admin → Agreements → Stamp duty follow-up, check the number, payer, property, amount, RRR and signed agreement against the authority record before attaching the original certificate. The attachment records the administrator and issuance time. Remita payment confirmation alone cannot create an official certificate.
+
+The downloadable package contains the signed pages, a PropatiBox verification page and the certificate pages. The unmodified signed PDF and certificate are separate downloads. Use the unmodified files to verify any embedded digital signatures. The QR code checks PropatiBox's stored file hashes. Compare the displayed SHA-256 value with the hash of the complete downloaded PDF. The QR code does not authenticate the authority itself.
+
+## Extraction
+
+Generated agreements use their saved terms. PDF uploads use embedded text, with bundled English Tesseract OCR for scans. Word uploads use the configured document converter before extraction. The reader checks up to 15 pages, including up to 3 scanned pages, with a time budget. Verify all values, particularly dates, annual versus monthly amounts and the property. OCR never supplies signatures or determines payment status.
+
+`AGREEMENT_OCR=disabled` skips raster OCR. `AGREEMENT_OCR=ocr-space` with `OCR_SPACE_API_KEY` explicitly permits the original or converted PDF to go to OCR.Space when local reading produces no text, up to 5 MB. Enable that option only where document processing permissions allow it.
+
+## Configuration and rollout
+
+- Apply the signing migration and then `20261215193000_stamp_evidence`. Use `npx prisma generate` before building. The new table stores private binary evidence under RLS. Existing payment records without bound evidence require manual reconciliation. Do not charge them again.
+- For isolated local tests set `REMITA_MOCK=true`. Use **Simulate payment** to generate a labelled sample. Production refuses this mode. The Remita demo environment also produces sample documents only.
+- Set `NEXT_PUBLIC_APP_URL` to the public HTTPS origin for QR verification. Configure the merchant ID and API key for the RRR API, base URL and approved service types. Credentials for other Remita products are not interchangeable. The federal service retains the database key FIRS. State services use LIRS or SIRS plus the state suffix. There is no generic fallback biller.
+- Validate the authority, taxable base, rates, thresholds, term bands and exemptions with the collecting authority before enabling a live channel. The repository defaults are configurable estimates. The automated path is limited to the supported instruments in `src/lib/stamp-duty-service.ts`. The live path routes short lets, leases longer than seven years, annual values below NGN 1 million and sales of NGN 10 million or less for individual assessment. See [NRS circular 2026/04, items 15 and 22](https://www.nrs.gov.ng/uploads/INFORMATION_CIRCULAR_ON_CLARIFICATION_ON_DUTIABLE_INSTRUMENTS_30_05_2026_98e1159e24.pdf).
+- Verify the merchant's integration against [Remita's reference implementation](https://github.com/RemitaPaymentServices/remita-rrr-generator-status-dotnet). Test invoice generation and verification with the demo merchant. If the merchant provides a checkout link, configure `REMITA_CHECKOUT_URL` with the `{rrr}` token and the matching gateway origin. Otherwise the payer can enter the RRR on Remita.
+- Confirm the callback contract before enabling notifications. The existing webhook convention uses a hex SHA-512 of the raw request followed by the API key in `x-remita-signature`. A valid notification triggers a fresh server-side status lookup. This route never trusts callback payment claims or document URLs. Manual **Check payment** calls the same verifier.
+- For production use `REMITA_BASE_URL=https://login.remita.net` and explicitly set `REMITA_LIVE_ENABLED=true` after validation. Test live merchant onboarding separately. Never point local tests at a real merchant.
+
+## API
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /api/stamp-duty/quote?agreementId=… | Role-aware quote, reference and status |
+| POST /api/stamp-duty/initiate | Confirm agreementId, amount and hash from the current quote |
+| POST /api/stamp-duty/verify | Reconcile agreementId and rrr with the provider |
+| POST /api/webhook/remita | Authenticated payment notification |
+| POST /api/stamp-duty/certificate | Admin multipart upload with agreementId, rrr, number, file and confirmed=yes |
+| GET /api/stamp-duty/download?agreementId=… | Stamped signed PDF. Add file=certificate for the original certificate or view=1 for inline display |
+| GET /api/stamp-duty/verify/{hash} | Public record check without names, addresses, payment details or document access |
+| GET /api/agreements/{id}/pdf | Original signed PDF |
+
+## Local tests
+
+Use a disposable PostgreSQL database at `127.0.0.1:56743/postgres` with the current schema. Set `AGREEMENT_TEST_DB=local` and run `npx vitest run --maxWorkers=1 tests/api/agreement-signing.test.ts tests/lib/agreement-ocr.test.ts tests/lib/stamp-duty.test.ts`. The database tests write test accounts, files and agreements and intentionally corrupt test files to verify rejection. The merchant fetch is stubbed. No money is transferred.

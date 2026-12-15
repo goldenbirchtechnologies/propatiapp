@@ -1,7 +1,7 @@
 import { findAgreementType } from './catalog';
 
 export interface AgreementExtractionResult {
-  mode: 'ocr' | 'manual' | 'fallback';
+  mode: 'text' | 'ocr' | 'manual' | 'fallback';
   fields: Record<string, string>;
   confidence: Record<string, number>;
   warnings: string[];
@@ -41,6 +41,13 @@ function firstMatch(text: string, patterns: RegExp[]) {
 
 function normalizeDate(value: string) {
   if (!value) return '';
+  const parts = value.trim().match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if (parts) {
+    const iso = parts[3] + '-' + parts[2].padStart(2, '0') + '-' + parts[1].padStart(2, '0');
+    const d = new Date(iso);
+    return Number.isFinite(d.getTime()) && d.toISOString().startsWith(iso) ? iso : '';
+  }
+  if (/^\d{1,2}[./-]/.test(value)) return '';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return '';
   return parsed.toISOString().slice(0, 10);
@@ -48,7 +55,7 @@ function normalizeDate(value: string) {
 
 function inferAgreementType(text: string) {
   const candidates: Array<[string, RegExp]> = [
-    ['short_let_booking', /short[- ]?let|holiday let|guest stay/i],
+    ['shortlet_booking', /short[- ]?let|holiday let|guest stay/i],
     ['property_management', /property management agreement/i],
     ['agency_agreement', /agency agreement/i],
     ['property_sale', /property (sale|purchase) agreement|sale of (land|property)/i],
@@ -90,7 +97,7 @@ function extractFieldsFromText(text: string, fileName: string): AgreementExtract
     /(?:tenant|renter|guest|buyer)\s*(?:name)?\s*[:-]\s*([^\n]+)/i,
   ]);
   const amount = firstMatch(text, [
-    /(?:annual rent|rent amount|purchase price|sale price|consideration)\s*[:-]?\s*(?:₦|NGN|N)?\s*([\d,]+(?:\.\d{1,2})?)/i,
+    /(?:annual rent|monthly rent|quarterly rent|nightly rate|rent amount|purchase price|sale price|consideration)\s*[:-]?\s*(?:₦|NGN|N)?\s*([\d,]+(?:\.\d{1,2})?)/i,
     /(?:₦|NGN)\s*([\d,]+(?:\.\d{1,2})?)/i,
   ]).replace(/,/g, '');
   const securityDeposit = firstMatch(text, [
@@ -115,11 +122,15 @@ function extractFieldsFromText(text: string, fileName: string): AgreementExtract
   const commencementDate =
     firstMatch(text, [
       /(?:commencement|start|effective|check-in)\s*(?:date)?\s*[:-]\s*([^\n]+)/i,
-    ]) || dateMatches[0] || '';
+    ]) ||
+    dateMatches[0] ||
+    '';
   const expirationDate =
     firstMatch(text, [
       /(?:expiration|expiry|end|termination|check-out)\s*(?:date)?\s*[:-]\s*([^\n]+)/i,
-    ]) || dateMatches[1] || '';
+    ]) ||
+    dateMatches[1] ||
+    '';
   const paymentTerms = firstMatch(text, [
     /payment terms\s*[:-]\s*([^\n]+)/i,
     /(paid\s+(?:monthly|quarterly|annually)[^\n.]*)/i,
@@ -146,6 +157,13 @@ function extractFieldsFromText(text: string, fileName: string): AgreementExtract
     sellerName: /seller/i.test(text) ? landlordName : '',
     buyerName: /buyer/i.test(text) ? tenantName : '',
     amount,
+    rentPeriod: /monthly rent|paid monthly/i.test(text)
+      ? 'monthly'
+      : /quarterly rent|paid quarterly/i.test(text)
+        ? 'quarterly'
+        : /annual rent|paid annually/i.test(text)
+          ? 'annually'
+          : '',
     securityDeposit,
     agencyFee,
     commission,
@@ -202,6 +220,8 @@ async function requestOcrSpace(file: File) {
   const response = await fetch('https://api.ocr.space/parse/image', {
     method: 'POST',
     body,
+    signal: AbortSignal.timeout(12000),
+    redirect: 'error',
   });
   if (!response.ok) return null;
 
@@ -257,7 +277,7 @@ function createFallbackExtraction(file: File): AgreementExtractionResult {
       signatories: 0,
     },
     warnings: [
-      'Automated OCR is not configured. Confirm every field against the original document.',
+      'Automatic extraction was unavailable or found no readable text. Confirm every field against the original document.',
       'OCR never changes the original file.',
     ],
     providerMessage:
@@ -266,17 +286,34 @@ function createFallbackExtraction(file: File): AgreementExtractionResult {
 }
 
 export async function extractAgreementDocument(file: File): Promise<AgreementExtractionResult> {
-  try {
-    const text = await requestOcrSpace(file);
-    if (text?.trim()) return extractFieldsFromText(text, file.name);
-  } catch (error) {
-    console.error('Agreement OCR provider error:', error);
-    const fallback = createFallbackExtraction(file);
-    fallback.warnings.unshift(
-      error instanceof Error ? error.message : 'The OCR provider was unavailable.'
-    );
-    return fallback;
+  if (file.type === 'application/pdf') {
+    try {
+      const { readUpload } = await import('./read-upload');
+      const { text, scanned, partial } = await readUpload(file);
+      if (text.trim()) {
+        const result = extractFieldsFromText(text, file.name);
+        result.mode = scanned ? 'ocr' : 'text';
+        result.providerMessage =
+          (scanned ? 'Local OCR' : 'Embedded PDF text') +
+          ' · Check all suggested values against the original.' +
+          (partial ? ' Some pages may not have been read.' : '');
+        if (partial)
+          result.warnings.unshift(
+            'Only the first 15 pages and up to 3 scanned pages are processed.'
+          );
+        return result;
+      }
+    } catch {
+      /* A failed extraction must never discard the original upload. */
+    }
   }
-
+  if (process.env.AGREEMENT_OCR === 'ocr-space') {
+    try {
+      const text = await requestOcrSpace(file);
+      if (text?.trim()) return extractFieldsFromText(text, file.name);
+    } catch {
+      /* Manual review remains available. */
+    }
+  }
   return createFallbackExtraction(file);
 }

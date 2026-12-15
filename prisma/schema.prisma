@@ -2790,7 +2790,26 @@ model Application {
 // STAMP DUTY — FIRS e-Certificate via Remita (1 table)
 // ===========================================================================
 
+/// Private evidence for a single immutable assessment and payment order.
+model StampDutyEvidence {
+  stampDutyId  String    @id @map("stamp_duty_id")
+  stampDuty    StampDuty @relation(fields: [stampDutyId], references: [id], onDelete: Cascade)
+  orderId      String    @unique @map("order_id")
+  mode         String
+  serviceId    String    @map("service_id")
+  payerId      String    @map("payer_id")
+  rrr          String?   @unique
+  certificate  Bytes?
+  reviewedBy   String?   @map("reviewed_by")
+  stampedPdf   Bytes?    @map("stamped_pdf")
+  stampedHash  String?   @map("stamped_hash")
+  proofKey     String?   @unique @map("proof_key")
+
+  @@map("stamp_duty_evidence")
+}
+
 model StampDuty {
+  evidence          StampDutyEvidence?
   id                String          @id @default(cuid())
   agreementId       String          @unique @map("agreement_id")
   amount            Decimal         @db.Decimal(15, 2)

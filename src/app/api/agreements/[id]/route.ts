@@ -213,9 +213,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         bodyRecord.extraction && typeof bodyRecord.extraction === 'object'
           ? {
               mode:
+                (bodyRecord.extraction as Record<string, unknown>).mode === 'text' ||
                 (bodyRecord.extraction as Record<string, unknown>).mode === 'ocr' ||
                 (bodyRecord.extraction as Record<string, unknown>).mode === 'fallback'
-                  ? ((bodyRecord.extraction as Record<string, unknown>).mode as 'ocr' | 'fallback')
+                  ? ((bodyRecord.extraction as Record<string, unknown>).mode as 'ocr' | 'text' | 'fallback')
                   : 'manual',
               fields: (bodyRecord.extraction as { fields?: Record<string, string> }).fields ?? {},
               confidence:

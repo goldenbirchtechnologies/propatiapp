@@ -42,9 +42,19 @@ export interface StampDutyRule {
 
 const DEFAULT_RULES: Record<StampDutyInstrument, StampDutyRule> = {
   residential_tenancy: { rate: 0.0078, basis: 'annual_rent', threshold: 10_000, minimum: 500 },
-  commercial_lease: { rate: 0.0078, basis: 'total_term_consideration', threshold: 10_000, minimum: 500 },
+  commercial_lease: {
+    rate: 0.0078,
+    basis: 'total_term_consideration',
+    threshold: 10_000,
+    minimum: 500,
+  },
   short_let: { rate: 0.0078, basis: 'total_term_consideration', threshold: 10_000, minimum: 500 },
-  sale_conveyance: { rate: 0.015, basis: 'total_term_consideration', threshold: 10_000, minimum: 500 },
+  sale_conveyance: {
+    rate: 0.015,
+    basis: 'total_term_consideration',
+    threshold: 10_000,
+    minimum: 500,
+  },
 };
 
 /** Read an env override for a rule field, e.g. STAMP_DUTY_RATE_COMMERCIAL_LEASE. */
@@ -90,6 +100,7 @@ export function assessStampDuty(params: {
   instrument: StampDutyInstrument;
   annualRent: number;
   leaseTermMonths: number;
+  total?: number;
 }): StampDutyAssessment {
   const rule = getStampDutyRule(params.instrument);
   const annualRent = Math.max(0, params.annualRent);
@@ -97,7 +108,7 @@ export function assessStampDuty(params: {
   const taxableAmount =
     rule.basis === 'annual_rent'
       ? annualRent
-      : Math.round(annualRent * (params.leaseTermMonths / 12));
+      : (params.total ?? Math.round(annualRent * (params.leaseTermMonths / 12) * 100) / 100);
 
   if (taxableAmount <= rule.threshold) {
     return {

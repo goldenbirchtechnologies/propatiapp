@@ -36,7 +36,7 @@ export interface AgreementWorkflowMeta {
   signatories: AgreementSignatory[];
   signatureMode: 'sequential' | 'parallel';
   extraction?: {
-    mode: 'ocr' | 'manual' | 'fallback';
+    mode: 'text' | 'ocr' | 'manual' | 'fallback';
     fields: Record<string, string>;
     confidence: Record<string, number>;
     warnings: string[];
@@ -112,7 +112,7 @@ export function getAgreementWorkflow(templateVars: unknown): AgreementWorkflowMe
     extraction: isRecord(workflow.extraction)
       ? {
           mode:
-            (['ocr', 'manual', 'fallback'] as const).find(
+            (['text', 'ocr', 'manual', 'fallback'] as const).find(
               (mode) => mode === rawExtraction.mode
             ) ?? 'manual',
           fields: isRecord(rawExtraction.fields)

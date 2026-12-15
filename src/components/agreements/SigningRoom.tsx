@@ -1,5 +1,6 @@
 'use client';
 
+import { StampDutyWidget } from '@/components/agreements/stamp-duty-widget';
 import '@fontsource/dancing-script/latin-400.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
@@ -97,7 +98,10 @@ export function SigningRoom({ id, back }: { id: string; back: string }) {
           )}
         </div>
       ) : record ? (
-        <Workspace key={version} data={record} api={api} refresh={refresh} />
+        <>
+          {record.complete && <StampDutyWidget agreementId={id} />}
+          <Workspace key={version} data={record} api={api} refresh={refresh} />
+        </>
       ) : (
         <div className={styles.panel} role="status">
           Preparing agreement…

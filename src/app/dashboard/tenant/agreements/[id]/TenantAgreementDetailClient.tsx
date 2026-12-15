@@ -1,5 +1,6 @@
 'use client';
 
+import { StampDutyWidget } from '@/components/agreements/stamp-duty-widget';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { FileText, Home, User, ShieldCheck, Scale, Download, Printer, Gavel, Building2, Fingerprint, Lock, Receipt, Folder, CheckCircle2, Clock, Pen } from 'lucide-react';
@@ -114,6 +115,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
         </div>
       </div>
 
+      {agreement.status==='fully_signed' && <StampDutyWidget agreementId={agreement.id}/>}
       <Tabs defaultValue="overview" className="w-full">
         <TabsList aria-label="Agreement sections">
           <TabsTrigger value="overview"><FileText className="mr-1 h-4 w-4" /> {copyText('navigation.overview')}</TabsTrigger>
@@ -197,11 +199,6 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
                     <p className="mt-2 border-t border-zinc-100 pt-2 text-xs text-zinc-600 dark:border-white/[0.06] dark:text-zinc-400">This value is recorded on the agreement.</p>
                   </div>
                   <div className="rounded-lg bg-white dark:bg-zinc-900 p-4 shadow-sm">
-                    <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>STAMP DUTY RECORD</span><span className="rounded bg-zinc-100 dark:bg-white/[0.06] px-2 py-0.5 font-semibold text-zinc-600 dark:text-zinc-400">{agreement.stampDuty ? agreement.stampDuty.status.replace(/_/g, ' ') : 'No linked record'}</span></div>
-                    <p className="mt-1 font-mono text-xl font-bold text-zinc-900 dark:text-white">{agreement.stampDuty ? formatNairaFull(agreement.stampDuty.amount) : '—'}</p>
-                    <p className="mt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">{copyText('workflow.ref')} {agreement.stampDuty?.certificateNumber ?? agreement.stampDuty?.remitaRrr ?? '—'}</p>
-                  </div>
-                  <div className="rounded-lg bg-white dark:bg-zinc-900 p-4 shadow-sm">
                     <div className="flex items-center justify-between text-[11px] text-zinc-500"><span>{copyText('common.serviceCharge')}</span><span className="rounded bg-zinc-100 px-2 py-0.5 font-medium text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300">Amount on record</span></div>
                     <p className="mt-1 font-mono text-xl font-bold text-zinc-900 dark:text-white">{formatNairaFull(agreement.serviceCharge)}</p>
                     <p className="mt-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">Billing period not specified</p>
@@ -258,7 +255,7 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
                 <h3 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><ShieldCheck className="h-5 w-5 text-primary" /> Linked records</h3>
                 <div className="mt-4 space-y-3 text-sm">
                   <div className="flex gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-white/[0.04]"><FileText className="h-5 w-5 shrink-0 text-zinc-500" /><div><p className="font-semibold text-zinc-900 dark:text-white">Agreement record</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Signing status and tenancy dates are shown separately.</p></div></div>
-                  <div className="flex gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-white/[0.04]"><CheckCircle2 className="h-5 w-5 shrink-0 text-zinc-500" /><div><p className="font-semibold text-zinc-900 dark:text-white">Stamp duty record</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{agreement.stampDuty ? `Status: ${agreement.stampDuty.status.replace(/_/g, ' ')} · Ref: ${agreement.stampDuty.certificateNumber ?? agreement.stampDuty.remitaRrr ?? '—'}` : 'No stamp duty record is linked.'}</p></div></div>
+
                   <div className="flex gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-white/[0.04]"><Receipt className="h-5 w-5 shrink-0 text-zinc-500" /><div><p className="font-semibold text-zinc-900 dark:text-white">{copyText('navigation.paymentRecords')}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{agreement.transactions.length} transaction records linked to this agreement.</p></div></div>
                 </div>
               </div>

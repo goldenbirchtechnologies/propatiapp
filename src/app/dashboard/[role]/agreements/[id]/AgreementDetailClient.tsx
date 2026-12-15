@@ -324,11 +324,7 @@ export default function AgreementDetailClient() {
       {/* Stamp Duty */}
       {agreement.status === 'fully_signed' && (
         <div className="mb-6">
-          <StampDutyWidget
-            agreementId={agreement.id}
-            annualRent={agreement.rentAmount || 0}
-            stampDuty={(agreement as any).stampDuty}
-          />
+          <StampDutyWidget agreementId={agreement.id} />
         </div>
       )}
 

@@ -6,7 +6,7 @@ import { signingFailure } from '@/lib/agreements/signing-service';
 
 export async function POST(request: NextRequest) {
   const mode = paymentMode();
-  if (!mode || mode === 'sandbox')
+  if (mode !== 'demo' && mode !== 'live')
     return NextResponse.json({ error: 'Webhook disabled' }, { status: 503 });
   const raw = await request.text();
   const signature = request.headers.get('x-remita-signature') || '';

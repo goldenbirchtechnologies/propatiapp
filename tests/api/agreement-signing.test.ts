@@ -56,9 +56,10 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
   'isolated agreement signing database',
   () => {
     afterAll(() => prisma.$disconnect());
-    it.each(['upload', 'template', 'key_handover', 'lower_rent'])(
+    it.each(['upload', 'template', 'key_handover', 'lower_rent', 'connect_demo'])(
       'reviews and signs a complete agreement from %s',
       async (kind) => {
+        const connect = kind === 'connect_demo';
         const uploaded = kind === 'upload';
         const handover = kind === 'key_handover';
         const key = randomUUID();
@@ -224,17 +225,58 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
         vi.stubEnv('REMITA_BASE_URL', 'https://login.remita.net');
         vi.stubEnv('REMITA_SERVICE_TYPE_LIRS', 'demo-service');
         vi.stubEnv('REMITA_LIVE_ENABLED', 'true');
+        if (connect) {
+          vi.stubEnv('REMITA_MERCHANT_ID', '');
+          vi.stubEnv('REMITA_CONNECT_BASE_URL', 'https://api-demo.systemspecsng.com');
+          vi.stubEnv('REMITA_API_SECRET_KEY', 'sk_test_fixture');
+          vi.stubEnv('REMITA_CONNECT_STAMP_LIRS', 'demo-tax:tenant-duty');
+        }
         const reference = String(Math.floor(1e11 + Math.random() * 8e11));
         let orderId = '',
           amount = 1;
         const gateway = vi.fn(async (url: string, options: RequestInit) => {
+          if (connect) {
+            expect(new URL(url).hostname).toBe('api-demo.systemspecsng.com');
+            const respond = (data: unknown) => Response.json({ status: '00', data });
+            if (url.endsWith('/biller/demo-tax/products'))
+              return respond({
+                billerId: 'demo-tax',
+                products: [
+                  {
+                    billPaymentProductId: 'tenant-duty',
+                    billPaymentProductName: 'Tenancy stamp duties',
+                    currency: 'NGN',
+                    isAmountFixed: false,
+                  },
+                ],
+              });
+            if (url.endsWith('/biller/initiate')) {
+              const body = JSON.parse(options.body as string);
+              orderId = body.paymentIdentifier;
+              expect(body.billPaymentProductId).toBe('tenant-duty');
+              return respond({ rrr: reference, amount: body.amount, paymentIdentifier: orderId });
+            }
+            expect(url.endsWith('/biller/lookup/' + reference)).toBe(true);
+            return respond({
+              rrr: reference,
+              amount,
+              rrrAmount: amount,
+              currency: 'NGN',
+              status: 'PAID',
+              paymentIdentifier: orderId,
+              billerId: 'demo-tax',
+              productName: 'Tenancy stamp duties',
+            });
+          }
           if (url.endsWith('paymentinit')) {
             const body = JSON.parse(options.body as string);
             orderId = body.orderId;
             expect(body.amount).toBe('28080.00');
             return new Response('jsonp(' + JSON.stringify({ RRR: reference }) + ')');
           }
-          const token = createHash('sha512').update(reference + 'fake-key' + 'demo-merchant').digest('hex');
+          const token = createHash('sha512')
+            .update(reference + 'fake-key' + 'demo-merchant')
+            .digest('hex');
           expect(url.endsWith('/' + reference + '/' + token + '/status.reg')).toBe(true);
           return Response.json({ RRR: reference, orderId, status: '00', amount });
         });
@@ -252,19 +294,25 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
             actor.user = accounts[2];
             expect((await start()).status).toBe(403);
             actor.user = owner;
-            const changed = await initiate(req({agreementId: id, amount: 1, hash: q.hash}));
+            const changed = await initiate(req({ agreementId: id, amount: 1, hash: q.hash }));
             expect(changed.status).toBe(409);
             const init = await start();
             expect(init.status, await init.clone().text()).toBe(200);
             const { rrr } = (await init.json()).data;
             expect((await (await start()).json()).data.rrr).toBe(rrr);
-            expect(gateway).toHaveBeenCalledTimes(uploaded ? 0 : 1);
+            expect(gateway).toHaveBeenCalledTimes(uploaded ? 0 : connect ? 2 : 1);
             expect((await stamped(query())).status).toBe(404);
             const check = (simulate = false) => verify(req({ agreementId: id, rrr, simulate }));
             expect((await verify(req({ agreementId: id, rrr: 'wrong' }))).status).toBe(409);
             if (uploaded) {
               expect((await (await check()).json()).data.status).toBe('payment_pending');
               expect((await check(true)).status).toBe(200);
+            } else if (connect) {
+              expect(q.mode).toBe('connect-demo');
+              expect((await check(true)).status).toBe(403);
+              expect((await check()).status).toBe(409);
+              amount = 28080;
+              expect((await check()).status).toBe(200);
             } else {
               expect((await check(true)).status).toBe(403);
               expect((await check()).status).toBe(409);
@@ -314,8 +362,8 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
             const lookup = () =>
               verifyProof(query(), { params: Promise.resolve({ hash: issued.proof }) });
             expect(await (await lookup()).json()).toMatchObject({
-              sample: uploaded,
-              verified: !uploaded,
+              sample: uploaded || connect,
+              verified: !uploaded && !connect,
             });
             for (const user of accounts.slice(0, 3)) {
               actor.user = user;

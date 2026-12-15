@@ -1,3 +1,5 @@
+import { RemitaCatalogue } from '@/components/agreements/RemitaCatalogue';
+import { connectDemoConfigured } from '@/lib/remita/connect';
 import { SigningInvitations } from '@/components/agreements/SigningInvitations';
 import { getTranslations } from 'next-intl/server';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
@@ -56,6 +58,7 @@ export default async function AdminAgreementsPage() {
       <ErrorBoundary>
         <div className="space-y-6">
           <SigningInvitations />
+          {connectDemoConfigured() && <RemitaCatalogue />}
           {!!payments.length && (
             <section className="mb-5 rounded-xl border p-4">
               <h2 className="mb-2 font-semibold">Stamp duty follow-up</h2>

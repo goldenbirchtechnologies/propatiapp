@@ -14,6 +14,18 @@ Generated agreements use their saved terms. PDF uploads use embedded text, with 
 
 `AGREEMENT_OCR=disabled` skips raster OCR. `AGREEMENT_OCR=ocr-space` with `OCR_SPACE_API_KEY` explicitly permits the original or converted PDF to go to OCR.Space when local reading produces no text, up to 5 MB. Enable that option only where document processing permissions allow it.
 
+## RemitaConnect demo
+
+For the [RemitaConnect Collections API](https://api.remita.net/#1918f57b-4fc3-4c61-8ceb-8224b96af663), use the RemitaConnect test secret in `REMITA_API_SECRET_KEY`. The server sends the documented `secretKey` header to `https://api-demo.systemspecsng.com/services/connect-gateway/api/v1`. Set `REMITA_CONNECT_BASE_URL=https://api-demo.systemspecsng.com` or use the same origin in `REMITA_BASE_URL`. Keep the merchant ID empty for this channel and disable `REMITA_MOCK`. The public key and the first-generation `REMITA_API_URL` do not authenticate these endpoints. This channel is disabled in production.
+
+Run `npm run remita:discover` or open **Admin → Agreements → Check catalogues**. Both use the same read-only discovery logic. The admin route is `POST /api/admin/remita/discover`. It checks the biller list, tax categories, candidate billers and their stamp duty products, then reports electricity providers and available products separately. A failed or incomplete lookup is reported explicitly. HTTP 401 means the gateway did not authenticate the request. Verify the test credential and account access with RemitaConnect. Never send keys in support messages or logs.
+
+Review the actual payee and product before configuring an authority. Set `REMITA_CONNECT_STAMP_LIRS`, `REMITA_CONNECT_STAMP_NRS` or `REMITA_CONNECT_STAMP_SIRS_<STATE>` to the returned `billerId:billPaymentProductId` pair. Category codes and first-generation merchant service IDs are distinct. Discovery never sets these values automatically. Products with required or validated custom fields, a mismatched fixed amount or an unsupported currency need individual integration before invoicing.
+
+For an explicitly mapped product, the agreement flow rechecks the catalogue on initiation, requests an RRR and looks it up on **Check payment**. A successful lookup alone cannot confirm settlement. The linked order, biller, reference, amount, currency and paid status must match. The demo path issues only marked samples. It does not use the merchant webhook, debit customers or call the provider's funds processing operation. Use synthetic parties and agreements when testing.
+
+The [Vending Bills API](https://api.remita.net/#66af5bef-13b5-432f-a73a-2031f1516620) documents electricity meter validation, purchase and transaction requery. Only catalogue discovery is enabled here. Before activating the electricity provider, verify product coverage, meter validation, payment authorization, duplicate prevention, token and unit delivery, and recovery from pending transactions with the provider.
+
 ## Configuration and rollout
 
 - Apply the signing migration and then `20261215193000_stamp_evidence`. Use `npx prisma generate` before building. The new table stores private binary evidence under RLS. Existing payment records without bound evidence require manual reconciliation. Do not charge them again.
@@ -39,4 +51,4 @@ Generated agreements use their saved terms. PDF uploads use embedded text, with 
 
 ## Local tests
 
-Use a disposable PostgreSQL database at `127.0.0.1:56743/postgres` with the current schema. Set `AGREEMENT_TEST_DB=local` and run `npx vitest run --maxWorkers=1 tests/api/agreement-signing.test.ts tests/lib/agreement-ocr.test.ts tests/lib/stamp-duty.test.ts`. The database tests write test accounts, files and agreements and intentionally corrupt test files to verify rejection. The merchant fetch is stubbed. No money is transferred.
+Use a disposable PostgreSQL database at `127.0.0.1:56743/postgres` with the current schema. Set `AGREEMENT_TEST_DB=local` and run `npx vitest run --maxWorkers=1 tests/api/agreement-signing.test.ts tests/lib/remita-connect.test.ts tests/lib/agreement-ocr.test.ts tests/lib/stamp-duty.test.ts`. The database tests write test accounts, files and agreements and intentionally corrupt test files to verify rejection. The merchant fetch is stubbed. No money is transferred.

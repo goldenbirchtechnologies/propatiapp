@@ -20,9 +20,11 @@ export function useTheme() {
 }
 
 function getStoredTheme(): Theme | null {
-  if (typeof localStorage === 'undefined') return null;
+  // Check the browser object first. On newer Node versions, reading the
+  // global `localStorage` getter during SSR emits an experimental warning.
+  if (typeof window === 'undefined') return null;
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
   } catch {
     /* localStorage can throw in private mode — fall back to system. */

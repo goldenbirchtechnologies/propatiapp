@@ -1,3 +1,4 @@
+import { connectService } from './remita/connect';
 import { randomUUID } from 'crypto';
 import { Prisma, type StampDuty } from '@prisma/client';
 import type { AuthenticatedRequest } from '@/lib/api-auth';
@@ -56,15 +57,20 @@ async function context(id: string, user: User) {
   const e = duty?.evidence;
   const side = a.tenantId === user.id ? 'tenant' : a.landlordId === user.id ? 'landlord' : null;
   const mode = paymentMode();
-  const serviceId = mode === 'sandbox' ? 'test' : quote.authority.serviceTypeId;
+  const serviceId =
+    mode === 'sandbox'
+      ? 'test'
+      : mode === 'connect-demo'
+        ? connectService(quote.authority.authority, quote.agreement.jurisdictionState)
+        : quote.authority.serviceTypeId;
   // NRS circular 2026/04, schedule items 15 and 22. The project estimate
   // cannot determine statutory exemptions or the long-lease band.
-  const {instrument,annualRent,leaseTermMonths} = quote.assessment;
-  const reviewLive = mode === 'live' && (
-    instrument === 'sale_conveyance'
+  const { instrument, annualRent, leaseTermMonths } = quote.assessment;
+  const reviewLive =
+    mode === 'live' &&
+    (instrument === 'sale_conveyance'
       ? annualRent <= 10_000_000
-      : instrument === 'short_let' || annualRent < 1_000_000 || leaseTermMonths > 84
-  );
+      : instrument === 'short_let' || annualRent < 1_000_000 || leaseTermMonths > 84);
   const issue =
     duty && (!e || duty.agreementPdfHash !== a.pdfContentHash || duty.remitaRrr !== e.rrr)
       ? 'This existing payment needs reconciliation. Contact support before paying again.'
@@ -83,7 +89,9 @@ async function context(id: string, user: User) {
                   : !quote.assessment.amount
                     ? null
                     : !mode || !serviceId
-                      ? 'Remita is not configured for this authority.'
+                      ? mode === 'connect-demo'
+                        ? 'No reviewed RemitaConnect stamp duty product is configured for this authority.'
+                        : 'Remita is not configured for this authority.'
                       : null;
   return { ctx, quote, duty, e, side, mode, serviceId, issue };
 }
@@ -393,7 +401,7 @@ export async function settleDuty(rrr: string, simulate = false) {
             amount: Number(d.amount),
             transactionId: rrr,
           }
-        : await verifyStampDutyPayment(rrr);
+        : await verifyStampDutyPayment(rrr, e.serviceId);
     const where = { id: d.id, paidAt: null, remitaRrr: rrr };
     if (!result.paid) {
       if (result.failed)

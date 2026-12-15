@@ -1,9 +1,14 @@
+import {
+  connectDemoConfigured,
+  ConnectError,
+  initiateConnectDuty,
+  lookupConnectDuty,
+} from './remita/connect';
 import { SigningError } from './agreements/signing';
 import type {
   AgreementType,
   PayerEntityType,
   RemittingAuthority,
-  StampDutyBasis,
   StampDutyInstrument,
 } from '@prisma/client';
 
@@ -209,10 +214,11 @@ export interface StampDutyInitiateResult {
   mock?: boolean;
 }
 
-export type PaymentMode = 'sandbox' | 'demo' | 'live';
+export type PaymentMode = 'sandbox' | 'demo' | 'connect-demo' | 'live';
 export function paymentMode(): PaymentMode | null {
   if (process.env.REMITA_MOCK === 'true')
     return process.env.NODE_ENV === 'production' ? null : 'sandbox';
+  if (connectDemoConfigured() && !process.env.REMITA_MERCHANT_ID?.trim()) return 'connect-demo';
   if (isPlaceholder(process.env.REMITA_MERCHANT_ID) || isPlaceholder(process.env.REMITA_API_KEY))
     return null;
   const base = process.env.REMITA_BASE_URL?.replace(/\/+$/, '');
@@ -225,6 +231,7 @@ export function paymentMode(): PaymentMode | null {
 export function paymentUrl(rrr: string) {
   const mode = paymentMode();
   if (!mode || mode === 'sandbox') return '';
+  if (mode === 'connect-demo') return 'https://demo.remita.net/';
   const template = process.env.REMITA_CHECKOUT_URL;
   const host = mode === 'live' ? 'https://login.remita.net' : 'https://remitademo.net';
   if (template?.includes('{rrr}')) {
@@ -268,6 +275,19 @@ async function remitaRequest(path: string, token: string, payload?: object) {
   }
 }
 
+async function connectRequest<T>(operation: () => Promise<T>) {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error instanceof ConnectError)
+      throw new SigningError(
+        error.message,
+        ['product', 'mismatch'].includes(error.reason) ? 409 : 502
+      );
+    throw error;
+  }
+}
+
 export async function initiateStampDutyPayment(
   params: StampDutyInitiateParams
 ): Promise<StampDutyInitiateResult> {
@@ -278,6 +298,12 @@ export async function initiateStampDutyPayment(
   const orderId = params.orderId ?? params.agreementId;
   if (mode === 'sandbox')
     return { rrr: 'TEST-' + orderId, paymentUrl: '', amount: params.amount, mock: true };
+  if (mode === 'connect-demo') {
+    const rrr = await connectRequest(() =>
+      initiateConnectDuty(serviceTypeId!, orderId, Number(params.amount), params)
+    );
+    return { rrr, amount: params.amount, serviceTypeId, paymentUrl: paymentUrl(rrr) };
+  }
   const merchantId = process.env.REMITA_MERCHANT_ID!,
     amount = Number(params.amount).toFixed(2);
   const token = digest(merchantId + serviceTypeId + orderId + amount + process.env.REMITA_API_KEY);
@@ -308,10 +334,18 @@ export interface StampDutyVerifyResult {
   failed?: boolean;
 }
 
-export async function verifyStampDutyPayment(rrr: string): Promise<StampDutyVerifyResult> {
+export async function verifyStampDutyPayment(
+  rrr: string,
+  service?: string
+): Promise<StampDutyVerifyResult> {
   const mode = paymentMode();
   if (!mode || mode === 'sandbox' || !/^\d{12}$/.test(rrr))
     throw new SigningError('Remita verification is unavailable.', 503);
+  if (mode === 'connect-demo') {
+    if (!service)
+      throw new SigningError('A saved RemitaConnect biller and product are required.', 409);
+    return connectRequest(() => lookupConnectDuty(rrr, service));
+  }
   const merchant = process.env.REMITA_MERCHANT_ID!;
   const hash = digest(rrr + process.env.REMITA_API_KEY + merchant);
   const data = await remitaRequest(merchant + '/' + rrr + '/' + hash + '/status.reg', hash);

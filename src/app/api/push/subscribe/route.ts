@@ -10,14 +10,18 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const subscription = body?.subscription;
-    if (!subscription?.endpoint || !subscription?.keys?.p256dh || !subscription?.keys?.auth) {
+    if (![subscription?.endpoint, subscription?.keys?.p256dh, subscription?.keys?.auth].every(value => typeof value === 'string' && value.length > 0)) {
       return NextResponse.json({ error: 'Invalid push subscription' }, { status: 400 });
     }
 
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        pushSubscription: subscription as unknown
+        pushSubscription: {
+          endpoint: subscription.endpoint,
+          expirationTime: subscription.expirationTime ?? null,
+          keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth },
+        },
       },
     });
 

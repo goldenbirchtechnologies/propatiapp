@@ -2,7 +2,11 @@ import { useTranslations, useLocale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import type { Prisma } from '@prisma/client';
 import type { ComponentProps } from 'react';
-type VerificationDetail = Prisma.VerificationGetPayload<{ include: { listing: true; verificationDocuments: true } }>;
+const detailRelations = {
+  listing: { select: { id: true, title: true, verificationTier: true, status: true, area: true } },
+  documents: { select: { id: true, documentType: true, url: true, fileName: true, fileSize: true } },
+} satisfies Prisma.VerificationInclude;
+type VerificationDetail = Prisma.VerificationGetPayload<{ include: typeof detailRelations }>;
 import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -199,17 +203,17 @@ function LayersTab({ verification }: { verification: VerificationDetail }) {
 function DocumentsTab({ verification }: { verification: VerificationDetail }) {
   const copyText = useTranslations();
 
-  const docs = verification.verificationDocuments ?? [];
+  const docs = verification.documents ?? [];
   if (docs.length === 0) {
     return <p className="text-sm text-zinc-400">{copyText('workflow.emptyUploads')}</p>;
   }
   return (
     <div className="space-y-3">
       {docs.map((d) => (
-        <a key={(d as any).id} href={(d as any).url} target="_blank" rel="noopener" className="glass-card flex items-center justify-between p-3 hover:bg-white/[0.025] transition-colors">
+        <a key={d.id} href={d.url} target="_blank" rel="noopener" className="glass-card flex items-center justify-between p-3 hover:bg-white/[0.025] transition-colors">
           <div>
-            <p className="font-medium text-white">{(d as any).documentType}</p>
-            <p className="text-xs text-zinc-500">{(d as any).fileName ?? 'No file name'} · {((d as any).fileSize ?? 0 / 1024).toFixed(1)} KB</p>
+            <p className="font-medium text-white">{d.documentType}</p>
+            <p className="text-xs text-zinc-500">{d.fileName ?? 'No file name'} · {((d.fileSize ?? 0) / 1024).toFixed(1)} KB</p>
           </div>
           <Badge variant="secondary">{copyText('common.view')}</Badge>
         </a>
@@ -230,7 +234,7 @@ function TimelineTab({ verification }: { verification: VerificationDetail }) {
   return (
     <div className="space-y-0">
       {events.map((e, idx) => (
-        <div className="flex items-center gap-2 pb-3">
+        <div key={e.label} className="flex items-center gap-2 pb-3">
           <div className="mt-1.5 hidden flex-col items-center sm:flex">
             <div className="h-2 w-2 rounded-full bg-[#4edea3]" />
             {idx < events.length - 1 && <div className="mt-1 h-full w-px bg-zinc-800" />}
@@ -261,12 +265,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
   // Fetch verification + listing + documents
   const verification = await prisma.verification.findUnique({
     where: { id },
-    include: {
-      listing: { select: { id: true, title: true, verificationTier: true, status: true, area: true } },
-      ...(process.env.NODE_ENV !== 'production'
-        ? { documents: { select: { id: true, documentType: true, url: true, uploadedAt: true } } }
-        : {}),
-    },
+    include: detailRelations,
   });
 
   if (!verification) notFound();
@@ -413,11 +412,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
           </TabsList>
 
           <TabsContent value="overview">
-            <OverviewTab
-              verification={verification}
-              onRetry={() => {}}
-              onConfirmIdentity={() => {}}
-            />
+            <OverviewTab verification={verification} />
           </TabsContent>
 
           <TabsContent value="layers">

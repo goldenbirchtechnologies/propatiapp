@@ -12,14 +12,14 @@ const reviewSchema = z.object({
   deductionReason: z.string().trim().max(2000).nullable().optional(),
 });
 
-export async function PATCH(request: NextRequest, context: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const authResult = await withAuth(request, ['estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   try {
     const input = reviewSchema.parse(await request.json());
-    const deposit = await prisma.shortletSecurityDeposit.findUnique({ where: { id: context.params.id }, select: { id: true, listingId: true, amount: true, reconciliationStatus: true } });
+    const deposit = await prisma.shortletSecurityDeposit.findUnique({ where: { id: (await context.params).id }, select: { id: true, listingId: true, amount: true, reconciliationStatus: true } });
     if (!deposit) return errorResponse('Security deposit not found.', 404);
     const listing = await getScopedShortletListing(user.id, user.role, deposit.listingId);
     if (!listing) return errorResponse('You do not have access to this shortlet deposit.', 403);

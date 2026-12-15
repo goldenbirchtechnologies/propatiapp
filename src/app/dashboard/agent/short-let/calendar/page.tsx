@@ -15,7 +15,7 @@ export default async function AgentShortletCalendarPage() {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
   const ids = await getAgentShortletListingIds(user.id);
-  const scope = { listingType: 'short_let', OR: [{ agentId: user.id }, { id: { in: ids } }] };
+  const scope = { listingType: 'short_let' as const, OR: [{ agentId: user.id }, { id: { in: ids } }] };
   const today = new Date().toISOString().slice(0, 10);
   const [listings, bookings, slots] = await Promise.all([
     prisma.listing.findMany({ where: scope, orderBy: { title: 'asc' }, select: { id: true, title: true, address: true } }),

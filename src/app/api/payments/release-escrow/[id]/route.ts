@@ -156,7 +156,7 @@ export async function POST(
     const transferReference = `ESCROW_RELEASE_${transaction.id}_${Date.now()}`;
 
     // Initiate transfer to payee (landlord)
-    let transferResult: Record<string, unknown> | null = null;
+    let transferResult: { transfer_code: string; status: string };
     try {
       const transferResponse = await paystack.createTransfer({
         source: 'balance',
@@ -166,7 +166,7 @@ export async function POST(
         reference: transferReference,
       });
 
-      if (!transferResponse.status) {
+      if (!transferResponse.status || typeof transferResponse.data?.transfer_code !== 'string' || typeof transferResponse.data.status !== 'string') {
         throw new Error(transferResponse.message || 'Transfer initiation failed');
       }
 

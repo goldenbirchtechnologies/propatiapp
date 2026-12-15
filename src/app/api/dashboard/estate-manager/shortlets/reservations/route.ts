@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse } from '@/lib/api-auth';
-import { getEstateManagerOrganizationIds } from '@/lib/shortlet-management';
+import { getScopedShortletListing } from '@/lib/shortlet-finance';
+import { requirePlan } from '@/lib/entitlements';
 import { quoteShortletStay } from '@/lib/shortlet-availability';
 
 const reservationSchema = z.object({
@@ -27,22 +28,14 @@ export async function POST(request: NextRequest) {
 
   try {
     const input = reservationSchema.parse(await request.json());
-    const organizations = user.role === 'admin' ? [] : await getEstateManagerOrganizationIds(user.id);
-    const listing = await prisma.listing.findFirst({
-      where: {
-        id: input.listingId,
-        listingType: 'short_let',
-        ...(user.role === 'admin' ? {} : {
-          OR: [
-            { ownerId: user.id },
-            { orgListings: { some: { orgId: { in: organizations.map((organization) => organization.id) } } } },
-          ],
-        }),
-      },
-      select: { id: true },
-    });
+    const listing = await getScopedShortletListing(user.id, user.role, input.listingId);
     if (!listing) return NextResponse.json({ error: 'You do not have access to this shortlet property.' }, { status: 403 });
 
+    if (user.role !== 'admin') {
+      const ownerId = listing.orgListings[0]?.org.ownerId ?? user.id;
+      const denied = await requirePlan(ownerId, 'ESTATE_GROWTH');
+      if (denied) return denied;
+    }
     const guest = await prisma.user.findFirst({ where: { email: input.guestEmail.toLowerCase(), isActive: true }, select: { id: true, fullName: true, email: true, phone: true } });
     if (!guest) return NextResponse.json({ error: 'Guest profile not found. The email must belong to an existing Propatibox account before a manager can create a reservation.' }, { status: 422 });
 

@@ -109,7 +109,7 @@ export function dayGroup(date: string) {
 
 export function eventHref(item: Pick<Notification, 'actionUrl' | 'data' | 'type'>, role: string) {
   const href = item.data?.actionUrl || item.actionUrl;
-  if (typeof href === 'string' && /^\/(?![\/\\])/.test(href)) return href;
+  if (typeof href === 'string' && /^\/(?![/\\])/.test(href)) return href;
   const id = item.data?.conversationId;
   if (item.type === 'message' && typeof id === 'string' && id) {
     return '/dashboard/' + role + '/messages?conversationId=' + encodeURIComponent(id);

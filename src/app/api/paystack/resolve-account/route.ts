@@ -56,7 +56,8 @@ export async function GET(request: NextRequest) {
       try {
         const banksRes: any = await paystack.listBanks();
         const banks: any[] = banksRes?.data || [];
-        const match = banks.find((b: any) => b.slug === bankCode || b.code === bankCode || String(b.name || '').toLowerCase().includes(bankCode.toLowerCase()));
+        const normalizedName = bankCode.toLowerCase();
+        const match = banks.find((b: any) => b.slug === bankCode || b.code === bankCode || String(b.name || '').toLowerCase().includes(normalizedName));
         if (match?.code) bankCode = String(match.code);
         else return NextResponse.json({ error: `Unknown bank "${bankCode}". Please select a bank from the list.` }, { status: 400 });
       } catch {

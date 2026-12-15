@@ -56,7 +56,7 @@ export default function ReportClient({ rows, userId }: { rows?: Row[]; userId: s
             setLiveTotal(arr.reduce((s, t) => s + parseKoboToNaira(Number(t.amount ?? 0)), 0));
           }
         }
-      } catch {}
+      } catch { /* Keep the original report if live payment totals are unavailable. */ }
     })();
     return () => {
       alive = false;

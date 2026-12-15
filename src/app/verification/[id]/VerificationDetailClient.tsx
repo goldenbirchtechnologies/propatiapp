@@ -38,7 +38,7 @@ interface VerificationDetailClientProps {
     listingId: string;
     ownerId: string;
     currentLayer: number;
-    overallStatus: string;
+    overallStatus: import('@prisma/client').VerificationOverallStatus;
     l1Status: VerificationLayerStatus | null;
     l2Status: VerificationLayerStatus | null;
     l3Status: VerificationLayerStatus | null;
@@ -104,8 +104,8 @@ export default function VerificationDetailClient({
     );
   }
 
-  const frozen = isFrozen(verification as unknown);
-  const statusMessage = getStatusMessage(verification as unknown);
+  const frozen = isFrozen(verification);
+  const statusMessage = getStatusMessage(verification);
   const layerNames = [
     'Not Started',
     'Document Verification',

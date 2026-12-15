@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { NotificationType, Prisma } from '@prisma/client';
+import { jsonObjectSchema } from '@/lib/json-value';
+import { NotificationType, type Prisma } from '@prisma/client';
 
 // GET /api/notifications - Get user's notifications
 export async function GET(request: NextRequest) {
@@ -76,10 +77,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const schema = z.object({
       userId: z.string(),
-      type: z.string(),
+      type: z.nativeEnum(NotificationType),
       title: z.string(),
       body: z.string(),
-      data: z.record(z.unknown()).optional(),
+      data: jsonObjectSchema.optional(),
     });
 
     const validated = schema.parse(body);
@@ -87,7 +88,6 @@ export async function POST(request: NextRequest) {
     const notification = await prisma.notification.create({
       data: {
         ...validated,
-        type: validated.type as NotificationType,
       },
     });
 

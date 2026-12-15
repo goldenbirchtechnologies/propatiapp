@@ -8,9 +8,8 @@ import { cn } from '@/lib/utils';
 import GlobalSearch from './GlobalSearch';
 import CommandPalette from './CommandPalette';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu';
-import { Bell, BellRing, Building, Check, ChevronDown, ChevronLeft, ChevronUp, CreditCard, FileText, HelpCircle, Home, LayoutDashboard, LogOut, Mail, MapPin, Monitor, Moon, Search, Settings, Shield, Sun, User, Users } from 'lucide-react';
+import { Building, Check, ChevronDown, ChevronLeft, Home, MapPin, Monitor, Moon, Sun, Users } from 'lucide-react';
 import { NotificationsBell } from '@/components/notifications/notifications-bell';
 import { useTheme } from '@/components/providers/ThemeProvider';
 

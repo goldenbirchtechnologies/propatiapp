@@ -96,7 +96,7 @@ export default async function NewEstateAgreementPage({
                   },
                 },
                 agreements: {
-                  where: { status: { in: ACTIVE_AGREEMENT_STATUSES } },
+                  where: { status: { in: [...ACTIVE_AGREEMENT_STATUSES] } },
                   select: {
                     id: true,
                     status: true,

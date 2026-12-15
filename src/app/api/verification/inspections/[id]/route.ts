@@ -149,7 +149,7 @@ export async function PATCH(
     }
 
     // Prepare update data
-    const updateData: { updatedAt: Date; l4ScheduledAt?: Date; l4AgentId?: string; l4Status?: string; adminNotes?: string } = {
+    const updateData: { updatedAt: Date; l4ScheduledAt?: Date; l4AgentId?: string; l4Status?: import('@prisma/client').VerificationLayerStatus; adminNotes?: string } = {
       updatedAt: new Date(),
     };
 
@@ -196,7 +196,7 @@ export async function PATCH(
 
     if (validated.status) {
       // Map status to l4Status
-      const statusMap: Record<string, string> = {
+      const statusMap: Record<string, import('@prisma/client').VerificationLayerStatus> = {
         pending: 'pending',
         scheduled: 'pending',
         in_progress: 'pending',

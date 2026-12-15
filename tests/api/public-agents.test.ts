@@ -46,7 +46,7 @@ function makeRow(overrides: Row = {}): Row {
       isAgency: true,
       operationalTerritories: ['Lekki', 'Ikoyi'],
     },
-    licenses: [{ board: 'LASRERA', validUntil: null }],
+    licenses: [{ board: 'LASRERA', status: 'approved', validUntil: null }],
     reviewsReceived: [{ rating: 4 }, { rating: 5 }],
     _count: { managedListings: 7 },
     ...overrides,
@@ -142,8 +142,8 @@ describe('GET /api/public/agents', () => {
       name: 'Lekki Prime Realty Ltd.',
       isAgency: true,
       tier: 'standard',
-      territories: ['Lekki', 'Ikoyi'],
-      boards: ['LASRERA'],
+      locations: ['Lekki', 'Ikoyi'],
+      credentials: [expect.objectContaining({ board: 'LASRERA' })],
       rating: 4.5,
       reviewCount: 2,
       listingCount: 7,
@@ -154,8 +154,8 @@ describe('GET /api/public/agents', () => {
     prime([
       makeRow({
         licenses: [
-          { board: 'LASRERA', validUntil: new Date(Date.now() - 86_400_000) },
-          { board: 'NIESV', validUntil: new Date(Date.now() + 86_400_000) },
+          { board: 'LASRERA', status: 'approved', validUntil: new Date(Date.now() - 86_400_000) },
+          { board: 'NIESV', status: 'approved', validUntil: new Date(Date.now() + 86_400_000) },
         ],
       }),
     ]);
@@ -163,7 +163,7 @@ describe('GET /api/public/agents', () => {
     const res = await call('/api/public/agents');
     const { data } = await res.json();
 
-    expect(data[0].boards).toEqual(['NIESV']);
+    expect(data[0].credentials).toEqual([expect.objectContaining({ board: 'NIESV' })]);
   });
 
   it('reports no rating rather than inventing one', async () => {
@@ -187,7 +187,10 @@ describe('GET /api/public/agents', () => {
     await call('/api/public/agents?board=ESVARBON');
 
     const where = mockUserFindMany.mock.calls[0][0].where;
-    expect(where.licenses).toEqual({ some: { board: 'ESVARBON', status: 'approved' } });
+    expect(where.licenses).toEqual({ some: {
+      board: 'ESVARBON', status: 'approved',
+      OR: [{ validUntil: null }, { validUntil: { gt: expect.any(Date) } }],
+    } });
   });
 
   it('treats blank parameters as absent rather than rejecting them', async () => {
@@ -208,9 +211,12 @@ describe('GET /api/public/agents', () => {
   });
 
   it('caps the page size', async () => {
-    await call('/api/public/agents?limit=5000');
-
-    expect(mockUserFindMany.mock.calls[0][0].take).toBe(50);
+    prime(Array.from({ length: 55 }, (_, i) => makeRow({ id: String(i) })));
+    const response = await call('/api/public/agents?limit=5000');
+    const result = await response.json();
+    expect(result.limit).toBe(50);
+    expect(result.data).toHaveLength(50);
+    expect(result.total).toBe(55);
   });
 
   it('reports 429 when the rate limiter refuses', async () => {

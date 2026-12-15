@@ -32,17 +32,17 @@ export function ActiveOrganizationProvider({
   useEffect(() => {
     setLoading(true);
     let savedId: string | null = null;
-    try { savedId = localStorage.getItem(STORAGE_KEY); } catch {}
+    try { savedId = localStorage.getItem(STORAGE_KEY); } catch { /* Storage may be unavailable. Keep the in-memory selection. */ }
     if (savedId && initialOrganizations.length > 0) {
       const saved = initialOrganizations.find((o) => o.id === savedId);
       if (saved) {
         setOrganizationState(saved);
-        try { if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, saved.id); } catch {}
+        try { if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, saved.id); } catch { /* Storage may be unavailable. Keep the in-memory selection. */ }
       }
     } else if (initialOrganizations.length > 0) {
       const first = initialOrganizations[0];
       setOrganizationState(first);
-      try { if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, first.id); } catch {}
+      try { if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, first.id); } catch { /* Storage may be unavailable. Keep the in-memory selection. */ }
     }
     setLoading(false);
   }, [initialOrganizations, initialOrganization]);
@@ -55,7 +55,7 @@ export function ActiveOrganizationProvider({
         if (org) localStorage.setItem(STORAGE_KEY, org.id);
         else localStorage.removeItem(STORAGE_KEY);
       }
-    } catch {}
+    } catch { /* Storage may be unavailable. Keep the in-memory selection. */ }
   }, []);
 
   const refetch = useCallback(() => {

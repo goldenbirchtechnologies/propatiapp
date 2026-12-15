@@ -4,7 +4,7 @@ import {
   type AgreementTemplateData,
 } from '../../agreement-templates';
 
-function getTemplate(_listingType: string, _propertyType: string | null): string {
+function getTemplate(_listingType: string, _propertyType?: string | null): string {
   return 'rental';
 }
 function renderTemplate(type: string, data: AgreementTemplateData): string {
@@ -17,7 +17,7 @@ export const legalEngine: LegalEngine = {
     return renderTemplate(template, data);
   },
   getTemplate(listingType, propertyType) {
-    return getTemplate(listingType, propertyType ?? null);
+    return getTemplate(listingType, propertyType);
   },
   getMandatoryClauses(type) {
     return [

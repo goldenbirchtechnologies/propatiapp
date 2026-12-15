@@ -3,7 +3,8 @@ import { redirect } from 'next/navigation';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 
-export default async function AgentInspectionNewPage({ searchParams }: { searchParams: { dealId?: string } }) {
+export default async function AgentInspectionNewPage({ searchParams }: { searchParams: Promise<{ dealId?: string }> }) {
+  const { dealId } = await searchParams;
   const user = await getCurrentUserWithProfile();
   if (!user) redirect('/sign-in');
   if (user.role !== 'agent') redirect('/dashboard');
@@ -16,8 +17,8 @@ export default async function AgentInspectionNewPage({ searchParams }: { searchP
         </div>
         <div className="p-6">
           <p className="text-zinc-600 dark:text-zinc-400">
-            {searchParams?.dealId
-              ? `Create an inspection request for deal ${searchParams.dealId}.`
+            {dealId
+              ? `Create an inspection request for deal ${dealId}.`
               : 'Select a deal and create a new inspection request from the deal detail page.'}
           </p>
         </div>

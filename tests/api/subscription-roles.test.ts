@@ -13,18 +13,14 @@ import { POST as createListing } from '@/app/api/listings/route';
 // These route tests use real Prisma and PostgreSQL triggers on the disposable local database.
 // The only session input is a fixture Clerk id. No payment or identity provider is contacted.
 vi.unmock('@/lib/prisma');
-const session = vi.hoisted(() => {
-  if (process.env.BILLING_TEST_DB === 'local')
-    vi.stubEnv('DATABASE_URL', 'postgresql://qa@127.0.0.1:55486/postgres');
-  return { clerkId: '' };
-});
+const session = vi.hoisted(() => ({ clerkId: '' }));
 vi.mock('@/lib/auth-bypass', () => ({
   isAuthBypassEnabled: () => false,
   resolveAuthUserId: async () => session.clerkId,
 }));
 const local =
   process.env.BILLING_TEST_DB === 'local' &&
-  process.env.DATABASE_URL === 'postgresql://qa@127.0.0.1:55486/postgres';
+  /^postgresql:\/\/qa@127\.0\.0\.1:55486\/(?:postgres|billing_test)$/.test(process.env.DATABASE_URL || '');
 async function actor(role: UserRole) {
   session.clerkId = randomUUID();
   return prisma.user.create({
@@ -119,7 +115,7 @@ describe.skipIf(!local)('Subscription routes by role', () => {
     expect((await unit()).status).toBe(201);
     await prisma.billingAccount.update({
       where: { userId: owner.id },
-      data: { end: new Date(Date.now() - 60000) },
+      data: { start: new Date(Date.now() - 14 * 86400000), end: new Date(Date.now() - 60000) },
     });
     const d = await current();
     expect(d.current).toBe('ESTATE_FREE');

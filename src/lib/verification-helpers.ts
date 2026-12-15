@@ -1,5 +1,8 @@
 import type { Verification, VerificationLayerStatus, VerificationOverallStatus } from '@prisma/client';
 
+type VerificationProgress = Pick<Verification, 'currentLayer' | 'overallStatus' | 'frozenReason'> &
+  Record<`l${1 | 2 | 3 | 4 | 5}Status`, VerificationLayerStatus | null>;
+
 /**
  * Calculate verification progress percentage based on completed layers
  */
@@ -21,7 +24,7 @@ export function calculateProgress(verification: Verification): number {
 /**
  * Get requirements for the next layer
  */
-export function getNextRequirements(verification: Verification): string[] {
+export function getNextRequirements(verification: VerificationProgress): string[] {
   const currentLayer = verification.currentLayer;
 
   switch (currentLayer) {
@@ -85,7 +88,7 @@ export function getNextRequirements(verification: Verification): string[] {
 /**
  * Get current layer details
  */
-export function getCurrentLayerDetails(verification: Verification) {
+export function getCurrentLayerDetails(verification: VerificationProgress) {
   const layer = verification.currentLayer;
   const layerNames = [
     'Not Started',
@@ -154,7 +157,7 @@ export function canProgressToNextLayer(verification: Verification): boolean {
 /**
  * Check if verification is frozen
  */
-export function isFrozen(verification: Verification): boolean {
+export function isFrozen(verification: VerificationProgress): boolean {
   return verification.overallStatus === 'frozen';
 }
 
@@ -210,7 +213,7 @@ export function getPendingLayers(verification: Verification): number[] {
 /**
  * Get rejected layers as array
  */
-export function getRejectedLayers(verification: Verification): number[] {
+export function getRejectedLayers(verification: VerificationProgress): number[] {
   const rejected: number[] = [];
 
   if (verification.l1Status === 'rejected') rejected.push(1);
@@ -238,7 +241,7 @@ export function hasRejectedLayers(verification: Verification): boolean {
 /**
  * Get human-readable status message
  */
-export function getStatusMessage(verification: Verification): string {
+export function getStatusMessage(verification: VerificationProgress): string {
   if (verification.overallStatus === 'certified') {
     return 'Your property is fully certified!';
   }

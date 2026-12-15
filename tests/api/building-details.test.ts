@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(), access: vi.fn(),
+  organisation: { findUnique: vi.fn() },
   building: { findFirst: vi.fn(), update: vi.fn() },
   orgMember: { findUnique: vi.fn(), findMany: vi.fn() },
   maintenanceTicket: { findMany: vi.fn() },
@@ -21,6 +22,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.auth.mockResolvedValue({ user: { id: 'manager', role: 'estate_manager' } });
   mocks.access.mockResolvedValue({ allowed: true, canManage: true, isOwner: true, org: { ownerId: 'manager' } });
+  mocks.organisation.findUnique.mockResolvedValue({ ownerId: 'manager' });
   mocks.orgMember.findUnique.mockResolvedValue(null);
   mocks.orgMember.findMany.mockResolvedValue([]);
   mocks.user.findMany.mockResolvedValue([]);
@@ -60,6 +62,7 @@ describe('building workspace scope and permissions', () => {
     expect(mocks.transaction.findMany).not.toHaveBeenCalled();
   });
   it('withholds financial records and editing authority from read-only members', async () => {
+    mocks.organisation.findUnique.mockResolvedValue({ ownerId: 'other' });
     mocks.access.mockResolvedValue({ allowed: true, canManage: false });
     mocks.orgMember.findUnique.mockResolvedValue({ role: 'staff', status: 'active' });
     const { data } = await (await GET(request(), params)).json();
@@ -69,6 +72,7 @@ describe('building workspace scope and permissions', () => {
     expect(mocks.rentSchedule.findMany).not.toHaveBeenCalled();
   });
   it('lets an active accountant view finances without granting property mutation', async () => {
+    mocks.organisation.findUnique.mockResolvedValue({ ownerId: 'other' });
     mocks.access.mockResolvedValue({ allowed: true, canManage: false });
     mocks.orgMember.findUnique.mockResolvedValue({ role: 'accountant', status: 'active' });
     const { data } = await (await GET(request(), params)).json();

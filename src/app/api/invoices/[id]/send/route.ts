@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { buildInvoicePDFBuffer, uploadInvoicePDF } from '@/lib/invoice-pdf-generator';
+import { invoiceItems, buildInvoicePDFBuffer, uploadInvoicePDF } from '@/lib/invoice-pdf-generator';
 import { notificationService } from '@/lib/notification-service';
 
 export async function POST(
@@ -31,7 +31,7 @@ export async function POST(
       return NextResponse.json({ error: 'Invoice is already paid' }, { status: 400 });
     }
 
-    const items = Array.isArray(invoice.items) ? (invoice.items as unknown[]) : [];
+    const items = invoiceItems(invoice.items);
     const pdfBuffer = buildInvoicePDFBuffer({
       invoiceNumber: invoice.invoiceNumber,
       landlordName: user.fullName || 'Propati Landlord',

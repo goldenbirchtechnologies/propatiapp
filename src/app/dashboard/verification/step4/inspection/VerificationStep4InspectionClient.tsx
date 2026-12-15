@@ -16,7 +16,7 @@ type InspectionData = {
   l4ScheduledAt: Date | null;
   l4CompletedAt: Date | null;
   l4ReportUrl: string | null;
-  l4Agent: { fullName: string; phone: string; agentTier: string } | null;
+  l4Agent: { fullName: string; phone: string | null; agentTier: string } | null;
 };
 
 type Props = {
@@ -136,7 +136,7 @@ function Step4InspectionClient(props: Props) {
             )}
             {props.inspection.l4Agent && (
               <div className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 dark:text-zinc-400">
-                Agent: <span className="font-medium text-zinc-900 dark:text-white">{props.inspection.l4Agent.fullName}</span> - {props.inspection.l4Agent.phone}
+                Agent: <span className="font-medium text-zinc-900 dark:text-white">{props.inspection.l4Agent.fullName}</span>{props.inspection.l4Agent.phone && ' - ' + props.inspection.l4Agent.phone}
               </div>
             )}
           </div>

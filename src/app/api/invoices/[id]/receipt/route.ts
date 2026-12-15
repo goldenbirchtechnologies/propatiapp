@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { buildInvoicePDFBuffer, uploadInvoicePDF } from '@/lib/invoice-pdf-generator';
+import { invoiceItems, buildInvoicePDFBuffer, uploadInvoicePDF } from '@/lib/invoice-pdf-generator';
 
 export async function GET(
   request: NextRequest,
@@ -32,7 +32,7 @@ export async function GET(
     }
 
     if (!invoice.pdfUrl) {
-      const items = Array.isArray(invoice.items) ? (invoice.items as unknown[]) : [];
+      const items = invoiceItems(invoice.items);
       const pdfBuffer = buildInvoicePDFBuffer({
         invoiceNumber: invoice.invoiceNumber,
         landlordName: invoice.landlord?.fullName || 'Propati Landlord',

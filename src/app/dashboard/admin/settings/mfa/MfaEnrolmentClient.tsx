@@ -152,7 +152,6 @@ export default function MfaEnrolmentClient({
         <div className="space-y-5 rounded-xl border border-zinc-200 bg-white p-5 dark:border-white/[0.08] dark:bg-zinc-950/50">
           <div>
             <p className="font-semibold text-zinc-900 dark:text-white">1. Scan this code</p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={setup.qrCode} alt="Authenticator QR code" className="mt-3 h-44 w-44 rounded-lg bg-white p-2" />
             <div className="mt-3 flex items-center gap-2">
               <code className="rounded bg-zinc-100 px-2 py-1 font-mono text-xs dark:bg-white/[0.06]">{setup.manualEntryKey}</code>

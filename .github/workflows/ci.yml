@@ -51,6 +51,7 @@ jobs:
         with:
           path: node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
+      - run: npx prisma generate
       - run: npx tsc --noEmit
 
   build:
@@ -71,6 +72,24 @@ jobs:
   test:
     needs: build
     runs-on: ubuntu-latest
+    # Local-only disposable PostgreSQL. Exercise the real migrations and quota triggers.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: qa
+          POSTGRES_DB: billing_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - '127.0.0.1:55486:5432'
+        options: >-
+          --health-cmd "pg_isready -U qa -d billing_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://qa@127.0.0.1:55486/billing_test
+      DIRECT_URL: postgresql://qa@127.0.0.1:55486/billing_test
+      BILLING_TEST_DB: local
+      AUTH_BYPASS: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,4 +100,11 @@ jobs:
         with:
           path: node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
-      - run: npm run test
+      - run: npx prisma generate
+      - name: Create Supabase roles used by access grants
+        run: |
+          echo 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;' | npx prisma db execute --stdin --schema prisma/schema.prisma
+      - run: npx prisma migrate deploy
+      - run: npm run billing:check -- --local
+      - run: npm run test -- --maxWorkers=2
+      - run: npm run billing:check -- --local

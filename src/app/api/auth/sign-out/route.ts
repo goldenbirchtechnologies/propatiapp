@@ -2,35 +2,16 @@ import { auth, clerkClient } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
 export async function GET(request: Request) {
-  let didSignOut = false;
   try {
-    const a: any = await auth();
-    const userId: string | null = a?.userId ?? null;
-    const sessionId: string | null = a?.sessionId ?? a?.sessionClaims?.sid ?? null;
-    const signOutFn: (() => Promise<void>) | undefined = a?.signOut;
-    if (typeof signOutFn === 'function') {
-      await signOutFn();
-      didSignOut = true;
+    const { sessionId } = await auth();
+    if (sessionId) {
+      const client = await clerkClient();
+      await client.sessions.revokeSession(sessionId);
     }
-    if (!didSignOut && sessionId) {
-      try {
-        const client: any = await (clerkClient as any)();
-        if (client?.sessions?.revokeSession) await client.sessions.revokeSession(sessionId);
-        didSignOut = true;
-      } catch {}
-    }
-    if (!didSignOut && userId) {
-      try {
-        const client: any = await (clerkClient as any)();
-        const sessions = await client.sessions.getSessionList({ userId } as any).catch(() => ({ data: [] }));
-        const list: any[] = Array.isArray(sessions?.data) ? sessions.data : Array.isArray(sessions) ? sessions : [];
-        for (const s of list) {
-          const sid = s?.id || s?.sessionId;
-          if (sid) await client.sessions.revokeSession(sid).catch(() => {});
-        }
-      } catch {}
-    }
-  } catch {}
+  } catch {
+    // Always clear browser cookies, even when Clerk cannot revoke the session.
+    console.error('Unable to revoke the current Clerk session during sign-out.');
+  }
   const url = new URL('/', request.url);
   const res = NextResponse.redirect(url, 303);
   res.cookies.delete('bypass_role');

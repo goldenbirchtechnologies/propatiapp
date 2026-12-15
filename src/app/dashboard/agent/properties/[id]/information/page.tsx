@@ -92,7 +92,6 @@ export default async function EstateInformationPage({ params }: { params: Promis
           ) : (
             <div className="grid grid-cols-2 gap-2">
               {estate.photos.map((photo) => (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img key={photo.id} src={photo.url} alt={estate.name} className="aspect-square w-full rounded-lg object-cover" />
               ))}
             </div>

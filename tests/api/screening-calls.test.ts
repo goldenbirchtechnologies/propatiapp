@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 var mockWithAuth: ReturnType<typeof vi.fn>;
 var mockScreeningCallFindMany: ReturnType<typeof vi.fn>;
 var mockScreeningCallCount: ReturnType<typeof vi.fn>;
-var mockListingFindUnique: ReturnType<typeof vi.fn>;
+var mockListingFindFirst: ReturnType<typeof vi.fn>;
 var mockUserFindUnique: ReturnType<typeof vi.fn>;
 var mockScreeningCallCreate: ReturnType<typeof vi.fn>;
 
@@ -21,7 +21,7 @@ vi.mock('@/lib/api-auth', () => {
 vi.mock('@/lib/prisma', () => {
   mockScreeningCallFindMany = vi.fn();
   mockScreeningCallCount = vi.fn();
-  mockListingFindUnique = vi.fn();
+  mockListingFindFirst = vi.fn();
   mockUserFindUnique = vi.fn();
   mockScreeningCallCreate = vi.fn();
 
@@ -33,7 +33,7 @@ vi.mock('@/lib/prisma', () => {
         create: mockScreeningCallCreate,
       },
       listing: {
-        findUnique: mockListingFindUnique,
+        findFirst: mockListingFindFirst,
       },
       user: {
         findUnique: mockUserFindUnique,
@@ -64,7 +64,7 @@ describe('Screening Calls API — auth protection', () => {
     (mockWithAuth as any).mockReset();
     (mockScreeningCallFindMany as any).mockReset();
     (mockScreeningCallCount as any).mockReset();
-    (mockListingFindUnique as any).mockReset();
+    (mockListingFindFirst as any).mockReset();
     (mockUserFindUnique as any).mockReset();
     (mockScreeningCallCreate as any).mockReset();
   });
@@ -110,7 +110,7 @@ describe('Screening Calls API — auth protection', () => {
 
   it('POST returns 201 for authenticated landlord creating a call', async () => {
     (mockWithAuth as any).mockResolvedValue({ user: { id: 'landlord-1', role: 'landlord' } });
-    (mockListingFindUnique as any).mockResolvedValue({ id: 'listing-1', ownerId: 'landlord-1', status: 'active' });
+    (mockListingFindFirst as any).mockResolvedValue({ id: 'listing-1', ownerId: 'landlord-1', status: 'active' });
     (mockUserFindUnique as any).mockResolvedValue({ id: 'tenant-1', role: 'tenant' });
     (mockScreeningCallCreate as any).mockResolvedValue({
       id: 'call-1',

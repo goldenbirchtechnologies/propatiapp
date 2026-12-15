@@ -174,7 +174,7 @@ export default function AppIcon({
 
   if (Comp) {
     // null means intentionally show nothing
-    if (Comp === (() => null) || name === "close" || name === "star_outline") {
+    if (name === "close" || name === "star_outline") {
       return <span className={className} aria-hidden="true" style={{ display: "inline-flex" }} />;
     }
     return (

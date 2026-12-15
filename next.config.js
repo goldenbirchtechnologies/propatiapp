@@ -2,11 +2,12 @@ const withNextIntl = require('next-intl/plugin')('./src/i18n/request.ts');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Loading every dashboard route blocks the first public request on a cold start.
+  experimental: { preloadEntriesOnStart: false },
   // Allow isolated local QA/build output while another preview is running.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   // PDFKit reads built-in font metrics relative to its installed module.
   serverExternalPackages: ['pdfkit'],
-  typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
   images: {
     unoptimized: true,

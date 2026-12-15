@@ -103,9 +103,9 @@ export async function GET(request: NextRequest) {
       listingId: v.listingId,
       listing: {
         ...v.listing,
-        coverImage: v.listing.images[0]?.url || null,
+        coverImage: v.listing?.images[0]?.url || null,
         state: v.listing?.state ?? '',
-        postalCode: v.listing.postalCode,
+        postalCode: v.listing?.postalCode ?? null,
       },
       owner: v.owner,
       currentLayer: v.currentLayer,

@@ -210,7 +210,7 @@ export interface Listing {
   id: string;
   title: string;
   description?: string | null;
-  listingType: string;
+  listingType: import('@prisma/client').ListingType;
   propertyType?: string | null;
   address: string;
   area: string;
@@ -221,7 +221,7 @@ export interface Listing {
   bathrooms?: number | null;
   toilets?: number | null;
   status: string;
-  verificationTier: string;
+  verificationTier: import('@prisma/client').VerificationTier;
   landlordId: string;
   agentId?: string | null;
   images: ListingImage[];

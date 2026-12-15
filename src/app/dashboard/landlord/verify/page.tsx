@@ -16,7 +16,7 @@ export default async function LandlordVerifyPage() {
   }
 
   const verifications = await prisma.verification.findMany({
-    where: { ownerId: user.id },
+    where: { ownerId: user.id, listingId: { not: null } },
     include: {
       listing: { select: { id: true, title: true, address: true } },
     },
@@ -24,7 +24,7 @@ export default async function LandlordVerifyPage() {
     take: 100,
   });
 
-  const initialVerifications = verifications.map((v) => ({
+  const initialVerifications = verifications.flatMap((v) => v.listing && v.listingId ? [{
     id: v.id,
     listingId: v.listingId,
     listing: { title: v.listing.title, address: v.listing.address },
@@ -35,7 +35,7 @@ export default async function LandlordVerifyPage() {
     l3Status: v.l3Status,
     l4Status: v.l4Status,
     l5Status: v.l5Status,
-  }));
+  }] : []);
 
   return (
     <DashboardShell

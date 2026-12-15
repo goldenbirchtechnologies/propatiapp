@@ -11,30 +11,14 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import {
   ChevronRight,
-  ChevronDown,
   LogOut,
   LayoutDashboard,
-  Home,
   Building2,
-  Users,
   FileText,
   DollarSign,
   Settings,
-  Bell,
   Shield,
-  BarChart2,
-  Wrench,
-  CreditCard,
-  HelpCircle,
   Mail,
-  Phone,
-  MapPin,
-  Key,
-  Award,
-  User,
-  ClipboardList,
-  Flag,
-  Gavel,
 } from 'lucide-react';
 
 import {

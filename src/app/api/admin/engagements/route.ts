@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
         type: validated.type,
         scopeOfWork: validated.scopeOfWork,
         feeModel: validated.feeModel as Prisma.InputJsonValue,
-        disbursements: validated.disbursements as Record<string, unknown>,
+        disbursements: validated.disbursements,
         estimatedDuration: validated.estimatedDuration || null,
         advancePaymentRequired: validated.advancePaymentRequired,
         advancePaymentAmount: validated.advancePaymentAmount ? validated.advancePaymentAmount as number : null,

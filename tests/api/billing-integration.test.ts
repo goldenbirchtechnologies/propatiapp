@@ -16,13 +16,9 @@ import { plans } from '@/lib/plans';
 // Run only on an isolated, migrated database.
 vi.unmock('@/lib/prisma');
 vi.unmock('@/lib/paystack');
-vi.hoisted(() => {
-  if (process.env.BILLING_TEST_DB === 'local')
-    vi.stubEnv('DATABASE_URL', 'postgresql://qa@127.0.0.1:55486/postgres');
-});
 const enabled =
   process.env.BILLING_TEST_DB === 'local' &&
-  /^postgresql:\/\/qa@127\.0\.0\.1:55486\/postgres$/.test(process.env.DATABASE_URL || '');
+  /^postgresql:\/\/qa@127\.0\.0\.1:55486\/(?:postgres|billing_test)$/.test(process.env.DATABASE_URL || '');
 describe.skipIf(!enabled)('Postgres billing', () => {
   afterAll(async () => {
     vi.restoreAllMocks();
@@ -177,7 +173,7 @@ describe.skipIf(!enabled)('Postgres billing', () => {
         });
         await prisma.billingAccount.update({
           where: { userId: id },
-          data: { end: new Date(Date.now() - 1000) },
+          data: { start: new Date(Date.now() - 30 * 86400000), end: new Date(Date.now() - 1000) },
         });
         const debit = vi.fn(async (_: string, init: { body: string }) => {
           const payload = JSON.parse(init.body);
@@ -251,7 +247,7 @@ describe.skipIf(!enabled)('Postgres billing', () => {
     expect(account.start).toEqual(paid);
     await prisma.billingAccount.update({
       where: { userId: id },
-      data: { end: new Date(Date.now() - 500) },
+      data: { start: new Date(Date.now() - 38 * 86400000), end: new Date(Date.now() - 500) },
     });
     const debit = vi.fn(async () => {
       throw new Error('timeout');

@@ -3,8 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { DashboardShell } from '@/components/layout/DashboardShell';
-import { AGENT_NAVIGATION } from '@/lib/navigation';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -30,6 +28,7 @@ import {
   OpsEmptyState,
   OpsLabel,
   OpsPage,
+  OpsPageHeader,
   formatDate,
   formatTime,
   type OpsTone,
@@ -114,18 +113,10 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
 
   if (!report) {
     return (
-      <DashboardShell
-        navigation={AGENT_NAVIGATION}
-        userRole="agent"
-        userName="Agent"
-      >
-        <OpsPage
-
-          title="Inspection Report"
-          subtitle="Lagos State Property Inspection Audit"
-        >
+      <OpsPage>
+          <OpsPageHeader title="Inspection Report" description="Lagos State Property Inspection Audit" />
           <OpsEmptyState
-            icon={FileText}
+            icon={<FileText />}
             title="No inspection report selected"
             description="Open a completed inspection from the inspections desk to review its plot audit, photographic evidence and clearance status."
             action={
@@ -137,8 +128,7 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
               </Link>
             }
           />
-        </OpsPage>
-      </DashboardShell>
+      </OpsPage>
     );
   }
 
@@ -518,7 +508,6 @@ export default function AgentInspectionReportClient({ report }: { report?: Inspe
                     className="group bg-zinc-50 dark:bg-zinc-800/50 rounded-xl overflow-hidden flex flex-col transition-all hover:shadow-md"
                   >
                     <div className="relative h-44 w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={img.url}
                         alt={report.listing?.title ?? 'Plot evidence'}

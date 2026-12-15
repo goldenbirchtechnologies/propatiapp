@@ -3,7 +3,7 @@ import { getCurrentUserWithProfile } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ACCOUNTANT_NAVIGATION } from '@/lib/navigation';
-import TenantInvoicesClient from '@/app/dashboard/tenant/invoices/TenantInvoicesClient';
+import AdminInvoiceList from '@/components/payments/AdminInvoiceList';
 
 export default async function AccountantInvoicesPage() {
   const user = await getCurrentUserWithProfile();
@@ -13,7 +13,7 @@ export default async function AccountantInvoicesPage() {
 
       <ErrorBoundary>
 
-      <TenantInvoicesClient />
+      <AdminInvoiceList />
     
       </ErrorBoundary>
 </DashboardShell>

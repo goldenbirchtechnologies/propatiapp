@@ -21,7 +21,7 @@ export async function POST(
       case 'mediate':
       case 'resolve':
       case 'close': {
-        const statusMap: Record<string, string> = {
+        const statusMap: Record<string, import('@prisma/client').DisputeStatus> = {
           investigate: 'investigating',
           mediate: 'mediated',
           resolve: 'resolved',
@@ -36,7 +36,7 @@ export async function POST(
         const dispute = await prisma.dispute.update({
           where: { id: id },
           data: {
-            status: newStatus as string,
+            status: newStatus,
             adminId: user.id,
             resolution: resolution || undefined,
             resolvedAt: newStatus === 'resolved' || newStatus === 'closed' ? new Date() : undefined,

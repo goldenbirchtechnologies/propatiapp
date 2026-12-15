@@ -21,7 +21,7 @@ type Listing = {
   listingType: string;
   propertyType: string;
   price: number;
-  pricePeriod: string;
+  pricePeriod: string | null;
   allowShortlet: boolean;
   amenities: string[];
   description: string;

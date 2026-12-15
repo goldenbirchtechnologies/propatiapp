@@ -6,14 +6,14 @@ import { getScopedShortletListing } from '@/lib/shortlet-finance';
 
 const reviewSchema = z.object({ status: z.enum(['approved', 'rejected']) });
 
-export async function PATCH(request: NextRequest, context: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const authResult = await withAuth(request, ['estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   try {
     const input = reviewSchema.parse(await request.json());
-    const expense = await prisma.shortletExpense.findUnique({ where: { id: context.params.id }, select: { id: true, listingId: true, reconciliationStatus: true, approvalStatus: true } });
+    const expense = await prisma.shortletExpense.findUnique({ where: { id: (await context.params).id }, select: { id: true, listingId: true, reconciliationStatus: true, approvalStatus: true } });
     if (!expense) return errorResponse('Expense not found.', 404);
     const listing = await getScopedShortletListing(user.id, user.role, expense.listingId);
     if (!listing) return errorResponse('You do not have access to this shortlet expense.', 403);

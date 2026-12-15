@@ -89,18 +89,22 @@ describe('Organisation Reports API — SQL Injection Prevention', () => {
     expect(firstArg).toBeInstanceOf(Object);
   });
 
-  test('maintenance report uses Prisma.Sql for avg computation', async () => {
-    mockMaintenanceTicketFindMany.mockResolvedValue([]);
+  test('maintenance averages use scoped records without interpolating raw SQL', async () => {
+    mockMaintenanceTicketFindMany.mockResolvedValue([{
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      resolvedAt: new Date('2026-01-01T02:30:00Z'),
+      status: 'resolved',
+    }]);
     mockMaintenanceTicketGroupBy.mockResolvedValue([]);
-    mockPrisma$queryRaw.mockResolvedValue([{ avg_hours: 2.5 }]);
-
     const request = createRequest({ type: 'maintenance' });
     const response = await GET(request, { params: Promise.resolve({ id: 'org-1' }) });
 
     expect(response.status).toBe(200);
-    expect(mockPrisma$queryRaw).toHaveBeenCalledTimes(1);
-    const firstArg = mockPrisma$queryRaw.mock.calls[0][0];
-    expect(firstArg).toBeInstanceOf(Object);
+    expect(mockMaintenanceTicketFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { orgId: 'org-1' } })
+    );
+    expect((await response.json()).data.avgResolutionTimeHours).toBe(2.5);
+    expect(mockPrisma$queryRaw).not.toHaveBeenCalled();
   });
 
   test('revenue report uses Prisma.Sql for revenue aggregation', async () => {

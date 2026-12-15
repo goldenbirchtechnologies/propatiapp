@@ -7,6 +7,15 @@ export interface InvoiceItem {
   quantity?: number;
 }
 
+export function invoiceItems(value: unknown): InvoiceItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is InvoiceItem =>
+    typeof item?.description === 'string' &&
+    Number.isFinite(item.amount) &&
+    (item.quantity === undefined || Number.isFinite(item.quantity))
+  );
+}
+
 export function buildInvoicePDFBuffer(params: {
   invoiceNumber: string;
   landlordName: string;

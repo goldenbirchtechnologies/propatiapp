@@ -4,6 +4,7 @@ import { useStaticLabel } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
 import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import { useMemo, useState } from 'react';
+import { useEntrance } from '@/hooks/useEntrance';
 import {
   AlertCircle,
   ArrowLeft,
@@ -272,6 +273,7 @@ export default function EstateManagerOnboardingModal({ open, initialSnapshot, on
   const [notice, setNotice] = useState<string | null>(null);
 
   const stage = ESTATE_MANAGER_STAGES[stageIndex] ?? ESTATE_MANAGER_STAGES[0];
+  const stepRef = useEntrance<HTMLElement>('step', open ? stageIndex : null);
   const details = snapshot.details;
   const firstIncomplete = snapshot.stages.findIndex((item) => !item.complete);
   const percent = snapshot.progress;
@@ -430,7 +432,7 @@ export default function EstateManagerOnboardingModal({ open, initialSnapshot, on
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:overflow-hidden">
             <div className="lg:grid lg:h-full lg:grid-cols-[minmax(0,1fr)_300px]">
-            <main className="px-5 py-6 sm:px-8 sm:py-8 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
+            <main ref={stepRef} className="px-5 py-6 sm:px-8 sm:py-8 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
               <div className="mb-7 flex items-center justify-between gap-4">
                 <div><p className="text-xs font-semibold text-[#177c67] dark:text-teal-300">{copyText('setupSteps.stageStageOf6', { stage: stage.number })}</p><h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-zinc-950 dark:text-white sm:text-[28px]">{localLabel(stage.title)}</h1></div>
                 <span className="hidden items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-600 shadow-sm ring-1 ring-zinc-200 sm:inline-flex dark:bg-white/[0.05] dark:text-zinc-300 dark:ring-white/10"><LockKeyhole className="h-3.5 w-3.5" /> Saved privately</span>
@@ -461,7 +463,9 @@ export default function EstateManagerOnboardingModal({ open, initialSnapshot, on
 
             <aside className="border-t border-zinc-200/80 bg-white px-5 py-6 dark:border-white/10 dark:bg-[#121a17] lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:px-5 lg:py-7">
               <div className="mb-6 flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-400">Your application</p><span className="text-sm font-bold tabular-nums text-[#177c67] dark:text-teal-300">{percent}%</span></div>
-              <div className="mb-7 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-white/10"><div className="h-full rounded-full bg-[#177c67] transition-[width] duration-300" style={{ width: `${percent}%` }} /></div>
+              <div className="mb-7 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-white/10">
+                <div className="h-full origin-left rounded-full bg-[#177c67] motion-safe:transition-transform motion-safe:duration-200" style={{ transform: `scaleX(${percent / 100})` }} />
+              </div>
               <nav aria-label="Business verification stages" className="space-y-1">
                 {snapshot.stages.map((item, index) => {
                   const active = index === stageIndex;

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import Image from 'next/image';
+import { ListingArticle } from './ListingArticle';
 import Link from 'next/link';
 import { MapPin, Bed, Bath, Square, Heart, Tag, Shield, CheckCircle, Clock, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -149,13 +150,13 @@ function ListingImage({
   const isVerified = verification?.overallStatus === 'certified' || (verification?.currentLayer != null && verification.currentLayer >= 3);
 
   return (
-    <div className={cn('relative overflow-hidden bg-zinc-900', aspectRatio)}>
+    <div data-listing-photo className={cn('relative overflow-hidden bg-zinc-900', aspectRatio)}>
       {primaryImage && primaryImage !== '/placeholder-property.jpg' ? (
         <Image
           src={primaryImage}
           alt={alt}
           fill
-          className="object-cover transition-transform duration-300 hover:scale-105"
+          className="object-cover"
           sizes={variant === 'list' ? '(max-width: 768px) 100vw, 50vw' : '(max-width: 768px) 100vw, 33vw'}
         />
       ) : (
@@ -411,7 +412,7 @@ export function ListingCard({
   };
 
   const cardContent = (
-    <>
+    <ListingArticle>
       <ListingImage
         images={listing.images}
         coverImage={listing.coverImage}
@@ -422,19 +423,19 @@ export function ListingCard({
         onSaveClick={variant !== 'compact' ? handleSaveClick : undefined}
         isSaved={isSaved}
       />
-      <div className={cn('p-4', variant === 'list' && 'py-4')}>
+      <div data-listing-details className={cn('p-4', variant === 'list' && 'py-4')}>
         <ListingDetails listing={listing} variant={variant} />
         {showAgent && (listing.agent || listing.owner) && (
           <AgentInfo agent={listing.agent} owner={listing.owner} />
         )}
         <ListingActions listing={listing} onSave={onSave} variant={variant} />
       </div>
-    </>
+    </ListingArticle>
   );
 
   const baseClasses = cn(
     'relative',
-    'hover:shadow-lg',
+    'transition-shadow hover:shadow-lg focus-visible:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary',
     variant === 'grid' && 'flex flex-col h-full',
     variant === 'list' && 'flex flex-row items-start gap-4',
     variant === 'compact' && 'flex items-center gap-3 p-3',

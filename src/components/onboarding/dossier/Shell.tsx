@@ -1,6 +1,7 @@
 'use client';
 
 import { useStaticLabel } from '@/i18n/labels';
+import { useEntrance } from '@/hooks/useEntrance';
 import { useTranslations } from 'next-intl';
 import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import * as React from 'react';
@@ -70,6 +71,7 @@ export function DossierShell({
   );
   const progress = totalWeight === 0 ? 0 : Math.round((completedWeight / totalWeight) * 100);
   const isModal = variant === 'modal';
+  const stepRef = useEntrance<HTMLDivElement>('step', activeIndex);
 
   return (
     <div className={isModal ? 'dossier-theme' : 'dossier-theme min-h-screen'}>
@@ -104,8 +106,8 @@ export function DossierShell({
         {/* Hairline progress meter — the only progress affordance above the fold. */}
         <div aria-hidden className="h-[2px] w-full bg-[var(--surface-container-high)]">
           <div
-            className="h-full bg-[var(--accent)] transition-[width] duration-500"
-            style={{ width: `${progress}%` }}
+            className="h-full origin-left bg-[var(--accent)] motion-safe:transition-transform motion-safe:duration-200"
+            style={{ transform: `scaleX(${progress / 100})` }}
           />
         </div>
       </header>
@@ -155,7 +157,7 @@ export function DossierShell({
 
         {/* ── Body ────────────────────────────────────────────────────── */}
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_312px]">
-          <div className="min-w-0">{children}</div>
+          <div ref={stepRef} className="min-w-0">{children}</div>
           <aside className="lg:sticky lg:top-[88px]">{rail}</aside>
         </div>
       </div>

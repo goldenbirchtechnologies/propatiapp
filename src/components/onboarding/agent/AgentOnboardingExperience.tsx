@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useEntrance } from '@/hooks/useEntrance';
 import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import * as React from 'react';
 import {
@@ -564,6 +565,7 @@ export default function AgentOnboardingExperience({
   );
   const draftRef = React.useRef(draft);
   const [stepIndex, setStepIndex] = React.useState(0);
+  const stepRef = useEntrance<HTMLDivElement>('step', data ? stepIndex : null);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [saveState, setSaveState] = React.useState<SaveState>('saved');
@@ -1334,7 +1336,7 @@ export default function AgentOnboardingExperience({
             data-agent-onboarding-scroll
             className="agent-onboarding-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
           >
-            <div key={currentStep.key} className="agent-step-enter mx-auto w-full max-w-[820px] px-4 py-6 sm:px-7 sm:py-8">
+            <div ref={stepRef} key={currentStep.key} className="mx-auto w-full max-w-[820px] px-4 py-6 sm:px-7 sm:py-8">
               {stepIndex === 0 ? (
                 <ProfileStep
                   draft={draft}

@@ -23,6 +23,7 @@ import { FrozenState } from '@/components/feedback/FrozenState';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge as StatusBadgeUI } from '@/components/ui/status-badge';
 import { Progress } from '@/components/ui/progress';
+import { SuccessCheck } from '@/components/ui/success-check';
 import Link from 'next/link';
 import { resolveAuthUserId } from '@/lib/auth-bypass';
 
@@ -318,7 +319,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
           </div>
           <div className="rounded-lg border border-green-200 bg-primary/10 p-6 text-center dark:border-green-800 dark:bg-green-950">
             <h2 className="text-xl font-semibold text-[var(--sovereign-hover)] dark:text-[#4edea3]">
-              🎉 Fully Certified
+              <SuccessCheck className="mr-2 inline-block align-text-bottom" /> Fully Certified
             </h2>
             <p className="mt-2 text-sm text-[#4edea3] dark:text-[#6ffbbe]">
               {verification.listing?.title ?? 'This property'} has completed all 5 layers and

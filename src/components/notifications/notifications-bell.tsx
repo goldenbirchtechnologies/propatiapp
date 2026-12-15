@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 import { Bell } from 'lucide-react';
+import { useEntrance } from '@/hooks/useEntrance';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { createNotificationSound } from '@/lib/notification-utils';
 import { NotificationsDropdown } from './notifications-dropdown';
@@ -28,7 +29,7 @@ export function NotificationsBell({
   const { isOpen, setOpen } = useHeaderOverlay('notifications');
   const setIsOpen = setOpen;
   const [unreadCount, setUnreadCount] = useState(0);
-  const [isAnimating, setIsAnimating] = useState(false);
+  const countRef = useEntrance<HTMLSpanElement>('count', unreadCount || null);
   const previousUnreadCount = useRef(0);
   const pollInterval = useRef<NodeJS.Timeout | null>(null);
   const notificationSound = useRef(createNotificationSound());
@@ -42,9 +43,6 @@ export function NotificationsBell({
       const newCount = data.count || 0;
 
       if (newCount > previousUnreadCount.current && previousUnreadCount.current > 0) {
-        setIsAnimating(true);
-        setTimeout(() => setIsAnimating(false), 1000);
-
         if (enableSound && notificationSound.current) {
           notificationSound.current.play().catch(() => {
             // Ignore errors (e.g., user hasn't interacted with page yet)
@@ -118,8 +116,8 @@ export function NotificationsBell({
           className={styles.bell}
           data-notifications aria-label={copyText('navigation.notifications') + (unreadCount ? ' (' + unreadCount + ')' : '')}
         >
-          <Bell size={19} className={isAnimating ? 'motion-safe:animate-bounce' : undefined} />
-          {unreadCount > 0 && <span>{unreadCount > 99 ? '99+' : unreadCount}</span>}
+          <Bell size={19} />
+          {unreadCount > 0 && <span ref={countRef}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
         </button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>

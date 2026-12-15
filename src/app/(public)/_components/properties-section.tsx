@@ -2,6 +2,7 @@
 
 import { useTranslations, useLocale } from 'next-intl';
 import { useStaticLabel } from '@/i18n/labels';
+import { ListingArticle } from '@/components/listings/ListingArticle';
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -63,7 +64,7 @@ function PropertyImage({ listing }: { listing: Listing }) {
 
   const [failed, setFailed] = useState(false);
   return (
-    <div className={styles.propertyImage}>
+    <div className={styles.propertyImage} data-listing-photo>
       {listing.coverImage && !failed ? (
         <Image
           src={listing.coverImage}
@@ -221,13 +222,13 @@ export default function PropertiesSection() {
                       ? `/ ${listing.pricePeriod.replaceAll("_", " ")}`
                       : ""));
               return (
-                <article key={listing.id} className={styles.propertyCard}>
+                <ListingArticle key={listing.id} className={styles.propertyCard}>
                   <Link
                     href={`/listings/${listing.id}`}
                     className={styles.propertyCardLink}
                   >
                     <PropertyImage listing={listing} />
-                    <div className={styles.propertyMeta}>
+                    <div className={styles.propertyMeta} data-listing-details>
                       <span>
                         {listing.listingType === "sale"
                           ? copyText('public.forSale')
@@ -292,7 +293,7 @@ export default function PropertiesSection() {
                       </span>
                     </div>
                   </Link>
-                </article>
+                </ListingArticle>
               );
             })}
           </div>

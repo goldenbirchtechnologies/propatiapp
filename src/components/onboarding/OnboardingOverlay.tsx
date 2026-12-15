@@ -334,8 +334,8 @@ function DashboardOnboarding({ inline }: { inline: boolean }) {
               aria-label={copyText('setup.valueOfOnboardingComplete', { value: progress })}
             >
               <div
-                className="h-full rounded-full bg-emerald-700 transition-[width] duration-200 dark:bg-emerald-400"
-                style={{ width: `${progress}%` }}
+                className="h-full origin-left rounded-full bg-emerald-700 motion-safe:transition-transform motion-safe:duration-200 dark:bg-emerald-400"
+                style={{ transform: `scaleX(${progress / 100})` }}
               />
             </div>
           </div>

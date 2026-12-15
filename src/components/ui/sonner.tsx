@@ -1,8 +1,9 @@
 "use client"
 
-import { useTheme } from "next-themes"
+import { useTheme } from "@/components/providers/ThemeProvider"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon, SpinnerIcon } from "@phosphor-icons/react"
+import { Info, TriangleAlert, CircleX, LoaderCircle } from "lucide-react"
+import { SuccessCheck } from "@/components/ui/success-check"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
@@ -13,19 +14,19 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       icons={{
         success: (
-          <CheckCircleIcon className="size-4" />
+          <SuccessCheck className="size-4" />
         ),
         info: (
-          <InfoIcon className="size-4" />
+          <Info className="size-4" />
         ),
         warning: (
-          <WarningIcon className="size-4" />
+          <TriangleAlert className="size-4" />
         ),
         error: (
-          <XCircleIcon className="size-4" />
+          <CircleX className="size-4" />
         ),
         loading: (
-          <SpinnerIcon className="size-4 animate-spin" />
+          <LoaderCircle className="size-4 motion-safe:animate-spin" />
         ),
       }}
       style={

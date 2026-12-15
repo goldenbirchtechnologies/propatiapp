@@ -114,11 +114,17 @@
   line-height: 1.5;
   min-height: 36px;
 }
-.textLink svg,
+.verificationBadge {
+  background: var(--home-soft);
+  border-radius: 8px;
+  padding: 6px 10px;
+  gap: 7px;
+}
+.textLink svg:last-child,
 .ownerLinks svg {
   transition: transform 200ms ease-out;
 }
-.textLink:hover svg,
+.textLink:hover svg:last-child,
 .ownerLinks a:hover svg {
   transform: translate(2px, -2px);
 }
@@ -366,10 +372,6 @@
 }
 .propertyImage img {
   object-fit: cover;
-  transition: transform 450ms cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-.propertyCardLink:hover .propertyImage img {
-  transform: scale(1.035);
 }
 .noPhoto {
   height: 100%;

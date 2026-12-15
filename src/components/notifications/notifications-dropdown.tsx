@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, BellOff, CheckCheck, RefreshCw, X, CircleAlert } from 'lucide-react';
 import { useNotificationText } from '@/i18n/notifications';
+import { useEntrance } from '@/hooks/useEntrance';
 import { eventHref, eventMeta } from './events';
 import type { Notification } from './notification-card';
 import s from './notifications.module.css';
@@ -42,6 +43,7 @@ export function NotificationsDropdown({
   const [revision, setRevision] = useState(0);
   const [expanded, setExpanded] = useState('');
   const root = useRef<HTMLDivElement>(null);
+  const feedRef = useEntrance<HTMLDivElement>('notice', isOpen && !loading ? 'ready' : null);
   const router = useRouter();
   const role = userRole === 'estate_manager' ? 'estate-manager' : userRole;
   const total = count ?? items.filter((n) => !n.read).length;
@@ -164,7 +166,7 @@ export function NotificationsDropdown({
           </button>
         )}
       </div>
-      <div className={s.feed} aria-busy={loading}>
+      <div ref={feedRef} className={s.feed} aria-busy={loading}>
         {error && (
           <div role="alert" className={s.notice}>
             <CircleAlert size={23} />

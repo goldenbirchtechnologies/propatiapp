@@ -5,11 +5,12 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { SuccessCheck } from '@/components/ui/success-check';
+import { UploadProgress, useDocumentUpload } from '@/components/verification/document-upload';
 import { Badge } from '@/components/ui/badge';
 import {
   Upload,
   FileText,
-  CheckCircle2,
   XCircle,
   Loader2,
   AlertCircle,
@@ -44,7 +45,8 @@ const docLabels: Record<DocumentType, string> = {
 function Step1DocumentsClient(props: Props) {
   const copyText = useTranslations();
 
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState<DocumentType | null>(null);
+  const { fraction, uploadDocument } = useDocumentUpload();
   const [documents, setDocuments] = useState(props.documents);
 
   const counts = documents.reduce<Record<string, number>>((acc, doc) => {
@@ -58,31 +60,23 @@ function Step1DocumentsClient(props: Props) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setUploading(true);
+    setUploading(type);
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('documentType', type);
       formData.append('listingId', props.listingId);
 
-      const res = await fetch('/api/verification/upload-document', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Upload failed');
-      }
-
-      const data = await res.json();
+      const document = await uploadDocument<{
+        id: string; type: DocumentType; url: string; fileName: string | null; uploadedAt: string;
+      }>('/api/verification/upload-document', formData);
       setDocuments((prev) => [
         {
-          id: data.document.id,
-          documentType: data.document.type,
-          url: data.document.url,
-          fileName: data.document.fileName,
-          uploadedAt: new Date(data.document.uploadedAt),
+          id: document.id,
+          documentType: document.type,
+          url: document.url,
+          fileName: document.fileName,
+          uploadedAt: new Date(document.uploadedAt),
         },
         ...prev,
       ]);
@@ -90,7 +84,7 @@ function Step1DocumentsClient(props: Props) {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed');
     } finally {
-      setUploading(false);
+      setUploading(null);
       e.target.value = '';
     }
   };
@@ -136,7 +130,7 @@ function Step1DocumentsClient(props: Props) {
           <span className="text-2xl font-bold">{progress}%</span>
         </div>
         <div className="p-6">
-          <Progress value={progress} className="h-3" />
+          <Progress value={progress} aria-label={copyText('workflow.progress')} className="h-3" />
         </div>
       </div>
 
@@ -148,7 +142,7 @@ function Step1DocumentsClient(props: Props) {
               <div className="px-6 py-5 border-b border-zinc-200 dark:border-white/[0.08] flex flex-row items-center justify-between space-y-0 pb-2">
                 <div className="flex items-center gap-2">
                   {hasDoc ? (
-                    <CheckCircle2 className="h-5 w-5 text-[#006c49]" />
+                    <SuccessCheck className="h-5 w-5 text-[#006c49]" />
                   ) : (
                     <AlertCircle className="h-5 w-5 text-zinc-600 dark:text-zinc-400 dark:text-zinc-400" />
                   )}
@@ -161,18 +155,20 @@ function Step1DocumentsClient(props: Props) {
                   {hasDoc ? 'Document uploaded and ready for review' : 'Please upload this document to continue'}
                 </p>
                 {!isReadOnly && (
-                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-zinc-900 dark:text-white cursor-pointer hover:opacity-90 transition">
+                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground cursor-pointer hover:opacity-90 transition-opacity focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                     <Upload className="h-4 w-4" />
-                    <span className="text-sm font-medium">{uploading ? copyText('workspace.uploading') : copyText('onboarding.upload')}</span>
+                    <span className="text-sm font-medium">{copyText('onboarding.upload')}</span>
                     <input
                       type="file"
                       accept=".pdf,.png,.jpg,.jpeg"
-                      className="hidden"
-                      disabled={uploading}
+                      className="sr-only"
+                      aria-label={copyText('onboarding.upload') + ' ' + docLabels[type]}
+                      disabled={uploading !== null}
                       onChange={(e) => handleUpload(e, type)}
                     />
                   </label>
                 )}
+                {uploading === type && <UploadProgress fraction={fraction} />}
               </div>
             </div>
           );
@@ -185,7 +181,7 @@ function Step1DocumentsClient(props: Props) {
         </p>
         <Button
           onClick={submitLayer1}
-          disabled={uploading || Object.keys(counts).length < 1}
+          disabled={uploading !== null || Object.keys(counts).length < 1}
           className="min-w-[160px]"
         >
           {uploading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}

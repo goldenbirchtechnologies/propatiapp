@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ListingArticle } from '@/components/listings/ListingArticle';
 import { labelize, money, type Listing } from './marketplace';
 import styles from './marketplace.module.css';
 
@@ -101,8 +102,8 @@ export default function PropertyCard({
   const hasPhoto = Boolean(listing.image && !imageFailed);
 
   return (
-    <article className={cn(styles.card, view === 'list' && styles.listCard)}>
-      <div className={styles.photo}>
+    <ListingArticle className={cn(styles.card, view === 'list' && styles.listCard)}>
+      <div className={styles.photo} data-listing-photo>
         <Link href={href} aria-label={copyText('workflow.view', { value: displayTitle })}>
           {hasPhoto ? (
             <img
@@ -139,7 +140,7 @@ export default function PropertyCard({
           </span>
         )}
       </div>
-      <div className={styles.details}>
+      <div className={styles.details} data-listing-details>
         <div className={styles.priceRow}>
           <p>
             {money(listing.price)} <span>{period}</span>
@@ -180,6 +181,6 @@ export default function PropertyCard({
           </Link>
         </div>
       </div>
-    </article>
+    </ListingArticle>
   );
 }

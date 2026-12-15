@@ -3,7 +3,8 @@
 import { useStaticLabel } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
 import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useEntrance } from '@/hooks/useEntrance';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   ArrowLeft,
@@ -92,9 +93,9 @@ export default function LandlordOnboarding({ onExit }: Props) {
   const [pending, setPending] = useState<number | 'exit' | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  const body = useRef<HTMLDivElement>(null);
   const steps = workspace?.onboarding.steps ?? [];
   const active = steps[index];
+  const body = useEntrance<HTMLDivElement>('step', active ? index : null);
   const done = steps.filter((step) => step.done).length;
   const section = sections[active?.id];
   const review = active?.id === 'landlordReview';
@@ -130,7 +131,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
     setReplaceBank(false);
     body.current?.scrollTo(0, 0);
     body.current?.focus({ preventScroll: true });
-  }, [active?.id]);
+  }, [active?.id, body]);
 
   function navigate(target: number | 'exit', discard = false) {
     if (busy || target === index) return;
@@ -330,7 +331,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
                     <span
                       key={step.id}
                       className={cn(
-                        'h-1 flex-1 rounded-full',
+                        'h-1 flex-1 rounded-full motion-safe:transition-colors motion-safe:duration-200',
                         step.done
                           ? 'bg-emerald-700 dark:bg-emerald-300'
                           : 'bg-emerald-950/10 dark:bg-white/15'

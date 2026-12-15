@@ -3,7 +3,8 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { CircleCheck, Clock3, RefreshCw } from 'lucide-react';
+import { Clock3, RefreshCw } from 'lucide-react';
+import { SuccessCheck } from '@/components/ui/success-check';
 import { DownloadButton } from '@/components/payments/TenantFinanceUI';
 
 export default function PaymentCallbackPage() {
@@ -56,7 +57,7 @@ export default function PaymentCallbackPage() {
   return (
     <main className="tenant-finance max-w-xl pt-20">
       <section className="finance-success flex-col items-start">
-        {state === 'confirmed' ? <CircleCheck size={40} /> : <Clock3 size={40} />}
+        {state === 'confirmed' ? <SuccessCheck size={40} /> : <Clock3 size={40} />}
         <div>
           <h1>
             {state === 'confirmed'

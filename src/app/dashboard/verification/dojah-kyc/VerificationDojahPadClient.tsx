@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ShieldQuestion, Clock, XCircle, Loader2 } from 'lucide-react';
+import { SuccessCheck } from '@/components/ui/success-check';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -162,7 +163,7 @@ export default function VerificationDojahPadClient({ _userId }: { _userId: strin
         <div className="glass-card border-primary/30 bg-primary/20">
           <div className="p-6 p-6">
             <div className="flex items-start gap-4">
-              <CheckCircle2 className="h-6 w-6 text-[#4edea3]" />
+              <SuccessCheck className="h-6 w-6 text-[#4edea3]" />
               <div>
                 <p className="text-sm font-semibold text-[#6ffbbe]">Fully Verified</p>
                 <p className="text-xs text-[#4edea3]/80 mt-1">

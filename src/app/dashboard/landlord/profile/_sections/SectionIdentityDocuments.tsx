@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { UploadProgress, useDocumentUpload } from '@/components/verification/document-upload';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -128,6 +129,7 @@ export function SectionIdentityDocuments({
 
   const [expiryDates, setExpiryDates] = useState<Record<string, string>>({});
   const [busyCategory, setBusyCategory] = useState<LandlordDocumentCategory | null>(null);
+  const { fraction, uploadDocument } = useDocumentUpload();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDoc, setConfirmDoc] = useState<LandlordDocumentRow | null>(null);
@@ -151,11 +153,7 @@ export function SectionIdentityDocuments({
       if (expiryDates[category]) body.append('expiresAt', expiryDates[category]);
       body.append('category', category);
 
-      const response = await fetch('/api/landlord/documents', { method: 'POST', body });
-      const json = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(json?.error || 'Could not upload the document');
-      }
+      await uploadDocument('/api/landlord/documents', body);
       await onRefresh();
       setExpiryDates((d) => ({ ...d, [category]: '' }));
       toast.success('Document uploaded');
@@ -331,6 +329,7 @@ export function SectionIdentityDocuments({
                 </div>
               </div>
 
+              {busyCategory === category && <UploadProgress fraction={fraction} />}
               {categoryDocs.length > 0 && (
                 <ul className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-white/[0.06] dark:border-white/[0.06]">
                   {categoryDocs.map((doc) => {

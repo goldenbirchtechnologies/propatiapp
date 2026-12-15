@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Download, RefreshCw, FileCheck2 } from 'lucide-react';
+import { ArrowUpRight, Download, RefreshCw, FileText } from 'lucide-react';
+import { SuccessCheck } from '@/components/ui/success-check';
 import type { dutyQuote } from '@/lib/stamp-duty-service';
 
 type Quote = Awaited<ReturnType<typeof dutyQuote>>;
@@ -77,7 +78,11 @@ export function StampDutyWidget({ agreementId }: { agreementId: string }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <FileCheck2 size={20} className="text-emerald-700 dark:text-emerald-400" />
+          {q && !q.issue && (q.status === 'paid' || q.status === 'issued') ? (
+            <SuccessCheck key={q.status} size={20} className="text-emerald-700 dark:text-emerald-400" />
+          ) : (
+            <FileText size={20} aria-hidden="true" />
+          )}
           <h2 className="font-semibold">Stamp duty</h2>
           {q && (
             <span

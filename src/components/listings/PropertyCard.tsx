@@ -5,6 +5,7 @@ import AppIcon from '@/components/icons/app-icon';
 
 import * as React from 'react';
 import Image from 'next/image';
+import { ListingArticle } from './ListingArticle';
 import Link from 'next/link';
 import { Heart, CheckCircle, MapPin, Bed, Bath, Square, Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -120,14 +121,15 @@ export function PropertyCard({
 
   const cardContent = (
     <MagicCard
-      className={cn(
-        'cursor-pointer',
-        className
-      )}
+      className={cn(onClick && 'cursor-pointer', className)}
       onClick={onClick}
+      role={onClick ? 'link' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') onClick?.();
+      }}
     >
-      {/* Image Container */}
-      <div className="relative w-full h-48 overflow-hidden bg-zinc-900">
+      <div data-listing-photo className="relative w-full h-48 overflow-hidden bg-zinc-900">
         {showPlaceholder ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-zinc-950 text-muted-foreground">
             <Building2 className="h-8 w-8" />
@@ -139,7 +141,7 @@ export function PropertyCard({
             alt={title}
             width={800}
             height={600}
-            className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
+            className="object-cover w-full h-full"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             onError={() => setImgError(true)}
           />
@@ -176,7 +178,7 @@ export function PropertyCard({
       </div>
 
       {/* Content — bichrome readable */}
-      <div className="p-4 bg-white dark:bg-transparent">
+      <div data-listing-details className="p-4 bg-white dark:bg-transparent">
         <h3 className="text-zinc-900 dark:text-white font-semibold text-sm leading-snug mb-1 line-clamp-1">
           {title}
         </h3>
@@ -209,7 +211,7 @@ export function PropertyCard({
       </div>
     </MagicCard>
   );
-  return cardContent;
+  return <ListingArticle>{cardContent}</ListingArticle>;
 }
 
 // Skeleton loader for PropertyCard

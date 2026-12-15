@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@clerk/nextjs';
 import { useCompareListings } from '@/hooks/useCompareListings';
+import { useEntrance } from '@/hooks/useEntrance';
 import { cn } from '@/lib/utils';
 import PropertyCard from './MarketplaceCard';
 import MarketplaceSearch from './MarketplaceSearch';
@@ -103,6 +104,9 @@ export default function MarketplacePage({
   const [saveNotice, setSaveNotice] = useState('');
   const [compareNotice, setCompareNotice] = useState('');
   const compare = useCompareListings();
+  const countRef = useEntrance<HTMLHeadingElement>('count', loading || error ? null : pagination.total);
+  const emptyRef = useEntrance<HTMLDivElement>('notice', !loading && (error || !listings.length) ? 'empty' : null);
+  const noticeRef = useEntrance<HTMLParagraphElement>('notice', saveNotice || compareNotice || null);
 
   useEffect(() => {
     const api = listingParams(category, filters, sort, page);
@@ -112,6 +116,7 @@ export default function MarketplacePage({
     fetch(`/api/listings?${api}`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((data) => {
+        if (controller.signal.aborted) return;
         setListings((data.listings || []).map(normalize));
         setPagination(data.pagination || { page, total: 0, totalPages: 0 });
       })
@@ -203,7 +208,7 @@ export default function MarketplacePage({
       >
         <div className={styles.toolbar}>
           <div className={styles.titleRow}>
-            <h2 id="results-heading" aria-live="polite">
+            <h2 ref={countRef} id="results-heading" aria-live="polite" aria-atomic="true">
               {loading
                 ? copyText('discovery.findingProperties')
                 : error
@@ -307,7 +312,7 @@ export default function MarketplacePage({
             ))}
           </div>
         ) : error || !listings.length ? (
-          <div className="flex flex-col items-center gap-3 rounded-lg bg-[var(--market-canvas)] px-5 py-16 text-center">
+          <div ref={emptyRef} className="flex flex-col items-center gap-3 rounded-lg bg-[var(--market-canvas)] px-5 py-16 text-center">
             {error ? <RefreshCw className="text-primary" /> : <Search className="text-primary" />}
             <h3 className="text-xl">
               {error ? copyText('discovery.weCouldntLoadProperties') : copyText('workspace.noMatchingProperties')}
@@ -380,6 +385,7 @@ export default function MarketplacePage({
         )}
       </section>
       <p
+        ref={noticeRef}
         className={
           saveNotice || compareNotice
             ? 'fixed inset-x-4 bottom-20 lg:bottom-5 z-40 mx-auto w-fit rounded-md bg-foreground px-5 py-3 text-sm text-background'

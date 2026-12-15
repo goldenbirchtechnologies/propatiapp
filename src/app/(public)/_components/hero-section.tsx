@@ -2,11 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 import { useStaticLabel } from '@/i18n/labels';
+import { useEntrance } from '@/hooks/useEntrance';
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown, MapPin, Search } from "lucide-react";
+import { ArrowUpRight, ChevronDown, MapPin, Search, ShieldCheck } from "lucide-react";
 import styles from "./home.module.css";
 
 const categories = [
@@ -49,6 +50,7 @@ export default function HeroSection() {
   const localLabel = useStaticLabel();
 
   const router = useRouter();
+  const heroRef = useEntrance<HTMLElement>('hero');
   const [category, setCategory] = useState<Category>("rent");
   const [location, setLocation] = useState("");
   const [propertyType, setPropertyType] = useState("");
@@ -64,21 +66,22 @@ export default function HeroSection() {
   }
 
   return (
-    <section className={styles.hero} aria-labelledby="home-heading">
+    <section ref={heroRef} className={styles.hero} aria-labelledby="home-heading">
       <div className={styles.heroHeading}>
         <div>
-          <p className={styles.kicker}>{copyText('public.aNewPerspectiveOnProperty')}</p>
-          <h1 id="home-heading">
+          <p className={styles.kicker} data-hero-reveal>{copyText('public.aNewPerspectiveOnProperty')}</p>
+          <h1 id="home-heading" data-hero-reveal>
             {copyText('public.findYourPlace')}
             <br />
             <span>{copyText('public.feelAtHome')}</span>
           </h1>
         </div>
         <div className={styles.heroIntro}>
-          <p>
+          <p data-hero-reveal>
             {copyText('public.homesToRentPlacesToOwnAndStaysWorthExtendingFindYour')}
           </p>
-          <Link href="/verification" className={styles.textLink}>
+          <Link href="/verification" className={`${styles.textLink} ${styles.verificationBadge}`} data-hero-reveal>
+            <ShieldCheck size={16} aria-hidden="true" />
             {copyText('public.knowWhatYouReMovingInto')}{" "}
             <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
@@ -97,6 +100,7 @@ export default function HeroSection() {
         </div>
         <form
           className={styles.searchPanel}
+          data-hero-reveal
           onSubmit={search}
           aria-label={copyText('public.findAProperty')}
         >
@@ -202,7 +206,7 @@ export default function HeroSection() {
           </div>
         </form>
       </div>
-      <div className={styles.quickLocations}>
+      <div className={styles.quickLocations} data-hero-reveal>
         <span>{copyText('public.startSomewhereYouLove')}</span>
         {["Lagos", "Abuja", "Port Harcourt"].map((city) => (
           <Link

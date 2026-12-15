@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useStaticLabel } from '@/i18n/labels';
+import { useEntrance } from '@/hooks/useEntrance';
 import { useState, type KeyboardEvent } from 'react';
 import { SignUp } from '@clerk/nextjs';
 import { useSearchParams } from 'next/navigation';
@@ -32,6 +33,7 @@ export default function SignUpPage() {
   const redirectUrl = searchParams.get('redirect_url') || '/onboarding';
   const initialRole = searchParams.get('role');
   const [step, setStep] = useState<1 | 2>(1);
+  const stepRef = useEntrance<HTMLElement>('step', step);
   const [selectedRole, setSelectedRole] = useState<AuthRole | null>(
     isAuthRole(initialRole) ? initialRole : null,
   );
@@ -65,7 +67,7 @@ export default function SignUpPage() {
       <AuthProgress step={step} onStepOne={() => setStep(1)} />
 
       {step === 1 ? (
-        <section aria-labelledby="signup-heading">
+        <section ref={stepRef} aria-labelledby="signup-heading">
           <h1 id="signup-heading" className={styles.heading}>{copyText('authentication.chooseYourAccountType')}</h1>
           <p className={styles.intro}>{copyText('authentication.howWillYouUsePropatiboxMostOften')}</p>
 
@@ -101,7 +103,7 @@ export default function SignUpPage() {
           <ContinueButton disabled={!selectedRole || !agreed} onClick={() => setStep(2)} />
         </section>
       ) : (
-        <section aria-labelledby="signup-create-heading">
+        <section ref={stepRef} aria-labelledby="signup-create-heading">
           <h1 id="signup-create-heading" className={styles.heading}>{copyText('authentication.createYourAccount')}</h1>
           <p className={styles.subtitle}>
             {localLabel(role?.title)}{' · '}

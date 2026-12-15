@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useStaticLabel } from '@/i18n/labels';
 import { useNotificationText } from '@/i18n/notifications';
+import { useEntrance } from '@/hooks/useEntrance';
 
 export interface InboxNotification {
   id: string;
@@ -101,6 +102,8 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
       }, {}),
     [filtered]
   );
+
+  const feedRef = useEntrance<HTMLDivElement>('notice', loading || error || !filtered.length ? null : filter);
 
   const setRead = async (id: string, read: boolean) => {
     const previous = notifications;
@@ -257,7 +260,7 @@ export default function NotificationsInboxClient({ role = 'landlord' }: { role?:
             </p>
           </div>
         ) : (
-          <div>
+          <div ref={feedRef}>
             {['Today', 'Yesterday', 'This week', 'Earlier'].map((group) =>
               grouped[group]?.length ? (
                 <section key={group} aria-labelledby={`group-${group.replace(' ', '-')}`}>

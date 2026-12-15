@@ -7,6 +7,7 @@ import { Providers } from '@/components/providers';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from '@/components/ui/toaster';
+import { Toaster as SonnerToaster } from '@/components/ui/sonner';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { cn } from "@/lib/utils";
 import { CookieConsent } from '@/components/cookie-consent';
@@ -131,6 +132,7 @@ export default async function RootLayout({
             </ErrorBoundary>
           </main>
           <Toaster />
+          <SonnerToaster position="bottom-left" />
           <CookieConsent />
           <script src="/push.js" defer />
         </Providers>

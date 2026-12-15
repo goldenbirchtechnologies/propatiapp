@@ -8,11 +8,14 @@ import { cn } from "@/lib/utils"
 function Progress({
   className,
   value,
+  max = 100,
   ...props
 }: React.ComponentProps<typeof ProgressPrimitive.Root>) {
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
+      value={value}
+      max={max}
       className={cn(
         "relative flex h-1.5 w-full items-center overflow-x-hidden rounded-full bg-muted",
         className
@@ -21,8 +24,11 @@ function Progress({
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
-        className="size-full flex-1 bg-primary transition-all"
-        style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
+        className={cn(
+          "size-full flex-1 bg-primary motion-safe:transition-transform motion-safe:duration-200",
+          value == null && "opacity-50 motion-safe:animate-pulse"
+        )}
+        style={{ transform: value == null ? undefined : `scaleX(${value / max})`, transformOrigin: 'left' }}
       />
     </ProgressPrimitive.Root>
   )

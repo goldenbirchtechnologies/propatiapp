@@ -4,7 +4,8 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CircleCheck, CircleAlert, Clock3, Printer } from 'lucide-react';
+import { CircleAlert, Clock3, Printer } from 'lucide-react';
+import { SuccessCheck } from '@/components/ui/success-check';
 import { CopyReference, DownloadButton } from '@/components/payments/TenantFinanceUI';
 import { isConfirmedPayment, localDate, money } from '@/lib/tenant-payments';
 
@@ -51,7 +52,7 @@ export default function PaymentSuccessClient() {
     return () => controller.abort();
   }, [reference, attempt]);
 
-  const Icon = txn ? CircleCheck : error ? CircleAlert : Clock3;
+  const Icon = txn ? SuccessCheck : error ? CircleAlert : Clock3;
   return (
     <section
       className="tenant-finance mx-auto !max-w-xl rounded-2xl border border-border bg-card !p-6 text-center sm:!p-9"

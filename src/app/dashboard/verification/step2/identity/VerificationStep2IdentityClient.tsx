@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import { SuccessCheck } from '@/components/ui/success-check';
 import DojahWidgetClient from '@/components/verification/DojahWidgetClient';
 import { toast } from 'sonner';
 
@@ -70,7 +71,7 @@ export default function Step2IdentityClient(props: Props) {
   if (status === 'approved') {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-success/20 bg-success/10 p-4 text-sm font-medium">
-        <CheckCircle2 className="h-5 w-5 text-[#006c49]" /> Identity verified successfully.
+        <SuccessCheck className="h-5 w-5 text-[#006c49]" /> Identity verified successfully.
       </div>
     );
   }

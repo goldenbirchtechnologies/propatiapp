@@ -23,30 +23,30 @@ export default async function ScenarioBuilderPage() {
   let occupiedUnits = 0;
   let vacantUnits = 0;
   let maintenanceUnits = 0;
-  let monthlyScenarios: any[] = [];
+  let monthlyScenarios: React.ComponentProps<typeof ScenarioBuilderClient>['scenarios'] = [];
   let avgRent = 0;
-  let avgServiceCharge = 0;
-  let avgCautionDeposit = 0;
-  let expiredLeases = 0;
   const now = new Date();
 
   if (activeOrg) {
     const units = await prisma.unit.findMany({
       where: { organizationId: activeOrg.id },
-      select: { occupancy: true, rent: true, serviceCharge: true, cautionDeposit: true, leaseEndDate: true, status: true },
+      select: {
+        occupancy: true,
+        rent: true,
+        leaseEndDate: true,
+        status: true,
+      },
     });
 
     totalUnits = units.length;
-    occupiedUnits = units.filter(u => u.occupancy === 'OCCUPIED').length;
-    vacantUnits = units.filter(u => u.occupancy === 'VACANT').length;
-    maintenanceUnits = units.filter(u => u.status === 'MAINTENANCE').length;
-    expiredLeases = units.filter(u => u.leaseEndDate ? new Date(u.leaseEndDate) < now : false).length;
+    occupiedUnits = units.filter((u) => u.occupancy === 'OCCUPIED').length;
+    vacantUnits = units.filter((u) => u.occupancy === 'VACANT').length;
+    maintenanceUnits = units.filter((u) => u.status === 'MAINTENANCE').length;
 
-    const occupied = units.filter(u => u.occupancy === 'OCCUPIED');
-    avgRent = occupied.length ? occupied.reduce((s, u) => s + Number(u.rent), 0) / occupied.length : 0;
-    avgServiceCharge = units.reduce((s, u) => s + Number(u.serviceCharge || 0), 0) / (units.length || 1);
-    avgCautionDeposit = units.reduce((s, u) => s + Number(u.cautionDeposit || 0), 0) / (units.length || 1);
-
+    const occupied = units.filter((u) => u.occupancy === 'OCCUPIED');
+    avgRent = occupied.length
+      ? occupied.reduce((s, u) => s + Number(u.rent), 0) / occupied.length
+      : 0;
     const serviceCharges = await prisma.serviceCharge.findMany({
       where: { organizationId: activeOrg.id },
       select: { amount: true, status: true },
@@ -54,7 +54,7 @@ export default async function ScenarioBuilderPage() {
 
     const totalBilled = serviceCharges.reduce((sum, sc) => sum + Number(sc.amount), 0);
     const totalCollected = serviceCharges
-      .filter(sc => sc.status === 'paid')
+      .filter((sc) => sc.status === 'paid')
       .reduce((sum, sc) => sum + Number(sc.amount), 0);
 
     const listingIds = (
@@ -62,32 +62,53 @@ export default async function ScenarioBuilderPage() {
         where: { orgId: activeOrg.id },
         select: { listingId: true },
       })
-    ).map(l => l.listingId);
+    ).map((l) => l.listingId);
 
-    const transactions = listingIds.length > 0
-      ? await prisma.transaction.findMany({
-          where: {
-            listingId: { in: listingIds },
-            type: { in: ['rent', 'subscription'] },
-          },
-          select: { amount: true, status: true, createdAt: true },
-        })
-      : [];
+    const transactions =
+      listingIds.length > 0
+        ? await prisma.transaction.findMany({
+            where: {
+              listingId: { in: listingIds },
+              type: { in: ['rent', 'subscription'] },
+            },
+            select: { amount: true, status: true, createdAt: true },
+          })
+        : [];
 
-    const txCount = transactions.length;
-    const avgTx = txCount ? transactions.reduce((s, t) => s + Number(t.amount), 0) / txCount : 0;
-    const settledTxs = transactions.filter(t => t.status === 'released' || (t.status as any) === 'success');
-    const settledTxAmount = settledTxs.reduce((s, t) => s + Number(t.amount), 0);
+    const settledTxAmount = transactions
+      .filter((t) => t.status === 'released')
+      .reduce((sum, t) => sum + Number(t.amount) / 100, 0);
 
     const activeTenancies = occupiedUnits;
-    const defaultedLeases = units.filter(u => u.occupancy === 'VACANT' && u.leaseEndDate ? new Date(u.leaseEndDate) < now : false).length;
+    const defaultedLeases = units.filter((u) =>
+      u.occupancy === 'VACANT' && u.leaseEndDate ? new Date(u.leaseEndDate) < now : false
+    ).length;
 
     const monthlyIncome = activeTenancies * avgRent + totalCollected;
-    const monthlyExpenses = totalBilled - totalCollected + maintenanceUnits * 20000 + defaultedLeases * avgRent;
+    const monthlyExpenses =
+      totalBilled - totalCollected + maintenanceUnits * 20000 + defaultedLeases * avgRent;
 
-    const baseline = { name: 'Baseline', occupancyRate: totalUnits > 0 ? (occupiedUnits / totalUnits) * 100 : 0, monthlyIncome, monthlyExpenses };
-    const optimistic = { name: 'Optimistic', occupancyRate: Math.min(95, (occupiedUnits + vacantUnits) / Math.max(1, totalUnits) * 100), monthlyIncome: monthlyIncome * 1.05 + settledTxAmount * 0.06, monthlyExpenses: monthlyExpenses * 0.92 };
-    const pessimistic = { name: 'Pessimistic', occupancyRate: Math.max(0, (occupiedUnits - Math.ceil(vacantUnits * 0.3)) / Math.max(1, totalUnits) * 100), monthlyIncome: monthlyIncome * 0.88, monthlyExpenses: monthlyExpenses * 1.12 };
+    const baseline = {
+      name: 'Baseline',
+      occupancyRate: totalUnits > 0 ? (occupiedUnits / totalUnits) * 100 : 0,
+      monthlyIncome,
+      monthlyExpenses,
+    };
+    const optimistic = {
+      name: 'Optimistic',
+      occupancyRate: Math.min(95, ((occupiedUnits + vacantUnits) / Math.max(1, totalUnits)) * 100),
+      monthlyIncome: monthlyIncome * 1.05 + settledTxAmount * 0.06,
+      monthlyExpenses: monthlyExpenses * 0.92,
+    };
+    const pessimistic = {
+      name: 'Pessimistic',
+      occupancyRate: Math.max(
+        0,
+        ((occupiedUnits - Math.ceil(vacantUnits * 0.3)) / Math.max(1, totalUnits)) * 100
+      ),
+      monthlyIncome: monthlyIncome * 0.88,
+      monthlyExpenses: monthlyExpenses * 1.12,
+    };
 
     monthlyScenarios = [baseline, optimistic, pessimistic];
   }
@@ -105,16 +126,13 @@ export default async function ScenarioBuilderPage() {
       userName={displayName}
       userAvatar={user.avatarUrl || undefined}
     >
-
       <ErrorBoundary>
-
-      <ScenarioBuilderClient
-        scenarios={monthlyScenarios.length > 0 ? monthlyScenarios : fallbackScenarios}
-        hasRealData={!!activeOrg && totalUnits > 0}
-        orgName={activeOrg?.name}
-      />
-    
+        <ScenarioBuilderClient
+          scenarios={totalUnits > 0 ? monthlyScenarios : fallbackScenarios}
+          hasRealData={!!activeOrg && totalUnits > 0}
+          orgName={activeOrg?.name}
+        />
       </ErrorBoundary>
-</DashboardShell>
+    </DashboardShell>
   );
 }

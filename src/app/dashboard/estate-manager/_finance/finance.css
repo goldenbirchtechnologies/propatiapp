@@ -1,0 +1,208 @@
+/* Finance uses the estate shell's type, surfaces and spacing. */
+.shell-estate .em-sections:has([aria-label="Estate Finance sections"]) {
+  position: relative;
+  top: auto;
+  box-shadow: none;
+}
+.shell-estate nav[aria-label="Estate Finance sections"] {gap: clamp(15px,1.55vw,28px); padding-bottom: 0}
+.ef {
+  container: finance / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 21px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.ef .em-heading p {max-width: 68ch; text-wrap: pretty}
+.ef :is(h2,h3) {color: var(--foreground); font-weight: 750; letter-spacing: -.025em; font-size: 17px}
+.ef h3 {font-size: 15px}
+.ef :is(.font-mono,.text-sm) {font-family: inherit; font-size: 13px}
+.ef :is(.text-xs,.text-\[11px\]) {font-size: 12px}
+.ef :is(.text-zinc-400,.text-zinc-500,.text-zinc-600) {color: var(--muted-foreground)}
+.ef :is(.text-zinc-700,.text-zinc-800,.text-zinc-900,.text-zinc-950) {color: var(--foreground)}
+.ef :is(.border-zinc-100,.border-zinc-200) {border-color: var(--border)}
+.ef-actions,.ef-tools,.ef-tabs,.ef-footer,.ef-error {display: flex; align-items: center; gap: 9px; flex-wrap: wrap}
+.ef-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 39px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--card); color: var(--foreground); font-size: 13px; font-weight: 700;
+  padding: 8px 14px; transition: background .18s,border-color .18s,transform .18s;
+}
+.ef-btn svg {height: 16px; width: 16px}
+.ef-btn:hover:not(:disabled) {background: var(--muted); border-color: var(--muted-foreground)}
+.ef-btn.ef-primary {background: #006954; border-color: transparent; color: #fff}
+.ef-btn.ef-primary:hover:not(:disabled) {background: #005141}
+.ef-btn:active:not(:disabled) {transform: translateY(1px)}
+.ef-btn:disabled {opacity: .57; cursor: not-allowed}
+.ef-panel,.ef-metrics {min-width: 0; border: var(--em-line); background: var(--card); border-radius: var(--radius-card); box-shadow: 0 2px 4px #142c2805}
+.ef-metrics {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+  overflow: hidden; background: var(--border); gap: 1px;
+}
+.ef-metrics > * {background: var(--card); padding: 20px clamp(15px,1.8cqi,28px); transition: background .18s; container-type: inline-size}
+.ef-metrics > :first-child {
+  background: radial-gradient(ellipse at right bottom, var(--em-soft), transparent 78%), var(--card);
+  box-shadow: inset 3px 0 var(--primary);
+}
+.ef-metrics > a:hover {background: var(--em-soft)}
+.ef-metrics > a:focus-visible,.ef-tabs button:focus-visible {outline-offset: -3px}
+.ef-metrics > * > span {display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); font-weight: 700; font-size: 13px}
+.ef-metrics svg {color: var(--primary); flex-shrink: 0}
+.ef-metrics svg + svg {margin-left: auto; color: var(--muted-foreground)}
+.ef [data-tone=warning] {color: #b8751f}
+.ef [data-tone=bad] {color: #cf4e46}
+.ef-metrics strong {display: block; font-weight: 800; margin-top: 12px; font-size: clamp(18px,12cqi,29px); letter-spacing: -.045em; line-height: 1.2; overflow-wrap: anywhere}
+.ef-metrics strong[title]:is([title*=","]) {font-size: clamp(15px,10cqi,27px)}
+.ef-metrics small {display: block; margin-top: 6px; color: var(--muted-foreground); font-size: 12px}
+.ef-six {grid-template-columns: repeat(3,minmax(0,1fr))}
+.ef-six > * {padding-block: 16px}
+.ef-six small:empty {display: none}
+.ef-tools {padding: 16px 19px; border-bottom: var(--em-line); gap: 12px}
+.ef-tools h2 {margin-right: auto}
+.ef-tools:only-child {border-bottom: none}
+.ef-tools > *,.ef-actions > *, .ef select {max-width: 100%; min-width: 0}
+.ef-search {position: relative; flex: 1 1 245px; max-width: 425px; margin-right: auto}
+.ef-search svg {position: absolute; left: 12px; top: calc(50% - 8px); color: var(--muted-foreground)}
+.ef .ef-search input {padding: 8px 12px 8px 37px; width: 100%; min-height: 39px; border: var(--em-line)}
+.ef input::placeholder {color: var(--muted-foreground); opacity: .87}
+.ef select,.ef-dialog :is(input,select,textarea),.ef input[type=date],.ef input[type=month] {padding: 8px 12px; min-height: 39px; border: 1px solid var(--border); background-color: var(--card); border-radius: 9px; font-size: 13px}
+.ef select,.ef-dialog select {padding-right: 34px; text-overflow: ellipsis}
+.ef-tabs {gap: 4px}
+.ef-tabs button {
+  min-height: 36px; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 650;
+  padding: 6px 11px; border-radius: 8px; color: var(--muted-foreground); transition: background .18s;
+}
+.ef-tabs button:hover {background: var(--muted)}
+.ef-tabs [aria-pressed=true] {background: var(--em-soft); color: var(--primary); font-weight: 800}
+.ef-tabs span {font-size: 11px; padding: 0 5px; background: var(--muted); border-radius: 5px}
+.ef-tabs [aria-pressed=true] span {background: var(--card)}
+.ef-scroll {overflow-x: auto; border-radius: 0 0 14px 14px}
+.ef table {width: 100%; font-size: 13px; text-align: left}
+.ef th {background: color-mix(in srgb,var(--muted) 68%,var(--card)); color: var(--muted-foreground); white-space: nowrap; font-size: 12px; font-weight: 700; padding: 12px 15px}
+.ef td {padding: 15px; vertical-align: middle}
+.ef :is(th,td):first-child {padding-left: 20px}
+.ef :is(th,td):last-child {padding-right: 20px}
+.ef tbody tr + tr {border-top: var(--em-line)}
+.ef tbody tr:hover {background: color-mix(in srgb,var(--muted) 55%,var(--card))}
+.ef td small {display: block; font-size: 12px; color: var(--muted-foreground); margin-top: 3px}
+.ef td a {font-weight: 700; color: var(--primary)}
+.ef td a:hover {text-decoration: underline}
+.ef-status {display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; text-transform: capitalize; color: var(--muted-foreground)}
+.ef-status::before {content:''; background: currentColor; border-radius: 50%; width: 6px; height: 6px}
+.ef-status[data-status=paid] {color: var(--primary)}
+.ef-status[data-status=sent] {color: #a36814}
+.ef-status[data-status=overdue] {color: #bf4840}
+.dark .ef-status[data-status=sent] {color: #ffcb80}
+.dark .ef-status[data-status=overdue] {color: #ff9089}
+.ef-footer {border-top: var(--em-line); padding: 13px 20px; justify-content: space-between; font-size: 12px; color: var(--muted-foreground)}
+.ef-empty {text-align: center; display: grid; justify-items: center; padding: 50px 18px 56px; gap: 7px}
+.ef-empty > div {
+  display: grid; place-items: center; position: relative; width: 114px; height: 78px; margin-bottom: 6px;
+  background: radial-gradient(circle, color-mix(in srgb,var(--primary) 22%, transparent) 1px, transparent 1.3px) center / 9px 9px;
+}
+.ef-empty > div::before,.ef-empty > div span {content:''; position: absolute; width: 47px; height: 57px; border-radius: 10px; border: 1px solid color-mix(in srgb,var(--primary) 22%,var(--card)); background: var(--em-soft); transform: rotate(-14deg) translateX(-6px)}
+.ef-empty > div span {display: grid; place-items: center; background: var(--card); color: var(--primary); transform: rotate(7deg) translateX(5px); box-shadow: 0 5px 10px #12594412}
+.ef-empty h3 {font-size: 18px}
+.ef-empty p {max-width: 46ch; font-size: 13px; color: var(--muted-foreground); text-wrap: pretty}
+.ef-empty :is(a,button) {margin-top: 12px}
+.ef-error {border: var(--em-line); background: var(--card); color: var(--destructive); padding: 16px; justify-content: space-between; border-radius: 12px}
+.ef-loading {display: grid; gap: 18px}
+.ef-loading > * {height: 95px; border-radius: 14px; background: var(--muted)}
+.ef-loading > :first-child {width: 45%; height: 43px}
+.ef-loading > :last-child {height: 275px}
+@media(prefers-reduced-motion:no-preference) {
+  .ef-loading {animation: ef-pulse 1s ease-in-out infinite alternate}
+}
+@keyframes ef-pulse {to {opacity: .48}}
+.ef-dialog {font-family: Manrope,system-ui,sans-serif}
+.ef-dialog form {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; margin-top: 20px}
+.ef-dialog label {display: grid; gap: 6px; font-size: 13px; font-weight: 650; min-width: 0}
+.ef-dialog :is(select,input,textarea) {font-weight: 500; width: 100%; min-width: 0}
+.ef-dialog .ef-actions {justify-content: flex-end; padding-top: 6px}
+.ef-dialog .ef-wide {grid-column: 1/-1}
+.ef-charts {display: grid; grid-template-columns: minmax(0,1.65fr) minmax(300px,1fr); gap: 20px; align-items: start}
+.ef-charts > * {min-width: 0}
+.ef-charts .ef-empty {padding-block: 36px}
+.ef-chart {height: 268px; margin-top: 18px}
+.ef-statement table {min-width: 900px}
+.ef-print {display: none}
+@media print {
+  body:has(.ef-document) > :not(.ef-document), .ef-document button {display: none}
+  body .ef-document {
+    position: static; transform: none; translate: none; width: 100%; max-width: none;
+    max-height: none; border: 0; color: #152f31; background: white; box-shadow: none;
+  }
+  body:has(.ef-statement) :is(.shell-estate,.main-area,.content-area,.ef-statement) {
+    display: block; height: auto; max-height: none; overflow: visible; padding: 0; margin: 0; container-type: normal;
+    color: #152f31; background: white; --muted-foreground: #354d49; --foreground: #152f31;
+  }
+  body:has(.ef-statement) :is(.shell-estate > aside,.main-area > .topbar,.content-area > :not(.ef-statement),.ef-statement > :not(.ef-print)) {display: none}
+  .ef-print {display: block}
+  .ef-print table {table-layout: fixed; margin-top: 18px; min-width: 0}
+  .ef-print tr {break-inside: avoid}
+  .ef-print table tr :is(th,td,.ef-status) {white-space: normal; overflow-wrap: anywhere; font-size: 9px; padding: 5px 3px; color: inherit}
+}
+.ef-transfer form {counter-reset: step}
+.ef-transfer form section {counter-increment: step}
+.ef-transfer form h3::before {content: counter(step); display: inline-grid; place-items: center; width: 25px; height: 25px; border-radius: 8px; background: var(--em-soft); color: var(--primary); margin-right: 10px; font-size: 12px}
+.ef-transfer aside section:first-child {background: linear-gradient(150deg,var(--em-soft),var(--card) 62%)}
+.ef-transfer :is(aside,form,section) {overflow-wrap: anywhere}
+.ef-transfer form section > div:first-child p {margin-top: 7px}
+.ef-transfer aside .text-2xl {font-size: 28px; font-weight: 800}
+.ef-transfer .ef-tabs {border-bottom: var(--em-line); padding-bottom: 13px}
+.ef-transfer .ef-tabs button {padding-inline: 16px}
+.ef-scope {display:flex; align-items:center; flex-wrap:wrap; gap:12px}
+.ef-scope > div {min-width: 0; flex-wrap: wrap}
+.ef-scope > div:last-child {margin-left:auto}
+.ef-scope label {max-width: 100%; min-width: 0}
+.ef-scope select {max-width: min(230px,60cqi)}
+.ef .em-hero p {max-width: 56%; margin-top: 5px}
+.ef .em-hero .ef-actions {margin-top: 20px}
+@media screen {
+  @container finance (max-width: 730px) {
+    .ef table[data-records] {display: block; min-width: 0; width: 100%}
+    .ef [data-records] thead {position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden}
+    .ef [data-records] tbody {display: block}
+    .ef [data-records] tr {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; padding: 16px}
+    .ef [data-records] tr > td {display: block; white-space: normal; text-align: left; overflow-wrap: anywhere; max-width: none; padding: 0}
+    .ef [data-records] td::before {content: attr(data-label); display: block; font-size: 11px; font-weight: 650; color: var(--muted-foreground); margin-bottom: 4px}
+    .ef [data-records] td:is(:last-child:nth-child(odd),[colspan]) {grid-column: 1/-1}
+    .ef [data-records] td [aria-expanded] + div {width: 100%}
+    .ef [data-records] td :is(progress,.truncate) {max-width: 100%; white-space: normal}
+    .ef [data-records] td > .flex {flex-wrap: wrap; justify-content: flex-start}
+    .ef [data-records] td:has(a) a {min-height: 36px; min-width: 36px}
+    .ef [data-records] td [class*="rounded-full"] {white-space: normal}
+  }
+}
+@container finance (min-width: 1270px) {
+  .ef-six {grid-template-columns: repeat(6,minmax(0,1fr))}
+  .ef-six > * {padding-inline: 16px}
+}
+@container finance (max-width: 845px) {
+  .ef-charts {grid-template-columns: minmax(0,1fr)}
+  .ef-metrics:not(.ef-six) {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .ef-search {max-width: none}
+  .ef-scope > div:last-child {margin-left: 0}
+  .ef .em-hero .ef-actions {max-width: 60%}
+}
+@container finance (max-width: 610px) {
+  .ef-six {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .ef-metrics > * {padding: 15px 12px}
+  .ef-metrics > * > span {font-size: 12px; gap: 5px}
+  .ef-metrics svg + svg {display:none}
+  .ef .em-hero :is(p,.ef-actions) {max-width: none}
+  .ef .em-hero {padding: 18px 16px 91px; background-size: 280px auto}
+  .ef-tools,.ef-footer {padding: 13px; gap: 10px}
+  .ef-tools > select {flex: 1 1 115px}
+  .ef-search {flex-basis: 100%}
+  .ef-tabs button {padding: 6px 8px; gap: 5px; font-size: 12px}
+  .ef-btn {padding: 9px 11px; min-height: 41px; font-size: 12px}
+  .ef .em-heading p {font-size: 13px}
+  .ef-scope label {flex: 1 1 100%; justify-content: space-between}
+  .ef-scope label select {flex: 1; max-width: 76%}
+  .ef :is(.ef-scope,.ef-scope > div) {width: 100%}
+}
+@media(max-width:420px) {
+  .ef-dialog label {grid-column: 1/-1}
+}

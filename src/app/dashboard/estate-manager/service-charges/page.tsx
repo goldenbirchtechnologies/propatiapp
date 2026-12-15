@@ -1,26 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { StatusBadge } from '@/components/ui';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import Link from 'next/link';
+import { Receipt, Plus, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogClose,
 } from '@/components/ui/dialog';
-import { Receipt, Plus, Filter } from 'lucide-react';
+import { useActiveOrganization } from '@/contexts/ActiveOrganizationContext';
 import { useToast } from '@/hooks/use-toast';
+import { base, Empty, Failure, Heading, Loading, Metric, money, SearchBox } from '../_finance/ui';
 
 interface ServiceChargeItem {
   id: string;
@@ -34,41 +28,39 @@ interface ServiceChargeItem {
   organization: { name: string };
 }
 
-const invoiceStatusSchema: Record<string, { class: string; label: string }> = {
-  draft: { class: 'bg-surface text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-white/[0.08]', label: 'Draft' },
-  sent: { class: 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white border-zinc-200 dark:border-white/[0.08]/20', label: 'Sent' },
-  paid: { class: 'bg-primary/10 text-[#006c49] border-success/20', label: 'Paid' },
-  overdue: { class: 'bg-red-500/10 text-red-500 border-red-500/20', label: 'Overdue' },
-  cancelled: { class: 'bg-red-500/10 text-red-500 border-red-500/20', label: 'Cancelled' },
-};
+type Listing = { id: string; title: string; address?: string };
 
-export default function ServiceChargesPage() {
-  const [charges, setCharges] = useState<ServiceChargeItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const { toast } = useToast();
-
-  const fetchCharges = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/service-charges');
-      const json = await res.json();
-      setCharges(json.charges || []);
-    } catch {
-      toast({
-        title: 'Error',
-        description: 'Failed to load service charges',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
+function ChargeForm({ onSave }: { onSave: () => void }) {
+  const { organizations, organization } = useActiveOrganization();
+  const [org, setOrg] = useState(organization?.id ?? organizations[0]?.id ?? '');
+  const [listings, setListings] = useState<Listing[] | null>(null);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    fetchCharges();
-  }, []);
+    if (!org) return;
+    const controller = new AbortController();
+    setError('');
+    setListings(null);
+    async function load() {
+      const rows: Listing[] = [];
+      let page = 1;
+      while (!controller.signal.aborted) {
+        const res = await fetch('/api/orgs/' + org + '/listings?sort=name&limit=100&page=' + page, {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error();
+        const json = await res.json();
+        rows.push(...json.data.map((row: { listing: Listing }) => row.listing));
+        if (page++ >= json.pagination.totalPages) break;
+      }
+      if (!controller.signal.aborted) setListings(rows);
+    }
+    load().catch(() => {
+      if (!controller.signal.aborted) setError('Could not load listings.');
+    });
+    return () => controller.abort();
+  }, [org, retry]);
 
   const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -78,11 +70,13 @@ export default function ServiceChargesPage() {
       organizationId: formData.get('organizationId') as string,
       period: formData.get('period') as string,
       amount: parseFloat(formData.get('amount') as string),
-      currency: formData.get('currency') as string || 'NGN',
+      currency: (formData.get('currency') as string) || 'NGN',
       dueDate: formData.get('dueDate') as string,
       description: formData.get('description') as string,
     };
 
+    setSaving(true);
+    setError('');
     try {
       const res = await fetch('/api/service-charges', {
         method: 'POST',
@@ -95,182 +89,267 @@ export default function ServiceChargesPage() {
         throw new Error(err.error || 'Failed to create');
       }
 
-      toast({ title: 'Success', description: 'Service charge created' });
-      setIsCreateDialogOpen(false);
-      fetchCharges();
+      onSave();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create service charge';
-      toast({ title: 'Error', description: message, variant: 'destructive' });
+      setError(err instanceof Error ? err.message : 'Could not create the charge.');
+    } finally {
+      setSaving(false);
     }
   };
-
-  const filtered =
-    statusFilter === 'all' ? charges : charges.filter((c) => c.status === statusFilter);
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1
-            className="text-zinc-900 dark:text-white"
-            style={{ color: 'var(--primary)' }}
-          >
-            Service Charges
-          </h1>
-          <p className="text-zinc-600 dark:text-zinc-400" style={{ marginTop: 'var(--space-vs)' }}>
-            View and manage service charges for your portfolio
-          </p>
+    <form onSubmit={handleCreate}>
+      <label className="ef-wide">
+        Estate
+        <select
+          required
+          name="organizationId"
+          value={org}
+          onChange={(e) => {
+            setOrg(e.target.value);
+            setListings(null);
+          }}
+        >
+          {organizations.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="ef-wide">
+        Listing
+        <select key={org} required name="listingId" defaultValue="" disabled={!listings?.length}>
+          <option value="" disabled>
+            {!org
+              ? 'Select an estate'
+              : !listings
+                ? 'Loading listings…'
+                : listings.length
+                  ? 'Choose a listing'
+                  : 'No listings in this estate'}
+          </option>
+          {listings?.map((l) => (
+            <option value={l.id} key={l.id}>
+              {l.title} {l.address ? ' · ' + l.address : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Billing period
+        <input name="period" required minLength={4} maxLength={20} placeholder="e.g. 2026-Q4" />
+      </label>
+      <label>
+        Amount (₦)
+        <input
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step=".01"
+          name="amount"
+          required
+          placeholder="0.00"
+        />
+      </label>
+      <label className="ef-wide">
+        Due date
+        <input name="dueDate" type="date" required />
+      </label>
+      <label className="ef-wide">
+        Description (optional)
+        <textarea
+          name="description"
+          rows={2}
+          maxLength={1000}
+          placeholder="What does this charge cover?"
+        />
+      </label>
+      {error && (
+        <div className="ef-wide" role="alert">
+          {error}{' '}
+          {!listings && (
+            <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>
+              Retry
+            </button>
+          )}
         </div>
+      )}
+      {(!org || listings?.length === 0) && (
+        <Link
+          className="ef-wide underline"
+          href={base + (!org ? '/organizations' : '/portfolio?tab=listings')}
+        >
+          {!org ? 'Manage organizations' : 'Manage listings'}
+        </Link>
+      )}
+      <div className="ef-actions ef-wide">
+        <DialogClose asChild>
+          <button className="ef-btn" type="button">
+            Cancel
+          </button>
+        </DialogClose>
+        <button className="ef-btn ef-primary" disabled={saving || !listings?.length}>
+          {saving ? 'Saving…' : 'Create charge'}
+        </button>
+      </div>
+    </form>
+  );
+}
+export default function ServiceChargesPage() {
+  const [charges, setCharges] = useState<ServiceChargeItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const { toast } = useToast();
+
+  const [query, setQuery] = useState('');
+  const [error, setError] = useState(false);
+  async function fetchCharges() {
+    setLoading(true);
+    setError(false);
+    try {
+      const res = await fetch('/api/service-charges', { cache: 'no-store' });
+      if (!res.ok) throw new Error();
+      setCharges((await res.json()).charges);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => {
+    fetchCharges();
+  }, []);
+  const filtered = charges.filter(
+    (c) =>
+      (statusFilter === 'all' || c.status === statusFilter) &&
+      [c.listing?.title, c.period, c.organization?.name, c.description]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase())
+  );
+  const count = (status: string) => charges.filter((c) => c.status === status).length;
+  return (
+    <div className="ef">
+      <Heading
+        title="Service charges"
+        description="Set charges for managed properties and track their due dates."
+      >
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Service Charge
-            </Button>
+            <button className="ef-btn ef-primary">
+              <Plus />
+              Add service charge
+            </button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="ef-dialog">
             <DialogHeader>
-              <DialogTitle>Add Service Charge</DialogTitle>
+              <DialogTitle>Add service charge</DialogTitle>
+              <DialogDescription>
+                Choose a property and enter the billing details.
+              </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Listing ID
-                </label>
-                <Input name="listingId" placeholder="Listing ID" required />
-              </div>
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Organization ID
-                </label>
-                <Input name="organizationId" placeholder="Organization ID" required />
-              </div>
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Period
-                </label>
-                <Input name="period" placeholder="e.g. 2024-Q1" required />
-              </div>
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Amount
-                </label>
-                <Input name="amount" type="number" placeholder="Amount" required />
-              </div>
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Due Date
-                </label>
-                <Input name="dueDate" type="date" required />
-              </div>
-              <div>
-                <label className="text-sm font-medium" style={{ color: 'var(--text)' }}>
-                  Description
-                </label>
-                <Input name="description" placeholder="Description (optional)" />
-              </div>
-              <Button type="submit" className="w-full">
-                Create
-              </Button>
-            </form>
+            <ChargeForm
+              onSave={() => {
+                setIsCreateDialogOpen(false);
+                toast({ title: 'Service charge created' });
+                fetchCharges();
+              }}
+            />
           </DialogContent>
         </Dialog>
-      </div>
-
-      <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-none p-4 flex flex-wrap items-center gap-4">
-        <Filter className="h-4 w-4 text-zinc-600 dark:text-zinc-400" />
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-full sm:w-[180px]">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="draft">Draft</SelectItem>
-            <SelectItem value="sent">Sent</SelectItem>
-            <SelectItem value="paid">Paid</SelectItem>
-            <SelectItem value="overdue">Overdue</SelectItem>
-            <SelectItem value="cancelled">Cancelled</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-white/[0.08] shadow-none overflow-hidden hover:shadow-none transition-shadow">
-        {loading ? (
-          <div className="p-4 space-y-4">
-            {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-12">
-            <Receipt className="mx-auto h-12 w-12 text-zinc-600 dark:text-zinc-400 opacity-50" />
-            <p className="mt-2 text-zinc-600 dark:text-zinc-400">No service charges found</p>
-          </div>
-        ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-zinc-200 dark:border-white/[0.08]">
-                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Period
-                </th>
-                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Listing
-                </th>
-                <th className="text-right p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Amount
-                </th>
-                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Due Date
-                </th>
-                <th className="text-left p-4 text-[10px] text-xs text-zinc-600 dark:text-zinc-400">
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((charge) => {
-                const sc = invoiceStatusSchema[charge.status] || {
-                  class: '',
-                  label: charge.status,
-                };
-                return (
-                  <tr
-                    key={charge.id}
-                    className="border-b border-zinc-200 dark:border-white/[0.08] transition-colors hover:bg-zinc-100 dark:hover:bg-white dark:bg-zinc-900/30"
-                  >
-                    <td className="p-4 text-sm font-medium text-zinc-900 dark:text-white">
-                      {charge.period}
-                    </td>
-                    <td className="p-4 text-sm text-zinc-900 dark:text-white">
-                      {charge.listing?.title}
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                        {charge.listing?.address}
-                      </p>
-                    </td>
-                    <td className="p-4 text-sm text-right font-medium text-zinc-900 dark:text-white">
-                      ₦{Number(charge.amount).toLocaleString()}
-                    </td>
-                    <td className="p-4 text-sm text-zinc-900 dark:text-white">
-                      {new Date(charge.dueDate).toLocaleDateString('en-NG', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
-                    <td className="p-4">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${sc.class}`}
-                      >
-                        {sc.label}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+      </Heading>
+      {loading ? (
+        <Loading />
+      ) : error ? (
+        <Failure message="Could not load service charges." retry={fetchCharges} />
+      ) : (
+        <>
+          <section className="ef-metrics" aria-label="Service charge counts">
+            <Metric icon={Receipt} label="All charges" value={charges.length} />
+            <Metric icon={CheckCircle2} label="Paid" value={count('paid')} />
+            <Metric icon={Clock} label="Sent" value={count('sent')} tone="warning" />
+            <Metric icon={AlertTriangle} label="Overdue" value={count('overdue')} tone="bad" />
+          </section>
+          <section className="ef-panel">
+            <div className="ef-tools">
+              <SearchBox
+                value={query}
+                onChange={setQuery}
+                placeholder="Search listing, estate or period"
+              />
+              <select
+                value={statusFilter}
+                aria-label="Charge status"
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="all">All statuses</option>
+                {['draft', 'sent', 'paid', 'overdue', 'cancelled'].map((status) => (
+                  <option key={status} value={status}>
+                    {status[0].toUpperCase() + status.slice(1)} ({count(status)})
+                  </option>
+                ))}
+              </select>
+            </div>
+            {filtered.length === 0 ? (
+              <Empty
+                icon={Receipt}
+                title="No service charges yet"
+                reset={
+                  charges.length
+                    ? () => {
+                        setQuery('');
+                        setStatusFilter('all');
+                      }
+                    : undefined
+                }
+              >
+                <p>
+                  Add a charge to track the amount, billing period and payment status for a listing.
+                </p>
+                <button className="ef-btn" onClick={() => setIsCreateDialogOpen(true)}>
+                  <Plus />
+                  Create first charge
+                </button>
+              </Empty>
+            ) : (
+              <div className="ef-scroll">
+                <table data-records="" className="min-w-[720px]">
+                  <thead>
+                    <tr>
+                      <th>Listing</th>
+                      <th>Period</th>
+                      <th>Amount</th>
+                      <th>Due date</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((c) => (
+                      <tr key={c.id}>
+                        <td data-label="Listing">
+                          <b>{c.listing?.title}</b>
+                          <small>{c.listing?.address}</small>
+                        </td>
+                        <td data-label="Period">{c.period}</td>
+                        <td data-label="Amount">{money(Number(c.amount), c.currency)}</td>
+                        <td data-label="Due date">
+                          {new Date(c.dueDate).toLocaleDateString('en-NG', { dateStyle: 'medium' })}
+                        </td>
+                        <td data-label="Status">
+                          <span className="ef-status" data-status={c.status}>
+                            {c.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

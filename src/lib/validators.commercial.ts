@@ -4,8 +4,8 @@ import { uuidSchema } from './validators';
 export const invoiceStatusSchema = z.enum(['draft', 'sent', 'paid', 'overdue', 'cancelled']);
 
 export const createServiceChargeSchema = z.object({
-  listingId: uuidSchema,
-  organizationId: uuidSchema,
+  listingId: z.union([z.string().cuid(), uuidSchema]),
+  organizationId: z.union([z.string().cuid(), uuidSchema]),
   period: z.string().min(4).max(20),
   amount: z.number().nonnegative(),
   currency: z.string().default('NGN'),

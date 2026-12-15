@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse, type AuthenticatedRequest } from '@/lib/api-auth';
-import { createServiceChargeSchema, updateServiceChargeSchema } from '@/lib/validators.commercial';
+import { createServiceChargeSchema } from '@/lib/validators.commercial';
+import { getOrgPropertyAccess } from '@/lib/org-property-access';
 
 export async function GET(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult as AuthenticatedRequest;
 
@@ -56,8 +57,14 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validated = createServiceChargeSchema.parse(body);
 
-    const listing = await prisma.listing.findUnique({
-      where: { id: validated.listingId },
+    const access = await getOrgPropertyAccess(user, validated.organizationId, 'manage');
+    if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+    const listing = await prisma.listing.findFirst({
+      where: {
+        id: validated.listingId,
+        orgListings: { some: { orgId: validated.organizationId } },
+        status: { not: 'deleted' },
+      },
       select: { id: true },
     });
 

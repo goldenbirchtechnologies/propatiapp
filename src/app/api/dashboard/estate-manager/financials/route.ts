@@ -143,6 +143,10 @@ export async function GET(request: NextRequest) {
       ? membership.propertyIds.filter((propertyId): propertyId is string => typeof propertyId === 'string')
       : [];
     const hasAllPropertyAccess = user.role === 'admin' || isOrgOwner || membership?.scope === 'future' || Boolean(membership?.includeFutureProperties);
+    const statement = searchParams.get('view') === 'statement';
+    if (statement && !isOrgOwner && user.role !== 'admin' && !memberPermissions.includes('view_financial_statements')) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
 
     const [units, buildings, serviceCharges, utilityAllocations, orgListings] = await Promise.all([
       prisma.unit.findMany({
@@ -268,6 +272,7 @@ export async function GET(request: NextRequest) {
             select: {
               id: true,
               invoiceNumber: true,
+              tenant: statement ? { select: { fullName: true } } : false,
               listingId: true,
               type: true,
               amount: true,
@@ -436,6 +441,25 @@ export async function GET(request: NextRequest) {
     };
 
     const currentBills = bills.filter((bill) => inWindow(bill.createdAt, { from, to }) && bill.status !== 'cancelled');
+    if (statement) {
+      const tenants = new Map(invoices.map((invoice) => [invoice.id, invoice.tenant?.fullName] as const));
+      return NextResponse.json({
+        rows: currentBills
+          .filter((bill) => bill.status !== 'draft')
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+          .map((bill) => ({
+            id: bill.id,
+            reference: bill.reference,
+            property: bill.propertyName,
+            tenant: tenants.get(bill.id) ?? null,
+            category: bill.label,
+            issued: bill.createdAt,
+            due: bill.dueDate,
+            status: bill.status,
+            amount: bill.amount,
+          })),
+      });
+    }
     const currentIncoming = unlinkedIncoming.filter((transaction) => inWindow(transaction.createdAt, { from, to }));
     const revenueMap = new Map<string, { label: string; billed: number; collected: number; transactions: number }>();
     const addRevenue = (label: string, billed: number, collected: number, transactionsCount: number) => {
@@ -469,8 +493,11 @@ export async function GET(request: NextRequest) {
 
     const trend = monthWindows({ from, to }).map((month) => {
       const summary = summarize({ from: month.from < from ? from : month.from, to: month.to > to ? to : month.to });
+      const issued = currentBills.filter((bill) => inWindow(bill.createdAt, month));
       return {
         month: month.label,
+        rent: issued.filter((bill) => bill.label === 'Rental income').reduce((sum, bill) => sum + bill.amount, 0),
+        service: issued.filter((bill) => bill.label === 'Service charges').reduce((sum, bill) => sum + bill.amount, 0),
         billed: summary.billed,
         collected: summary.collected,
         expensesIncurred: summary.expensesIncurred,

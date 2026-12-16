@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Check, ReceiptText } from 'lucide-react';
+import PixelCard from '@/components/PixelCard';
+import styles from '@/components/PixelCard.module.css';
 import { money, plans, labels, price, rolePlans } from '@/lib/plans';
 
 type Bill = {
@@ -339,94 +341,119 @@ export default function SubscriptionCenter() {
               <div className="grid gap-4 md:grid-cols-2">
                 {ids.map((id, i) => {
                   const p = plans[id],
-                    same = id === d.current;
+                    same = id === d.current,
+                    primary = i === 1 && !tenant;
                   const schedule =
                     active && (a.cadence !== cadence || p.monthly <= plans[a.plan].monthly);
                   return (
-                    <section key={id} className={panel + ' flex flex-col'}>
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold">{p.name}</h3>
-                        {same && <span className="text-sm">Current</span>}
-                      </div>
-                      <p className="my-3">
-                        <strong className="text-2xl tracking-tight">
-                          {money(price(id, cadence))}
-                        </strong>{' '}
-                        {p.monthly ? (tenant ? 'once' : annual ? '/ year' : '/ month') : ''}
-                      </p>
-                      <p className="mb-4 text-sm text-muted-foreground">
-                        {Object.entries(p.limits)
-                          .map(([k, v]) => v + ' ' + labels[k].toLowerCase())
-                          .join(' · ')}
-                      </p>
-                      {p.cap > 0 && (
-                        <p className="mb-3 text-sm">
-                          Resident fee {p.feeBps / 100}% capped at {money(p.cap * 100)}
-                        </p>
-                      )}
-                      {p.features.map((f) => (
-                        <div className="mb-2 flex items-center gap-2 text-sm" key={f}>
-                          <Check size={16} className="text-primary" />
-                          {f}
+                    <PixelCard
+                      key={id}
+                      className={`${styles.subscriptionPixelCard} ${
+                        primary ? styles.subscriptionPixelCardPrimary : ''
+                      }`}
+                      colors={['#006c49', '#10b981', '#82f5c1']}
+                      glowColor="#10b981"
+                      shape="square"
+                      origin="pointer"
+                      gap={8}
+                      pixelSize={2}
+                      speed={24}
+                      revealDuration={650}
+                      spotlight={0.35}
+                      glow={0.55}
+                      opacity={0.48}
+                      fade={0.7}
+                      trigger="hover"
+                      clickPulse
+                      intro
+                      radius={16}
+                      theme="light"
+                    >
+                      <section className="flex min-h-full flex-col p-5 sm:p-6">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-lg font-semibold">{p.name}</h3>
+                          {same && <span className="text-sm">Current</span>}
                         </div>
-                      ))}
-                      <div className="mt-auto flex flex-wrap gap-2 pt-4">
-                        {i > 0 && schedule && !tenant && !a?.canSchedule && (
-                          <p className="text-sm text-muted-foreground">
-                            No reusable card saved. Choose this plan when your current period ends.
+                        <p className="my-3">
+                          <strong className="text-2xl tracking-tight">
+                            {money(price(id, cadence))}
+                          </strong>{' '}
+                          {p.monthly ? (tenant ? 'once' : annual ? '/ year' : '/ month') : ''}
+                        </p>
+                        <p className="mb-4 text-sm text-muted-foreground">
+                          {Object.entries(p.limits)
+                            .map(([k, v]) => v + ' ' + labels[k].toLowerCase())
+                            .join(' · ')}
+                        </p>
+                        {p.cap > 0 && (
+                          <p className="mb-3 text-sm">
+                            Resident fee {p.feeBps / 100}% capped at {money(p.cap * 100)}
                           </p>
                         )}
-                        {i > 0 &&
-                          (!schedule || a?.canSchedule) &&
-                          !(tenant && a) &&
-                          !(
-                            same &&
-                            active &&
-                            a.cadence === cadence &&
-                            a.autoRenew &&
-                            !a.nextPlan
-                          ) && (
+                        {p.features.map((f) => (
+                          <div className="mb-2 flex items-center gap-2 text-sm" key={f}>
+                            <Check size={16} className="text-primary" />
+                            {f}
+                          </div>
+                        ))}
+                        <div className="mt-auto flex flex-wrap gap-2 pt-4">
+                          {i > 0 && schedule && !tenant && !a?.canSchedule && (
+                            <p className="text-sm text-muted-foreground">
+                              No reusable card saved. Choose this plan when your current period ends.
+                            </p>
+                          )}
+                          {i > 0 &&
+                            (!schedule || a?.canSchedule) &&
+                            !(tenant && a) &&
+                            !(
+                              same &&
+                              active &&
+                              a.cadence === cadence &&
+                              a.autoRenew &&
+                              !a.nextPlan
+                            ) && (
+                              <Button
+                                disabled={busy}
+                                onClick={() =>
+                                  schedule
+                                    ? confirm(
+                                        'Apply ' +
+                                          p.name +
+                                          ' at ' +
+                                          money(price(id, cadence)) +
+                                          ' plus applicable VAT ' +
+                                          cadence +
+                                          ' from ' +
+                                          date(a!.end) +
+                                          ' and enable automatic billing?',
+                                      ) && run('schedule', { plan: id, cadence })
+                                    : run('quote', { plan: id, cadence })
+                                }
+                              >
+                                {schedule
+                                  ? 'Schedule renewal'
+                                  : tenant
+                                    ? 'Review verification'
+                                    : 'Review ' + p.name}
+                              </Button>
+                            )}
+                          {i === 1 && !tenant && !a && (
                             <Button
+                              variant="outline"
                               disabled={busy}
-                              onClick={() =>
-                                schedule
-                                  ? confirm(
-                                      'Apply ' +
-                                        p.name +
-                                        ' at ' +
-                                        money(price(id, cadence)) +
-                                        ' plus applicable VAT ' +
-                                        cadence +
-                                        ' from ' +
-                                        date(a!.end) +
-                                        ' and enable automatic billing?',
-                                    ) && run('schedule', { plan: id, cadence })
-                                  : run('quote', { plan: id, cadence })
-                              }
+                              onClick={() => run('trial', { plan: id })}
                             >
-                              {schedule
-                                ? 'Schedule renewal'
-                                : tenant
-                                  ? 'Review verification'
-                                  : 'Review ' + p.name}
+                              Try free for 14 days
                             </Button>
                           )}
-                        {i === 1 && !tenant && !a && (
-                          <Button
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => run('trial', { plan: id })}
-                          >
-                            Try free for 14 days
-                          </Button>
-                        )}
-                        {id === 'ESTATE_BUSINESS' && (
-                          <Link href="/contact-us" className="self-center text-sm underline">
-                            Request a larger plan
-                          </Link>
-                        )}
-                      </div>
-                    </section>
+                          {id === 'ESTATE_BUSINESS' && (
+                            <Link href="/contact-us" className="self-center text-sm underline">
+                              Request a larger plan
+                            </Link>
+                          )}
+                        </div>
+                      </section>
+                    </PixelCard>
                   );
                 })}
               </div>

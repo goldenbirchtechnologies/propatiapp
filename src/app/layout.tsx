@@ -11,6 +11,7 @@ import { Toaster as SonnerToaster } from '@/components/ui/sonner';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { cn } from "@/lib/utils";
 import { CookieConsent } from '@/components/cookie-consent';
+import Topography from '@/components/Topography';
 
 const inter = localFont({
   src: [
@@ -122,6 +123,33 @@ export default async function RootLayout({
       </head>
       <body className="bg-background text-foreground min-h-screen flex flex-col antialiased tracking-body-md">
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-foreground focus:text-background focus:rounded-md">{t('skip')}</a>
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: -1,
+            pointerEvents: 'none',
+          }}
+        >
+          <Topography
+            color="#08e109"
+            lineCount={22}
+            lineWidth={1.2}
+            elevation={1}
+            foreground={0.2}
+            tilt={32}
+            speed={0.25}
+            direction="forward"
+            glow={0.6}
+            depthOfField={0.4}
+            fog={0.35}
+            hoverEffect="lift"
+            clickEffect="pulse"
+            dpr={undefined}
+            style={undefined}
+          />
+        </div>
         <LanguageProvider locale={locale} messages={messages} timeZone={timeZone}>
         <TooltipProvider>
         <ThemeProvider>

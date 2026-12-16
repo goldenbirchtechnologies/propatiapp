@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { Building, Check, ChevronDown, ChevronLeft, Home, MapPin, Monitor, Moon, Sun, Users } from 'lucide-react';
 import { NotificationsBell } from '@/components/notifications/notifications-bell';
 import { useTheme } from '@/components/providers/ThemeProvider';
+import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 
 interface TopbarProps {
   onMenuClick?: () => void;
@@ -210,9 +211,7 @@ export function Topbar({
         )}
         <div className="hidden md:block w-px h-6 bg-border" />
         <Link href="/dashboard" className="flex items-center gap-2 px-2">
-          <span className="text-xl font-heading font-bold text-accent">
-            PropatiBox
-          </span>
+          <PropatiBoxLogo size="sm" variant="horizontal" href={null} />
         </Link>
       </div>
 

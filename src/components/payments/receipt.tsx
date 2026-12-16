@@ -7,6 +7,7 @@ import { format } from 'date-fns';
 import { formatAmountFromKobo, formatTransactionReference } from '@/lib/payment-utils';
 import { TransactionStatusBadge } from './transaction-status-badge';
 import { InteractiveHoverButton } from '@/components/ui';
+import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 
 
 interface ReceiptProps {
@@ -75,7 +76,7 @@ export function Receipt({ transaction }: ReceiptProps) {
         <div className="border-b pb-6 mb-6">
           <div className="flex justify-between items-start">
             <div>
-              <h1 className="text-3xl font-bold text-primary">PropatiBox</h1>
+              <PropatiBoxLogo size="md" variant="horizontal" href={null} />
               <p className="text-sm text-muted-foreground mt-1">
                 {copyText('authentication.nigeriaSVerifiedPropertyMarketplace')}
               </p>

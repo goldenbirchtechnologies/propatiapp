@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { permissionLabel } from '@/lib/estate-invitation-permissions';
+import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 
 type InviteDetails = {
   email?: string | null;
@@ -67,7 +68,7 @@ export default function OrganizationInviteAcceptPage() {
   return (
     <main className="min-h-dvh bg-[#f7faf8] px-4 py-10 text-zinc-900 dark:bg-zinc-950 dark:text-white sm:px-6">
       <div className="mx-auto max-w-xl">
-        <Link href="/" className="text-sm font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-300">PropatiBox</Link>
+        <Link href="/" aria-label="PropatiBox home"><PropatiBoxLogo size="sm" variant="horizontal" href={null} /></Link>
         <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
           {loading ? <div className="flex items-center gap-3 text-sm text-zinc-500"><Loader2 className="h-4 w-4 animate-spin" />Loading invitation…</div> : accepted ? (
             <div className="text-center">

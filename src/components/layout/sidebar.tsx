@@ -7,6 +7,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import {
@@ -420,9 +421,7 @@ export function Sidebar({
     >
       <div className="sb-header p-4">
         <Link href="/dashboard" className="flex items-center gap-2">
-          <span className="text-xl font-heading font-bold text-accent">
-            PropatiBox
-          </span>
+          <PropatiBoxLogo href={null} size="sm" variant={collapsed ? 'iconOnly' : 'horizontal'} />
           {!collapsed && (
             <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {copyText('navigation.dashboard')}

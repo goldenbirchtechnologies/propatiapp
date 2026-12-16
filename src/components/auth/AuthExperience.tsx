@@ -5,7 +5,6 @@ import { useStaticLabel } from '@/i18n/labels';
 import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import type { KeyboardEvent, ReactNode } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { ArrowRight, Check, Moon, Sun } from 'lucide-react';
 import { BuildingsIcon } from '@phosphor-icons/react/dist/csr/Buildings';
 import { HandshakeIcon } from '@phosphor-icons/react/dist/csr/Handshake';
@@ -13,6 +12,7 @@ import { HouseLineIcon } from '@phosphor-icons/react/dist/csr/HouseLine';
 import { KeyIcon } from '@phosphor-icons/react/dist/csr/Key';
 import { SealCheckIcon } from '@phosphor-icons/react/dist/csr/SealCheck';
 import { useTheme } from '@/components/providers/ThemeProvider';
+import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 import styles from './AuthExperience.module.css';
 
 export const AUTH_ROLES = [
@@ -120,7 +120,7 @@ export function AuthFrame({
       <div className={styles.workspace}>
         <header className={styles.header}>
           <Link href="/" aria-label={copyText('navigation.propatiboxHome')}>
-            <Image src="/brand/propatibox-logo.svg" alt="PropatiBox" width={166} height={35} priority />
+            <PropatiBoxLogo size="sm" variant="horizontal" href={null} />
           </Link>
           <div className="ml-auto"><LocaleSwitcher /></div>
           <button

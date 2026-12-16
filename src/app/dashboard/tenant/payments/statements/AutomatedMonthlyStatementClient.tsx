@@ -19,6 +19,7 @@ import {
   money,
   type TenantFinanceData,
 } from '@/lib/tenant-payments';
+import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 
 export default function AutomatedMonthlyStatementClient({ data }: { data: TenantFinanceData }) {
   const copyText = useTranslations();
@@ -106,7 +107,7 @@ export default function AutomatedMonthlyStatementClient({ data }: { data: Tenant
       <article className="finance-document" aria-label={`Account statement for ${period}`}>
         <div className="finance-document-header">
           <div>
-            <div className="finance-wordmark">PropatiBox</div>
+            <div className="finance-wordmark"><PropatiBoxLogo size="sm" variant="horizontal" href={null} /></div>
             <p className="finance-secondary">Tenant account statement</p>
           </div>
           <div>

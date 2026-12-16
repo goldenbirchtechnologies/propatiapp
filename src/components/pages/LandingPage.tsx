@@ -1,9 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import NextImage from 'next/image';
 import Link from 'next/link';
 import { SignInButton, SignUpButton } from '@clerk/nextjs';
+import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 
 export function LandingPage() {
   const copyText = useTranslations();
@@ -23,20 +23,7 @@ export function LandingPage() {
           <div className="flex items-center justify-between h-full">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2.5">
-              <video
-                src="/brand/Transform_static_logo_into_motion_202608041922.mp4"
-                poster="/brand/propatibox-logo-dark.jpg"
-                autoPlay
-                loop
-                muted
-                playsInline
-                width="40"
-                height="40"
-                className="w-10 h-10 rounded-lg object-cover bg-[#0A0F18]"
-              />
-              <span className="text-2xl font-heading font-bold tracking-tight" style={{ color: 'var(--text)' }}>
-                PropatiBox
-              </span>
+              <PropatiBoxLogo size="sm" variant="horizontal" href={null} />
             </Link>
 
             {/* Desktop Navigation */}
@@ -224,18 +211,7 @@ export function LandingPage() {
           <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div>
               <Link href="/" className="flex items-center gap-2.5 mb-4">
-                <video
-                  src="/brand/Transform_static_logo_into_motion_202608041922.mp4"
-                  poster="/brand/propatibox-logo-dark.jpg"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  width="32"
-                  height="32"
-                  className="w-8 h-8 rounded-lg object-cover bg-[#0A0F18]"
-                />
-                <span className="text-xl font-heading font-bold" style={{ color: 'var(--text)' }}>PropatiBox</span>
+                <PropatiBoxLogo size="sm" variant="horizontal" href={null} />
               </Link>
               <p className="text-sm" style={{ color: 'var(--muted)', lineHeight: 1.6 }}>
                 All your properties in one box for easier visibility and management. Verified properties, stamp duty verification, and secure payments across Nigeria.

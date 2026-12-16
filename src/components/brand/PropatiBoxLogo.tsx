@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import PropatiBoxMinimalistVectorLogo2K20261011112311Mark from './PropatiBoxMinimalistVectorLogo2K20261011112311Mark';
 
 interface PropatiBoxLogoProps {
   variant?: 'horizontal' | 'iconOnly';
@@ -20,51 +21,7 @@ const sizeMap = {
 };
 
 function Icon({ size }: { size: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 64 68"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      {/* House roof - solid blue */}
-      <path d="M32 5 L59 24.5 L55.2 28.2 L32 10.5 L8.8 28.2 L5 24.5 Z" fill="#1565C0" />
-      {/* House body - thick blue walls with gap for key */}
-      <path
-        d="M11.5 27.5 H52.5 V40.8 C52.5 43.2 50.6 45.6 47.4 45.6 H38.5 V38.8 H47.4 C48.4 38.8 49 38 49 37 V27.5 H15 V37 C15 38 15.6 38.8 16.6 38.8 H23.5 V45.6 H16.6 C13.2 45.6 11.5 43.1 11.5 40.8 V27.5 Z"
-        fill="#1565C0"
-      />
-      {/* Right wall darker for depth */}
-      <path d="M38.5 38.8 H47.4 C48.4 38.8 49 38 49 37 V27.5 H52.5 V40.8 C52.5 43.2 50.6 45.6 47.4 45.6 H38.5 V38.8 Z" fill="#0E4DA0" opacity="0.95" />
-      {/* Windows 2x2 */}
-      <rect x="21.5" y="19.2" width="8.2" height="7.2" rx="1.2" fill="#0E4DA0" />
-      <rect x="31.3" y="19.2" width="8.2" height="7.2" rx="1.2" fill="#0E4DA0" />
-      <rect x="21.5" y="27.8" width="8.2" height="7.2" rx="1.2" fill="#0E4DA0" />
-      <rect x="31.3" y="27.8" width="8.2" height="7.2" rx="1.2" fill="#0E4DA0" />
-      {/* Key shaft - lime green, emerges from left-bottom of house */}
-      <path
-        d="M23.5 38.8 V45.6 C20.2 45.6 17.5 48.0 17.5 51.2 C17.5 51.2 17.5 45.6 23.5 45.6 Z"
-        fill="#8CC63F"
-      />
-      {/* Key vertical stem */}
-      <rect x="23.5" y="45.6" width="8.5" height="16.5" rx="2.2" fill="#8CC63F" />
-      {/* Key blade bottom with bitting (3 teeth on right) */}
-      <path
-        d="M23.5 62.1 V63.8 C23.5 65.1 24.1 66.1 25.2 66.7 L28.0 68.0 L30.8 66.7 C31.9 66.1 32.5 65.1 32.5 63.8 V62.1 H23.5 Z
-           M32.5 54.5 L36.8 58.0 L32.5 61.5 Z
-           M32.5 58.0 L36.8 61.5 L32.5 65.0 Z"
-        fill="#8CC63F"
-        stroke="#7AB334"
-        strokeWidth="0.5"
-        strokeLinejoin="round"
-      />
-      {/* Key groove - dark line */}
-      <rect x="27.0" y="48.2" width="1.7" height="15.2" rx="0.85" fill="#111827" />
-    </svg>
-  );
+  return <PropatiBoxMinimalistVectorLogo2K20261011112311Mark size={size} />;
 }
 
 function Wordmark({ height, withTM }: { height: number; withTM?: boolean }) {
@@ -84,7 +41,7 @@ function Wordmark({ height, withTM }: { height: number; withTM?: boolean }) {
         fontWeight="800"
         fontSize="29"
         letterSpacing="-1.4"
-        fill="#8CC63F"
+        fill="#08e109"
       >
         PropatiBox
       </text>
@@ -95,7 +52,7 @@ function Wordmark({ height, withTM }: { height: number; withTM?: boolean }) {
           fontFamily="Inter, ui-sans-serif, sans-serif"
           fontWeight="600"
           fontSize="9"
-          fill="#8CC63F"
+          fill="#08e109"
         >
           TM
         </text>

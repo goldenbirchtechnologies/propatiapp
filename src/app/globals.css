@@ -619,6 +619,98 @@ a:hover {
   100% { background-position: -200% 0; }
 }
 
+/* Brand mark: a restrained liquid-metal pass over the transparent SVG mask. */
+.metallic-paint {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  isolation: isolate;
+  background: var(--metal-background, transparent);
+  transform: rotate(var(--metal-rotation, 0deg)) scale(var(--metal-scale, 1));
+  transform-origin: center;
+}
+
+.metallic-paint-fallback,
+.metallic-paint-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.metallic-paint-fallback {
+  object-fit: contain;
+  opacity: 0;
+}
+
+.metallic-paint-layer {
+  transition: filter 180ms ease;
+}
+
+.metallic-paint-layer-main {
+  background:
+    radial-gradient(ellipse at calc(38% + var(--metal-tilt-x, 0px)) calc(22% + var(--metal-tilt-y, 0px)), rgba(255,255,255,.98) 0 3%, transparent 17%),
+    repeating-linear-gradient(
+      var(--metal-angle, 70deg),
+      #10201a 0%,
+      #c9fff0 8%,
+      var(--metal-color, #fff) 15%,
+      #f8fffb 21%,
+      #234238 29%,
+      #b5ffdf 38%,
+      #0b1a15 48%,
+      var(--metal-color, #fff) 58%,
+      #edfff7 69%,
+      #0c1713 80%,
+      #b7f4d8 91%,
+      #10201a 100%
+    );
+  background-size: 170% 170%, calc(100% + var(--metal-density, 20%)) 100%;
+  background-position: 0 0, 0 0;
+  filter: drop-shadow(0 0 var(--metal-edge-bend, 2px) rgba(8,225,9,.25));
+  animation: metallic-paint-flow var(--metal-speed, 4s) linear infinite;
+}
+
+.metallic-paint-layer-fringe {
+  background: linear-gradient(
+    var(--metal-angle, 70deg),
+    transparent 0%,
+    rgba(0, 255, 155, .72) 42%,
+    rgba(158, 255, 234, .85) 50%,
+    transparent 60%
+  );
+  background-size: 220% 220%;
+  background-position: var(--metal-tilt-x, 0px) var(--metal-tilt-y, 0px);
+  mix-blend-mode: screen;
+  opacity: .32;
+  filter: blur(var(--metal-distortion, 1px)) drop-shadow(var(--metal-dispersion, 3px) 0 rgba(0, 255, 155, .24));
+  animation: metallic-paint-fringe var(--metal-fringe-speed, 4s) ease-in-out infinite alternate;
+}
+
+.metallic-paint-paused .metallic-paint-layer {
+  animation-play-state: paused;
+}
+
+@keyframes metallic-paint-flow {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 100% 100%, 100% 0; }
+}
+
+@keyframes metallic-paint-fringe {
+  from { transform: translate3d(-3%, -1%, 0); }
+  to { transform: translate3d(4%, 2%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metallic-paint-layer { animation-play-state: paused; }
+}
+
+@supports not ((mask-image: url("/brand/propatibox-minimalist-vector-logo-2k-20261011112311.svg"))) {
+  .metallic-paint-fallback { opacity: 1; filter: hue-rotate(80deg) saturate(5); }
+  .metallic-paint-layer { display: none; }
+}
+
 /* Table-row skeleton */
 .skel-table-row {
   display: flex;

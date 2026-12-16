@@ -42,8 +42,8 @@ export default function PressPage() {
     copyText('marketing.pressPay'),
   ];
   const logos = [
-    { label: copyText('discovery.lightBackground'), src: '/brand/propatibox-logo-light.png' },
-    { label: copyText('discovery.darkBackground'), src: '/brand/propatibox-logo-dark.png' },
+    { label: copyText('discovery.lightBackground'), src: '/brand/propatibox-minimalist-vector-logo-2k-20261011112311.svg', className: 'bg-white p-10' },
+    { label: copyText('discovery.darkBackground'), src: '/brand/propatibox-minimalist-vector-logo-2k-20261011112311.svg', className: 'bg-[#07150f] p-10 invert' },
   ];
 
   return (
@@ -106,7 +106,7 @@ export default function PressPage() {
             <div className="flex flex-wrap items-center justify-between gap-x-3">
               <h2 id="assets-title" className={heading}>{copyText('discovery.brandAssets')}</h2>
               <a
-                href="/brand/propatibox-logo.svg"
+                href="/brand/propatibox-minimalist-vector-logo-2k-20261011112311.svg"
                 download
                 className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-semibold text-primary hover:underline hover:underline-offset-4"
               >
@@ -115,7 +115,7 @@ export default function PressPage() {
               </a>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
-              {logos.map(({ label, src }) => (
+              {logos.map(({ label, src, className }) => (
                 <a
                   key={src}
                   href={src}
@@ -123,7 +123,7 @@ export default function PressPage() {
                   aria-label={copyText('marketing.download', { value: label.toLowerCase() })}
                   className="group overflow-hidden rounded-md border border-border text-foreground transition-colors hover:border-primary hover:text-primary"
                 >
-                  <Image src={src} width={1800} height={900} alt="" className="w-full" />
+                  <Image src={src} width={900} height={900} alt="" className={`w-full ${className}`} />
                   <span className="flex items-center justify-between gap-1 border-t border-border px-3 py-3 sm:px-4">
                     <span className="text-xs font-semibold sm:text-sm">
                       {label}

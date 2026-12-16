@@ -8,6 +8,8 @@ import { ArrowRight, Building2, Check, House, KeyRound, UsersRound, Plus } from 
 import { labels, money, plans, price, rolePlans } from '@/lib/plans';
 import { collectionFees } from '@/lib/collection-fees';
 import config from '@/config/platform-config.json';
+import PixelCard from '@/components/PixelCard';
+import pixelCardStyles from '@/components/PixelCard.module.css';
 import styles from './pricing.module.css';
 
 const roles = [
@@ -127,60 +129,85 @@ export default function Pricing({
                     : '/onboarding',
                 });
             return (
-              <article key={id} data-primary={primary}>
-                <h2>{p.name}</h2>
-                <p className={styles.price}>
-                  <strong>{money(price(id, cadence))}</strong>{' '}
-                  {p.monthly ? (tenant ? 'once' : annual ? '/ year' : '/ month') : 'forever'}
-                </p>
-                <p className={styles.note}>
-                  {!p.monthly
-                    ? 'No card required'
-                    : tenant
-                      ? 'Requires an identity check'
-                      : annual
-                        ? 'Save ' + money(p.monthly * 1200 - price(id, cadence)) + ' per year'
-                        : 'Billed monthly'}
-                </p>
-                <Link href={href} className={styles.cta}>
-                  {isSignedIn
-                    ? p.monthly
-                      ? 'Review plan'
-                      : 'View my plan'
-                    : p.monthly
-                      ? 'Choose ' + p.name
-                      : 'Start free'}
-                  <ArrowRight size={16} />
-                </Link>
-                <dl>
-                  {Object.entries(p.limits).map(([key, n]) => (
-                    <div key={key}>
-                      <dt>{labels[key]}</dt>
-                      <dd>{n.toLocaleString('en-NG')}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <ul>
-                  {p.features.map((f) => (
-                    <li key={f}>
-                      <Check size={16} aria-hidden />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                {p.cap > 0 && (
-                  <button
-                    className={styles.estimate}
-                    onClick={() => {
-                      setEstate(id);
-                      document.getElementById('fees')?.scrollIntoView();
-                    }}
-                  >
-                    Estimate {p.feeBps / 100}% fee · {money(p.cap * 100)} cap{' '}
-                    <ArrowRight size={15} />
-                  </button>
-                )}
-              </article>
+              <PixelCard
+                key={id}
+                className={`${pixelCardStyles.subscriptionPixelCard} ${
+                  primary ? pixelCardStyles.subscriptionPixelCardPrimary : ''
+                }`}
+                colors={['#006c49', '#10b981', '#82f5c1']}
+                glowColor="#10b981"
+                shape="square"
+                origin="pointer"
+                gap={8}
+                pixelSize={2}
+                speed={24}
+                revealDuration={650}
+                spotlight={0.35}
+                glow={0.55}
+                opacity={0.48}
+                fade={0.7}
+                trigger="hover"
+                clickPulse
+                intro
+                introDelay={i * 80}
+                radius={16}
+                theme="light"
+              >
+                <article data-primary={primary} className={styles.cardContent}>
+                  <h2>{p.name}</h2>
+                  <p className={styles.price}>
+                    <strong>{money(price(id, cadence))}</strong>{' '}
+                    {p.monthly ? (tenant ? 'once' : annual ? '/ year' : '/ month') : 'forever'}
+                  </p>
+                  <p className={styles.note}>
+                    {!p.monthly
+                      ? 'No card required'
+                      : tenant
+                        ? 'Requires an identity check'
+                        : annual
+                          ? 'Save ' + money(p.monthly * 1200 - price(id, cadence)) + ' per year'
+                          : 'Billed monthly'}
+                  </p>
+                  <Link href={href} className={styles.cta}>
+                    {isSignedIn
+                      ? p.monthly
+                        ? 'Review plan'
+                        : 'View my plan'
+                      : p.monthly
+                        ? 'Choose ' + p.name
+                        : 'Start free'}
+                    <ArrowRight size={16} />
+                  </Link>
+                  <dl>
+                    {Object.entries(p.limits).map(([key, n]) => (
+                      <div key={key}>
+                        <dt>{labels[key]}</dt>
+                        <dd>{n.toLocaleString('en-NG')}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <ul>
+                    {p.features.map((f) => (
+                      <li key={f}>
+                        <Check size={16} aria-hidden />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                  {p.cap > 0 && (
+                    <button
+                      className={styles.estimate}
+                      onClick={() => {
+                        setEstate(id);
+                        document.getElementById('fees')?.scrollIntoView();
+                      }}
+                    >
+                      Estimate {p.feeBps / 100}% fee · {money(p.cap * 100)} cap{' '}
+                      <ArrowRight size={15} />
+                    </button>
+                  )}
+                </article>
+              </PixelCard>
             );
           })}
         </div>

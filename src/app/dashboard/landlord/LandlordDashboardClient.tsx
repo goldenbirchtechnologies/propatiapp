@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import { Activity, Cover, Empty, Panel, SearchBox, Stats, Status, s } from './_portfolio/Workspace';
 import Architecture from './_portfolio/Architecture';
+import AnimatedContent from '@/components/react-bits/AnimatedContent';
+import BlurText from '@/components/react-bits/BlurText';
 import {
   count,
   money,
@@ -248,7 +250,7 @@ export default function LandlordDashboardClient({
   ];
   return (
     <div className={s.workspace}>
-      <header className={s.hero}>
+      <AnimatedContent className={s.hero} distance={24} duration={0.65} blur={6}>
         <div className={s.city}>
           <Architecture panorama />
         </div>
@@ -263,7 +265,10 @@ export default function LandlordDashboardClient({
               timeZone: 'Africa/Lagos',
             })}
           </p>
-          <h1>{copyText('dashboard.welcomeBack')} {name.split(' ')[0]}</h1>
+          <h1>
+            {copyText('dashboard.welcomeBack')}{' '}
+            <BlurText text={name.split(' ')[0]} as="span" delay={60} duration={0.45} direction="top" blur={7} distance={14} />
+          </h1>
           <div className={s.actions}>
             <Link className={s.primary} href={propertiesPath + '/new'}>
               <Plus size={17} />
@@ -275,7 +280,7 @@ export default function LandlordDashboardClient({
             </Link>
           </div>
         </div>
-      </header>
+      </AnimatedContent>
       <Stats
         items={[
           {

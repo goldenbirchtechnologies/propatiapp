@@ -29,6 +29,8 @@ import type { PortfolioEstate } from '@/lib/agent-workspace';
 import { agreementStatusPill, formatDate, naira, nairaCompact } from './agent-stitch';
 import styles from '@/components/agent/workspace/agent.module.css';
 import home from './dashboard.module.css';
+import AnimatedContent from '@/components/react-bits/AnimatedContent';
+import BlurText from '@/components/react-bits/BlurText';
 
 export interface AgentDealRow {
   id: string;
@@ -343,9 +345,12 @@ export default function AgentDashboardClient({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
+      <AnimatedContent className={styles.header} distance={20} duration={0.6} blur={5}>
         <div>
-          <h1>{copyText('dashboard.welcomeBack')} {userName.trim().split(' ')[0]}</h1>
+          <h1>
+            {copyText('dashboard.welcomeBack')}{' '}
+            <BlurText text={userName.trim().split(' ')[0]} as="span" delay={60} duration={0.45} direction="top" blur={7} distance={14} />
+          </h1>
           <div className={styles.meta}>
             <Link href={base + '/verifications'}>
               {agentApproved ? <BadgeCheck size={16} /> : <ShieldCheck size={16} />}
@@ -364,7 +369,7 @@ export default function AgentDashboardClient({
             {copyText('workspace.newAgreement')}
           </Link>
         </div>
-      </header>
+      </AnimatedContent>
 
       <div className={styles.columns}>
         <Link href={base + '/properties'} className={home.portfolio}>

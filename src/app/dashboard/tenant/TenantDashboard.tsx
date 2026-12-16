@@ -6,6 +6,8 @@ import { ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronRight, CreditCard
 import { humanizePaymentType, localDate, localDay, money } from '@/lib/tenant-payments';
 import type { TenantOverview } from './overview';
 import styles from './dashboard.module.css';
+import AnimatedContent from '@/components/react-bits/AnimatedContent';
+import BlurText from '@/components/react-bits/BlurText';
 
 const paymentsPath = '/dashboard/tenant/payments';
 const maintenancePath = '/dashboard/tenant/maintenance';
@@ -23,10 +25,13 @@ function Welcome({ displayName, now, lease }: TenantOverview) {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos',
   });
   return (
-    <header className={styles.welcome}>
+    <AnimatedContent className={styles.welcome} distance={24} duration={0.65} blur={6}>
       <div>
         <time dateTime={localDay(now.toISOString())}><CalendarDays size={15} />{date}</time>
-        <h1>{copyText('dashboard.welcomeBack')} <span>{firstName}</span></h1>
+        <h1>
+          {copyText('dashboard.welcomeBack')}{' '}
+          <BlurText text={firstName} as="span" delay={60} duration={0.45} direction="top" blur={7} distance={14} />
+        </h1>
         <p>
           {lease === undefined ? copyText('dashboard.weCouldnTLoadYourLeaseDetails')
             : lease ? copyText('dashboard.hereSWhatSHappeningWithYourTenancy')
@@ -41,7 +46,7 @@ function Welcome({ displayName, now, lease }: TenantOverview) {
           </Link>
         </div>
       </div>
-    </header>
+    </AnimatedContent>
   );
 }
 

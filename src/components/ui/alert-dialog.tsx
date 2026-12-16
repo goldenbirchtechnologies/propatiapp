@@ -59,7 +59,7 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid max-h-[min(90dvh,32rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-0 overflow-y-auto rounded-[1.125rem] border border-zinc-200/90 bg-popover p-6 text-popover-foreground shadow-[0_8px_30px_rgb(0,0,0,0.14)] duration-200 outline-none data-[size=default]:max-w-[32rem] data-[size=sm]:max-w-[28rem] dark:border-white/[0.10] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 motion-reduce:duration-0",
+          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid max-h-[min(90dvh,32rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-0 overflow-y-auto rounded-xl border border-border/40 bg-white p-7 text-popover-foreground shadow-xl duration-200 outline-none data-[size=default]:max-w-[32rem] data-[size=sm]:max-w-[28rem] dark:border-border/60 dark:bg-neutral-900 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 motion-reduce:duration-0",
           className
         )}
         {...props}
@@ -76,7 +76,7 @@ function AlertDialogHeader({
     <div
       data-slot="alert-dialog-header"
       className={cn(
-        "-mx-6 -mt-6 mb-5 grid grid-rows-[auto_1fr] place-items-center gap-1.5 border-b border-border/70 px-6 py-5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-left sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
+        "mb-5 grid gap-1.5 place-items-start text-left",
         className
       )}
       {...props}
@@ -92,7 +92,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "-mx-6 -mb-6 mt-6 flex flex-col-reverse gap-2 border-t border-border/70 bg-muted/20 px-6 py-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+        "mx-0 mt-0 flex flex-col-reverse justify-end gap-2 bg-transparent px-0 pt-4 pb-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row",
         className
       )}
       {...props}
@@ -124,7 +124,7 @@ function AlertDialogTitle({
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn(
-        "font-heading text-[1.0625rem] font-semibold leading-6 tracking-[-0.01em] text-foreground sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
+        "text-base font-semibold leading-6 text-neutral-900 dark:text-neutral-100",
         className
       )}
       {...props}
@@ -140,7 +140,7 @@ function AlertDialogDescription({
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
       className={cn(
-        "text-[0.8125rem] leading-5 text-balance text-muted-foreground md:text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "text-sm leading-5 text-neutral-600 dark:text-neutral-300 text-balance md:text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}

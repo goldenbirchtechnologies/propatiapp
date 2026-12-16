@@ -13,6 +13,7 @@ export * from './data-table';
 export { Modal, BottomSheet, Drawer, ConfirmDialog } from './modal';
 export * from './dialog';
 export * from './alert-dialog';
+export { default as Dialog3, DestructiveAlertDialog } from './dialog-03';
 export * from './collapsible';
 export * from './scroll-area';
 export * from './progress';

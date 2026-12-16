@@ -1,0 +1,106 @@
+.maskedHeading {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  text-wrap: balance;
+  -webkit-font-smoothing: antialiased;
+}
+
+.measure {
+  color: transparent;
+}
+
+.word {
+  display: inline-block;
+  white-space: pre;
+}
+
+.word:not(:last-child)::after {
+  content: ' ';
+}
+
+.baseline {
+  display: inline-block;
+  width: 0;
+  height: 0;
+}
+
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.reveal {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.clip {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.media {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  will-change: transform, filter;
+}
+
+.tint {
+  position: absolute;
+  inset: 0;
+  display: block;
+  mix-blend-mode: color;
+  pointer-events: none;
+}
+
+.spot {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.spotTone {
+  background: #808080;
+  mix-blend-mode: saturation;
+}
+
+.spotShade {
+  background: #000;
+  opacity: 0.55;
+}
+
+.outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.source {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media {
+    transform: none !important;
+  }
+}

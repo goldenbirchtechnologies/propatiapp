@@ -9,6 +9,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ChevronDown, MapPin, Search, ShieldCheck } from "lucide-react";
 import styles from "./home.module.css";
+import MaskedHeading from "@/components/ui/masked-heading";
+import RotatingText from "@/components/ui/rotating-text";
 
 const categories = [
   { label: "Rent", value: "rent" },
@@ -69,12 +71,46 @@ export default function HeroSection() {
     <section ref={heroRef} className={styles.hero} aria-labelledby="home-heading">
       <div className={styles.heroHeading}>
         <div>
-          <p className={styles.kicker} data-hero-reveal>{copyText('public.aNewPerspectiveOnProperty')}</p>
-          <h1 id="home-heading" data-hero-reveal>
-            {copyText('public.findYourPlace')}
-            <br />
-            <span>{copyText('public.feelAtHome')}</span>
-          </h1>
+          <div className={styles.heroKicker} data-hero-reveal>
+            <p className={styles.kicker}>{copyText('public.aNewPerspectiveOnProperty')}</p>
+            <RotatingText
+              texts={[
+                copyText('public.verifiedHomes'),
+                copyText('public.clearerAgreements'),
+                copyText('public.saferMoves'),
+              ]}
+              effect="slide"
+              direction="up"
+              rotationInterval={3000}
+              staggerDuration={0.02}
+              staggerFrom="last"
+              pauseOnHover
+              mainClassName={styles.rotatingKicker}
+            />
+          </div>
+          <MaskedHeading
+            id="home-heading"
+            className={styles.heroMaskedHeading}
+            text={`${copyText('public.findYourPlace')} ${copyText('public.feelAtHome')}`}
+            mediaType="image"
+            src="/images/home/architecture.webp"
+            fillScale={1.2}
+            parallax={18}
+            drift={8}
+            reveal="rise"
+            trigger="view"
+            spotlight
+            spotlightRadius={180}
+            outline
+            outlineColor="var(--home-ink)"
+            outlineWidth={0.7}
+            align="left"
+            weight={600}
+            tracking={-0.04}
+            lineHeight={1.03}
+            textScale={0.115}
+            data-hero-reveal
+          />
         </div>
         <div className={styles.heroIntro}>
           <p data-hero-reveal>

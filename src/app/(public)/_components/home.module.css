@@ -85,14 +85,35 @@
   gap: 40px;
   padding-bottom: 32px;
 }
-.heroHeading h1 {
+.heroHeading h1,
+.heroMaskedHeading {
   font-size: clamp(48px, 5.3vw, 76px);
   line-height: 1.03;
   letter-spacing: -0.04em;
   font-weight: 600;
 }
-.heroHeading h1 span {
+.heroKicker {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.heroKicker .kicker {
+  margin-bottom: 0;
+}
+.rotatingKicker {
+  color: var(--home-ink);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  min-height: 1.2em;
+}
+.heroMaskedHeading {
+  max-width: 12ch;
   color: var(--home-accent);
+}
+.heroMaskedHeading :global(.masked-heading__measure) {
+  color: transparent;
 }
 .heroIntro {
   max-width: 325px;

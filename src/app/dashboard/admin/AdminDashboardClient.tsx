@@ -9,6 +9,8 @@ import { useUser } from '@clerk/nextjs';
 import { PageHeader, StatCard, StatusBadge, DataTable, Avatar } from '@/components/ui';
 import { ArrowRight, Users, Building2, Shield, DollarSign, AlertTriangle, TrendingUp, Flag } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
+import AnimatedContent from '@/components/react-bits/AnimatedContent';
+import BlurText from '@/components/react-bits/BlurText';
 
 interface UserActivityProps {
   id: string;
@@ -158,20 +160,22 @@ export default function AdminDashboardClient({ userName, userAvatar }: { userNam
 
   return (
     <div className="p-6 space-y-6">
-      <PageHeader
-        title={copyText('dashboard.adminDashboard')}
-        description={copyText('overview.platformOverviewValue', { value: new Date().toLocaleDateString(regionTag, { day: 'numeric', month: 'long', year: 'numeric' }) })}
-        actions={
-          <div className="flex gap-2">
-            <a href="/dashboard/admin/reports" className="inline-flex items-center px-4 py-2 text-sm border border-zinc-200 dark:border-white/[0.08] text-zinc-600 dark:text-zinc-400 rounded-lg hover:text-zinc-900 dark:text-white hover:border-zinc-600 transition-colors">
-              {copyText('workflow.exportReport')}
-            </a>
-            <a href="/dashboard/admin/settings" className="inline-flex items-center px-4 py-2 text-sm bg-primary text-zinc-900 dark:text-white rounded-lg hover:bg-primary transition-colors">
-              {copyText('navigation.settings')}
-            </a>
-          </div>
-        }
-      />
+      <AnimatedContent className="w-full" distance={20} duration={0.6} blur={5}>
+        <PageHeader
+          title={<BlurText text={copyText('dashboard.adminDashboard')} as="span" delay={60} duration={0.45} direction="top" blur={7} distance={14} />}
+          description={copyText('overview.platformOverviewValue', { value: new Date().toLocaleDateString(regionTag, { day: 'numeric', month: 'long', year: 'numeric' }) })}
+          actions={
+            <div className="flex gap-2">
+              <a href="/dashboard/admin/reports" className="inline-flex items-center px-4 py-2 text-sm border border-zinc-200 dark:border-white/[0.08] text-zinc-600 dark:text-zinc-400 rounded-lg hover:text-zinc-900 dark:text-white hover:border-zinc-600 transition-colors">
+                {copyText('workflow.exportReport')}
+              </a>
+              <a href="/dashboard/admin/settings" className="inline-flex items-center px-4 py-2 text-sm bg-primary text-zinc-900 dark:text-white rounded-lg hover:bg-primary transition-colors">
+                {copyText('navigation.settings')}
+              </a>
+            </div>
+          }
+        />
+      </AnimatedContent>
 
       {/* KPIs — every figure is fetched from /api/admin/stats; no trend deltas
           are shown because month-over-month history is not tracked yet. */}

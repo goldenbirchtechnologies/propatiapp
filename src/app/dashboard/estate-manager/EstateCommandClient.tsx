@@ -43,6 +43,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import AnimatedContent from '@/components/react-bits/AnimatedContent';
+import BlurText from '@/components/react-bits/BlurText';
 
 // ─── Design tokens ───────────────────────────────────────────────────────────
 // Estate-manager theme: Sovereign (#006c49 / --accent), elevated surfaces.
@@ -1031,9 +1033,9 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
   return (
     <DashboardShell navigation={ESTATE_MANAGER_NAVIGATION} userRole="estate_manager" userName={userName}>
       <div className="em-dashboard space-y-5">
-        <header className="em-hero">
+        <AnimatedContent className="em-hero" distance={24} duration={0.65} blur={6}>
           <span className="em-kicker"><Building2 size={15} />{organization.name}</span>
-          <h1>{copyText('estateOverview.estateOverview')}</h1>
+          <h1><BlurText text={copyText('estateOverview.estateOverview')} as="span" delay={60} duration={0.45} direction="top" blur={7} distance={14} /></h1>
           <div className="em-actions">
             {data?.permissions.canCreateWorkOrders && <Button onClick={() => { setWorkOrderPriority('medium'); setShowWorkOrderForm(open => !open); }}>
               <Plus size={16} /> {copyText('workflow.order')}
@@ -1051,7 +1053,7 @@ export default function EstateCommandClient({ userName }: { userName: string }) 
                 </DropdownMenuContent>
               </DropdownMenu>}
           </div>
-        </header>
+        </AnimatedContent>
 
         <section className="em-report" aria-label={copyText('estateOverview.dashboardFilters')}>
           <button type="button" className="em-filter-toggle" aria-expanded={reportOpen} aria-controls="report-fields" onClick={() => setReportOpen(!reportOpen)}>

@@ -12,7 +12,7 @@ import { POST as webhook } from '@/app/api/webhook/remita/route';
 import { paymentMode } from '@/lib/stamp-duty';
 const auth = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api-auth', () => ({ withAuth: auth }));
-const demo = 'https://api-demo.systemspecsng.com';
+const demo = 'https://api-gateway.remitademo.net';
 const key = 'sk_test_fixture+-/abc';
 const ok = (data: unknown) => Response.json({ status: '00', data });
 const tax = { billerId: 'T1', billerName: 'Test Revenue Service' };
@@ -56,6 +56,27 @@ describe('RemitaConnect demo', () => {
     expect(report.stampDuty.error).toMatchObject({ reason: 'authentication', httpStatus: 401 });
     expect(report.electricity.ok).toBe(false);
     expect(JSON.stringify(report)).not.toContain(key);
+  });
+  it('reports Remita status 06 as an IP whitelist rejection', async () => {
+    auth.mockResolvedValue({ user: { role: 'admin' } });
+    vi.mocked(fetch).mockImplementation(async () =>
+      Response.json({
+        status: '06',
+        message: 'IpAddress 192.168.10.87 has no access to this resource',
+        data: null,
+      })
+    );
+    const report = await discover(request());
+    expect(report.status).toBe(502);
+    expect(await report.json()).toMatchObject({
+      stampDuty: {
+        error: {
+          reason: 'authentication',
+          gatewayStatus: '06',
+          message: expect.stringContaining('no access'),
+        },
+      },
+    });
   });
   it('uses the tax category as well as names and follows electricity product pagination', async () => {
     vi.mocked(fetch).mockImplementation(async (url, options) => {

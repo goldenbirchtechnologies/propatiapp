@@ -2,17 +2,29 @@ import { z } from 'zod';
 
 // RemitaConnect test credentials belong to this gateway only. Never send them
 // to the first-generation merchant endpoint or follow a gateway redirect.
-const origin = 'https://api-demo.systemspecsng.com';
-const root = origin + '/services/connect-gateway/api/v1';
+// The confirmed demo gateway exposes Connect APIs directly under /api/v1.
+const origin = 'https://api-gateway.remitademo.net';
+const root = origin + '/api/v1';
 
-export function connectDemoConfigured() {
-  const url = (process.env.REMITA_CONNECT_BASE_URL || process.env.REMITA_BASE_URL || '').replace(
+function configuredRoot() {
+  const raw = (process.env.REMITA_CONNECT_BASE_URL || process.env.REMITA_BASE_URL || '').replace(
     /\/+$/,
     ''
   );
+  try {
+    const url = new URL(raw);
+    if (url.origin !== origin || url.search || url.hash) return null;
+    if (url.pathname === '' || url.pathname === '/' || url.pathname === '/api/v1') return root;
+  } catch {
+    /* Configuration is reported by connectDemoConfigured. */
+  }
+  return null;
+}
+
+export function connectDemoConfigured() {
   return (
     process.env.NODE_ENV !== 'production' &&
-    [origin, origin + '/services/connect-gateway', root].includes(url) &&
+    !!configuredRoot() &&
     /^sk_test_\S+$/.test(process.env.REMITA_API_SECRET_KEY ?? '')
   );
 }
@@ -22,7 +34,8 @@ export class ConnectError extends Error {
     readonly reason:
       'configuration' | 'authentication' | 'transport' | 'response' | 'product' | 'mismatch',
     message: string,
-    readonly httpStatus?: number
+    readonly httpStatus?: number,
+    readonly gatewayStatus?: string
   ) {
     super(message);
     this.name = 'ConnectError';
@@ -39,7 +52,7 @@ const amount = z
   .transform(Number)
   .pipe(z.number().finite().nonnegative());
 const rrr = z.string().regex(/^\d{12}$/);
-const envelope = z.object({ status: z.string(), data: z.unknown() });
+const envelope = z.object({ status: z.string(), data: z.unknown(), message: z.string().optional() });
 function invalid() {
   return new ConnectError('response', 'Remita returned an unexpected response.');
 }
@@ -54,7 +67,8 @@ async function request<S extends z.ZodTypeAny>(
   schema: S,
   body?: object
 ): Promise<z.output<S>> {
-  if (!connectDemoConfigured())
+  const requestRoot = configuredRoot();
+  if (!connectDemoConfigured() || !requestRoot)
     throw new ConnectError(
       'configuration',
       'Configure the RemitaConnect demo host and test secret key outside production.'
@@ -62,7 +76,7 @@ async function request<S extends z.ZodTypeAny>(
   let res: Response;
   let payload: unknown;
   try {
-    res = await fetch(root + path, {
+    res = await fetch(requestRoot + path, {
       method: body ? 'POST' : 'GET',
       cache: 'no-store',
       redirect: 'error',
@@ -85,14 +99,36 @@ async function request<S extends z.ZodTypeAny>(
       'Remita rejected the demo credentials. Check the RemitaConnect test key and product access.',
       res.status
     );
+  if (parsed.success && parsed.data.status === '06')
+    throw new ConnectError(
+      'authentication',
+      parsed.data.message || 'Remita rejected the request because this IP is not whitelisted.',
+      res.status,
+      '06'
+    );
   if (!res.ok) throw new ConnectError('response', 'Remita demo request failed.', res.status);
-  if (!parsed.success || parsed.data.status !== '00') throw invalid();
+  if (!parsed.success) throw invalid();
+  if (parsed.data.status !== '00')
+    throw new ConnectError(
+      'response',
+      parsed.data.message
+        ? `Remita returned status ${parsed.data.status}: ${parsed.data.message}`
+        : `Remita returned status ${parsed.data.status}.`,
+      res.status,
+      parsed.data.status
+    );
   const result = schema.safeParse(parsed.data.data);
   if (!result.success) throw invalid();
   return result.data;
 }
 
 const biller = z.object({ billerId: id, billerName: label, billerShortName: z.string().nullish() });
+const billerList = z.array(z.unknown()).transform((rows) =>
+  rows.flatMap((row) => {
+    const parsed = biller.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  })
+);
 const field = z.object({
   variable_name: label,
   required: z.boolean().optional(),
@@ -111,7 +147,7 @@ export const isStampProduct = (name: string) =>
   /\bstamp[\s_-]*dut(?:y|ies)\b|\be[\s-]?stamping\b/i.test(name);
 
 export function getBillers(page: number) {
-  return request('/biller/get-billers?page=' + page + '&size=2000', z.array(biller));
+  return request('/biller/get-billers?page=' + page + '&size=2000', billerList);
 }
 export function getCategories(page: number) {
   return request(
@@ -120,7 +156,7 @@ export function getCategories(page: number) {
   );
 }
 export function getBillersByCategory(categoryId: string) {
-  return request('/biller/get-biller-by-category/' + segment(categoryId), z.array(biller));
+  return request('/biller/get-biller-by-category/' + segment(categoryId), billerList);
 }
 export async function getBillerProducts(billerId: string) {
   const result = await request(

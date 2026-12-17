@@ -82,7 +82,9 @@ export function RemitaCatalogue() {
               </>
             ) : (
               <p>
-                {duty.error.message} {duty.error.httpStatus}
+                {duty.error.message}
+                {duty.error.gatewayStatus ? ` (Remita status ${duty.error.gatewayStatus})` : ''}
+                {duty.error.httpStatus ? ` (HTTP ${duty.error.httpStatus})` : ''}
               </p>
             )}
           </div>
@@ -111,7 +113,9 @@ export function RemitaCatalogue() {
               </>
             ) : (
               <p>
-                {power.error.message} {power.error.httpStatus}
+                {power.error.message}
+                {power.error.gatewayStatus ? ` (Remita status ${power.error.gatewayStatus})` : ''}
+                {power.error.httpStatus ? ` (HTTP ${power.error.httpStatus})` : ''}
               </p>
             )}
           </div>

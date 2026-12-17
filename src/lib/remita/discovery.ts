@@ -31,8 +31,13 @@ async function list<T>(load: (page: number) => Promise<T[]>, size: number) {
 }
 function failure(error: unknown) {
   if (error instanceof ConnectError)
-    return { reason: error.reason, message: error.message, httpStatus: error.httpStatus };
-  return { reason: 'unknown', message: 'Discovery did not finish.' };
+    return {
+      reason: error.reason,
+      message: error.message,
+      httpStatus: error.httpStatus,
+      ...(error.gatewayStatus ? { gatewayStatus: error.gatewayStatus } : {}),
+    };
+  return { reason: 'unknown' as const, message: 'Discovery did not finish.', httpStatus: undefined };
 }
 
 // Limit the fan-out over the provider catalogue. Preserve partial results

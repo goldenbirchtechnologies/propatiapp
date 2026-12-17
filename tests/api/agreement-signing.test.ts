@@ -227,7 +227,7 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
         vi.stubEnv('REMITA_LIVE_ENABLED', 'true');
         if (connect) {
           vi.stubEnv('REMITA_MERCHANT_ID', '');
-          vi.stubEnv('REMITA_CONNECT_BASE_URL', 'https://api-demo.systemspecsng.com');
+          vi.stubEnv('REMITA_CONNECT_BASE_URL', 'https://api-gateway.remitademo.net');
           vi.stubEnv('REMITA_API_SECRET_KEY', 'sk_test_fixture');
           vi.stubEnv('REMITA_CONNECT_STAMP_LIRS', 'demo-tax:tenant-duty');
         }
@@ -236,7 +236,7 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
           amount = 1;
         const gateway = vi.fn(async (url: string, options: RequestInit) => {
           if (connect) {
-            expect(new URL(url).hostname).toBe('api-demo.systemspecsng.com');
+            expect(new URL(url).hostname).toBe('api-gateway.remitademo.net');
             const respond = (data: unknown) => Response.json({ status: '00', data });
             if (url.endsWith('/biller/demo-tax/products'))
               return respond({

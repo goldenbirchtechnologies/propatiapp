@@ -146,6 +146,75 @@ export type Biller = z.infer<typeof biller>;
 export const isStampProduct = (name: string) =>
   /\bstamp[\s_-]*dut(?:y|ies)\b|\be[\s-]?stamping\b/i.test(name);
 
+const vendingValidation = z.object({
+  name: z.string().trim().nullish(),
+  accountNumber: z.string().trim().nullish(),
+  phoneNumber: z.string().trim().nullish(),
+  email: z.string().trim().nullish(),
+  productCode: id,
+  minAmount: amount.nullish(),
+  maxAmount: amount.nullish(),
+  meterNumber: z.string().trim().nullish(),
+  address: z.string().trim().nullish(),
+}).passthrough();
+
+const vendingTransaction = z.object({
+  amount,
+  productCode: id,
+  categoryCode: z.string().trim().nullish(),
+  token: z.string().trim().nullish(),
+  extraTokens: z.unknown().nullish(),
+  unit: amount.nullish(),
+  clientReference: id.nullish(),
+  paymentIdentifier: id.nullish(),
+  status: z.string().trim().nullish(),
+}).passthrough();
+
+export type ConnectVendingValidation = z.infer<typeof vendingValidation>;
+export type ConnectVendingTransaction = z.infer<typeof vendingTransaction>;
+
+const prepaidProducts: Record<string, string> = {
+  ekedc: '101', ikedc: '103', ibedc: '105', eedc: '107', phed: '110', cie: '219',
+  kaedc: '220', aedc: '300', kedco: '302', jedco: '303', spark_meter: '307', apl: '312', bedc: '315',
+};
+const discoAliases: Record<string, string> = {
+  eko: 'ekedc', ikeja: 'ikedc', ibadan: 'ibedc', enugu: 'eedc', ph: 'phed', phedc: 'phed',
+  kaduna: 'kaedc', abuja: 'aedc', kano: 'kedco', jos: 'jedco', sparkmeter: 'spark_meter', aba: 'apl', benin: 'bedc',
+};
+
+/** Return the reviewed Remita prepaid product for a Nigerian DisCo. */
+export function remitaPrepaidProductCode(disco: string | null | undefined) {
+  const key = (disco || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  return prepaidProducts[discoAliases[key] || key] || '';
+}
+
+export function remitaVendingConfigured() {
+  return connectDemoConfigured();
+}
+
+export function validateConnectMeter(productCode: string, accountNumber: string) {
+  return request('/vending/validate', vendingValidation, { productCode, accountNumber });
+}
+
+export function vendConnectElectricity(input: {
+  productCode: string;
+  clientReference: string;
+  amount: number;
+  accountNumber: string;
+  phoneNumber?: string;
+}) {
+  return request('/vending/transactions', vendingTransaction, {
+    productCode: input.productCode,
+    clientReference: input.clientReference,
+    amount: input.amount,
+    data: { accountNumber: input.accountNumber, ...(input.phoneNumber ? { phoneNumber: input.phoneNumber } : {}) },
+  });
+}
+
+export function queryConnectVending(reference: string) {
+  return request('/vending/query-transaction/' + segment(reference), vendingTransaction);
+}
+
 export function getBillers(page: number) {
   return request('/biller/get-billers?page=' + page + '&size=2000', billerList);
 }

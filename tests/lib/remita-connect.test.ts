@@ -6,6 +6,10 @@ import {
   getBillerProducts,
   initiateConnectDuty,
   lookupConnectDuty,
+  queryConnectVending,
+  remitaPrepaidProductCode,
+  validateConnectMeter,
+  vendConnectElectricity,
 } from '@/lib/remita/connect';
 import { POST as discover } from '@/app/api/admin/remita/discover/route';
 import { POST as webhook } from '@/app/api/webhook/remita/route';
@@ -208,5 +212,17 @@ describe('RemitaConnect demo', () => {
       .mockResolvedValueOnce(ok({ ...data, status: 'PAID', billerId: 'other' }));
     expect((await lookupConnectDuty(rrr, 'T1:P1')).paid).toBe(false);
     await expect(lookupConnectDuty(rrr, 'T1:P1')).rejects.toMatchObject({ reason: 'mismatch' });
+  });
+  it('uses the reviewed prepaid product and preserves Remita vending references', async () => {
+    expect(remitaPrepaidProductCode('Ikeja')).toBe('103');
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(ok({ productCode: '103', accountNumber: '45702044269', name: 'Test Customer', minAmount: 500 }))
+      .mockResolvedValueOnce(ok({ productCode: '103', amount: 1000, token: '1234-5678', unit: '10.5', clientReference: 'ORDER-1' }))
+      .mockResolvedValueOnce(ok({ productCode: '103', amount: 1000, token: '1234-5678', unit: '10.5', clientReference: 'ORDER-1' }));
+    await expect(validateConnectMeter('103', '45702044269')).resolves.toMatchObject({ accountNumber: '45702044269' });
+    await expect(vendConnectElectricity({ productCode: '103', clientReference: 'ORDER-1', amount: 1000, accountNumber: '45702044269' })).resolves.toMatchObject({ token: '1234-5678' });
+    await expect(queryConnectVending('ORDER-1')).resolves.toMatchObject({ clientReference: 'ORDER-1' });
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body))).toMatchObject({ productCode: '103', clientReference: 'ORDER-1', data: { accountNumber: '45702044269' } });
   });
 });

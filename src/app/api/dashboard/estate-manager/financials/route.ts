@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { requirePlan } from '@/lib/entitlements';
 
 const SUCCESSFUL_TRANSACTION_STATUSES = new Set(['released']);
 const BILLING_STATUSES = new Set(['draft', 'sent', 'paid', 'overdue']);
@@ -102,10 +103,10 @@ export async function GET(request: NextRequest) {
 
     const ownedOrg = await prisma.organisation.findFirst({
       where: requestedOrgId ? { id: requestedOrgId, ownerId: user.id } : { ownerId: user.id },
-      select: { id: true, name: true },
+      select: { id: true, name: true, ownerId: true },
     });
     const adminRequestedOrg = user.role === 'admin' && requestedOrgId
-      ? await prisma.organisation.findUnique({ where: { id: requestedOrgId }, select: { id: true, name: true } })
+      ? await prisma.organisation.findUnique({ where: { id: requestedOrgId }, select: { id: true, name: true, ownerId: true } })
       : null;
     const membership = ownedOrg
       ? null
@@ -118,7 +119,7 @@ export async function GET(request: NextRequest) {
             scope: true,
             propertyIds: true,
             includeFutureProperties: true,
-            org: { select: { id: true, name: true } },
+            org: { select: { id: true, name: true, ownerId: true } },
           },
         });
     const org = ownedOrg ?? membership?.org ?? adminRequestedOrg ?? null;
@@ -144,6 +145,10 @@ export async function GET(request: NextRequest) {
       : [];
     const hasAllPropertyAccess = user.role === 'admin' || isOrgOwner || membership?.scope === 'future' || Boolean(membership?.includeFutureProperties);
     const statement = searchParams.get('view') === 'statement';
+    if (statement && user.role !== 'admin') {
+      const denied = await requirePlan(org.ownerId, 'ESTATE_GROWTH');
+      if (denied) return denied;
+    }
     if (statement && !isOrgOwner && user.role !== 'admin' && !memberPermissions.includes('view_financial_statements')) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }

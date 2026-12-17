@@ -3,6 +3,7 @@ import { randomBytes } from 'crypto';
 import { MaintenanceStatus, MaintenanceWorkOrderStatus, Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { prisma } from '@/lib/prisma';
 import { orgMaintenanceListingScope } from '@/lib/facility/org-access';
 import { getMaintenanceStaffRecipientIds } from '@/lib/facility/notifications';
@@ -16,6 +17,8 @@ function nextDate(from: Date, months: number) {
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await withAuth(request, ['estate_manager']);
   if (auth instanceof NextResponse) return auth;
+  const denied = await requirePlan(auth.user.id, 'ESTATE_STARTER');
+  if (denied) return denied;
   const { id } = await params;
   try {
     const schedule = await prisma.maintenanceSchedule.findUnique({ where: { id } });

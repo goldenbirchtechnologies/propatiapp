@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse, type AuthenticatedRequest } from '@/lib/api-auth';
 import { createUtilityAllocationSchema } from '@/lib/validators.commercial';
+import { requireFeature } from '@/lib/entitlements';
 
 export async function GET(request: NextRequest) {
   const authResult = await withAuth(request, ['estate_manager', 'tenant', 'admin']);
@@ -9,6 +10,10 @@ export async function GET(request: NextRequest) {
   const { user } = authResult as AuthenticatedRequest;
 
   try {
+    if (user.role === 'estate_manager') {
+      const denied = await requireFeature(user.id, 'estate.utilities');
+      if (denied) return denied;
+    }
     const searchParams = request.nextUrl.searchParams;
     const unitId = searchParams.get('unitId');
     const status = searchParams.get('status');
@@ -59,6 +64,10 @@ export async function POST(request: NextRequest) {
   const { user } = authResult as AuthenticatedRequest;
 
   try {
+    if (user.role === 'estate_manager') {
+      const denied = await requireFeature(user.id, 'estate.utilities');
+      if (denied) return denied;
+    }
     const body = await request.json();
     const validated = createUtilityAllocationSchema.parse(body);
 

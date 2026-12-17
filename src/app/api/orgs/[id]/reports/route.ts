@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { orgMaintenanceListingScope } from '@/lib/facility/org-access';
+import { requirePlan } from '@/lib/entitlements';
 
 export async function GET(
   request: NextRequest,
@@ -28,6 +29,11 @@ export async function GET(
 
     if (!org) {
       return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
+    }
+
+    if (user.role === 'estate_manager') {
+      const denied = await requirePlan(org.ownerId, 'ESTATE_GROWTH');
+      if (denied) return denied;
     }
 
     // Only owner, manager, or accountant can view reports

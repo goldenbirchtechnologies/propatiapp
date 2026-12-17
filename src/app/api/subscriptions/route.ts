@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { change, checkout, effectivePlan, usage, verifyBill } from '@/lib/billing';
+import { requireFeature } from '@/lib/entitlements';
 import { quotaError, BillingError, quote } from '@/lib/plans';
 
 const roles = ['landlord', 'estate_manager', 'tenant', 'agent'] as const;
@@ -168,6 +169,8 @@ export async function POST(request: NextRequest) {
         break;
       case 'boost': {
         if (user.role !== 'agent') throw new BillingError('Agents only.');
+        const denied = await requireFeature(userId, 'agent.boosts');
+        if (denied) return denied;
         await prisma.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT id FROM listings WHERE id=${reference} FOR UPDATE`;
           const now = new Date();

@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { sendAgentInviteEmail } from '@/lib/email';
 import { notifyAgentInviteSent } from '@/lib/notifications';
 import { normalizeAgentPermissions } from '@/lib/agent-permissions';
+import { requireFeature } from '@/lib/entitlements';
 
 const createAgentInviteSchema = z.object({
   email: z.string().email(),
@@ -37,6 +38,10 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
 
     if (user.role === 'landlord' || user.role === 'admin') {
+      if (user.role === 'landlord') {
+        const denied = await requireFeature(user.id, 'landlord.delegated_management');
+        if (denied) return denied;
+      }
       const [invites, total] = await Promise.all([
         prisma.agentInvite.findMany({
           where: { landlordId: user.id },
@@ -91,6 +96,8 @@ export async function POST(request: NextRequest) {
   const { user } = authResult;
 
   try {
+    const denied = await requireFeature(user.id, 'landlord.delegated_management');
+    if (denied) return denied;
     const body = await request.json();
     const validated = createAgentInviteSchema.parse(body);
     const permissions = normalizeAgentPermissions(validated.permissions ?? []);

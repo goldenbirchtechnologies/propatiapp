@@ -1,10 +1,10 @@
-import {requirePlan} from '@/lib/entitlements'
 import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { rentScenarioSchema } from '@/lib/validators';
+import { requireFeature } from '@/lib/entitlements';
 
 /**
  * GET /api/scenarios
@@ -13,11 +13,13 @@ import { rentScenarioSchema } from '@/lib/validators';
  * parameter is taken and one user cannot read another's.
  */
 export async function GET(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['landlord']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   try {
+    const denied = await requireFeature(user.id, 'landlord.revenue_forecasts');
+    if (denied) return denied;
     const scenarios = await prisma.rentScenario.findMany({
       where: { userId: user.id },
       orderBy: { updatedAt: 'desc' },
@@ -41,14 +43,15 @@ export async function GET(request: NextRequest) {
  * verbatim so a saved scenario keeps working after the builder changes.
  */
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['landlord']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   try {
     const body = await request.json();
     const parsed = rentScenarioSchema.parse(body);
-    if(user.role==='landlord'){const denied=await requirePlan(user.id,'LANDLORD_PRO');if(denied)return denied}
+    const denied = await requireFeature(user.id, 'landlord.revenue_forecasts');
+    if (denied) return denied;
 
     const scenario = await prisma.rentScenario.create({
       data: {
@@ -84,7 +87,7 @@ export async function POST(request: NextRequest) {
  * user's id a no-op instead of a 500 or, worse, a successful delete.
  */
 export async function DELETE(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['landlord']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 

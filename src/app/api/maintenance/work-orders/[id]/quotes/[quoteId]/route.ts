@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { prisma } from '@/lib/prisma';
 import { canManageMaintenanceTicket } from '@/lib/facility/tickets';
 
@@ -10,6 +11,10 @@ const decisionSchema = z.object({ decision: z.enum(['accepted', 'rejected']), no
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string; quoteId: string }> }) {
   const auth = await withAuth(request, ['estate_manager', 'landlord', 'agent', 'admin']);
   if (auth instanceof NextResponse) return auth;
+  if (auth.user.role === 'estate_manager') {
+    const denied = await requirePlan(auth.user.id, 'ESTATE_STARTER');
+    if (denied) return denied;
+  }
   const { id, quoteId } = await params;
   try {
     const body = decisionSchema.parse(await request.json());

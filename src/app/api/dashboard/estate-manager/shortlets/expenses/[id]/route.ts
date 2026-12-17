@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { errorResponse, withAuth } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { getScopedShortletListing } from '@/lib/shortlet-finance';
 
 const reviewSchema = z.object({ status: z.enum(['approved', 'rejected']) });
@@ -17,6 +18,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (!expense) return errorResponse('Expense not found.', 404);
     const listing = await getScopedShortletListing(user.id, user.role, expense.listingId);
     if (!listing) return errorResponse('You do not have access to this shortlet expense.', 403);
+    const denied = await requirePlan(listing.orgListings[0]?.org.ownerId ?? listing.ownerId ?? user.id, 'ESTATE_GROWTH');
+    if (denied) return denied;
     if (expense.reconciliationStatus === 'reconciled') return errorResponse('A reconciled expense cannot be changed.', 409);
 
     const reviewed = await prisma.shortletExpense.update({

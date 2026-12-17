@@ -1,6 +1,7 @@
 import { MaintenanceWorkOrderStatus, Prisma } from '@prisma/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { prisma } from '@/lib/prisma';
 import { estateManagerMaintenanceWhere } from '@/lib/facility/org-access';
 
@@ -9,6 +10,8 @@ const validStatuses = Object.values(MaintenanceWorkOrderStatus);
 export async function GET(request: NextRequest) {
   const auth = await withAuth(request, ['estate_manager']);
   if (auth instanceof NextResponse) return auth;
+  const denied = await requirePlan(auth.user.id, 'ESTATE_STARTER');
+  if (denied) return denied;
   try {
     const params = request.nextUrl.searchParams;
     const page = Math.max(1, Math.min(100000, Number(params.get('page')) || 1));

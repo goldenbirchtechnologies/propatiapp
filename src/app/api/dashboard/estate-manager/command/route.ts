@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { planMeetsMinimum } from '@/lib/entitlements';
 import { getOrganisationPlanLimits } from '@/lib/org-property-access';
 
 const OPEN_TICKET_STATUSES = ['open', 'assigned', 'in_progress'];
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
     const planLimits = user.role === 'admin'
       ? null
       : await getOrganisationPlanLimits(org.ownerId);
+    const hasGrowthAccess = user.role === 'admin' || Boolean(planLimits?.planId && planMeetsMinimum(planLimits.planId, 'ESTATE_GROWTH'));
 
     const isOwner = org.ownerId === user.id;
     const membership = user.role === 'estate_manager' && !isOwner
@@ -91,11 +93,12 @@ export async function GET(request: NextRequest) {
     const canViewCommunications = user.role === 'admin' || isOwner || hasPermission('view_communications');
     const canViewMaintenanceDetails = user.role === 'admin' || isOwner || hasPermission('view_maintenance');
     const canViewMaintenance = canViewMaintenanceDetails || hasPermission('view_maintenance_summaries');
-    const canViewShortletOperations = user.role === 'admin' || isOwner || (
+    const canViewShortletOperations = hasGrowthAccess && (user.role === 'admin' || isOwner || (
       membership?.role === 'manager' && hasPermission(
         'manage_property_operations', 'view_operational_reports', 'view_property_performance', 'view_property_performance_reports'
       )
-    );
+    ));
+    const canViewUtilities = hasGrowthAccess && canViewFinance;
     const canCreateWorkOrders = user.role === 'admin' || isOwner || hasPermission('create_maintenance');
     const canManagePortfolio = user.role === 'admin' || isOwner;
     const canViewBusinessVerification = user.role === 'admin' || isOwner;
@@ -192,7 +195,7 @@ export async function GET(request: NextRequest) {
           },
           orderBy: { createdAt: 'desc' },
         }),
-        prisma.utilityAllocation.findMany({
+        canViewUtilities ? prisma.utilityAllocation.findMany({
           where: {
             unit: {
               organizationId: orgId,
@@ -215,7 +218,7 @@ export async function GET(request: NextRequest) {
             createdAt: true,
           },
           orderBy: { createdAt: 'desc' },
-        }),
+        }) : Promise.resolve([]),
         prisma.listing.findMany({
           where: {
             orgListings: { some: { orgId, ...(!hasAllPropertyAccess ? { listingId: { in: allowedListingIds } } : {}) } },
@@ -620,6 +623,7 @@ export async function GET(request: NextRequest) {
           canManagePortfolio,
           canViewBusinessVerification,
           canViewShortletOperations,
+          canViewUtilities,
         },
         shortlets: canViewShortletOperations ? {
           propertyCount: shortletListings.length,
@@ -630,9 +634,9 @@ export async function GET(request: NextRequest) {
           openTurnovers: shortletSummary[4],
         } : null,
         utilities: {
-          totalOpex: canViewFinance ? Math.round(utilityOpex) : null,
-          paidOpex: canViewFinance ? Math.round(utilityOpexPaid) : null,
-          breakdown: canViewFinance ? Object.entries(utilityBreakdown).map(([type, amount]) => ({
+          totalOpex: canViewUtilities ? Math.round(utilityOpex) : null,
+          paidOpex: canViewUtilities ? Math.round(utilityOpexPaid) : null,
+          breakdown: canViewUtilities ? Object.entries(utilityBreakdown).map(([type, amount]) => ({
             type,
             amount: Math.round(amount),
           })) : [],

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { estateListingIds, loadAgentEstate } from '@/lib/agent-workspace';
 import { prisma } from '@/lib/prisma';
+import { requireFeature } from '@/lib/entitlements';
 
 export async function DELETE(
   request: NextRequest,
@@ -21,6 +22,8 @@ export async function DELETE(
       { status: 403 },
     );
   }
+  const denied = await requireFeature(auth.user.id, 'agent.delegated_team');
+  if (denied) return denied;
 
   const listingIds = estateListingIds(estate);
   const listingAssignment = await prisma.agentAssignment.findFirst({

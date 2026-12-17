@@ -42,6 +42,11 @@ export async function GET(request: NextRequest) {
   if (auth instanceof NextResponse) return auth;
   const { user } = auth;
 
+  if (user.role === 'estate_manager') {
+    const denied = await requirePlan(user.id, 'ESTATE_GROWTH');
+    if (denied) return denied;
+  }
+
   try {
     await ensureRemitaElectricityProvider();
     const where = await getElectricityMeterScope(user.id, user.role);

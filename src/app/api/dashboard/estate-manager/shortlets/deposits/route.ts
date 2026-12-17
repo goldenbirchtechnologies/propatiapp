@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { errorResponse, withAuth } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { getScopedShortletListing } from '@/lib/shortlet-finance';
 
 const depositSchema = z.object({
@@ -22,6 +23,8 @@ export async function POST(request: NextRequest) {
     if (!booking) return errorResponse('Reservation not found.', 404);
     const listing = await getScopedShortletListing(user.id, user.role, booking.listingId);
     if (!listing) return errorResponse('You do not have access to this shortlet reservation.', 403);
+    const denied = await requirePlan(listing.orgListings[0]?.org.ownerId ?? listing.ownerId ?? user.id, 'ESTATE_GROWTH');
+    if (denied) return denied;
     const existing = await prisma.shortletSecurityDeposit.findUnique({ where: { bookingId: booking.id }, select: { id: true } });
     if (existing) return errorResponse('A security deposit is already recorded for this reservation.', 409);
 

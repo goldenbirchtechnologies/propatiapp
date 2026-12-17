@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { requireOrganisationPlan } from '@/lib/entitlements';
 import { maintenanceOrgScopes } from '@/lib/facility/org-access';
 
 export async function GET(request: NextRequest) {
@@ -27,6 +28,8 @@ export async function PATCH(request: NextRequest) {
     if (!org || org.ownerId !== auth.user.id) return NextResponse.json({ error: 'Only the organisation owner can change approval limits' }, { status: 403 });
     const membership = await maintenanceOrgScopes(auth.user.id, 'update');
     if (!membership.some(({ orgId }) => orgId === body.orgId)) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    const denied = await requireOrganisationPlan(body.orgId, 'ESTATE_STARTER');
+    if (denied) return denied;
     const updated = await prisma.organisation.update({ where: { id: body.orgId }, data: { maintenanceApprovalThreshold: new Prisma.Decimal(body.maintenanceApprovalThreshold) }, select: { id: true, name: true, maintenanceApprovalThreshold: true } });
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {

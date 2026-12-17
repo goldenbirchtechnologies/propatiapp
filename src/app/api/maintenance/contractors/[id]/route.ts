@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { prisma } from '@/lib/prisma';
 import { orgMaintenanceListingScope } from '@/lib/facility/org-access';
 
@@ -22,6 +23,10 @@ const updateSchema = z.object({
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await withAuth(request, ['estate_manager', 'landlord']);
   if (auth instanceof NextResponse) return auth;
+  if (auth.user.role === 'estate_manager') {
+    const denied = await requirePlan(auth.user.id, 'ESTATE_STARTER');
+    if (denied) return denied;
+  }
   const { id } = await params;
   try {
     const body = updateSchema.parse(await request.json());

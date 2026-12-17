@@ -1,4 +1,5 @@
 import { quotaError } from '@/lib/plans';
+import { requireFeature } from '@/lib/entitlements';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -34,6 +35,8 @@ export async function PATCH(
     if (!isAdmin && !isInvitingLandlord && !isListingOwner) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
+    const denied = await requireFeature(user.id, 'landlord.delegated_management');
+    if (denied) return denied;
 
     const updateData: Record<string, unknown> = {};
     if (typeof body.permissions === 'string' || Array.isArray(body.permissions)) {

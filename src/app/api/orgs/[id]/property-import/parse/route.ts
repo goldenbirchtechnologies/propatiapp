@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { getOrgPropertyAccess } from '@/lib/org-property-access';
+import { requirePlan } from '@/lib/entitlements';
 import { readSheet } from 'read-excel-file/universal';
 import { parse } from 'csv-parse/sync';
 
@@ -30,6 +31,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id } = await params;
   const access = await getOrgPropertyAccess(auth.user, id, 'manage');
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+  if (auth.user.role !== 'admin' && access.org?.ownerId) {
+    const denied = await requirePlan(access.org.ownerId, 'ESTATE_STARTER');
+    if (denied) return denied;
+  }
   try {
     const form = await request.formData();
     const file = form.get('file');

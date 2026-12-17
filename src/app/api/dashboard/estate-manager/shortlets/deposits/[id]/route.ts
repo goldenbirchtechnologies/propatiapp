@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { errorResponse, withAuth } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { getScopedShortletListing } from '@/lib/shortlet-finance';
 
 const reviewSchema = z.object({
@@ -23,6 +24,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (!deposit) return errorResponse('Security deposit not found.', 404);
     const listing = await getScopedShortletListing(user.id, user.role, deposit.listingId);
     if (!listing) return errorResponse('You do not have access to this shortlet deposit.', 403);
+    const denied = await requirePlan(listing.orgListings[0]?.org.ownerId ?? listing.ownerId ?? user.id, 'ESTATE_GROWTH');
+    if (denied) return denied;
     if (deposit.reconciliationStatus === 'reconciled') return errorResponse('A reconciled deposit cannot be changed.', 409);
 
     const deductionAmount = new Prisma.Decimal(input.deductionAmount ?? 0);

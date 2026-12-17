@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { decryptElectricityToken } from '@/lib/electricity/token-vault';
+import { requirePlan } from '@/lib/entitlements';
 import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,10 @@ export async function GET(
   });
   if (!transaction || (auth.user.role !== 'admin' && transaction.purchaserId !== auth.user.id)) {
     return NextResponse.json({ error: 'Transaction not found' }, { status: 404 });
+  }
+  if (auth.user.role === 'estate_manager') {
+    const denied = await requirePlan(auth.user.id, 'ESTATE_GROWTH');
+    if (denied) return denied;
   }
   if (transaction.tokenDeliveryStatus !== 'delivered' || !transaction.tokenCiphertext) {
     return NextResponse.json({ error: 'Token is not available yet' }, { status: 409 });

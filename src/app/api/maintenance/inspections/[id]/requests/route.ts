@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { MaintenanceCategory, MaintenancePriority } from '@prisma/client';
 import { withAuth } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { prisma } from '@/lib/prisma';
 import { canAccessOrgMaintenance } from '@/lib/facility/org-access';
 import { getMaintenanceStaffRecipientIds } from '@/lib/facility/notifications';
@@ -13,6 +14,8 @@ const schema = z.object({ title: z.string().trim().min(5).max(200), description:
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await withAuth(request, ['estate_manager']);
   if (auth instanceof NextResponse) return auth;
+  const denied = await requirePlan(auth.user.id, 'ESTATE_STARTER');
+  if (denied) return denied;
   const { id } = await params;
   try {
     const body = schema.parse(await request.json());

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { getElectricityMeterScope } from '@/lib/electricity/access';
 import { prisma } from '@/lib/prisma';
+import { requirePlan } from '@/lib/entitlements';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,10 @@ export async function POST(
   const auth = await withAuth(request, ['landlord', 'estate_manager', 'admin']);
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
+  if (auth.user.role === 'estate_manager') {
+    const denied = await requirePlan(auth.user.id, 'ESTATE_GROWTH');
+    if (denied) return denied;
+  }
   let input: z.infer<typeof readingSchema>;
   try {
     input = readingSchema.parse(await request.json());

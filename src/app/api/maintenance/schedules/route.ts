@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { requireOrganisationPlan } from '@/lib/entitlements';
 import { maintenanceOrgScopes } from '@/lib/facility/org-access';
 
 const schema = z.object({
@@ -38,6 +39,8 @@ export async function POST(request: NextRequest) {
     const scopes = await maintenanceOrgScopes(auth.user.id, 'create');
     const access = scopes.find(({ orgId }) => orgId === body.orgId);
     if (!access || (!access.scope.all && !access.scope.listingIds.includes(body.listingId))) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    const denied = await requireOrganisationPlan(body.orgId, 'ESTATE_STARTER');
+    if (denied) return denied;
     const listing = await prisma.orgListing.findFirst({ where: { orgId: body.orgId, listingId: body.listingId }, select: { listing: { select: { id: true } } } });
     if (!listing) return NextResponse.json({ error: 'Select a property managed by this organisation' }, { status: 400 });
     if (body.contractorId && !await prisma.maintenanceContractor.findFirst({ where: { id: body.contractorId, orgId: body.orgId, active: true }, select: { id: true } })) return NextResponse.json({ error: 'Contractor is not available to this organisation' }, { status: 400 });

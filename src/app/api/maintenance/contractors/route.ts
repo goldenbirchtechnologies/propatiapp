@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { requireOrganisationPlan } from '@/lib/entitlements';
 import { maintenanceOrgScopes } from '@/lib/facility/org-access';
 
 const contractorSchema = z.object({
@@ -50,6 +51,8 @@ export async function POST(request: NextRequest) {
     const body = contractorSchema.parse(await request.json());
     const scopes = await maintenanceOrgScopes(auth.user.id, 'create');
     if (!scopes.some(({ orgId }) => orgId === body.orgId)) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    const denied = await requireOrganisationPlan(body.orgId, 'ESTATE_STARTER');
+    if (denied) return denied;
     const contractor = await prisma.maintenanceContractor.create({
       data: {
         orgId: body.orgId, businessName: body.businessName, contactName: body.contactName ?? null,

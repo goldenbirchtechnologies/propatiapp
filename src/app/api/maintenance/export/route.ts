@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { prisma } from '@/lib/prisma';
 import { getTicketSlaState } from '@/lib/facility/maintenance';
 import { estateManagerMaintenanceWhere } from '@/lib/facility/org-access';
@@ -14,6 +15,10 @@ function cell(value: unknown) {
 export async function GET(request: NextRequest) {
   const auth = await withAuth(request, ['tenant', 'estate_manager', 'admin']);
   if (auth instanceof NextResponse) return auth;
+  if (auth.user.role === 'estate_manager') {
+    const denied = await requirePlan(auth.user.id, 'ESTATE_STARTER');
+    if (denied) return denied;
+  }
   const scope = auth.user.role === 'estate_manager'
     ? await estateManagerMaintenanceWhere(auth.user.id)
     : auth.user.role === 'tenant'

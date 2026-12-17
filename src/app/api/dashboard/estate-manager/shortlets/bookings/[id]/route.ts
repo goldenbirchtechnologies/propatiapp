@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { getEstateManagerOrganizationIds } from '@/lib/shortlet-management';
 
 const updateSchema = z.object({
@@ -34,12 +35,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         listingId: true,
         checkIn: true,
         checkOut: true,
-        listing: { select: { ownerId: true, orgListings: { select: { orgId: true } } } },
+        listing: { select: { ownerId: true, orgListings: { select: { orgId: true, org: { select: { ownerId: true } } } } } },
       },
     });
     if (!booking) return NextResponse.json({ error: 'Reservation not found.' }, { status: 404 });
     const hasOrganizationAccess = booking.listing.orgListings.some((entry) => organizations.some((organization) => organization.id === entry.orgId));
     if (user.role !== 'admin' && booking.listing.ownerId !== user.id && !hasOrganizationAccess) return NextResponse.json({ error: 'You do not have access to this reservation.' }, { status: 403 });
+    const denied = await requirePlan(booking.listing.orgListings[0]?.org.ownerId ?? booking.listing.ownerId ?? user.id, 'ESTATE_GROWTH');
+    if (denied) return denied;
     if (booking.status === nextStatus) return NextResponse.json({ success: true, status: nextStatus });
     if (user.role !== 'admin' && !transitions[booking.status]?.includes(nextStatus)) return NextResponse.json({ error: `A ${booking.status} reservation cannot be changed to ${nextStatus}.` }, { status: 409 });
     if (nextStatus === 'checked_in' && booking.paymentStatus !== 'paid') return NextResponse.json({ error: 'Payment must be verified before check-in.' }, { status: 409 });

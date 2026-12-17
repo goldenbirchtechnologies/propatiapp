@@ -1,8 +1,9 @@
-import {requirePlan} from '@/lib/entitlements'
+import { requirePlan } from '@/lib/entitlements';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getReportData, buildCSV, buildPDFBuffer } from '@/lib/reports-service';
+import { prisma } from '@/lib/prisma';
 
 // ── Validation ───────────────────────────────────────────────────────────────
 
@@ -19,7 +20,7 @@ const reportExportSchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['landlord', 'estate_manager', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
@@ -28,7 +29,17 @@ export async function GET(request: NextRequest) {
     const raw = Object.fromEntries(searchParams.entries());
 
     const validated = reportExportSchema.parse(raw);
-    if(user.role==='landlord'){const denied=await requirePlan(user.id,'LANDLORD_PRO');if(denied)return denied}
+    if (user.role === 'landlord') {
+      const denied = await requirePlan(user.id, 'LANDLORD_PRO');
+      if (denied) return denied;
+    }
+    if (user.role === 'estate_manager') {
+      const ownerId = validated.orgId
+        ? (await prisma.organisation.findUnique({ where: { id: validated.orgId }, select: { ownerId: true } }))?.ownerId
+        : user.id;
+      const denied = await requirePlan(ownerId ?? user.id, 'ESTATE_GROWTH');
+      if (denied) return denied;
+    }
 
     const fromDate = new Date(validated.from);
     const toDate = new Date(validated.to);

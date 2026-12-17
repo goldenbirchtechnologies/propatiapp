@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
+import { requirePlan } from '@/lib/entitlements';
 import { prisma } from '@/lib/prisma';
 import { maintenanceOrgScopes } from '@/lib/facility/org-access';
 
 export async function GET(request: NextRequest) {
   const auth = await withAuth(request, ['estate_manager']);
   if (auth instanceof NextResponse) return auth;
+  const denied = await requirePlan(auth.user.id, 'ESTATE_STARTER');
+  if (denied) return denied;
   try {
     const scopes = await maintenanceOrgScopes(auth.user.id, 'view');
     const OR = scopes.flatMap(({ orgId, scope }) => scope.all ? [{ organizationId: orgId }] : scope.listingIds.length ? [{ organizationId: orgId, estateListingId: { in: scope.listingIds } }] : []);

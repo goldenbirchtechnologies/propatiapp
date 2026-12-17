@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { createElectricityPurchase, ElectricityServiceError } from '@/lib/electricity/service';
+import { requirePlan } from '@/lib/entitlements';
 
 const purchaseSchema = z.object({
   meterId: z.string().trim().min(1).max(100),
@@ -12,6 +13,10 @@ const purchaseSchema = z.object({
 export async function POST(request: NextRequest) {
   const auth = await withAuth(request, ['tenant', 'landlord', 'agent', 'estate_manager', 'admin']);
   if (auth instanceof NextResponse) return auth;
+  if (auth.user.role === 'estate_manager') {
+    const denied = await requirePlan(auth.user.id, 'ESTATE_GROWTH');
+    if (denied) return denied;
+  }
   try {
     const input = purchaseSchema.parse(await request.json());
     const result = await createElectricityPurchase({ meterId: input.meterId, amount: input.amount, idempotencyKey: input.idempotencyKey, user: auth.user });

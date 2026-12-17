@@ -28,6 +28,10 @@ export async function confirmPaystackPayment(raw: Record<string, unknown>) {
           payee: { select: { id: true, fullName: true, role: true } },
           agent: { select: { id: true, fullName: true, role: true } },
           listing: { select: { title: true } },
+          agreements: {
+            select: { id: true, tenantId: true, landlordId: true },
+            take: 1,
+          },
         },
       });
       if (!payment) throw new Error('Payment has not been recorded yet.');
@@ -82,9 +86,35 @@ export async function confirmPaystackPayment(raw: Record<string, unknown>) {
       }
       await reconcilePaidInvoice(payment.id, tx);
 
+      if (payment.type === 'caution') {
+        const agreement = payment.agreements[0];
+        if (!agreement || agreement.tenantId !== payment.payerId || agreement.landlordId !== payment.payeeId) {
+          throw new Error('Caution deposit is not linked to the correct tenancy agreement.');
+        }
+        await tx.tenancySecurityDeposit.upsert({
+          where: { transactionId: payment.id },
+          update: {
+            amount: payment.amount,
+            status: 'held',
+            currency: charge.currency,
+            tenantId: payment.payerId,
+            landlordId: payment.payeeId,
+          },
+          create: {
+            agreementId: agreement.id,
+            transactionId: payment.id,
+            tenantId: payment.payerId,
+            landlordId: payment.payeeId,
+            amount: payment.amount,
+            currency: charge.currency,
+            status: 'held',
+          },
+        });
+      }
+
       const splits: { userId: string; minor: number; type: WalletTransactionType; flow: string }[] =
         [];
-      if (metadata.walletDeposit === true && typeof metadata.userId === 'string') {
+      if (payment.type !== 'caution' && metadata.walletDeposit === true && typeof metadata.userId === 'string') {
         if (metadata.userId !== payment.payerId) throw new Error('Wallet deposit owner mismatch.');
         splits.push({
           userId: payment.payerId,
@@ -92,7 +122,7 @@ export async function confirmPaystackPayment(raw: Record<string, unknown>) {
           type: 'deposit',
           flow: 'wallet_deposit',
         });
-      } else {
+      } else if (payment.type !== 'caution') {
         const payee =
           metadata.collectionType === 'managed' && typeof metadata.managedById === 'string'
             ? metadata.managedById

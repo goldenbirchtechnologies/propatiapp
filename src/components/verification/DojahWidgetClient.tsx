@@ -20,7 +20,6 @@ export interface DojahWidgetClientProps {
 
 export default function DojahWidgetClient({
   type = 'custom',
-  widgetId,
   referenceId: controlledReferenceId,
   userData,
   metadata,
@@ -33,10 +32,14 @@ export default function DojahWidgetClient({
   const [scriptError, setScriptError] = useState<string | null>(null);
   const connectRef = useRef<unknown>(null);
   const referenceIdRef = useRef<string | null>(controlledReferenceId || null);
+  const statusRef = useRef<'idle' | 'launching' | 'open' | 'completed' | 'failed'>('idle');
 
-  const resolvedWidgetId = widgetId || process.env.NEXT_PUBLIC_DOJAH_WIDGET_ID;
   const appId = process.env.NEXT_PUBLIC_DOJAH_APP_ID;
   const publicKey = process.env.NEXT_PUBLIC_DOJAH_PUBLIC_KEY;
+
+  useEffect(() => {
+    statusRef.current = statusState;
+  }, [statusState]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -75,22 +78,22 @@ export default function DojahWidgetClient({
     };
   }, []);
 
-  const createConnectInstance = () => {
+  const createConnectInstance = (serverWidgetId: string, serverType: DojahWidgetClientProps['type']) => {
     const w = window as unknown as Record<string, unknown>;
     const Connect = (w.Connect || w.Dojah) as { new (options: Record<string, unknown>): unknown } | undefined;
     if (!Connect) {
       setScriptError('Dojah widget not available — refresh and try again');
       return;
     }
-    if (!resolvedWidgetId || !appId || !publicKey || !referenceIdRef.current) return;
+    if (!serverWidgetId || !appId || !publicKey || !referenceIdRef.current) return;
 
     try {
       connectRef.current = new Connect({
         app_id: appId,
         p_key: publicKey,
-        type,
+        type: serverType || 'custom',
         reference_id: referenceIdRef.current,
-        widget_id: resolvedWidgetId,
+        widget_id: serverWidgetId,
         user_data: userData || {},
         metadata: {
           verification_policy: 'liveness_optional',
@@ -98,14 +101,16 @@ export default function DojahWidgetClient({
           user_id: referenceIdRef.current,
         },
         config: {
-          widget_id: resolvedWidgetId,
+          widget_id: serverWidgetId,
         },
         embed: false,
         onSuccess: (response: Record<string, unknown>) => {
+          statusRef.current = 'completed';
           setStatusState('completed');
           onComplete?.({ success: true, referenceId: referenceIdRef.current ?? undefined, data: response as Record<string, unknown> });
         },
         onError: (err: Record<string, unknown>) => {
+          statusRef.current = 'failed';
           setStatusState('failed');
           const message =
             (err && typeof err === 'object' && 'message' in err && typeof (err as Record<string, unknown>).message === 'string')
@@ -115,7 +120,8 @@ export default function DojahWidgetClient({
           onComplete?.({ success: false, error: message, referenceId: referenceIdRef.current ?? undefined });
         },
         onClose: () => {
-          if (statusState === 'completed') return;
+          if (statusRef.current === 'completed') return;
+          statusRef.current = 'idle';
           setStatusState('idle');
         },
       });
@@ -123,11 +129,6 @@ export default function DojahWidgetClient({
       setError(e instanceof Error ? e.message : 'Failed to initialize widget');
     }
   };
-
-  useEffect(() => {
-    if (!scriptReady) return;
-    createConnectInstance();
-  }, [scriptReady]);
 
   const startVerification = async () => {
     setStatusState('launching');
@@ -138,17 +139,13 @@ export default function DojahWidgetClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          type,
-          widgetId: resolvedWidgetId,
-          referenceId: controlledReferenceId,
-          userData,
           metadata: { verification_policy: 'liveness_optional', ...metadata },
         }),
       });
 
       const result = (await res.json().catch(() => ({ success: false }))) as {
         success: boolean;
-        data?: { referenceId?: string };
+        data?: { referenceId?: string; widgetId?: string; type?: DojahWidgetClientProps['type'] };
         error?: string;
       };
 
@@ -164,9 +161,12 @@ export default function DojahWidgetClient({
         throw new Error('Missing reference ID');
       }
 
-      if (!connectRef.current) {
-        createConnectInstance();
+      if (!result.data?.widgetId) {
+        throw new Error('Missing Dojah role workflow');
       }
+
+      connectRef.current = null;
+      createConnectInstance(result.data.widgetId, result.data.type || 'custom');
 
       const connect = connectRef.current as { setup: () => void; open: () => void } | undefined;
       if (!connect) {

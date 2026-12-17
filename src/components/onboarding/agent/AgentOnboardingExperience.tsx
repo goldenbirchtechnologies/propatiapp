@@ -3001,11 +3001,9 @@ function VerificationStep({
             {!identityVerified ? (
               <div className="mt-3">
                 <DojahWidgetClient
-                  type="identification"
-                  widgetId={process.env.NEXT_PUBLIC_DOJAH_AGENT_WIDGET_ID}
+                  type="custom"
                   metadata={{
                     purpose: 'agent_onboarding_identity',
-                    role: 'agent',
                     liveness: 'optional',
                   }}
                   triggerLabel={identityBusy ? 'Confirming verification…' : 'Verify securely with Dojah'}

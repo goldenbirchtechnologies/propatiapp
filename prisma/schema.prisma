@@ -827,6 +827,8 @@ model User {
   reconciledShortletExpenses       ShortletExpense[]              @relation("ShortletExpenseReconciledBy")
   shortletSecurityDeposits         ShortletSecurityDeposit[]      @relation("ShortletDepositGuest")
   reviewedShortletDeposits         ShortletSecurityDeposit[]      @relation("ShortletDepositReviewer")
+  tenancyDepositsAsTenant          TenancySecurityDeposit[]       @relation("TenancyDepositTenant")
+  tenancyDepositsAsLandlord        TenancySecurityDeposit[]       @relation("TenancyDepositLandlord")
   createdShortletCommissionRules   ShortletCommissionRule[]       @relation("ShortletCommissionRuleCreator")
   ownedShortletCommissionRules     ShortletCommissionRule[]       @relation("ShortletCommissionRuleOwner")
   ownedShortletSettlements         ShortletOwnerSettlement[]      @relation("ShortletSettlementOwner")
@@ -1631,6 +1633,7 @@ model Transaction {
   utilityAllocations      UtilityAllocation[]
   supportTickets          SupportTicket[]
   shortletSecurityDeposit ShortletSecurityDeposit?
+  tenancySecurityDeposit  TenancySecurityDeposit?
   escrowTransfers         EscrowTransfer[]
   stampDutyEscrow         StampDuty?               @relation("StampDutyEscrowTransaction")
 
@@ -1707,27 +1710,64 @@ model Agreement {
   integrityChainHash String?             @map("integrity_chain_hash")
   lockedBy           String?             @map("locked_by")
 
-  listing             Listing                       @relation(fields: [listingId], references: [id])
-  landlord            User                          @relation("AgreementLandlord", fields: [landlordId], references: [id])
-  tenant              User                          @relation("AgreementTenant", fields: [tenantId], references: [id])
-  agent               User?                         @relation("AgreementAgent", fields: [agentId], references: [id])
-  signatures          AgreementSignature[]
-  signingFile         AgreementSigningFile?
-  transactions        Transaction[]                 @relation("TransactionAgreements")
-  rentSchedule        RentSchedule[]
-  stampDuty           StampDuty?
-  invoices            Invoice[]
-  country             Country?                      @relation(fields: [countryId], references: [code])
-  jurisdiction        Jurisdiction?                 @relation(fields: [jurisdictionId], references: [id])
-  legalMatters        LegalMatter[]
-  agentReviews        AgentReview[]
-  autoPayMandates     AutoPayMandate[]
-  supportTickets      SupportTicket[]
-  auditEvents         AgreementAuditEvent[]
-  signatureChallenges AgreementSignatureChallenge[]
-  evidenceCertificate AgreementEvidenceCertificate?
+  listing                Listing                       @relation(fields: [listingId], references: [id])
+  landlord               User                          @relation("AgreementLandlord", fields: [landlordId], references: [id])
+  tenant                 User                          @relation("AgreementTenant", fields: [tenantId], references: [id])
+  agent                  User?                         @relation("AgreementAgent", fields: [agentId], references: [id])
+  signatures             AgreementSignature[]
+  signingFile            AgreementSigningFile?
+  transactions           Transaction[]                 @relation("TransactionAgreements")
+  rentSchedule           RentSchedule[]
+  stampDuty              StampDuty?
+  invoices               Invoice[]
+  country                Country?                      @relation(fields: [countryId], references: [code])
+  jurisdiction           Jurisdiction?                 @relation(fields: [jurisdictionId], references: [id])
+  legalMatters           LegalMatter[]
+  agentReviews           AgentReview[]
+  autoPayMandates        AutoPayMandate[]
+  supportTickets         SupportTicket[]
+  auditEvents            AgreementAuditEvent[]
+  signatureChallenges    AgreementSignatureChallenge[]
+  evidenceCertificate    AgreementEvidenceCertificate?
+  tenancySecurityDeposit TenancySecurityDeposit?
 
   @@map("agreements")
+}
+
+/// Long-term caution deposits are segregated from ordinary wallet balances.
+/// The original payment remains in escrow until a provider refund is settled.
+/// Do not add raw BVN, NIN, TIN, card or bank data to this model.
+model TenancySecurityDeposit {
+  id                      String    @id @default(cuid())
+  agreementId             String    @unique @map("agreement_id")
+  transactionId           String    @unique @map("transaction_id")
+  tenantId                String    @map("tenant_id")
+  landlordId              String    @map("landlord_id")
+  amount                  BigInt
+  refundAmount            BigInt    @default(0) @map("refund_amount")
+  refundedAmount          BigInt    @default(0) @map("refunded_amount")
+  deductionAmount         BigInt    @default(0) @map("deduction_amount")
+  currency                String    @default("NGN")
+  status                  String    @default("held") @db.VarChar(40)
+  refundReason            String?   @map("refund_reason")
+  failureReason           String?   @map("failure_reason")
+  providerRefundReference String?   @unique @map("provider_refund_reference") @db.VarChar(160)
+  providerRefundId        String?   @unique @map("provider_refund_id") @db.VarChar(160)
+  providerRefundStatus    String?   @map("provider_refund_status") @db.VarChar(40)
+  refundRequestedAt       DateTime? @map("refund_requested_at")
+  refundInitiatedAt       DateTime? @map("refund_initiated_at")
+  refundedAt              DateTime? @map("refunded_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  agreement   Agreement   @relation(fields: [agreementId], references: [id], onDelete: Restrict)
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  tenant      User        @relation("TenancyDepositTenant", fields: [tenantId], references: [id], onDelete: Restrict)
+  landlord    User        @relation("TenancyDepositLandlord", fields: [landlordId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status], map: "idx_tenancy_deposits_tenant_status")
+  @@index([landlordId, status], map: "idx_tenancy_deposits_landlord_status")
+  @@map("tenancy_security_deposits")
 }
 
 // Separate relations keep binary data out of ordinary agreement and document queries.

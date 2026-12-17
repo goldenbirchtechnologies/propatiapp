@@ -24,6 +24,20 @@ export default async function TenantAgreementDetailPage({ params }: { params: Pr
         agent: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true } },
         signatures: { select: { id: true, signerId:true, role: true, signedAt: true, consentText: true, checksum: true } },
         transactions: { select: { id: true, type: true, amount: true, status: true, createdAt: true } },
+        tenancySecurityDeposit: {
+          select: {
+            id: true,
+            amount: true,
+            refundAmount: true,
+            refundedAmount: true,
+            deductionAmount: true,
+            status: true,
+            refundReason: true,
+            refundRequestedAt: true,
+            refundInitiatedAt: true,
+            refundedAt: true,
+          },
+        },
         rentSchedule: true,
         stampDuty: true,
       },
@@ -86,6 +100,20 @@ export default async function TenantAgreementDetailPage({ params }: { params: Pr
       status: t.status,
       createdAt: t.createdAt.toISOString(),
     })),
+    tenancyDeposit: agreement.tenancySecurityDeposit
+      ? {
+          id: agreement.tenancySecurityDeposit.id,
+          amount: Number(agreement.tenancySecurityDeposit.amount) / 100,
+          refundAmount: Number(agreement.tenancySecurityDeposit.refundAmount) / 100,
+          refundedAmount: Number(agreement.tenancySecurityDeposit.refundedAmount) / 100,
+          deductionAmount: Number(agreement.tenancySecurityDeposit.deductionAmount) / 100,
+          status: agreement.tenancySecurityDeposit.status,
+          refundReason: agreement.tenancySecurityDeposit.refundReason,
+          refundRequestedAt: agreement.tenancySecurityDeposit.refundRequestedAt?.toISOString() ?? null,
+          refundInitiatedAt: agreement.tenancySecurityDeposit.refundInitiatedAt?.toISOString() ?? null,
+          refundedAt: agreement.tenancySecurityDeposit.refundedAt?.toISOString() ?? null,
+        }
+      : null,
     rentSchedule: (agreement.rentSchedule || []).map((r: { id: string; dueDate: string; amount: any; status: string }) => ({
       id: r.id,
       dueDate: r.dueDate,

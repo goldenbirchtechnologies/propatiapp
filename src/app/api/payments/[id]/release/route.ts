@@ -39,6 +39,13 @@ export async function POST(
       return NextResponse.json({ error: 'Transaction not found' }, { status: 404 });
     }
 
+    if (transaction.type === 'caution') {
+      return NextResponse.json(
+        { error: 'Caution deposits are ring-fenced. Use /api/tenancy-deposits/[id]/request-refund and approve-refund.' },
+        { status: 409 },
+      );
+    }
+
     // Check permissions
     const canRelease =
       user.role === 'admin' ||

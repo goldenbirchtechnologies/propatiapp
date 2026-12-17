@@ -14,6 +14,7 @@ import { AgreementStatusBadge } from '@/components/agreements/agreement-status-b
 import { RentScheduleTable, type RentScheduleEntry } from '@/components/agreements/rent-schedule-table';
 import { StampDutyWidget } from '@/components/agreements/stamp-duty-widget';
 import { useToast } from '@/hooks/use-toast';
+import TenancyDepositReview from '@/components/agreements/TenancyDepositReview';
 
 export default function AgreementDetailClient() {
   const copyText = useTranslations();
@@ -327,6 +328,7 @@ export default function AgreementDetailClient() {
           <StampDutyWidget agreementId={agreement.id} />
         </div>
       )}
+      <TenancyDepositReview agreementId={agreement.id} role={role} />
 
       {/* Timeline */}
       <div className="glass-card rounded-xl p-6">

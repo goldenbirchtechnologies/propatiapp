@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
       landlordId: string;
       agentId: string | null;
       rentAmount: unknown;
+      cautionDeposit: unknown;
       listingId: string;
     } | null = null;
     if (validated.agreementId) {
@@ -62,6 +63,7 @@ export async function POST(request: NextRequest) {
           landlordId: true,
           agentId: true,
           rentAmount: true,
+          cautionDeposit: true,
           listingId: true,
         },
       });
@@ -86,6 +88,24 @@ export async function POST(request: NextRequest) {
         ].includes(agreement.status)
       ) {
         return NextResponse.json({ error: 'Agreement not ready for payment' }, { status: 400 });
+      }
+      if (agreement.landlordId !== listing.ownerId) {
+        return NextResponse.json({ error: 'Agreement landlord does not match the listing owner' }, { status: 400 });
+      }
+    }
+
+    if (validated.type === 'caution') {
+      if (!agreement) {
+        return NextResponse.json(
+          { error: 'A signed tenancy agreement is required before paying a caution deposit' },
+          { status: 400 },
+        );
+      }
+      if (agreement.status !== 'fully_signed') {
+        return NextResponse.json(
+          { error: 'The tenancy agreement must be fully signed before paying a caution deposit' },
+          { status: 400 },
+        );
       }
     }
 
@@ -153,7 +173,7 @@ export async function POST(request: NextRequest) {
     if (validated.type !== 'short_let') {
       const expected =
         validated.type === 'caution'
-          ? listing.cautionDeposit
+          ? (agreement?.cautionDeposit ?? listing.cautionDeposit)
           : (agreement?.rentAmount ?? listing.price);
       const expectedTotal = Math.round(Number(expected) * 100) + (validated.type === 'rent' ? stampDutyKobo : 0);
       if (amountKobo !== expectedTotal)

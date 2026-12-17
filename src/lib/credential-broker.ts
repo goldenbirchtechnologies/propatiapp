@@ -152,7 +152,7 @@ export async function hasVerifiedCredentialForParty(userId: string, type: Creden
   return Boolean(row && (!row.expiresAt || row.expiresAt > new Date()));
 }
 
-function findCredentialInPayload(value: unknown, type: CredentialType): string | undefined {
+export function findCredentialInPayload(value: unknown, type: CredentialType): string | undefined {
   const keys = type === 'bvn'
     ? new Set(['bvn', 'bank_verification_number'])
     : type === 'tin'
@@ -203,18 +203,36 @@ export async function resolveTransientCredential(params: {
     return { value: normalizeCredential(params.suppliedValue) };
   }
 
-  const kyc = await prisma.userKyc.findUnique({
-    where: { userId: params.userId },
-    select: { dojahRef: true },
-  });
-  if (!kyc?.dojahRef) throw new Error(`No Dojah reference is available for ${params.type.toUpperCase()} retrieval.`);
+  const [kyc, verifiedCredential] = await Promise.all([
+    prisma.userKyc.findUnique({
+      where: { userId: params.userId },
+      select: { dojahRef: true },
+    }),
+    prisma.verifiedCredential.findFirst({
+      where: {
+        userId: params.userId,
+        type: asCredentialType(params.type),
+        status: KycStatus.approved,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
+      orderBy: { verifiedAt: 'desc' },
+      select: { providerReference: true },
+    }),
+  ]);
 
-  const details = await getDojahService().getVerificationDetails(kyc.dojahRef);
-  if (!details.success) throw new Error(`Dojah did not return a usable ${params.type.toUpperCase()} verification.`);
-  const value = findCredentialInPayload(details.data, params.type);
-  if (!value) throw new Error(`The Dojah verification response did not include a ${params.type.toUpperCase()} value.`);
+  const references = Array.from(new Set([verifiedCredential?.providerReference, kyc?.dojahRef].filter(Boolean))) as string[];
+  if (!references.length) throw new Error(`No Dojah reference is available for ${params.type.toUpperCase()} retrieval.`);
 
-  return { value: normalizeCredential(value), providerReference: params.type === 'bvn' ? kyc.dojahRef : undefined };
+  for (const reference of references) {
+    const details = await getDojahService().getVerificationDetails(reference);
+    if (!details.success) continue;
+    const value = findCredentialInPayload(details.data, params.type);
+    if (value) {
+      return { value: normalizeCredential(value), providerReference: reference };
+    }
+  }
+
+  throw new Error(`The Dojah verification response did not include a ${params.type.toUpperCase()} value.`);
 }
 
 /** A deterministic hash useful for payload/audit correlation without data leakage. */

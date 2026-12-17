@@ -11,6 +11,7 @@ import { canCheckStatus } from '@/lib/tenant-wallet';
 import { settleWalletPayment } from '@/lib/wallet-payments';
 import { jsonRecord } from '@/lib/tenant-payments';
 import { confirmElectricityPayment, failElectricityPayment } from '@/lib/electricity/service';
+import { reconcileTenancyDepositRefund } from '@/lib/tenancy-deposits';
 
 const chargeSchema = z.object({
   reference: z.string().min(1), amount: z.number().int().nonnegative(),
@@ -108,6 +109,13 @@ export async function POST(request: NextRequest) {
         break;
       case 'charge.dispute.resolve':
         await handleDisputeResolve(event.data);
+        break;
+      case 'refund.pending':
+      case 'refund.processing':
+      case 'refund.needs-attention':
+      case 'refund.failed':
+      case 'refund.processed':
+        await reconcileTenancyDepositRefund(event.event, event.data || {});
         break;
       case 'subscription.create':
       case 'subscription.disable':

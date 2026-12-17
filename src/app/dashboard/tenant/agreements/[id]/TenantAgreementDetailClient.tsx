@@ -1,6 +1,7 @@
 'use client';
 
 import { StampDutyWidget } from '@/components/agreements/stamp-duty-widget';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { FileText, Home, User, ShieldCheck, Scale, Download, Printer, Gavel, Building2, Fingerprint, Lock, Receipt, Folder, CheckCircle2, Clock, Pen } from 'lucide-react';
@@ -45,6 +46,18 @@ type Agreement = {
   parties: {name:string;role:string;id?:string}[];
   signatures: { id: string; signerId:string; role: string; signedAt: string; consentText: string | null; checksum: string | null }[];
   transactions: { id: string; type: string; amount: number; status: string; createdAt: string }[];
+  tenancyDeposit: {
+    id: string;
+    amount: number;
+    refundAmount: number;
+    refundedAmount: number;
+    deductionAmount: number;
+    status: string;
+    refundReason: string | null;
+    refundRequestedAt: string | null;
+    refundInitiatedAt: string | null;
+    refundedAt: string | null;
+  } | null;
   rentSchedule: { id: string; dueDate: string; amount: number; status: string }[];
   stampDuty: { amount: number; status: string; certificateNumber: string | null; remitaRrr: string | null } | null;
 };
@@ -56,11 +69,34 @@ const STATUS_LABEL: Record<string,string> = { draft:'Draft', pending_landlord:'A
 
 export default function TenantAgreementDetailClient({ agreement }: { agreement: Agreement }) {
   const copyText = useTranslations();
+  const [tenancyDeposit, setTenancyDeposit] = useState(agreement.tenancyDeposit);
+  const [refundSubmitting, setRefundSubmitting] = useState(false);
+  const [refundError, setRefundError] = useState<string | null>(null);
 
   const cover = agreement.listing?.images.find(i=>i.isCover) ?? agreement.listing?.images[0];
   const hasTenantSigned = agreement.signatures.some(s=>s.role==='tenant');
   const isSignable = ['pending_tenant','landlord_signed','pending_landlord'].includes(agreement.status) && !hasTenantSigned;
   const label = STATUS_LABEL[agreement.status] ?? agreement.status;
+
+  async function requestCautionRefund() {
+    if (!tenancyDeposit) return;
+    setRefundSubmitting(true);
+    setRefundError(null);
+    try {
+      const response = await fetch(`/api/tenancy-deposits/${tenancyDeposit.id}/request-refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const payload = (await response.json().catch(() => null)) as { data?: typeof tenancyDeposit; error?: string } | null;
+      if (!response.ok || !payload?.data) throw new Error(payload?.error || 'Could not request the caution refund.');
+      setTenancyDeposit({ ...tenancyDeposit, ...payload.data });
+    } catch (error) {
+      setRefundError(error instanceof Error ? error.message : 'Could not request the caution refund.');
+    } finally {
+      setRefundSubmitting(false);
+    }
+  }
 
   const parties = agreement.parties.length ? agreement.parties : [
     {role:'Landlord',name:agreement.landlord?.fullName||'Landlord',id:undefined},
@@ -116,6 +152,25 @@ export default function TenantAgreementDetailClient({ agreement }: { agreement: 
       </div>
 
       {agreement.status==='fully_signed' && <StampDutyWidget agreementId={agreement.id}/>}
+      {tenancyDeposit ? (
+        <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 dark:bg-primary/10">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-white"><ShieldCheck className="h-5 w-5 text-primary" /> Caution deposit protection</h2>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">{formatNairaFull(tenancyDeposit.amount)} is held separately from the landlord wallet and can only leave escrow through the deposit workflow.</p>
+              <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-primary">Status: {tenancyDeposit.status.replaceAll('_', ' ')}</p>
+            </div>
+            {['terminated', 'expired'].includes(agreement.status) && ['held', 'refund_failed'].includes(tenancyDeposit.status) ? (
+              <Button type="button" onClick={requestCautionRefund} disabled={refundSubmitting} className="shrink-0 bg-primary text-white hover:bg-primary/90">
+                {refundSubmitting ? 'Requesting…' : 'Request caution refund'}
+              </Button>
+            ) : null}
+          </div>
+          {refundError ? <p className="mt-3 text-xs text-red-500">{refundError}</p> : null}
+          {tenancyDeposit.status === 'refund_pending' ? <p className="mt-3 text-xs text-zinc-600 dark:text-zinc-300">The landlord or PropatiBox admin approved the refund. Paystack is processing it; the status will update from the provider webhook.</p> : null}
+          {tenancyDeposit.status === 'refunded' ? <p className="mt-3 text-xs text-primary">The caution deposit refund has been processed through Paystack.</p> : null}
+        </div>
+      ) : null}
       <Tabs defaultValue="overview" className="w-full">
         <TabsList aria-label="Agreement sections">
           <TabsTrigger value="overview"><FileText className="mr-1 h-4 w-4" /> {copyText('navigation.overview')}</TabsTrigger>

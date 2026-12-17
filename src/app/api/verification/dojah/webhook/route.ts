@@ -4,7 +4,7 @@ import { getDojahService } from '@/lib/dojah';
 import { KycStatus, Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { recordVerifiedIdentity, syncPaystackCustomerFromKyc } from '@/lib/verified-identity';
-import { recordVerifiedCredential } from '@/lib/credential-broker';
+import { findCredentialInPayload, recordVerifiedCredential } from '@/lib/credential-broker';
 
 export const runtime = 'nodejs';
 
@@ -81,13 +81,21 @@ export async function POST(request: NextRequest) {
     // callback. Use it only in memory for the Paystack hand-off; never persist
     // the raw webhook body or put the BVN into KYC metadata.
     const bvn = readString(body, 'bvn', 'bvn_number', 'bvnNumber');
-    const verifiedBvn = bvn && /^\d{11}$/.test(bvn) ? bvn : undefined;
+    let verifiedBvn = bvn && /^\d{11}$/.test(bvn) ? bvn : undefined;
     const nin = readString(body, 'nin', 'nin_number', 'ninNumber');
     const verifiedNin = nin && /^\d{11}$/.test(nin) ? nin : undefined;
     const idType = rawIdType === 'nin' || rawIdType === 'bvn'
       ? rawIdType
       : (verifiedBvn ? 'bvn' : verifiedNin ? 'nin' : undefined);
     const purpose = attempt?.purpose || 'identity';
+    if (mappedStatus === KycStatus.approved && purpose === 'paystack_bvn' && !verifiedBvn) {
+      // Some standalone widget callbacks contain only a pass flag. Fetch the
+      // signed provider result server-side and keep the raw number in memory
+      // for the credential broker only.
+      const details = await dojahService.getVerificationDetails(referenceId);
+      const fetchedBvn = details.success ? findCredentialInPayload(details.data, 'bvn') : undefined;
+      if (fetchedBvn && /^\d{11}$/.test(fetchedBvn)) verifiedBvn = fetchedBvn;
+    }
     const kycStatus = purpose === 'identity' ? mappedStatus : kyc.status;
     const checksPassed = extractCheckSummary(body);
     const providerPayloadHash = createHash('sha256').update(rawBody).digest('hex');
@@ -157,6 +165,18 @@ export async function POST(request: NextRequest) {
           metadata: { source: 'dojah_widget', verificationProduct: 'tin' },
         });
       }
+    }
+    if (mappedStatus === KycStatus.approved && purpose === 'paystack_bvn' && verifiedBvn) {
+      await recordVerifiedCredential({
+        userId: kyc.userId,
+        type: 'bvn',
+        rawValue: verifiedBvn,
+        provider: 'dojah',
+        providerReference: referenceId,
+        consentAt: attempt?.consentAt || now,
+        verifiedAt: now,
+        metadata: { source: 'dojah_widget', verificationProduct: 'bvn' },
+      });
     }
     if (mappedStatus === KycStatus.approved && purpose === 'identity' && (idType === 'nin' || idType === 'bvn')) {
       try {

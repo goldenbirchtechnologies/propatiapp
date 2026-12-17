@@ -65,7 +65,7 @@ export default function TransactionsListClient({ user }: TransactionsListClientP
           <h1 className="text-2xl font-semibold tracking-tight">{copyText('workspace.transactions')}</h1>
           <p className="text-zinc-600 dark:text-zinc-400">View and manage your payment history</p>
         </div>
-        <Button onClick={() => router.push('/dashboard/payments/new')}>
+        <Button specular onClick={() => router.push('/dashboard/payments/new')}>
           <Plus className="mr-2 h-4 w-4" />
           {copyText('sections.newPayment')}
         </Button>
@@ -102,7 +102,7 @@ export default function TransactionsListClient({ user }: TransactionsListClientP
                       : `No ${activeTab} transactions`}
                   </p>
                   {activeTab === 'all' && (
-                    <Button onClick={() => router.push('/dashboard/payments/new')}>
+                    <Button specular onClick={() => router.push('/dashboard/payments/new')}>
                       <Plus className="mr-2 h-4 w-4" />
                       Make Your First Payment
                     </Button>

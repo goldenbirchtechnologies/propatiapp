@@ -73,7 +73,7 @@ export function SignupForm({ className, ...props }: React.ComponentProps<"div">)
                 ))}
               </div>
               <FieldDescription className="text-center">Select one role to continue.</FieldDescription>
-              <Button type="button" className="w-full" disabled={!selectedRole} onClick={handleContinue}>
+              <Button type="button" className="w-full" disabled={!selectedRole} onClick={handleContinue} specular>
                 {copyText('common.continue')}
               </Button>
             </FieldGroup>

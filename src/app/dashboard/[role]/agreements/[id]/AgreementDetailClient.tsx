@@ -177,7 +177,7 @@ export default function AgreementDetailClient() {
         {/* Action Buttons */}
         <div className="flex flex-wrap gap-2">
           {(
-            <Button onClick={handleSignAgreement} size="lg">
+            <Button specular onClick={handleSignAgreement} size="lg">
               <FileText className="h-4 w-4 mr-2" />
               {canUserSign() ? 'Review and sign' : 'View PDF and signatures'}
             </Button>

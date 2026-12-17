@@ -11,6 +11,7 @@ import { ArrowUpRight, ChevronDown, MapPin, Search, ShieldCheck } from "lucide-r
 import styles from "./home.module.css";
 import MaskedHeading from "@/components/ui/masked-heading";
 import RotatingText from "@/components/ui/rotating-text";
+import SpecularButton from "@/components/ui/specular-button";
 
 const categories = [
   { label: "Rent", value: "rent" },
@@ -239,9 +240,9 @@ export default function HeroSection() {
                 <ChevronDown size={16} aria-hidden="true" />
               </div>
             </div>
-            <button className={styles.primaryButton} type="submit">
+            <SpecularButton className={styles.primaryButton} type="submit" size="md">
               <Search size={18} aria-hidden="true" /> {copyText('public.findAProperty')}
-            </button>
+            </SpecularButton>
           </div>
         </form>
       </div>

@@ -127,7 +127,7 @@ const SpatialFormStack = React.forwardRef<HTMLDivElement, SpatialFormStackProps>
             <p className="text-sm text-text-muted">{helperText}</p>
           )}
           <div className="pt-2">
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading} specular>
               {loading ? 'Submitting...' : submitLabel}
             </Button>
           </div>

@@ -404,7 +404,7 @@ function ProfessionalDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {copyText('common.cancel')}
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button specular type="submit" disabled={saving}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
               {saving ? copyText('common.saving') : copyText('common.saveChanges')}
             </Button>
@@ -670,7 +670,7 @@ function BusinessDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {copyText('common.cancel')}
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button specular type="submit" disabled={saving}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
               {saving ? copyText('common.saving') : 'Save business details'}
             </Button>
@@ -903,7 +903,7 @@ function CoverageDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {copyText('common.cancel')}
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button specular type="submit" disabled={saving}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
               {saving ? copyText('common.saving') : 'Save coverage'}
             </Button>
@@ -1044,7 +1044,7 @@ function SettlementDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {copyText('common.cancel')}
             </Button>
-            <Button type="submit" disabled={saving || loadingBanks}>
+            <Button specular type="submit" disabled={saving || loadingBanks}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
               {saving ? copyText('common.submitting') : 'Save settlement account'}
             </Button>

@@ -158,7 +158,7 @@ function Workspace() {
               <Button variant={canAdd ? 'ghost' : 'default'} className={canAdd ? 'px-2 text-foreground hover:bg-muted' : 'px-4'} onClick={() => open('share')} aria-label={copyText('propertyTools.shareComparison')}>
                 <Share2 /><span className={canAdd ? 'max-[510px]:sr-only' : undefined}>{copyText('common.share')}</span>
               </Button>
-              {canAdd && <Button onClick={() => open('add')}><Plus /> {copyText('common.addProperty')}</Button>}
+              {canAdd && <Button specular onClick={() => open('add')}><Plus /> {copyText('common.addProperty')}</Button>}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button size="icon" variant="ghost" className="text-foreground hover:bg-muted" aria-label={copyText('discovery.moreActions')}><MoreHorizontal /></Button>
@@ -222,8 +222,8 @@ function Workspace() {
                 <select aria-label={copyText('discovery.propertyForNextSteps')} className="h-10 w-full min-w-0 max-w-full flex-1 basis-64 truncate rounded-lg border border-border bg-card pl-3 pr-8 text-sm" value={target.id} onChange={event => setActionId(event.target.value)}>
                   {listings.map(l => <option value={l.id} key={l.id}>{l.title}</option>)}
                 </select>
-                {canInspect && <Button variant="outline" size="lg" className="bg-card hover:bg-muted" onClick={() => open('inspection', target)}><CalendarDays /> {copyText('common.scheduleInspection')}</Button>}
-                <Button variant="outline" size="lg" className="bg-card hover:bg-muted" onClick={() => open('due', target)}>{copyText('propertyTools.requestDueDiligence')}</Button>
+                {canInspect && <Button specular variant="outline" size="lg" className="bg-card hover:bg-muted" onClick={() => open('inspection', target)}><CalendarDays /> {copyText('common.scheduleInspection')}</Button>}
+                <Button specular variant="outline" size="lg" className="bg-card hover:bg-muted" onClick={() => open('due', target)}>{copyText('propertyTools.requestDueDiligence')}</Button>
                 <Button asChild size="lg"><Link href={'/listings/' + target.id}>{copyText('common.viewListing')} <ArrowUpRight /></Link></Button>
               </div>
               <p className="mt-3 text-xs leading-5 text-muted-foreground">{copyText('propertyTools.forTitleSearchesAndOtherDueDiligenceServicesFees')}</p>

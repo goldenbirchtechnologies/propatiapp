@@ -383,7 +383,7 @@ export default async function VerificationDetailPage({ params }: { params: Promi
             <form action="/api/verification/submit-l1" method="POST" className="mt-4 inline-block">
               <input type="hidden" name="listingId" value={verification.listingId ?? ""} />
               <input type="hidden" name="userId" value={user.id} />
-              <Button type="submit">Start Verification</Button>
+              <Button type="submit" specular>Start Verification</Button>
             </form>
           </div>
         </div>

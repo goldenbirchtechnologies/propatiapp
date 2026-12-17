@@ -129,7 +129,7 @@ export function ListingPicker({ ids, onAdd, onCancel }: {
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
         <span className="mr-auto text-xs text-muted-foreground" aria-live="polite">{ids.length + pending.length} of {MAX_COMPARE_LISTINGS} selected</span>
         {onCancel && <Button variant="outline" onClick={onCancel}>{copyText('common.cancel')}</Button>}
-        <Button disabled={!pending.length} onClick={() => onAdd(pending)}>{onCancel ? copyText('discovery.addSelectedProperties') : copyText('discovery.compareSelected')}</Button>
+        <Button specular disabled={!pending.length} onClick={() => onAdd(pending)}>{onCancel ? copyText('discovery.addSelectedProperties') : copyText('discovery.compareSelected')}</Button>
       </div>
     </div>
   );

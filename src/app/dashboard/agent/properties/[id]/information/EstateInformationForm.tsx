@@ -55,7 +55,7 @@ export default function EstateInformationForm({ estateId, name, description }: {
           />
         </label>
         <div className="flex justify-end">
-          <Button onClick={save} disabled={saving}>{saving ? copyText('common.saving') : copyText('common.saveChanges')}</Button>
+          <Button specular onClick={save} disabled={saving}>{saving ? copyText('common.saving') : copyText('common.saveChanges')}</Button>
         </div>
       </div>
     </SectionCard>

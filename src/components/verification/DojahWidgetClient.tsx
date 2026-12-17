@@ -195,6 +195,7 @@ export default function DojahWidgetClient({
 
       {statusState !== 'open' && statusState !== 'completed' && (
         <Button
+          specular
           onClick={startVerification}
           disabled={!scriptReady || statusState === 'launching'}
           type="button"

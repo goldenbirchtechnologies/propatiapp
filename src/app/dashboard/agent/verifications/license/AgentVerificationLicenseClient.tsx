@@ -220,7 +220,7 @@ export default function AgentVerificationLicenseClient() {
 
               <div className="flex justify-end gap-4">
                 <Button variant="outline">{copyText('common.saveDraft')}</Button>
-                <Button onClick={submitLicense} disabled={submitting} className="shadow-none hover:-translate-y-1 transition-transform">
+                <Button specular onClick={submitLicense} disabled={submitting} className="shadow-none hover:-translate-y-1 transition-transform">
                   {submitting ? copyText('common.submitting') : 'Submit for Verification'}
                 </Button>
               </div>

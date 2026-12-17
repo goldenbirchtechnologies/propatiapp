@@ -282,6 +282,7 @@ export default function PaymentInitiationClient({ user }: PaymentInitiationClien
           <div className="glass-card">
             <div className="p-6 pt-6">
               <Button
+                specular
                 type="submit"
                 className="w-full"
                 size="lg"

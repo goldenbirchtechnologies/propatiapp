@@ -69,12 +69,12 @@ export interface VerificationWizardProps {
 const stepConfig: Record<VerificationLayer, { title: string; description: string; icon: React.ReactNode }> = {
   1: {
     title: 'Documents',
-    description: 'Upload required ownership and identity documents',
+    description: 'Upload required property and ownership evidence',
     icon: <FileText className="h-5 w-5" />,
   },
   2: {
     title: 'Identity',
-    description: 'Verify your identity via Prembly (NIN/BVN/DL/PVC)',
+    description: 'Verify your identity securely with Dojah',
     icon: <User className="h-5 w-5" />,
   },
   3: {
@@ -264,7 +264,7 @@ function RequirementItem({
           )}
 
           {requirement.type === 'video' && requirement.status === 'pending' && (
-            <Button variant="default" size="sm" onClick={onRecord} disabled={isSubmitting} className="gap-1">
+            <Button specular variant="default" size="sm" onClick={onRecord} disabled={isSubmitting} className="gap-1">
               <Camera className="h-3.5 w-3.5" />
               Record Video
             </Button>
@@ -279,7 +279,7 @@ function RequirementItem({
 
           {requirement.type === 'schedule' && requirement.status === 'pending' && (
             <>
-              <Button variant="default" size="sm" onClick={() => setShowSchedule(true)} disabled={isSubmitting} className="gap-1">
+              <Button specular variant="default" size="sm" onClick={() => setShowSchedule(true)} disabled={isSubmitting} className="gap-1">
                 <Calendar className="h-3.5 w-3.5" />
                 {copyText('workspace.schedule')}
               </Button>
@@ -334,7 +334,7 @@ function RequirementItem({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowSchedule(false)}>{copyText('common.cancel')}</Button>
-            <Button onClick={handleSchedule} disabled={isSubmitting}>
+            <Button specular onClick={handleSchedule} disabled={isSubmitting}>
               Confirm Appointment
             </Button>
           </DialogFooter>
@@ -586,6 +586,7 @@ export function VerificationWizard({
         <div className="flex gap-3">
           {currentLayer < 5 && currentStep.status !== 'rejected' && (
             <Button
+              specular
               onClick={() => onLayerSubmit?.(currentLayer, {})}
               disabled={isSubmitting || currentStep.status !== 'in_progress'}
               className="gap-2"

@@ -1,5 +1,6 @@
 // UI Components Export
 export * from './button';
+export * from './specular-button';
 export * from './input';
 export * from './card';
 export * from './badge';

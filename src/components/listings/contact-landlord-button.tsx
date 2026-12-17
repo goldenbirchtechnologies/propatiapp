@@ -79,6 +79,7 @@ export function ContactLandlordButton({
       disabled={isLoading}
       variant={variant}
       size={size}
+      specular
       className={className}
     >
       {isLoading ? (

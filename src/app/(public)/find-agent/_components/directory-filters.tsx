@@ -243,7 +243,7 @@ function FilterFields({
       </div>
 
       <div className="flex items-end gap-2 pt-1 max-sm:sticky max-sm:-bottom-5 max-sm:-mx-5 max-sm:border-t max-sm:border-border max-sm:bg-popover max-sm:px-5 max-sm:py-3">
-        <Button type="submit" className="h-11 flex-1">
+        <Button specular type="submit" className="h-11 flex-1">
           {copyText('discovery.applyFilters')}
         </Button>
         <Button asChild type="button" variant="outline" className="h-11 px-3">

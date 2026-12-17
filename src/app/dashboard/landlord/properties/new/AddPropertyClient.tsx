@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check, Loader2, Plus, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import SpecularButton from '@/components/ui/specular-button';
 import { Editor, e } from '../../_portfolio/Editor';
 import { Cover, Facts, s } from '../../_portfolio/Workspace';
 import { count } from '../../_portfolio/model';
@@ -304,18 +305,18 @@ export default function AddPropertyClient({ blocked = false }: { blocked?: boole
             {copyText('common.back')}
           </button>
           {step < 5 ? (
-            <button className={s.primary} onClick={next}>
+            <SpecularButton className={s.primary} onClick={next} size="md">
               {copyText('common.continue')} <ArrowRight size={16} />
-            </button>
+            </SpecularButton>
           ) : (
             <div className={s.actions}>
               <button className={s.btn} disabled={saving} onClick={() => save('draft')}>
                 {copyText('common.saveDraft')}
               </button>
-              <button className={s.primary} disabled={saving} onClick={() => save('submitted')}>
+              <SpecularButton className={s.primary} disabled={saving} onClick={() => save('submitted')} size="md">
                 {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
                 Submit property
-              </button>
+              </SpecularButton>
             </div>
           )}
         </>

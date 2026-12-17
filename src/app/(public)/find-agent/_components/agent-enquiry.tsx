@@ -187,7 +187,7 @@ function EnquiryForm({
         </div>
       ) : null}
 
-      <Button type="submit" disabled={state.status === "sending"} className={`${e.button} w-full`}>
+      <Button specular type="submit" disabled={state.status === "sending"} className={`${e.button} w-full`}>
         {state.status === "sending" ? (
           <Loader2 className="size-4 animate-spin" aria-hidden />
         ) : (

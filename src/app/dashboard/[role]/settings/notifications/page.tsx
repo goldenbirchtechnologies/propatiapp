@@ -266,7 +266,7 @@ export default function NotificationSettingsPage() {
               <p className="text-sm text-primary font-medium">Settings saved successfully!</p>
             )}
             <div className="flex-1" />
-            <Button onClick={handleSave} disabled={saving}>
+            <Button onClick={handleSave} disabled={saving} specular>
               {saving ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />

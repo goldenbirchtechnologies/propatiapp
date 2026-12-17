@@ -73,7 +73,7 @@ export default function PublishClient({ listing }: { listing: ListingData }) {
           <Button variant="outline" className="flex items-center gap-2">
             <Eye size={16} /> Preview Listing
           </Button>
-          <Button onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 bg-primary hover:bg-[var(--sovereign-hover)] text-white">
+          <Button specular onClick={handlePublish} disabled={publishing} className="flex items-center gap-2 bg-primary hover:bg-[var(--sovereign-hover)] text-white">
             <Rocket size={16} /> {publishing ? 'Publishing...' : 'Publish to Marketplace'}
           </Button>
         </div>

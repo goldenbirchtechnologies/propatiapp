@@ -154,6 +154,7 @@ export function PaymentModal({
             {copyText('common.cancel')}
           </Button>
           <Button
+            specular
             onClick={handleProceed}
             disabled={!termsAccepted || initiatePayment.isPending}
           >

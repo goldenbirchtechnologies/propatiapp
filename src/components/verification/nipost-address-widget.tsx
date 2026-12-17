@@ -152,6 +152,7 @@ export function NipostAddressWidget({
           )}
 
           <Button
+            specular
             onClick={handleValidate}
             disabled={validating || !postalCode}
             size="sm"

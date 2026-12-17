@@ -32,6 +32,7 @@ export function RentPaymentButton({
   return (
     <>
       <Button
+        specular
         size="sm"
         onClick={() => setShowModal(true)}
         disabled={disabled}

@@ -303,7 +303,7 @@ function ContactInquiryForm({ listingTitle }: { listingTitle: string }) {
               required
             />
           </div>
-          <Button type="submit" size="lg" className="w-full gap-2" disabled={loading}>
+          <Button specular type="submit" size="lg" className="w-full gap-2" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />

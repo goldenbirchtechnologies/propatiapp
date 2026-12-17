@@ -142,7 +142,7 @@ export default function MfaEnrolmentClient({
               You will need an authenticator app — Google Authenticator, Authy or 1Password all work.
             </p>
           </div>
-          <Button onClick={startSetup} disabled={busy} className="gap-2">
+          <Button onClick={startSetup} disabled={busy} className="gap-2" specular>
             <KeyRound className="h-4 w-4" /> {busy ? copyText('common.preparing') : 'Start setup'}
           </Button>
         </div>
@@ -189,7 +189,7 @@ export default function MfaEnrolmentClient({
                 inputMode="numeric"
                 className="w-32 font-mono "
               />
-              <Button onClick={confirmCode} disabled={busy || code.length !== 6}>
+              <Button onClick={confirmCode} disabled={busy || code.length !== 6} specular>
                 {busy ? copyText('discovery.checking') : 'Turn on'}
               </Button>
             </div>

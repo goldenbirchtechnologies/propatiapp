@@ -331,7 +331,7 @@ export default function PreventiveWorkspace() {
             <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
               {copyText('common.cancel')}
             </Button>
-            <Button type="submit" disabled={busy || !propertyId || options.isLoading}>
+            <Button type="submit" disabled={busy || !propertyId || options.isLoading} specular>
               {busy ? copyText('common.saving') : 'Save schedule'}
             </Button>
           </div>
@@ -421,7 +421,7 @@ export default function PreventiveWorkspace() {
                     </Link>
                   )}
                   {item.active && item.due && !item.workOrders.length && (
-                    <Button size="sm" onClick={() => void generateDue(item)}>
+                    <Button size="sm" onClick={() => void generateDue(item)} specular>
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       Generate work order
                     </Button>

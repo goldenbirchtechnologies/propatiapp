@@ -287,7 +287,7 @@ export default function InspectionsWorkspace() {
             <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
               {copyText('common.cancel')}
             </Button>
-            <Button type="submit" disabled={busy || !buildingId}>
+            <Button type="submit" disabled={busy || !buildingId} specular>
               {busy ? copyText('common.saving') : 'Create inspection'}
             </Button>
           </div>
@@ -475,7 +475,7 @@ export default function InspectionsWorkspace() {
               {error}
             </p>
           )}
-          <Button disabled={busy}>{busy ? copyText('common.creating') : copyText('workspace.createRequest')}</Button>
+          <Button disabled={busy} specular>{busy ? copyText('common.creating') : copyText('workspace.createRequest')}</Button>
         </form>
       </Editor>
     </MaintenanceSectionFrame>

@@ -289,7 +289,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
             {role === 'tenant' && overview?.locations.length === 0 && <p className="text-sm text-amber-800 sm:col-span-2 lg:col-span-3 dark:text-amber-200">No active unit is linked to your account. Contact the property manager to update your tenancy before submitting a meter request.</p>}
             {role === 'agent' && overview?.locations.length === 0 && <p className="text-sm text-amber-800 sm:col-span-2 lg:col-span-3 dark:text-amber-200">No assigned units with electricity management access are available.</p>}
             <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
-              <Button type="submit" disabled={saving || (canManage && !overview?.locations.length) || (isRequestRole && !overview?.locations.length)}>{saving ? copyText('common.saving') : isRequestRole ? copyText('workflow.submit') : 'Save meter record'}</Button>
+              <Button type="submit" disabled={saving || (canManage && !overview?.locations.length) || (isRequestRole && !overview?.locations.length)} specular>{saving ? copyText('common.saving') : isRequestRole ? copyText('workflow.submit') : 'Save meter record'}</Button>
               <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>{copyText('common.cancel')}</Button>
             </div>
           </form>

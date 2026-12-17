@@ -80,7 +80,7 @@ export default function AgreementsPage() {
           </p>
         </div>
         {role === 'landlord' && (
-          <Button onClick={() => router.push(`/dashboard/landlord/agreements/new`)}>
+          <Button specular onClick={() => router.push(`/dashboard/landlord/agreements/new`)}>
             <Plus className="h-4 w-4 mr-2" />
             {copyText('workspace.createAgreement')}
           </Button>
@@ -118,7 +118,7 @@ export default function AgreementsPage() {
                     : 'No agreements available at this time'}
                 </p>
                 {role === 'landlord' && (
-                  <Button onClick={() => router.push(`/dashboard/landlord/agreements/new`)}>
+                  <Button specular onClick={() => router.push(`/dashboard/landlord/agreements/new`)}>
                     <Plus className="h-4 w-4 mr-2" />
                     {copyText('workspace.createAgreement')}
                   </Button>

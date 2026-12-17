@@ -312,7 +312,7 @@ export function OwnerCard({
               </Button>
             )}
 
-            <Button variant="outline" className="w-full">
+            <Button specular variant="outline" className="w-full">
               <Calendar className="h-4 w-4 mr-2" />
               {copyText('discovery.scheduleViewing')}
             </Button>

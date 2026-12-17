@@ -53,7 +53,7 @@ export function UnitListingActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {!listingId && canCreate && (
-        <Button size="sm" onClick={() => run('create')} disabled={busy !== null || Boolean(createBlockedReason)} title={createBlockedReason}>
+        <Button specular size="sm" onClick={() => run('create')} disabled={busy !== null || Boolean(createBlockedReason)} title={createBlockedReason}>
           <Plus className="mr-2 h-4 w-4" /> {busy === 'create' ? copyText('common.creating') : copyText('common.createListing')}
         </Button>
       )}
@@ -61,7 +61,7 @@ export function UnitListingActions({
         <p className="text-xs text-zinc-500">Creating listings is not included in your mandate.</p>
       )}
       {listingId && listingStatus !== 'active' && canPublish && (
-        <Button size="sm" onClick={() => run('publish')} disabled={busy !== null}>
+        <Button specular size="sm" onClick={() => run('publish')} disabled={busy !== null}>
           <Send className="mr-2 h-4 w-4" /> {busy === 'publish' ? 'Publishing…' : copyText('operations.publishListing')}
         </Button>
       )}

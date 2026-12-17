@@ -299,6 +299,7 @@ export default function SubscriptionCenter() {
               <div className="mt-4 flex flex-wrap gap-3">
                 <Button
                   disabled={busy}
+                  specular
                   onClick={() =>
                     run('checkout', {
                       plan: order.plan,
@@ -414,6 +415,7 @@ export default function SubscriptionCenter() {
                             ) && (
                               <Button
                                 disabled={busy}
+                                specular
                                 onClick={() =>
                                   schedule
                                     ? confirm(

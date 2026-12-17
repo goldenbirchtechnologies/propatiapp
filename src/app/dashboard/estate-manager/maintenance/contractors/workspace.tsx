@@ -265,7 +265,7 @@ export default function ContractorsWorkspace() {
             <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
               {copyText('common.cancel')}
             </Button>
-            <Button type="submit" disabled={saving || !orgId}>
+            <Button type="submit" disabled={saving || !orgId} specular>
               {saving ? copyText('common.saving') : 'Add profile'}
             </Button>
           </div>

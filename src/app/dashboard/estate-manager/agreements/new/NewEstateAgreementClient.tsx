@@ -687,7 +687,7 @@ export default function NewEstateAgreementClient({ options }: { options: EstateA
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 hidden text-xs text-zinc-500 dark:text-zinc-400 md:inline">Reference generated when saved</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => void saveDraft(false)} disabled={saving}>
+            <Button type="button" variant="outline" size="sm" onClick={() => void saveDraft(false)} disabled={saving} specular>
               <Save className="mr-2 h-4 w-4" aria-hidden="true" /> {copyText('common.saveDraft')}
             </Button>
             <Button type="button" variant="ghost" size="sm" asChild>

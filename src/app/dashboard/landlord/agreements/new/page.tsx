@@ -747,6 +747,7 @@ export default function NewAgreementPage() {
               )}
               {step < 3 ? (
                 <Button
+                  specular
                   className={ui.submit}
                   onClick={() => setStep(step + 1)}
                   disabled={!canContinue}

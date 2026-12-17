@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { getLocale, getMessages, getTimeZone, getTranslations } from 'next-intl/server';
 import { LanguageProvider } from '@/components/features/localization/locale-switcher';
 import './globals.css';
+import '@/components/ui/specular-button.css';
 import { Providers } from '@/components/providers';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { TooltipProvider } from "@/components/ui/tooltip";

@@ -3,6 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { Slot } from "radix-ui"
 
 import { cn } from "@/lib/utils"
+import SpecularButton from "@/components/ui/specular-button"
 
 const buttonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--radius-btn)] border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 disabled:saturate-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -41,27 +42,56 @@ const buttonVariants = cva(
   }
 )
 
-function Button({
+type ButtonProps = React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+    specular?: boolean
+  }
+
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button({
   className,
   variant = "default",
   size = "default",
   asChild = false,
+  specular = false,
+  children,
   ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean
-  }) {
+}, ref) {
+  if (specular && !asChild && (variant === "default" || variant === "outline" || variant === "secondary") && size !== "icon" && size !== "icon-xs" && size !== "icon-sm" && size !== "icon-lg") {
+    const specularSize = size === "lg" ? "lg" : size === "sm" || size === "xs" ? "sm" : "md"
+    const palette = variant === "outline" ? "specular-button--outline" : variant === "secondary" ? "specular-button--secondary" : "specular-button--default"
+
+    return (
+      <SpecularButton
+        ref={ref}
+        size={specularSize}
+        className={cn(palette, className)}
+        data-slot="button"
+        data-variant={variant}
+        data-size={size}
+        {...props}
+      >
+        {children}
+      </SpecularButton>
+    )
+  }
+
   const Comp = asChild ? Slot.Root : "button"
 
   return (
     <Comp
+      ref={ref}
       data-slot="button"
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {children}
+    </Comp>
   )
-}
+})
+
+Button.displayName = "Button"
 
 export { Button, buttonVariants }

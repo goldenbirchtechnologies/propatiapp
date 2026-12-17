@@ -1,3 +1,4 @@
+import { renderBrandedEmail } from '@/lib/email/templates/shared';
 import { createTranslator } from 'next-intl';
 import { loadCatalog, messageFallback } from './catalog';
 import { resolveLanguage } from './config';
@@ -24,13 +25,13 @@ export async function resetEmail(language: unknown, name: string, url: string) {
   const t = await communication(language);
   const lines = [t('notifications.greeting', {name}), t('notifications.resetBody'), t('notifications.resetLink')];
   const warning = t('notifications.resetWarning');
-  const link = '<a href="' + escape(url) + '">' + escape(t('authentication.resetYourPassword')) + '</a>';
-  return {
+  return renderBrandedEmail({
+    lang: resolveLanguage(language),
     subject: t('notifications.resetSubject'),
-    text: [...lines, url, warning].join('\n\n'),
-    html: '<html lang="' + resolveLanguage(language) + '"><body>' +
-      [...lines.map(escape), link, escape(warning)].map(line => '<p>' + line + '</p>').join('') + '</body></html>',
-  };
+    paragraphs: lines,
+    action: { label: t('authentication.resetYourPassword'), url, showUrl: true },
+    note: warning,
+  });
 }
 
 type VerificationEvent = 'docsApproved' | 'docsRejected' | 'identityFailed' | 'certified' | 'frozen' | 'inspectionApproved' | 'inspectionRejected';
@@ -48,24 +49,22 @@ export async function verificationEmail(owner: {fullName: string; preferredLangu
     certified: [5, t('common.certified'), t('notifications.certified')],
     frozen: [0, '', t('notifications.frozen', {reason})],
   }[event];
-  const lines = [t('notifications.greeting', {name: owner.fullName}), subject,
-    layer ? t('notifications.verificationLayer', {layer, status}) : '', instruction].filter(Boolean);
-  return {subject, text: lines.join('\n\n'), html: lines.map(line => '<p>' + escape(String(line)) + '</p>').join('')};
+  return renderBrandedEmail({
+    lang: resolveLanguage(owner.preferredLanguage), subject,
+    greeting: t('notifications.greeting', {name: owner.fullName}),
+    paragraphs: [layer ? t('notifications.verificationLayer', {layer, status}) : undefined, String(instruction)],
+  });
 }
 
 export async function invitationEmail(language: unknown, name: string, url: string, listing?: string, message?: string) {
   const t = await communication(language);
   const subject = t('updates.invite');
   const accept = t('updates.accept');
-  const lines = [t('updates.inviteBody', {name}), listing, message].filter((s): s is string => !!s);
-  return {
-    subject,
-    html: '<div lang="' + resolveLanguage(language) + '" style="font-family:Inter,system-ui,sans-serif;max-width:600px;margin:auto">' +
-      '<h1 style="color:#1e3a5f">' + escape(subject) + '</h1>' +
-      lines.map(line => '<p>' + escape(line) + '</p>').join('') +
-      '<a href="' + escape(url) + '" style="display:inline-block;background:#1e3a5f;color:white;padding:12px 24px;border-radius:6px;text-decoration:none">' + escape(accept) + '</a></div>',
-    text: [...lines, accept, url].join('\n\n'),
-  };
+  return renderBrandedEmail({
+    lang: resolveLanguage(language), subject,
+    paragraphs: [t('updates.inviteBody', {name}), listing], quote: message,
+    action: { label: accept, url, showUrl: true },
+  });
 }
 
 type Invite = { name: string; url: string; message?: string } & (
@@ -85,16 +84,10 @@ export async function organisationInvitation(language: unknown, invite: Invite) 
   const action = t('invitations.review');
   const footer = [invite.kind === 'manager' ? t('invitations.expiry') : '', t('invitations.ignore')]
     .filter(Boolean).join(' ');
-  const link = escape(invite.url);
-  return {
-    subject,
-    text: [subject, body, invite.message, action, invite.url, footer].filter(Boolean).join('\n\n'),
-    html: `<div lang="${locale}" style="font-family:Inter,system-ui,sans-serif;max-width:600px;margin:0 auto">
-      <h1 style="color:#1e3a5f">${escape(subject)}</h1><p>${escape(body)}</p>
-      ${invite.message ? '<blockquote style="white-space:pre-wrap">' + escape(invite.message) + '</blockquote>' : ''}
-      <a href="${link}" style="display:inline-block;background:#1e3a5f;color:white;padding:12px 24px;border-radius:6px">${escape(action)}</a>
-      <p style="overflow-wrap:anywhere">${link}</p><p>${escape(footer)}</p></div>`,
-  };
+  return renderBrandedEmail({
+    lang: locale, subject, paragraphs: [body], quote: invite.message,
+    action: { label: action, url: invite.url, showUrl: true }, note: footer,
+  });
 }
 
 export async function invitationLanguage(email: string) {

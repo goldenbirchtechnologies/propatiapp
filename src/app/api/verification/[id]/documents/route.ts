@@ -74,7 +74,9 @@ export async function GET(
     const hasPhotos = documentsByType.photos.length >= 5;
     const hasUtility = documentsByType.utility.length > 0;
 
-    const allRequiredDocuments = hasOwnership && hasId && hasPhotos && hasUtility;
+    // Identity evidence is intentionally excluded here. It is collected and
+    // verified by Dojah, not uploaded to the property document record.
+    const allRequiredDocuments = hasOwnership && hasPhotos && hasUtility;
 
     return NextResponse.json({
       success: true,
@@ -83,6 +85,7 @@ export async function GET(
       completion: {
         hasOwnership,
         hasId,
+        identityHandledByDojah: true,
         hasPhotos,
         hasUtility,
         allRequiredDocuments,

@@ -13,3 +13,5 @@ export * from './payment-received';
 export * from './rent-reminder';
 export * from './inspection-scheduled';
 export * from './message-received';
+export * from './application-status';
+export * from './enquiries';

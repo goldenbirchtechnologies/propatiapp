@@ -21,7 +21,10 @@ vi.mock('@/lib/prisma', () => ({
   prisma: { ...db, $transaction: (fn: (tx: typeof db) => unknown) => fn(db) },
 }));
 vi.mock('@/lib/notification-service', () => ({
-  notificationService: { notifyUsersForEvent: db.notify },
+  notificationService: {
+    notifyUsersForEvent: db.notify,
+    shouldNotifyUser: vi.fn().mockResolvedValue(false),
+  },
 }));
 vi.mock('@/lib/agent-access', () => ({ hasAgentAccessToListing: vi.fn() }));
 vi.mock('@/lib/org-scope', () => ({ userManagesListing: vi.fn() }));
@@ -89,7 +92,12 @@ it('uses the resolved tenant ID for both the draft and its notification', async 
   db.agreement.create.mockResolvedValue({
     id: 'lease',
     type: 'rental',
+    startDate: new Date('2027-01-01T00:00:00Z'),
+    endDate: new Date('2028-01-01T00:00:00Z'),
+    rentAmount: 610000,
     listing: { title: 'Flat' },
+    tenant: { id: 'tenant-id', fullName: 'Guest', email: 'guest@example.com' },
+    landlord: { id: 'owner', fullName: 'Landlord', email: 'owner@example.com' },
   });
   db.notify.mockResolvedValue(undefined);
   expect((await draft()).status).toBe(201);

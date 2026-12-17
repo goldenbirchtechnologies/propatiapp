@@ -2,6 +2,9 @@ import { verificationEmail } from '@/i18n/communication';
 import { prisma } from './prisma';
 import { VerificationLayerStatus, VerificationOverallStatus, VerificationTier, IdType } from '@prisma/client';
 import { sendEmail } from './email';
+import { sendBrandedEmailToUser } from './email/event-delivery';
+import { renderVerificationApprovedEmail } from './email/templates/verification-approved';
+import { renderVerificationRejectedEmail } from './email/templates/verification-rejected';
 import { getVerificationTierFromProgress } from './verification-helpers';
 import { notificationService } from './notification-service';
 import { validateAddress } from './nipost';
@@ -149,10 +152,15 @@ export class VerificationService {
         data: { verificationTier: 'verified' },
       });
 
-      // Notify owner
-      await sendEmail({
-        to: verification.owner.email,
-        ...await verificationEmail(verification.owner, verification.listing.title, 'docsApproved'),
+      await sendBrandedEmailToUser({
+        userId: verification.owner.id,
+        type: 'verification',
+        email: renderVerificationApprovedEmail({
+          name: verification.owner.fullName,
+          listingTitle: verification.listing.title,
+          listingId,
+          tier: 'verified',
+        }),
       });
 
       return updated;
@@ -168,9 +176,16 @@ export class VerificationService {
         },
       });
 
-      await sendEmail({
-        to: verification.owner.email,
-        ...await verificationEmail(verification.owner, verification.listing.title, 'docsRejected', notes),
+      await sendBrandedEmailToUser({
+        userId: verification.owner.id,
+        type: 'verification',
+        email: renderVerificationRejectedEmail({
+          name: verification.owner.fullName,
+          listingTitle: verification.listing.title,
+          listingId,
+          verificationId: verification.id,
+          reason: notes || 'The submitted documents need another review.',
+        }),
       });
 
       return updated;
@@ -235,9 +250,16 @@ export class VerificationService {
         },
       });
 
-      await sendEmail({
-        to: verification.owner.email,
-        ...await verificationEmail(verification.owner, verification.listing.title, 'identityFailed'),
+      await sendBrandedEmailToUser({
+        userId: verification.owner.id,
+        type: 'verification',
+        email: renderVerificationRejectedEmail({
+          name: verification.owner.fullName,
+          listingTitle: verification.listing.title,
+          listingId,
+          verificationId: verification.id,
+          reason: 'The identity check could not be confirmed. Please review your details and try again.',
+        }),
       });
 
       return updated;
@@ -269,9 +291,10 @@ export class VerificationService {
     });
 
     if (!verification) throw new Error('Verification not found');
+    this.requireListing(verification);
 
     if (approve) {
-      return prisma.verification.update({
+      const updated = await prisma.verification.update({
         where: { id: verification.id },
         data: {
           l3Status: 'approved',
@@ -281,8 +304,19 @@ export class VerificationService {
           reviewedAt: new Date(),
         },
       });
+      await sendBrandedEmailToUser({
+        userId: verification.owner.id,
+        type: 'verification',
+        email: renderVerificationApprovedEmail({
+          name: verification.owner.fullName,
+          listingTitle: verification.listing.title,
+          listingId,
+          tier: 'verified',
+        }),
+      });
+      return updated;
     } else {
-      return prisma.verification.update({
+      const updated = await prisma.verification.update({
         where: { id: verification.id },
         data: {
           l3Status: 'rejected',
@@ -291,6 +325,18 @@ export class VerificationService {
           reviewedAt: new Date(),
         },
       });
+      await sendBrandedEmailToUser({
+        userId: verification.owner.id,
+        type: 'verification',
+        email: renderVerificationRejectedEmail({
+          name: verification.owner.fullName,
+          listingTitle: verification.listing.title,
+          listingId,
+          verificationId: verification.id,
+          reason: 'The video verification needs an update before the property can proceed.',
+        }),
+      });
+      return updated;
     }
   }
 
@@ -400,9 +446,15 @@ export class VerificationService {
         data: { verificationTier: 'certified' },
       });
 
-      await sendEmail({
-        to: verification.owner.email,
-        ...await verificationEmail(verification.owner, verification.listing.title, 'certified'),
+      await sendBrandedEmailToUser({
+        userId: verification.owner.id,
+        type: 'verification',
+        email: renderVerificationApprovedEmail({
+          name: verification.owner.fullName,
+          listingTitle: verification.listing.title,
+          listingId,
+          tier: 'certified',
+        }),
       });
 
       return updated;
@@ -415,6 +467,18 @@ export class VerificationService {
           reviewedBy: reviewerId,
           reviewedAt: new Date(),
         },
+      });
+
+      await sendBrandedEmailToUser({
+        userId: verification.owner.id,
+        type: 'verification',
+        email: renderVerificationRejectedEmail({
+          name: verification.owner.fullName,
+          listingTitle: verification.listing.title,
+          listingId,
+          verificationId: verification.id,
+          reason: verification.adminNotes || 'The property needs additional information before certification.',
+        }),
       });
 
       return updated;

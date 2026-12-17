@@ -72,3 +72,6 @@ tsc.log
 
 # Claude Code agent worktrees (local only)
 .claude/worktrees/
+
+# Sentry Config File
+.env.sentry-build-plugin

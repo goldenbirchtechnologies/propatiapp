@@ -14,7 +14,7 @@ const nextConfig = {
     '/api/agreements/upload': ['./node_modules/tesseract.js/src/**/*.js','./node_modules/tesseract.js-core/*.wasm.js','./node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz','./node_modules/pdfjs-dist/legacy/build/pdf*.mjs'],
     '/api/agreements/**': ['./node_modules/@fontsource/noto-sans/files/noto-sans-latin*-400-normal.woff', './node_modules/@fontsource/dancing-script/files/dancing-script-latin-400-normal.woff'],
   },
-  eslint: { ignoreDuringBuilds: true },
+  eslint: { ignoreDuringBuilds: false },
   images: {
     unoptimized: true,
     remotePatterns: [

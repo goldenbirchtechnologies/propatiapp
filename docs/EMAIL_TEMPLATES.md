@@ -4,6 +4,13 @@ Every notification the app can emit, what triggers it, who receives it, and what
 variables a Resend template needs. Derived from the code on
 `feat/identity-paystack-provisioning`.
 
+**Rental applications.** The application API now sends branded email after a
+rental application is saved. Submissions, returns to pending review, and
+withdrawals notify the owner and currently authorised review agents. Under
+review, accepted, and rejected decisions notify the applicant. Delivery uses
+the recipient’s screening and email preferences. Only the applicant-facing
+rejection reason is included. Provider failures are logged after the write.
+
 ---
 
 ## 1. Current state
@@ -17,14 +24,13 @@ variables a Resend template needs. Derived from the code on
 | From address | `process.env.EMAIL_FROM \|\| 'PropatiBox <noreply@resend.dev>'` |
 | App URL | `process.env.NEXT_PUBLIC_APP_URL \|\| 'https://propati.ng'` |
 | Multi-channel orchestrator | `src/lib/notification-service.ts` (`notifyUsersForEvent`) |
+| Branded event delivery | `src/lib/email/event-delivery.ts` (`sendBrandedEmailToUser`) |
 
-**Important architectural fact:** `notifyUsersForEvent()` supports
-`'inapp' | 'email' | 'sms' | 'whatsapp'`, but **every single call site passes
-`channels: ['inapp']`**. So today the only real emails leaving the system are
-verification updates, invitations, password resets, and the contact form. Every
-payment, agreement and maintenance notification exists only in the in-app bell.
-
-That is the gap your Resend templates should close.
+**Delivery rule:** state-changing event producers call the branded delivery
+helper after the database write succeeds. It checks the recipient's active
+status, email address and notification preferences before handing the branded
+HTML/text pair to Resend. Generic in-app notifications remain in-app unless a
+dedicated branded event email is listed below.
 
 Three env vars to set:
 
@@ -38,9 +44,30 @@ NEXT_PUBLIC_APP_URL=https://propati.ng
 > Resend account email. You need a verified domain (`propati.ng`) before any of
 > this reaches real users.
 
+## 2. Branded event wiring
+
+| Template | Trigger | Recipient(s) | Producer |
+|---|---|---|---|
+| `welcome` | First Clerk `user.created` webhook | New account owner | `src/app/api/webhook/clerk/route.ts` |
+| `verification-submitted` | Verification submitted for final review | Listing owner | `src/app/api/verification/[id]/submit/route.ts` |
+| `verification-approved` / `verification-rejected` | Layer review or certification decision | Listing owner | `src/lib/verification.ts` |
+| `inspection-scheduled` | Verification inspection assigned a date and agent | Owner and assigned agent | `src/app/api/verification/request-inspection/route.ts` |
+| `agreement-created` | Agreement persisted | Tenant and non-actor landlord | `src/app/api/agreements/route.ts` |
+| `agreement-signed` | A signer completes a signature | Other invited signers and agent | `src/app/api/agreements/[id]/sign/route.ts` |
+| `payment-received` | Paystack payment enters escrow/commission-held | Payee and attached agent | `src/lib/confirm-paystack-payment.ts` |
+| `rent-reminder` | Daily cron reaches 7/3/1 days, due date, or overdue | Tenant | `src/app/api/cron/rent-reminders/route.ts` |
+| `message-received` | New conversation message is saved | Other conversation participants | `src/app/api/conversations/[id]/messages/route.ts` |
+| `application-status` | Rental application submitted or status changes | Owner/reviewer or applicant | `src/lib/email/rental-application.ts` |
+| `contact-form` / `agent-enquiry` | Public form submission | Support inbox or agent | Contact and public agent enquiry routes |
+
+The rent reminder job is protected by `CRON_SECRET` and runs daily through the
+`/api/cron/rent-reminders` Vercel cron entry. Reminder bits are claimed before
+delivery so cron retries do not send duplicates; a failed or opted-out delivery
+is released for a later retry.
+
 ---
 
-## 2. Emails that send today (build these first)
+## 3. Emails that send today (legacy and localized flows)
 
 14 live send scenarios, collapsing to **7 distinct templates**.
 
@@ -75,7 +102,7 @@ Note: #9–#13 build their HTML inline in the route file rather than using
 
 ---
 
-## 3. In-app only — reactivate as emails (highest value)
+## 4. Remaining in-app-only events
 
 These write a `Notification` row and never email. Each is a candidate for
 `channels: ['inapp', 'email']` once a template exists.
@@ -146,7 +173,7 @@ Source: `src/lib/verification.ts` → `notifyAdmins()`
 
 ---
 
-## 4. Dormant templates already written
+## 5. Legacy compatibility factories still not independently wired
 
 These exist in `emailTemplates` in `src/lib/email.ts` but **nothing calls them**.
 Either wire them up and convert to Resend, or delete them as dead code.
@@ -169,17 +196,15 @@ Either wire them up and convert to Resend, or delete them as dead code.
 
 ---
 
-## 5. Not implemented at all — no notification, no email
+## 6. Not implemented at all — no notification, no email
 
 Worth deciding on before you build templates, since these are real user journeys:
 
-- **Tenant applications** — `src/app/api/applications/` creates no notification when an application is submitted, accepted, or rejected.
 - **Screening calls** — `src/app/api/screening-calls/` is silent.
 - **Listing moderation** — approval/rejection is not wired to the existing dormant templates.
-- **In-app messaging** — `messageNotification` template is dormant; DMs send no email.
-- **Onboarding completion** — no welcome email is sent.
 - **Document / compliance expiry** — `documentExpiring` is dormant; needs a cron.
-- **Rent due reminders** — `rentDue` is dormant; needs a cron.
+- **Listing moderation** — `listingApproved` / `listingRejected` remain legacy factories.
+- **Offers and reviews** — `offerReceived` / `reviewRequested` remain legacy factories.
 
 ---
 

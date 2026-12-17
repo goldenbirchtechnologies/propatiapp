@@ -8,7 +8,7 @@
     "remita:discover": "tsx scripts/remita-discover.ts",
     "billing:check": "node scripts/check-billing.cjs",
     "start": "next start",
-    "lint": "eslint src/ tests/ --ext .ts --ext .tsx --max-warnings 1000 --cache --cache-location .eslintcache",
+    "lint": "eslint src/ tests/ --ext .js --ext .jsx --ext .ts --ext .tsx --max-warnings 1000 --cache --cache-location .eslintcache",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",

@@ -382,6 +382,7 @@ export async function getOnboardingSnapshot(
 
 interface LandlordRecord {
   profile: import('@prisma/client').LandlordProfile | null;
+  identityVerified?: boolean;
   documents: { id?: string; category: string; status: string; expiresAt?: Date | null }[];
   subject?: {
     status: string;
@@ -399,16 +400,18 @@ interface LandlordRecord {
 }
 
 async function readLandlordRecord(userId: string): Promise<LandlordRecord> {
-  const [profile, documents, payout] = await Promise.all([
+  const [profile, documents, payout, user] = await Promise.all([
     prisma.landlordProfile.findUnique({ where: { userId } }),
     prisma.landlordDocument.findMany({
       where: { userId },
       select: { id: true, category: true, status: true, expiresAt: true },
     }),
     isSettlementReady(userId),
+    prisma.user.findUnique({ where: { id: userId }, select: { idVerified: true } }),
   ]);
   return {
     profile,
+    identityVerified: user?.idVerified ?? false,
     subject:
       profile?.legalEntityType && profile.legalEntityType !== 'individual'
         ? await prisma.legalSubject.findUnique({
@@ -425,8 +428,17 @@ async function readLandlordRecord(userId: string): Promise<LandlordRecord> {
 }
 
 export const declarationEvent = 'landlord_onboarding_submitted';
-export function landlordFacts({ profile, documents, settlement, subject }: LandlordRecord) {
-  const { sections } = landlordWorkspaceSummary({ profile: profile ?? {}, documents, settlement });
+export function landlordFacts({ profile, identityVerified, documents, settlement, subject }: LandlordRecord) {
+  // Keep older callers that only supplied the legacy dossier shape readable;
+  // the server-backed owner record always supplies the Dojah flag explicitly.
+  const resolvedIdentityVerified =
+    identityVerified ?? documents.some((document) => document.category === 'government_id');
+  const { sections } = landlordWorkspaceSummary({
+    profile: profile ?? {},
+    documents,
+    settlement,
+    identityVerified: resolvedIdentityVerified,
+  });
   const complete = (id: (typeof sections)[number]['sectionId']) =>
     sections.some((section) => section.sectionId === id && section.done);
   const joint = profile?.legalEntityType === 'joint';
@@ -461,8 +473,8 @@ export function landlordFacts({ profile, documents, settlement, subject }: Landl
       others.some((m) => m.status === 'rejected') ||
       documents.some(
         (d) =>
-          ['rejected', 'action_required'].includes(d.status) ||
-          (!!d.expiresAt && d.expiresAt.getTime() <= Date.now())
+          (['rejected', 'action_required'].includes(d.status) ||
+            (!!d.expiresAt && d.expiresAt.getTime() <= Date.now()))
       ),
     landlordPersonalComplete: !!profile?.primaryPhone?.trim() && !!profile.contactEmail?.trim(),
     landlordProfileComplete:

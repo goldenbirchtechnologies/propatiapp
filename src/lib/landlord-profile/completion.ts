@@ -28,8 +28,9 @@ export function landlordWorkspaceSummary(input: {
   };
   settlement: Pick<LandlordSettlementView, 'linked' | 'state'>;
   documents: { category: string; status: string; expiresAt?: string | Date | null }[];
+  identityVerified?: boolean;
 }): LandlordCompletion {
-  const { profile, settlement, documents } = input;
+  const { profile, settlement, documents, identityVerified = false } = input;
 
   const legalMissing: string[] = [];
   if (!profile.legalEntityType) legalMissing.push('Legal entity type');
@@ -62,8 +63,9 @@ export function landlordWorkspaceSummary(input: {
   if ((profile.taxNumber?.trim().length ?? 0) < 5) taxMissing.push('Tax number');
 
   const documentMissing: string[] = [];
-  const categories = new Set(documents.map((doc) => doc.category));
-  if (!categories.has('government_id')) documentMissing.push('Government ID');
+  const supportingDocuments = documents.filter((doc) => doc.category !== 'government_id');
+  const categories = new Set(supportingDocuments.map((doc) => doc.category));
+  if (!identityVerified) documentMissing.push('Dojah identity verification');
   if (profile.ownsProperties !== false && !categories.has('ownership_evidence'))
     documentMissing.push('Proof of ownership');
   if (profile.legalEntityType === 'company' && !categories.has('company_registration')) {
@@ -71,7 +73,7 @@ export function landlordWorkspaceSummary(input: {
   }
   if (profile.legalEntityType === 'company' && !categories.has('authority'))
     documentMissing.push('Authority to act');
-  if (documents.some((doc) => doc.expiresAt && new Date(doc.expiresAt).getTime() <= Date.now()))
+  if (supportingDocuments.some((doc) => doc.expiresAt && new Date(doc.expiresAt).getTime() <= Date.now()))
     documentMissing.push('Replace expired documents');
   if (
     profile.ownsProperties !== false &&

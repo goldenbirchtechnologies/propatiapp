@@ -6,6 +6,8 @@ import { paginationSchema, createAgreementSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
 import { AgreementStatus, Prisma } from '@prisma/client';
 import { notificationService } from '@/lib/notification-service';
+import { sendBrandedEmailToUser } from '@/lib/email/event-delivery';
+import { renderAgreementCreatedEmail } from '@/lib/email/templates/agreement-created';
 import { z } from 'zod';
 import { hasAgentAccessToListing } from '@/lib/agent-access';
 import { userManagesListing } from '@/lib/org-scope';
@@ -426,6 +428,43 @@ export async function POST(request: NextRequest) {
         agent: { select: { id: true, fullName: true, email: true } },
       },
     });
+
+    const formatDate = (value: Date | null) =>
+      value ? value.toISOString().slice(0, 10) : 'Not specified';
+    await Promise.allSettled([
+      sendBrandedEmailToUser({
+        userId: agreement.tenant.id,
+        type: 'agreement',
+        email: renderAgreementCreatedEmail({
+          recipientName: agreement.tenant.fullName,
+          recipientRole: 'tenant',
+          otherPartyName: agreement.landlord.fullName,
+          propertyTitle: agreement.listing.title,
+          agreementId: agreement.id,
+          startDate: formatDate(agreement.startDate),
+          endDate: formatDate(agreement.endDate),
+          rentAmount: agreement.rentAmount?.toString() || '0',
+        }),
+      }),
+      ...(agreement.landlord.id === user.id
+        ? []
+        : [
+            sendBrandedEmailToUser({
+              userId: agreement.landlord.id,
+              type: 'agreement',
+              email: renderAgreementCreatedEmail({
+                recipientName: agreement.landlord.fullName,
+                recipientRole: 'landlord',
+                otherPartyName: agreement.tenant.fullName,
+                propertyTitle: agreement.listing.title,
+                agreementId: agreement.id,
+                startDate: formatDate(agreement.startDate),
+                endDate: formatDate(agreement.endDate),
+                rentAmount: agreement.rentAmount?.toString() || '0',
+              }),
+            }),
+          ]),
+    ]);
 
     const actionUrl = '/dashboard/tenant/agreements/' + agreement.id;
     notificationService

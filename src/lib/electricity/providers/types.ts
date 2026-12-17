@@ -30,7 +30,7 @@ export interface ElectricityProviderAdapter {
   code: string;
   supports: ReadonlySet<ElectricityCapabilityKind>;
   verifyMeter?(meterNumber: string, disco?: string): Promise<VerifiedMeterResult>;
-  vend?(input: { meterNumber: string; amount: number; reference: string }): Promise<ElectricityVendingResult>;
+  vend?(input: { meterNumber: string; amount: number; reference: string; productCode?: string; phoneNumber?: string }): Promise<ElectricityVendingResult>;
   getTransaction?(providerReference: string): Promise<ElectricityVendingResult>;
   retrieveToken?(providerReference: string): Promise<string | null>;
   getBalance?(meterNumber: string): Promise<NormalizedMeterReading | null>;

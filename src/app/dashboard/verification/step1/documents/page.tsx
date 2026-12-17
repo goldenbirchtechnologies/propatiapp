@@ -80,7 +80,7 @@ export default async function VerificationStep1DocumentsPage({
         <div className="p-6 space-y-6">
           <PageHeader
             title="Step 1: Documents"
-            description={`Upload required documents for ${listing.title}`}
+            description={`Upload property evidence for ${listing.title}. Identity checks are completed with Dojah in Layer 2.`}
 
           />
           <VerificationStep1DocumentsClient

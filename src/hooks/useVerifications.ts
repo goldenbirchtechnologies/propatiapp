@@ -399,7 +399,7 @@ export function useVerificationProgress(listingId: string) {
 /**
  * Types for document upload
  */
-export type DocumentType = 'ownership' | 'id' | 'photos' | 'utility';
+export type DocumentType = 'ownership' | 'photos' | 'utility';
 
 export interface UploadDocumentInput {
   file: File;

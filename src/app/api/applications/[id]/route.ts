@@ -2,6 +2,7 @@ import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { notifyRentalApplication } from '@/lib/email/rental-application';
 import { userManagesListing } from '@/lib/org-scope';
 import {
   getActiveAgentAssignment,
@@ -91,7 +92,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const { id } = await params;
 
   try {
-    const existing: any = await prisma.application.findUnique({
+    const existing = await prisma.application.findUnique({
       where: { id },
       select: { id: true, landlordId: true, tenantId: true, status: true, listingId: true },
     });
@@ -120,21 +121,19 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (body.status !== 'withdrawn' || Object.keys(body).some((key) => key !== 'status')) {
         return NextResponse.json({ error: 'Tenants may only withdraw their own pending application.' }, { status: 403 });
       }
-      const withdrawn = await prisma.application.updateMany({
-        where: { id, tenantId: user.id, status: { in: ['pending', 'under_review'] } },
-        data: { status: 'withdrawn' },
-      });
-      if (withdrawn.count === 0) {
+      if (!['pending', 'under_review'].includes(existing.status)) {
         return NextResponse.json({ error: 'This application can no longer be withdrawn.' }, { status: 409 });
       }
-      const updated = await prisma.application.findUnique({
-        where: { id },
+      const updated = await prisma.application.update({
+        where: { id, tenantId: user.id, status: existing.status },
+        data: { status: 'withdrawn' },
         include: {
           listing: { select: { id: true, title: true, description: true, address: true, area: true, state: true, price: true, pricePeriod: true, listingType: true, status: true, amenities: true, propertyType: true, images: { where: { isCover: true }, take: 5, select: { url: true } } } },
           tenant: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true, employmentStatus: true, employerName: true, jobTitle: true, yearlyIncome: true, profileBio: true, idVerified: true, ninVerified: true, createdAt: true } },
           landlord: { select: { id: true, fullName: true, email: true } },
         },
       });
+      await notifyRentalApplication(updated, existing.status);
       return NextResponse.json({ success: true, data: serialize(updated) });
     }
 
@@ -172,7 +171,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
       if (!listing.unitId && listing.units.length > 1) return NextResponse.json({ error: 'Link this application to an individual unit listing before approving a tenancy.' }, { status: 409 });
       const unitId = listing.unitId || listing.units[0]?.id;
-      return await prisma.$transaction(async (tx) => {
+      const result = await prisma.$transaction(async (tx) => {
         // Match inventory's lock order. Concurrent approvals for different
         // listings of the same unit must not create competing tenancies.
         if (unitId) await tx.$queryRaw`SELECT id FROM units WHERE id = ${unitId} FOR UPDATE`;
@@ -200,30 +199,38 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           rentAmount: listing.price, rentPeriod: listing.pricePeriod === 'year' ? 'annually' : listing.pricePeriod === 'night' ? 'nightly' : 'monthly',
           cautionDeposit: listing.cautionDeposit, serviceCharge: listing.serviceCharge,
         } });
-        const updated = await tx.application.update({ where: { id }, data: { ...patch, status: 'accepted', stage: 'approved', reviewedAt: new Date() }, include: {
-          listing: { select: { id: true, title: true, address: true, area: true, state: true, price: true, pricePeriod: true, images: { where: { isCover: true }, take: 1, select: { url: true } } } },
+        const updated = await tx.application.update({ where: { id, status: current.status }, data: { ...patch, status: 'accepted', stage: 'approved', reviewedAt: new Date() }, include: {
+          listing: { select: { id: true, title: true, listingType: true, address: true, area: true, state: true, price: true, pricePeriod: true, images: { where: { isCover: true }, take: 1, select: { url: true } } } },
           tenant: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true, employmentStatus: true, employerName: true, jobTitle: true, yearlyIncome: true, profileBio: true, idVerified: true, ninVerified: true, createdAt: true } },
           landlord: { select: { id: true, fullName: true, email: true } },
         } });
-        return NextResponse.json({ success: true, data: { ...serialize(updated), agreement } });
+        return { updated, agreement, previousStatus: current.status };
       });
+      if (result instanceof NextResponse) return result;
+      await notifyRentalApplication(result.updated, result.previousStatus);
+      return NextResponse.json({ success: true, data: { ...serialize(result.updated), agreement: result.agreement } });
     }
 
-    const updateOptions: any = {};
-    updateOptions.where = { id };
-    updateOptions.data = {
-      ...patch,
-      reviewedAt: patch.status && ['accepted', 'rejected'].includes(patch.status as string) ? new Date() : undefined,
-    };
-    updateOptions.include = {
-      listing: { select: { id: true, title: true, address: true, area: true, state: true, price: true, pricePeriod: true, images: { where: { isCover: true }, take: 1, select: { url: true } } } },
-      tenant: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true, employmentStatus: true, employerName: true, jobTitle: true, yearlyIncome: true, profileBio: true, idVerified: true, ninVerified: true, createdAt: true } },
-      landlord: { select: { id: true, fullName: true, email: true } },
-    };
-
-    const updated = await prisma.application.update(updateOptions);
-    return NextResponse.json({ success: true, data: serialize(updated as any) });
+    const updated = await prisma.application.update({
+      where: { id, ...(patch.status ? { status: existing.status } : {}) },
+      data: {
+        ...patch,
+        reviewedAt: patch.status && ['accepted', 'rejected'].includes(patch.status as string) ? new Date() : undefined,
+      },
+      include: {
+        listing: { select: { id: true, title: true, listingType: true, address: true, area: true, state: true, price: true, pricePeriod: true, images: { where: { isCover: true }, take: 1, select: { url: true } } } },
+        tenant: { select: { id: true, fullName: true, email: true, phone: true, avatarUrl: true, employmentStatus: true, employerName: true, jobTitle: true, yearlyIncome: true, profileBio: true, idVerified: true, ninVerified: true, createdAt: true } },
+        landlord: { select: { id: true, fullName: true, email: true } },
+      },
+    });
+    if (patch.status && existing.status !== updated.status) {
+      await notifyRentalApplication(updated, existing.status);
+    }
+    return NextResponse.json({ success: true, data: serialize(updated) });
   } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2025') {
+      return NextResponse.json({ error: 'The application changed. Refresh to view its current status.' }, { status: 409 });
+    }
     const limitResponse = quotaError(error);
     if (limitResponse) return limitResponse;
     console.error('applications/[id] PATCH error:', error);

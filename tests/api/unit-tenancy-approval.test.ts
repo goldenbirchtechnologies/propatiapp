@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { notifyRentalApplication } from '@/lib/email/rental-application';
+vi.mock('@/lib/email/rental-application', () => ({ notifyRentalApplication: vi.fn() }));
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), manages: vi.fn(), $transaction: vi.fn(), $queryRaw: vi.fn(), application: { findUnique: vi.fn(), update: vi.fn() }, listing: { findUnique: vi.fn() }, organisation: { count: vi.fn() }, unit: { findUnique: vi.fn() }, agreement: { findFirst: vi.fn(), create: vi.fn() } }));
 vi.mock('@/lib/api-auth', () => ({ withAuth: mocks.auth }));
 vi.mock('@/lib/org-scope', () => ({ userManagesListing: mocks.manages }));
@@ -17,6 +19,24 @@ beforeEach(() => {
   mocks.application.update.mockResolvedValue({ id: 'application', status: 'accepted' });
 });
 describe('tenancy creation through application approval', () => {
+  it('dispatches acceptance only after commit', async () => {
+    mocks.$transaction.mockImplementation(async (callback) => {
+      const result = await callback(mocks);
+      expect(notifyRentalApplication).not.toHaveBeenCalled();
+      return result;
+    });
+    expect((await approve()).status).toBe(200);
+    expect(notifyRentalApplication).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({status: 'accepted'}), 'pending');
+  });
+
+  it('does not dispatch acceptance if the transaction rolls back', async () => {
+    mocks.$transaction.mockImplementation(async (callback) => {
+      await callback(mocks);
+      throw Object.assign(new Error('conflict'), {code: 'P2025'});
+    });
+    expect((await approve()).status).toBe(409);
+    expect(notifyRentalApplication).not.toHaveBeenCalled();
+  });
   it('blocks read-only organisation members', async () => { mocks.organisation.count.mockResolvedValue(0); expect((await approve()).status).toBe(403); expect(mocks.agreement.create).not.toHaveBeenCalled(); });
   it('does not create a second agreement on repeat approval', async () => { mocks.application.findUnique.mockResolvedValue({ id: 'application', landlordId: 'owner', tenantId: 'tenant', status: 'accepted', listingId: 'listing' }); expect((await approve()).status).toBe(409); expect(mocks.agreement.create).not.toHaveBeenCalled(); });
   it('blocks a new tenancy for occupied or reserved inventory', async () => { mocks.unit.findUnique.mockResolvedValue({ status: 'AVAILABLE', occupancy: 'VACANT', occupancyState: 'reserved', currentTenantId: null }); expect((await approve()).status).toBe(409); expect(mocks.agreement.create).not.toHaveBeenCalled(); });

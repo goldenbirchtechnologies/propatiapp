@@ -2,6 +2,7 @@ import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { assertOnboarded } from '@/lib/onboarding/guard';
+import { notifyRentalApplication } from '@/lib/email/rental-application';
 import { prisma } from '@/lib/prisma';
 import { managedListingWhere } from '@/lib/org-scope';
 import { z } from 'zod';
@@ -142,45 +143,48 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { listingId, message } = createBody.parse(body);
 
-    const listing = await prisma.listing.findUnique({
-      where: { id: listingId },
-      select: { id: true, ownerId: true, status: true, title: true, listingType: true },
-    });
-
-    if (!listing) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
-    if (listing.status !== 'active') return NextResponse.json({ error: 'Listing not available' }, { status: 400 });
-    if (listing.listingType !== 'rent') return NextResponse.json({ error: 'Rental applications are only available for rental listings' }, { status: 400 });
-
-    const resolvedTenantId = user.role === 'tenant' ? user.id : user.id;
-    const existing = await prisma.application.findFirst({
-      where: { listingId, tenantId: resolvedTenantId, status: { not: 'withdrawn' } },
-      select: { id: true },
-    });
-    if (existing) return NextResponse.json({ error: 'Application already exists' }, { status: 409 });
-
-    const application = await prisma.application.create({
-      data: {
-        listingId,
-        tenantId: resolvedTenantId,
-        landlordId: listing.ownerId,
-        message: message || null,
-        status: 'pending',
-      },
-      include: {
-        listing: {
-          select: {
-            id: true,
-            title: true,
-            address: true,
-            price: true,
-            pricePeriod: true,
-            images: { where: { isCover: true }, take: 1, select: { url: true } },
-          },
+    const application = await prisma.$transaction(async (tx) => {
+      // Serialize the duplicate check and insert across concurrent submissions.
+      await tx.$queryRaw`SELECT id FROM listings WHERE id = ${listingId} FOR UPDATE`;
+      const listing = await tx.listing.findUnique({
+        where: { id: listingId },
+        select: { ownerId: true, status: true, listingType: true },
+      });
+      if (!listing) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
+      if (listing.status !== 'active') return NextResponse.json({ error: 'Listing not available' }, { status: 400 });
+      if (listing.listingType !== 'rent') return NextResponse.json({ error: 'Rental applications are only available for rental listings' }, { status: 400 });
+      const existing = await tx.application.findFirst({
+        where: { listingId, tenantId: user.id, status: { not: 'withdrawn' } },
+        select: { id: true },
+      });
+      if (existing) return NextResponse.json({ error: 'Application already exists' }, { status: 409 });
+      return tx.application.create({
+        data: {
+          listingId,
+          tenantId: user.id,
+          landlordId: listing.ownerId,
+          message: message || null,
+          status: 'pending',
         },
-        tenant: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
-        landlord: { select: { id: true, fullName: true, email: true } },
-      },
+        include: {
+          listing: {
+            select: {
+              id: true,
+              title: true,
+              address: true,
+              price: true,
+              pricePeriod: true,
+              listingType: true,
+              images: { where: { isCover: true }, take: 1, select: { url: true } },
+            },
+          },
+          tenant: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
+          landlord: { select: { id: true, fullName: true, email: true } },
+        },
+      });
     });
+    if (application instanceof NextResponse) return application;
+    await notifyRentalApplication(application);
 
     return NextResponse.json(
       {

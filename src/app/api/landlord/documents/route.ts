@@ -81,6 +81,16 @@ export async function POST(request: NextRequest) {
 
     const category = landlordDocumentCategorySchema.parse(rawCategory);
 
+    if (category === 'government_id') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Government ID documents are verified securely through Dojah. Please use the identity verification widget.',
+        },
+        { status: 400 }
+      );
+    }
+
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
         { success: false, error: 'File must be 10MB or smaller' },

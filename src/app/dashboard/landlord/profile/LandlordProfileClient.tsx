@@ -52,7 +52,7 @@ const SECTION_COPY: Record<LandlordSectionId, { title: string; description: stri
   documents: {
     title: 'Identity & documents',
     description:
-      'Upload the evidence behind your ownership record. Files are private, reviewed, and shown with their current status.',
+      'Complete identity verification with Dojah, then upload the evidence behind your ownership record. Supporting files are private and reviewed.',
   },
   financial: {
     title: 'Financial mandate',
@@ -169,7 +169,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
   );
 
   const saveCurrent = useCallback(async (): Promise<LandlordWorkspace | null> => {
-    const validation = validateSection(activeId, draft, workspace.documents);
+    const validation = validateSection(activeId, draft, workspace.documents, workspace.account.idVerified);
     if (validation) {
       setSaveState('error');
       setSaveError(validation);
@@ -224,7 +224,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
   }, [saveCurrent]);
 
   const handleContinue = useCallback(async () => {
-    const validation = validateSection(activeId, draft, workspace.documents);
+    const validation = validateSection(activeId, draft, workspace.documents, workspace.account.idVerified);
     if (validation) {
       setSaveState('error');
       setSaveError(validation);
@@ -245,7 +245,7 @@ export default function LandlordProfileClient({ data }: { data: LandlordWorkspac
     } else {
       toast.success('Owner record is up to date');
     }
-  }, [activeId, applyNav, dirty, draft, saveCurrent, saved, workspace.documents, railItems]);
+  }, [activeId, applyNav, dirty, draft, saveCurrent, saved, workspace.documents, workspace.account.idVerified, railItems]);
 
   const handleBack = useCallback(() => {
     const index = LANDLORD_SECTIONS.findIndex((section) => section.id === activeId);

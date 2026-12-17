@@ -1,4 +1,5 @@
-import { communication, escape } from '@/i18n/communication';
+import { renderBrandedEmail } from './email/templates/shared';
+import { communication } from '@/i18n/communication';
 import { resolveLanguage } from '@/i18n/config';
 import { formatEvent, type SystemEvent } from '@/i18n/events';
 // ===========================================================================
@@ -155,7 +156,7 @@ class NotificationService {
 
     const defaultPreferences = {
       inapp: true,
-      email: false,
+      email: true,
       sms: false,
       whatsapp: false,
       types: {
@@ -223,7 +224,7 @@ class NotificationService {
           actionUrl,
           metadata: {...metadata, systemEvent: event},
           channels: allowedChannels,
-          email: allowedChannels.includes('email') ? { to: user.email || '', subject: title, html: `<p>${escape(message)}</p>` } : undefined,
+          email: allowedChannels.includes('email') ? { to: user.email || '', ...renderBrandedEmail({ lang: locale, subject: title, paragraphs: [message] }) } : undefined,
           sms: allowedChannels.includes('sms') ? { to: user.phone || '', message } : undefined,
           whatsapp: allowedChannels.includes('whatsapp') ? { to: user.phone || '', message } : undefined,
         };

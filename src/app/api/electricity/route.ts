@@ -6,6 +6,7 @@ import { withAuth } from '@/lib/api-auth';
 import { getElectricityLocationOptions, getElectricityMeterScope, resolveElectricityLocation } from '@/lib/electricity/access';
 import { getElectricityProviderAdapter } from '@/lib/electricity/providers/registry';
 import { prisma } from '@/lib/prisma';
+import { ensureRemitaElectricityProvider } from '@/lib/electricity/service';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +43,7 @@ export async function GET(request: NextRequest) {
   const { user } = auth;
 
   try {
+    await ensureRemitaElectricityProvider();
     const where = await getElectricityMeterScope(user.id, user.role);
     const canSeeReadings = user.role === 'tenant' || user.role === 'admin';
     const requestWhere: Prisma.ElectricityMeterRequestWhereInput = user.role === 'admin'

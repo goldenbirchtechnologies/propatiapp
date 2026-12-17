@@ -11,7 +11,8 @@ import {
 
 /**
  * POST /api/verification/upload-document
- * Upload a verification document (ownership, ID, photos, utility bill)
+ * Upload a property verification document (ownership, photos, utility bill).
+ * Identity documents are collected by Dojah and must not be uploaded here.
  */
 export async function POST(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -24,6 +25,13 @@ export async function POST(request: NextRequest) {
     const file = formData.get('file') as File;
     const documentType = formData.get('documentType') as string;
     const listingId = formData.get('listingId') as string;
+
+    if (documentType === 'id') {
+      return NextResponse.json(
+        { error: 'Government ID documents are verified securely through Dojah. Please use the identity verification widget.' },
+        { status: 400 }
+      );
+    }
 
     // Validate required fields
     if (!file) {

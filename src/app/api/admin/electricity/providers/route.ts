@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { ensureRemitaElectricityProvider } from '@/lib/electricity/service';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +10,7 @@ export async function GET(request: NextRequest) {
   const auth = await withAuth(request, ['admin']);
   if (auth instanceof NextResponse) return auth;
 
+  await ensureRemitaElectricityProvider();
   const providers = await prisma.electricityProvider.findMany({
     orderBy: { name: 'asc' },
     select: {

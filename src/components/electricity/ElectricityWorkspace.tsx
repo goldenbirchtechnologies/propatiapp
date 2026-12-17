@@ -156,6 +156,20 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    const reference = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('reference');
+    if (!reference?.startsWith('ELECTRICITY_')) return;
+    window.history.replaceState({}, '', window.location.pathname);
+    void fetch(`/api/electricity/purchases/verify?reference=${encodeURIComponent(reference)}`, { cache: 'no-store' })
+      .then(async (response) => {
+        const json = await response.json();
+        if (!response.ok) throw new Error(json.error || 'Unable to verify electricity payment');
+        setNotice(json.data?.vendingStatus === 'successful' ? 'Payment confirmed and electricity token delivered.' : 'Payment confirmed. Vending is being reconciled; refresh shortly.');
+        await load();
+      })
+      .catch((error) => setNotice(error instanceof Error ? error.message : 'Unable to verify electricity payment'));
+  }, [load]);
+
   const filteredMeters = useMemo(() => (overview?.meters ?? []).filter((meter) => {
     const haystack = `${meter.meterNumber} ${meter.disco ?? ''} ${meter.brand ?? ''} ${meter.model ?? ''} ${locationLabel(meter)}`.toLowerCase();
     return haystack.includes(query.toLowerCase()) && (statusFilter === 'all' || meter.verificationStatus === statusFilter || meter.monitoringStatus === statusFilter || meter.connectivityStatus === statusFilter);
@@ -222,6 +236,19 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
       setNotice('Token copied to clipboard.');
     } catch {
       setNotice('Select and copy the token from the transaction row.');
+    }
+  }
+
+  async function reconcileTransaction(transactionId: string) {
+    setNotice('');
+    try {
+      const response = await fetch(`/api/electricity/transactions/${transactionId}/reconcile`, { method: 'POST' });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || 'Unable to reconcile transaction');
+      setNotice(json.data?.vendingStatus === 'successful' ? 'Remita has confirmed the electricity vend.' : 'Remita has not returned a final result yet. Do not start another purchase.');
+      await load();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to reconcile transaction');
     }
   }
 
@@ -295,9 +322,9 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
           </form>
   );
   const requests = overview?.requests.length ? <div className="mt-4 space-y-3">{overview.requests.map((item) => <div key={item.id} className="border-t border-zinc-100 pt-3 dark:border-white/10"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm text-zinc-900 dark:text-white">{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{formattedDate(item.createdAt)}{(role === 'admin' || role === 'landlord' || role === 'estate_manager') && item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</p>{item.reason && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{item.reason}</p>}</div><StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} /></div>{canManage && item.status === 'pending' && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => void reviewMeterRequest(item.id, 'approved')}>{reviewingRequestId === item.id ? copyText('common.saving') : 'Add as unverified meter'}</Button><Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => void reviewMeterRequest(item.id, 'rejected')}>{copyText('common.reject')}</Button>{!item.unitId && <p className="basis-full text-xs text-amber-700 dark:text-amber-300">No active unit is linked. Administrator review is required.</p>}</div>}</div>)}</div> : <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No open requests.</p>;
-  const purchases = !overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} />)}</div>;
+  const purchases = <><ElectricityPurchaseForm overview={overview} available={overview?.services.vendingAvailable ?? false} onMessage={setNotice} /><section className="mt-4 overflow-hidden rounded-lg border border-zinc-200 dark:border-white/10">{!overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} onReconcile={() => void reconcileTransaction(transaction.id)} />)}</div>}</section></>;
   const options = <><option value="all">{copyText('common.allStatuses')}</option><option value="verified">{copyText('common.verified')}</option><option value="pending">Pending verification</option><option value="active">Monitoring active</option><option value="offline">Offline</option><option value="failed">{copyText('common.failed')}</option></>;
-  const meterRows = filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'tenant' || role === 'admin'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} />);
+  const meterRows = filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'tenant' || role === 'admin'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} onMeterValidated={() => { setNotice('Meter verified with Remita.'); void load(); }} />);
 
   if (role === 'agent') {
     return (
@@ -445,12 +472,13 @@ function Field({ label, required, children }: { label: string; required?: boolea
   return <label className="block space-y-1.5 text-sm font-medium text-zinc-800 dark:text-zinc-200"><span>{label}{required && <span aria-hidden="true"> *</span>}</span>{children}</label>;
 }
 
-function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved }: { meter: ElectricityMeter; canSeeReadings: boolean; canManage: boolean; onReadingSaved: () => void }) {
+function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved, onMeterValidated }: { meter: ElectricityMeter; canSeeReadings: boolean; canManage: boolean; onReadingSaved: () => void; onMeterValidated: () => void }) {
   const copyText = useTranslations();
 
   const [entryOpen, setEntryOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [validating, setValidating] = useState(false);
   const verificationTone = meter.verificationStatus === 'verified' ? 'good' : meter.verificationStatus === 'failed' ? 'bad' : 'warning';
   const communicationStatus = meter.connectivityStatus === 'offline' ? 'Offline' : meter.connectivityStatus === 'delayed' ? 'Delayed' : meter.connectivityStatus === 'online' ? 'Online' : 'Not reported';
   async function submitReading(event: React.FormEvent<HTMLFormElement>) {
@@ -471,6 +499,18 @@ function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved }: { meter:
       setError(saveError instanceof Error ? saveError.message : 'Unable to record reading');
     } finally { setSaving(false); }
   }
+  async function validateMeter() {
+    setValidating(true);
+    setError('');
+    try {
+      const response = await fetch(`/api/electricity/meters/${meter.id}/validate`, { method: 'POST' });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || 'Unable to validate meter');
+      onMeterValidated();
+    } catch (validationError) {
+      setError(validationError instanceof Error ? validationError.message : 'Unable to validate meter');
+    } finally { setValidating(false); }
+  }
   return <article className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-5">
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2"><h3 className="font-mono text-sm font-semibold tracking-wide text-zinc-950 dark:text-white">{meter.meterNumber}</h3><StatusPill label={readableStatus(meter.verificationStatus)} tone={verificationTone} />{meter.isShared && <StatusPill label="Shared" />}</div>
@@ -482,7 +522,7 @@ function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved }: { meter:
       <div><span className="text-xs text-zinc-500 dark:text-zinc-400">Connection</span><p className="font-medium text-zinc-800 dark:text-zinc-200">{communicationStatus}</p></div>
       {canSeeReadings && meter.latestReading && <div className="col-span-2 sm:col-span-1"><span className="text-xs text-zinc-500 dark:text-zinc-400">{readableStatus(meter.latestReading.readingType)}</span><p className="font-medium tabular-nums text-zinc-900 dark:text-white">{meter.latestReading.value.toLocaleString()} {meter.latestReading.unit}</p><p className="text-xs text-zinc-500 dark:text-zinc-400">{readingQualityLabel[meter.latestReading.quality] ?? readableStatus(meter.latestReading.quality)} · {meter.latestReading.source} · {formattedDate(meter.latestReading.readingAt)}</p></div>}
       {canSeeReadings && !meter.latestReading && <div className="col-span-2 sm:col-span-1"><span className="text-xs text-zinc-500 dark:text-zinc-400">Latest reading</span><p className="font-medium text-zinc-700 dark:text-zinc-300">{copyText('common.unavailable')}</p></div>}
-      {canManage && <div className="col-span-2 sm:col-span-1 sm:text-right"><Button size="sm" variant="outline" onClick={() => { setError(''); setEntryOpen((open) => !open); }}>{entryOpen ? copyText('common.close') : 'Record reading'}</Button></div>}
+      <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:justify-end"><Button size="sm" variant="outline" disabled={validating || meter.verificationStatus === 'verified'} onClick={() => void validateMeter()}>{validating ? 'Validating…' : meter.verificationStatus === 'verified' ? 'Meter verified' : 'Validate with Remita'}</Button>{canManage && <Button size="sm" variant="outline" onClick={() => { setError(''); setEntryOpen((open) => !open); }}>{entryOpen ? copyText('common.close') : 'Record reading'}</Button>}</div>
     </div>
     {entryOpen && canManage && <form onSubmit={submitReading} className="grid gap-3 rounded-lg bg-zinc-50 p-3 sm:col-span-2 sm:grid-cols-3 dark:bg-white/[0.03]">
       <Field label="Reading (kWh)" required><Input type="number" name="value" min="0" max="1000000000" step="0.001" required /></Field>
@@ -495,12 +535,39 @@ function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved }: { meter:
   </article>;
 }
 
-function TransactionRow({ transaction, token, busy, onReveal, onCopy }: { transaction: ElectricityTransaction; token?: string; busy: boolean; onReveal: () => void; onCopy: () => void }) {
+function ElectricityPurchaseForm({ overview, available, onMessage }: { overview: Overview | null; available: boolean; onMessage: (message: string) => void }) {
+  const [meterId, setMeterId] = useState('');
+  const [amount, setAmount] = useState('500');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const meters = (overview?.meters ?? []).filter((meter) => meter.verificationStatus === 'verified' && meter.meterType === 'prepaid' && meter.vendingAvailable);
+  if (!available || !meters.length) return null;
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true); setError('');
+    try {
+      const response = await fetch('/api/electricity/purchases', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ meterId, amount, idempotencyKey: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}` }),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || 'Unable to start electricity payment');
+      if (json.authorizationUrl) window.location.assign(json.authorizationUrl);
+      else onMessage('This electricity payment is already in progress. Check the purchase history.');
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Unable to start electricity payment');
+    } finally { setSaving(false); }
+  }
+  return <section className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-400/20 dark:bg-emerald-500/[0.06]"><div><h3 className="font-semibold text-zinc-950 dark:text-white">Buy prepaid electricity</h3><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Pay securely, then Remita validates and vends the token. A pending provider result is reconciled before any retry.</p></div><form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end"><Field label="Verified meter" required><select value={meterId} onChange={(event) => setMeterId(event.target.value)} required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Choose meter</option>{meters.map((meter) => <option key={meter.id} value={meter.id}>{meter.meterNumber}{meter.disco ? ` · ${meter.disco}` : ''}</option>)}</select></Field><Field label="Amount (₦)" required><Input value={amount} onChange={(event) => setAmount(event.target.value)} type="number" min="500" step="1" required /></Field><Button type="submit" disabled={saving}>{saving ? 'Starting…' : 'Pay and vend'}</Button></form>{error && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}</section>;
+}
+
+function TransactionRow({ transaction, token, busy, onReveal, onCopy, onReconcile }: { transaction: ElectricityTransaction; token?: string; busy: boolean; onReveal: () => void; onCopy: () => void; onReconcile: () => void }) {
   const copyText = useTranslations();
+  const canReconcile = transaction.paymentStatus === 'paid' && transaction.vendingStatus !== 'successful';
 
   return <div className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
     <div><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-sm text-zinc-900 dark:text-white">{transaction.reference}</span><StatusPill label={`Payment ${readableStatus(transaction.paymentStatus)}`} tone={transaction.paymentStatus === 'paid' ? 'good' : transaction.paymentStatus === 'failed' ? 'bad' : 'warning'} /></div><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Meter {transaction.meter.meterNumber} · {formattedDate(transaction.createdAt)}</p><p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">Vending: {readableStatus(transaction.vendingStatus)} · Token: {readableStatus(transaction.tokenDeliveryStatus)}</p>{token && <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-zinc-50 p-2 dark:bg-white/[0.04]"><code className="break-all text-sm text-zinc-900 dark:text-white">{token}</code><Button variant="outline" size="sm" onClick={onCopy}><Clipboard className="mr-1.5 h-3.5 w-3.5" />{copyText('workflow.copy')}</Button></div>}</div>
-    <div className="flex flex-wrap items-center gap-3 sm:justify-end"><p className="font-semibold tabular-nums text-zinc-950 dark:text-white">{transaction.currency} {Number(transaction.amount).toLocaleString()}</p>{transaction.tokenDeliveryStatus === 'delivered' && !token && <Button variant="outline" size="sm" disabled={busy} onClick={onReveal}>{busy ? 'Retrieving…' : 'Retrieve token'}</Button>}</div>
+    <div className="flex flex-wrap items-center gap-3 sm:justify-end"><p className="font-semibold tabular-nums text-zinc-950 dark:text-white">{transaction.currency} {Number(transaction.amount).toLocaleString()}</p>{transaction.tokenDeliveryStatus === 'delivered' && !token && <Button variant="outline" size="sm" disabled={busy} onClick={onReveal}>{busy ? 'Retrieving…' : 'Retrieve token'}</Button>}{canReconcile && <Button variant="outline" size="sm" onClick={onReconcile}>Check Remita</Button>}</div>
   </div>;
 }
 

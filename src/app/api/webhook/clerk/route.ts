@@ -5,6 +5,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Webhook } from 'svix';
 import { prisma } from '@/lib/prisma';
 import { UserRole } from '@prisma/client';
+import { sendBrandedEmailToUser } from '@/lib/email/event-delivery';
+import { renderWelcomeEmail } from '@/lib/email/templates/welcome';
 
 const webhookSecret = process.env.CLERK_WEBHOOK_SECRET;
 
@@ -51,6 +53,13 @@ export async function POST(request: NextRequest) {
       ? (rawRole as UserRole)
       : UserRole.tenant;
 
+    // Clerk retries webhooks. Only the first durable user creation should
+    // trigger the welcome message, otherwise a retry becomes a duplicate.
+    const existingUser = await prisma.user.findUnique({
+      where: { clerkId },
+      select: { id: true },
+    });
+
     const created = await prisma.user.upsert({
       where: { clerkId },
       update: {
@@ -79,6 +88,17 @@ export async function POST(request: NextRequest) {
       update: {},
       create: { userId: created.id, currency: 'NGN', balance: 0 },
     });
+
+    if (!existingUser) {
+      await sendBrandedEmailToUser({
+        userId: created.id,
+        type: 'system',
+        email: renderWelcomeEmail({
+          name: fullName || clerkId,
+          role: role as string,
+        }),
+      });
+    }
 
     // Paystack customer and dedicated account are deliberately NOT created here.
     //

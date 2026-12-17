@@ -1,4 +1,12 @@
 {
+  "listingDetail": {
+    "featuresAndUtilities": "Akụkụ na ọrụ ụlọ",
+    "moveInBreakdown": "Nkọwa doro anya nke ego ịbanye",
+    "inPersonTour": "Nleta n’onwe gị",
+    "liveVideoTour": "Nleta vidiyo ozugbo",
+    "preferredInspectionDate": "Ụbọchị ịchọrọ ile ụlọ",
+    "messageRepresentative": "Zigara onye nnọchiteanya ozi"
+  },
   "language": {
     "choose": "Họrọ asụsụ",
     "error": "Anyị enweghị ike ichekwa asụsụ gị. Nwaa ọzọ."

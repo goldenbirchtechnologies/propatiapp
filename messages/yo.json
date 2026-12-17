@@ -1,4 +1,12 @@
 {
+  "listingDetail": {
+    "featuresAndUtilities": "Àwọn ohun èlò àti iṣẹ́ ilé",
+    "moveInBreakdown": "Àlàyé kíkún owó wọlé",
+    "inPersonTour": "Ìbẹ̀wò ní ojúkojú",
+    "liveVideoTour": "Ìbẹ̀wò fídíò láàyè",
+    "preferredInspectionDate": "Ọjọ́ àyẹ̀wò tí o fẹ́",
+    "messageRepresentative": "Fi ìránṣẹ́ rán aṣojú"
+  },
   "language": {
     "choose": "Yan èdè",
     "error": "A kò lè fi èdè rẹ pamọ́. Gbìyànjú lẹ́ẹ̀kan sí i."

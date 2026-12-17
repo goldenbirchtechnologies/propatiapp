@@ -1,4 +1,12 @@
 {
+  "listingDetail": {
+    "featuresAndUtilities": "Features & utilities",
+    "moveInBreakdown": "Transparent move-in breakdown",
+    "inPersonTour": "In-person tour",
+    "liveVideoTour": "Live video tour",
+    "preferredInspectionDate": "Preferred inspection date",
+    "messageRepresentative": "Message representative"
+  },
   "language": {
     "choose": "Choose language",
     "error": "Could not save your language. Try again."

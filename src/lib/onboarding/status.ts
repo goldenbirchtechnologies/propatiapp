@@ -4,7 +4,7 @@ import { OnboardingStatus, UserRole } from '@prisma/client';
 import { isSettlementReady } from '@/lib/settlement';
 import { landlordWorkspaceSummary } from '@/lib/landlord-profile/completion';
 import { prisma } from '@/lib/prisma';
-import { hasVerifiedCredential } from '@/lib/credential-broker';
+import { hasVerifiedCredentialSafe } from '@/lib/credential-broker-safe';
 import { getStepsForRole, StepId } from './steps';
 import {
   isAgentLicenseDone,
@@ -408,7 +408,7 @@ async function readLandlordRecord(userId: string): Promise<LandlordRecord> {
       select: { id: true, category: true, status: true, expiresAt: true },
     }),
     isSettlementReady(userId),
-    hasVerifiedCredential(userId, 'tin'),
+    hasVerifiedCredentialSafe(userId, 'tin'),
   ]);
   return {
     profile,

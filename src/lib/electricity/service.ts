@@ -41,20 +41,21 @@ async function scopedMeter(meterId: string, userId: string, role: UserRole) {
   return meter;
 }
 
-export async function validateElectricityMeter(meterId: string, user: { id: string; role: UserRole }) {
+export async function validateElectricityMeter(meterId: string, user: { id: string; role: UserRole }, discoOverride?: string) {
   const meter = await scopedMeter(meterId, user.id, user.role);
   if (meter.meterType === 'postpaid') throw new ElectricityServiceError('Only prepaid meters can be vended through Remita.', 409);
-  const productCode = remitaPrepaidProductCode(meter.disco);
+  const disco = (discoOverride?.trim() || meter.disco?.trim() || '').toUpperCase() || null;
+  const productCode = remitaPrepaidProductCode(disco);
   if (!productCode) throw new ElectricityServiceError('This DisCo does not have a reviewed Remita prepaid product yet.', 409);
   const provider = await ensureRemitaElectricityProvider();
   if (!provider) throw new ElectricityServiceError('Remita electricity vending is not configured.', 503);
   const adapter = getElectricityProviderAdapter(provider.code);
   if (!adapter?.verifyMeter) throw new ElectricityServiceError('Remita meter validation is unavailable.', 503);
   let result;
-  try { result = await adapter.verifyMeter(meter.meterNumber, meter.disco || undefined); }
+  try { result = await adapter.verifyMeter(meter.meterNumber, disco || undefined); }
   catch (error) { console.error('Electricity meter validation failed:', error instanceof Error ? error.message : 'provider error'); throw new ElectricityServiceError('Remita could not validate this meter. Check the meter number and DisCo.', 502); }
   const updated = await prisma.$transaction(async (tx) => {
-    const saved = await tx.electricityMeter.update({ where: { id: meter.id }, data: { meterType: 'prepaid', verificationStatus: 'verified', vendingProviderId: provider.id, disco: meter.disco?.trim().toUpperCase() || null, lastCommunicationAt: new Date() }, select: { id: true, meterNumber: true, meterType: true, disco: true, verificationStatus: true } });
+    const saved = await tx.electricityMeter.update({ where: { id: meter.id }, data: { meterType: 'prepaid', verificationStatus: 'verified', vendingProviderId: provider.id, disco, lastCommunicationAt: new Date() }, select: { id: true, meterNumber: true, meterType: true, disco: true, verificationStatus: true } });
     await tx.electricityMeterVerification.create({ data: { meterId: meter.id, providerId: provider.id, requestedById: user.id, status: 'verified', providerReference: result.providerReference || null, disco: saved.disco, verifiedMeterType: 'prepaid', verifiedAt: new Date() } });
     await tx.electricityAuditLog.create({ data: { actorId: user.id, action: 'meter_verified', targetType: 'electricity_meter', targetId: meter.id, details: auditDetails({ provider: 'remita', productCode }) } });
     return saved;

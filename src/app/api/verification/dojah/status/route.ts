@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { getDojahWorkflow } from '@/lib/dojah-workflows';
-import { getCredentialStatuses } from '@/lib/credential-broker';
+import { getCredentialStatusesSafe } from '@/lib/credential-broker-safe';
 
 export const runtime = 'nodejs';
 
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
         updatedAt: true,
       },
     });
-    const credentials = await getCredentialStatuses(user.id);
+    const credentials = await getCredentialStatusesSafe(user.id);
 
     if (!kyc) {
       return NextResponse.json({

@@ -4,7 +4,7 @@ import { getEffectivePlatformConfig } from '@/lib/platform-config-server';
 import { getOnboardingSnapshot } from '@/lib/onboarding/status';
 import { isLandlordSettlementDone } from '@/lib/onboarding/profiles';
 import { landlordWorkspaceSummary } from './completion';
-import { hasVerifiedCredential } from '@/lib/credential-broker';
+import { hasVerifiedCredentialSafe } from '@/lib/credential-broker-safe';
 import type {
   LandlordDocumentCategory,
   LandlordDocumentRow,
@@ -63,7 +63,7 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
           select: { name: true },
         })
       : Promise.resolve(null),
-    hasVerifiedCredential(userId, 'tin'),
+    hasVerifiedCredentialSafe(userId, 'tin'),
   ]);
 
   const subject =

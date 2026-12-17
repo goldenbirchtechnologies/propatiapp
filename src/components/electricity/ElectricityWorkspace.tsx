@@ -94,6 +94,22 @@ const readingQualityLabel: Record<string, string> = {
   manually_entered: 'Manually entered',
 };
 
+const remitaDiscoOptions = [
+  ['ekedc', 'Eko Electricity (EKEDC)'],
+  ['ikedc', 'Ikeja Electric (IKEDC)'],
+  ['ibedc', 'Ibadan Electricity (IBEDC)'],
+  ['eedc', 'Enugu Electricity (EEDC)'],
+  ['phed', 'Port Harcourt Electricity (PHED)'],
+  ['cie', 'CIE'],
+  ['kaedc', 'Kaduna Electric (KAEDCO)'],
+  ['aedc', 'Abuja Electricity (AEDC)'],
+  ['kedco', 'Kano Electricity (KEDCO)'],
+  ['jedco', 'Jos Electricity (JED)'],
+  ['spark_meter', 'Spark Meter'],
+  ['apl', 'Aba Power (APLE)'],
+  ['bedc', 'Benin Electricity (BEDC)'],
+] as const;
+
 function formattedDate(value: string | null | undefined) {
   if (!value) return 'Not reported';
   const date = new Date(value);
@@ -484,6 +500,7 @@ function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved, onMeterVal
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [validating, setValidating] = useState(false);
+  const [disco, setDisco] = useState(meter.disco || '');
   const verificationTone = meter.verificationStatus === 'verified' ? 'good' : meter.verificationStatus === 'failed' ? 'bad' : 'warning';
   const communicationStatus = meter.connectivityStatus === 'offline' ? 'Offline' : meter.connectivityStatus === 'delayed' ? 'Delayed' : meter.connectivityStatus === 'online' ? 'Online' : 'Not reported';
   async function submitReading(event: React.FormEvent<HTMLFormElement>) {
@@ -508,7 +525,7 @@ function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved, onMeterVal
     setValidating(true);
     setError('');
     try {
-      const response = await fetch(`/api/electricity/meters/${meter.id}/validate`, { method: 'POST' });
+      const response = await fetch(`/api/electricity/meters/${meter.id}/validate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(disco ? { disco } : {}) });
       const json = await response.json();
       if (!response.ok) throw new Error(json.error || 'Unable to validate meter');
       onMeterValidated();
@@ -527,14 +544,15 @@ function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved, onMeterVal
       <div><span className="text-xs text-zinc-500 dark:text-zinc-400">Connection</span><p className="font-medium text-zinc-800 dark:text-zinc-200">{communicationStatus}</p></div>
       {canSeeReadings && meter.latestReading && <div className="col-span-2 sm:col-span-1"><span className="text-xs text-zinc-500 dark:text-zinc-400">{readableStatus(meter.latestReading.readingType)}</span><p className="font-medium tabular-nums text-zinc-900 dark:text-white">{meter.latestReading.value.toLocaleString()} {meter.latestReading.unit}</p><p className="text-xs text-zinc-500 dark:text-zinc-400">{readingQualityLabel[meter.latestReading.quality] ?? readableStatus(meter.latestReading.quality)} · {meter.latestReading.source} · {formattedDate(meter.latestReading.readingAt)}</p></div>}
       {canSeeReadings && !meter.latestReading && <div className="col-span-2 sm:col-span-1"><span className="text-xs text-zinc-500 dark:text-zinc-400">Latest reading</span><p className="font-medium text-zinc-700 dark:text-zinc-300">{copyText('common.unavailable')}</p></div>}
-      <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:justify-end"><Button size="sm" variant="outline" disabled={validating || meter.verificationStatus === 'verified'} onClick={() => void validateMeter()}>{validating ? 'Validating…' : meter.verificationStatus === 'verified' ? 'Meter verified' : 'Validate with Remita'}</Button>{canManage && <Button size="sm" variant="outline" onClick={() => { setError(''); setEntryOpen((open) => !open); }}>{entryOpen ? copyText('common.close') : 'Record reading'}</Button>}</div>
+      {!meter.disco && <Field label="DisCo required for vending"><select value={disco} onChange={(event) => setDisco(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Select DisCo</option>{remitaDiscoOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>}
+      <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:justify-end"><Button size="sm" variant="outline" disabled={validating || meter.verificationStatus === 'verified' || (!meter.disco && !disco)} onClick={() => void validateMeter()}>{validating ? 'Validating…' : meter.verificationStatus === 'verified' ? 'Meter verified' : 'Validate with Remita'}</Button>{canManage && <Button size="sm" variant="outline" onClick={() => { setError(''); setEntryOpen((open) => !open); }}>{entryOpen ? copyText('common.close') : 'Record reading'}</Button>}</div>
+      {error && <p role="alert" className="col-span-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
     </div>
     {entryOpen && canManage && <form onSubmit={submitReading} className="grid gap-3 rounded-lg bg-zinc-50 p-3 sm:col-span-2 sm:grid-cols-3 dark:bg-white/[0.03]">
       <Field label="Reading (kWh)" required><Input type="number" name="value" min="0" max="1000000000" step="0.001" required /></Field>
       <Field label="Reading purpose" required><select name="type" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="manual">Manual observation</option><option value="opening">Move-in opening reading</option><option value="closing">Move-out closing reading</option></select></Field>
       <Field label={copyText('operations.notesOptional')}><Input name="note" maxLength={500} /></Field>
       <p className="text-xs leading-5 text-zinc-500 sm:col-span-3 dark:text-zinc-400">This entry is labelled manual. A move-out closing reading ends the current tenant assignment.</p>
-      {error && <p role="alert" className="text-sm text-red-700 sm:col-span-3 dark:text-red-300">{error}</p>}
       <div className="sm:col-span-3"><Button type="submit" size="sm" disabled={saving}>{saving ? copyText('common.saving') : 'Save reading'}</Button></div>
     </form>}
   </article>;

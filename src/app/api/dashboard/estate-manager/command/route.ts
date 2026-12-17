@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { getOrganisationPlanLimits } from '@/lib/org-property-access';
 
 const OPEN_TICKET_STATUSES = ['open', 'assigned', 'in_progress'];
 
@@ -39,6 +40,10 @@ export async function GET(request: NextRequest) {
     if (!org) {
       return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
     }
+
+    const planLimits = user.role === 'admin'
+      ? null
+      : await getOrganisationPlanLimits(org.ownerId);
 
     const isOwner = org.ownerId === user.id;
     const membership = user.role === 'estate_manager' && !isOwner
@@ -520,7 +525,7 @@ export async function GET(request: NextRequest) {
           id: org.id,
           name: org.name,
           address: org.address,
-          maxUnits: org.maxUnits,
+          maxUnits: planLimits?.maxUnits ?? org.maxUnits,
         },
         fleet: {
           totalUnits: canViewPortfolio || canViewOccupancy ? totalUnits : null,

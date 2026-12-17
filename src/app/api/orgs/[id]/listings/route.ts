@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { getOrgPropertyAccess } from '@/lib/org-property-access';
+import { getOrgPropertyAccess, getOrganisationPlanLimits } from '@/lib/org-property-access';
 
 const addListingSchema = z.object({
   listingId: z.string().min(1, 'listingId is required'),
@@ -152,7 +152,7 @@ export async function POST(
 
     const org = await prisma.organisation.findUnique({
       where: { id },
-      select: { ownerId: true, maxUnits: true },
+      select: { ownerId: true },
     });
 
     if (!org) {
@@ -165,9 +165,12 @@ export async function POST(
       return NextResponse.json({ error: 'FORBIDDEN: Insufficient role' }, { status: 403 });
     }
 
-    // Check unit limit
+    const limits = await getOrganisationPlanLimits(org.ownerId);
+    const maxListings = limits?.maxListings ?? 0;
+
+    // Check listing limit from the owner's effective plan, not the cached org row.
     const currentUnits = await prisma.orgListing.count({ where: { orgId: id } });
-    if (org.maxUnits > 0 && currentUnits >= org.maxUnits) {
+    if (maxListings > 0 && currentUnits >= maxListings) {
       return NextResponse.json({ error: 'Unit limit reached. Upgrade plan to add more listings.' }, { status: 400 });
     }
 

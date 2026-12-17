@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ organisation: { findUnique: vi.fn() }, orgMember: { findUnique: vi.fn() } }));
+const mocks = vi.hoisted(() => ({ organisation: { findUnique: vi.fn() }, orgMember: { findUnique: vi.fn() }, effectivePlan: vi.fn() }));
 vi.mock('@/lib/prisma', () => ({ prisma: mocks }));
+vi.mock('@/lib/billing', () => ({ effectivePlan: mocks.effectivePlan }));
 import { getOrgPropertyAccess } from '@/lib/org-property-access';
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.organisation.findUnique.mockResolvedValue({ id: 'org', name: 'Organization', ownerId: 'owner', maxUnits: 20 });
   mocks.orgMember.findUnique.mockResolvedValue(null);
+  mocks.effectivePlan.mockResolvedValue(null);
 });
 
 describe('building organization authority', () => {

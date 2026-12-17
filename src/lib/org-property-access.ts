@@ -1,5 +1,7 @@
 import type { UserRole } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { effectivePlan } from '@/lib/billing';
+import { plans } from '@/lib/plans';
 
 type CurrentUser = {
   id: string;
@@ -14,6 +16,26 @@ export type OrgPropertyAccess =
       org: { id: string; name: string; ownerId: string; maxUnits: number };
     }
   | { allowed: false; status: 403 | 404; error: string };
+
+/**
+ * Organisation limits are derived from the owner's effective subscription.
+ * The numeric columns on organisations are retained as a cache for older
+ * consumers, but must not be used as the authorization source: they can lag
+ * briefly behind payment confirmation or expiry processing.
+ */
+export async function getOrganisationPlanLimits(ownerId: string) {
+  const planId = await effectivePlan(ownerId);
+  const plan = planId ? plans[planId] : undefined;
+  if (!plan || plan.role !== 'estate_manager') return null;
+  return {
+    planId,
+    maxBuildings: plan.limits.buildings ?? 0,
+    maxListings: plan.limits.listings ?? 0,
+    maxUnits: plan.limits.units ?? 0,
+    maxSeats: plan.limits.seats ?? 0,
+    maxResidents: plan.limits.residents ?? 0,
+  };
+}
 
 /**
  * Shared organisation scope and write authority for the estate property
@@ -38,12 +60,15 @@ export async function getOrgPropertyAccess(
     return { allowed: true, isOwner: false, canManage: true, org };
   }
 
+  const limits = await getOrganisationPlanLimits(org.ownerId);
+  const currentOrg = limits ? { ...org, maxUnits: limits.maxUnits } : org;
+
   const membership = await prisma.orgMember.findUnique({
     where: { orgId_userId: { orgId, userId: user.id } },
     select: { role: true, status: true },
   });
 
-  const isOwner = org.ownerId === user.id;
+  const isOwner = currentOrg.ownerId === user.id;
   const activeMember = membership?.status === 'active';
   if (!isOwner && !activeMember) {
     return { allowed: false, status: 403, error: 'FORBIDDEN' };
@@ -58,7 +83,7 @@ export async function getOrgPropertyAccess(
     };
   }
 
-  return { allowed: true, isOwner, canManage, org };
+  return { allowed: true, isOwner, canManage, org: currentOrg };
 }
 
 export function serialiseBuilding(building: {

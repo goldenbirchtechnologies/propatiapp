@@ -8,10 +8,12 @@ const mocks = vi.hoisted(() => ({
   orgMember: { count: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
   orgListing: { findMany: vi.fn() },
   user: { findUnique: vi.fn() },
+  planLimits: vi.fn(),
   send: vi.fn(),
 }));
 vi.mock('@/lib/api-auth', () => ({ withAuth: mocks.auth }));
 vi.mock('@/lib/prisma', () => ({ prisma: mocks }));
+vi.mock('@/lib/org-property-access', () => ({ getOrganisationPlanLimits: mocks.planLimits }));
 vi.mock('@/lib/email', () => ({ sendEmail: mocks.send }));
 vi.mock('@/i18n/communication', () => ({ organisationInvitation: async () => ({}) }));
 
@@ -39,6 +41,7 @@ beforeEach(() => {
   mocks.orgMember.count.mockResolvedValue(1);
   mocks.orgListing.findMany.mockResolvedValue([{ listingId: 'unit1' }]);
   mocks.orgMember.create.mockResolvedValue({ id: 'member', inviteToken: 'test' });
+  mocks.planLimits.mockResolvedValue({ maxSeats: 5 });
 });
 
 describe('manager invitations', () => {

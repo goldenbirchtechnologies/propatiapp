@@ -7,6 +7,7 @@ import { organisationInvitation } from '@/i18n/communication';
 import { sendEmail } from '@/lib/email';
 import { getAppUrl } from '@/lib/urls';
 import { MANAGER_PERMISSION_GROUPS, normalizeInvitationPermissions } from '@/lib/estate-invitation-permissions';
+import { getOrganisationPlanLimits } from '@/lib/org-property-access';
 
 const propertyManagerInviteSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -22,7 +23,7 @@ const INVITE_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 async function getActiveOrgForUser(userId: string, orgId: string | null) {
   return prisma.organisation.findFirst({
     where: { id: orgId ?? undefined, OR: [{ ownerId: userId }, { members: { some: { userId, status: 'active' } } }] },
-    select: { id: true, name: true, maxSeats: true, ownerId: true },
+    select: { id: true, name: true, ownerId: true },
     orderBy: { createdAt: 'asc' },
   });
 }
@@ -83,7 +84,9 @@ export async function POST(request: NextRequest) {
     if (!activeOrg || !(await canManageOrg(activeOrg.id, user.id, user.role))) return NextResponse.json({ error: 'FORBIDDEN: You cannot invite members to this organization' }, { status: 403 });
 
     const activeMembersCount = await prisma.orgMember.count({ where: { orgId: activeOrg.id, status: 'active' } });
-    if (activeOrg.maxSeats > 0 && activeMembersCount >= activeOrg.maxSeats) return NextResponse.json({ error: 'Seat limit reached. Upgrade plan to add more members.' }, { status: 400 });
+    const limits = await getOrganisationPlanLimits(activeOrg.ownerId);
+    const maxSeats = limits?.maxSeats ?? 0;
+    if (maxSeats > 0 && activeMembersCount >= maxSeats) return NextResponse.json({ error: 'Seat limit reached. Upgrade plan to add more members.' }, { status: 400 });
 
     const existingUser = await prisma.user.findUnique({ where: { email }, select: { preferredLanguage: true, id: true, fullName: true, email: true, avatarUrl: true } });
     const existingMember = await prisma.orgMember.findFirst({ where: { orgId: activeOrg.id, OR: [{ email }, ...(existingUser ? [{ userId: existingUser.id }] : [])] } });

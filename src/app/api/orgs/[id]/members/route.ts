@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { paginationSchema, inviteOrgMemberSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
-import { getOrgPropertyAccess } from '@/lib/org-property-access';
+import { getOrgPropertyAccess, getOrganisationPlanLimits } from '@/lib/org-property-access';
 import { OrgMemberRole, OrgMemberStatus } from '@prisma/client';
 import { z } from 'zod';
 import { organisationInvitation } from '@/i18n/communication';
@@ -102,7 +102,7 @@ export async function POST(
 
     const org = await prisma.organisation.findUnique({
       where: { id },
-      select: { ownerId: true, maxSeats: true, name: true },
+      select: { ownerId: true, name: true },
     });
 
     if (!org) {
@@ -119,7 +119,9 @@ export async function POST(
       where: { orgId: id, status: 'active' },
     });
 
-    if (org.maxSeats > 0 && activeMembersCount >= org.maxSeats) {
+    const limits = await getOrganisationPlanLimits(org.ownerId);
+    const maxSeats = limits?.maxSeats ?? 0;
+    if (maxSeats > 0 && activeMembersCount >= maxSeats) {
       return NextResponse.json({ error: 'Seat limit reached. Upgrade plan to add more members.' }, { status: 400 });
     }
 

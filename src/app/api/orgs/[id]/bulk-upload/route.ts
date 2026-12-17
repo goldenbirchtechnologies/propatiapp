@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { parseUnitsCSV } from '@/lib/csv-parser';
 import { PropertyType, UnitStatus, UnitOccupancy } from '@prisma/client';
-import { getOrgPropertyAccess } from '@/lib/org-property-access';
+import { getOrgPropertyAccess, getOrganisationPlanLimits } from '@/lib/org-property-access';
 
 const bulkUploadSchema = z.object({
   csvData: z.string().min(1, 'CSV data is required'),
@@ -98,7 +98,7 @@ export async function POST(
 
     const org = await prisma.organisation.findUnique({
       where: { id },
-      select: { ownerId: true, maxUnits: true },
+      select: { ownerId: true },
     });
 
     if (!org) {
@@ -112,6 +112,9 @@ export async function POST(
     if (!isOwner && !allowedRoles.includes(membership.role)) {
       return NextResponse.json({ error: 'FORBIDDEN: Insufficient role' }, { status: 403 });
     }
+
+    const limits = await getOrganisationPlanLimits(org.ownerId);
+    const maxUnits = limits?.maxUnits ?? 0;
 
     const body = await request.json();
 
@@ -156,7 +159,7 @@ export async function POST(
       const currentUnits = await prisma.unit.count({ where: { organizationId: id } });
       const newUnitsCount = parseResult.success.length;
 
-      if (org.maxUnits > 0 && currentUnits + newUnitsCount > org.maxUnits) {
+      if (maxUnits > 0 && currentUnits + newUnitsCount > maxUnits) {
         await prisma.propertyImport.update({
           where: { id: importRecord.id },
           data: {
@@ -167,7 +170,7 @@ export async function POST(
           },
         });
         return NextResponse.json({
-          error: `Unit limit would be exceeded. Current: ${currentUnits}, Adding: ${newUnitsCount}, Max: ${org.maxUnits}`,
+          error: `Unit limit would be exceeded. Current: ${currentUnits}, Adding: ${newUnitsCount}, Max: ${maxUnits}`,
           importId: importRecord.id,
         }, { status: 400 });
       }
@@ -334,9 +337,10 @@ export async function POST(
       const currentUnits = await prisma.orgListing.count({ where: { orgId: id } });
       const newListingsCount = validated.listings.length;
 
-      if (org.maxUnits > 0 && currentUnits + newListingsCount > org.maxUnits) {
+      const maxListings = limits?.maxListings ?? 0;
+      if (maxListings > 0 && currentUnits + newListingsCount > maxListings) {
         return NextResponse.json({
-          error: `Unit limit would be exceeded. Current: ${currentUnits}, Adding: ${newListingsCount}, Max: ${org.maxUnits}`,
+          error: `Listing limit would be exceeded. Current: ${currentUnits}, Adding: ${newListingsCount}, Max: ${maxListings}`,
         }, { status: 400 });
       }
 

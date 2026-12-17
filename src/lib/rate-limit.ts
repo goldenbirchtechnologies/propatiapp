@@ -124,7 +124,16 @@ export async function withRateLimit(
     request.headers.get('x-forwarded-for')?.split(',')[0] ||
     'anonymous'
   ).trim();
-  return limiter.limit(ip);
+  // Keep independent API surfaces from consuming one another's quota. A
+  // listing search should not start returning 429 just because the same
+  // browser also refreshed contact or agent-directory data.
+  let pathname = 'unknown';
+  try {
+    pathname = new URL(request.url).pathname;
+  } catch {
+    // Request.url is normally absolute, but retain a safe fallback for tests.
+  }
+  return limiter.limit(`${pathname}:${ip}`);
 }
 
 export function getRateLimitHeaders(result: RateLimitResult): HeadersInit {

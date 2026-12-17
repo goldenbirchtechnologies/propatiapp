@@ -1,13 +1,15 @@
 import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
-import { assertOnboarded } from '@/lib/onboarding/guard';
 import { prisma } from '@/lib/prisma';
 import { managedListingWhere } from '@/lib/org-scope';
 import { z } from 'zod';
+import { createApplicationSchema } from '@/lib/validators';
+import { assertInitialApplicationReady } from '@/lib/applications/readiness';
 import {
   getAgentPropertyPermissionListingIds,
   hasAgentPermission,
+  hasAgentAccessToListing,
 } from '@/lib/agent-access';
 
 const listQuery = z.object({
@@ -15,11 +17,6 @@ const listQuery = z.object({
   limit: z.coerce.number().int().positive().max(100).default(20),
   status: z.enum(['pending', 'under_review', 'accepted', 'rejected', 'withdrawn']).optional(),
   listingId: z.string().optional(),
-});
-
-const createBody = z.object({
-  listingId: z.string().min(1),
-  message: z.string().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -111,6 +108,10 @@ export async function GET(request: NextRequest) {
         ...app.listing,
         price: app.listing?.price ? app.listing.price.toString() : '0',
       },
+      moveInDate: app.moveInDate?.toISOString?.() ?? null,
+      monthlyBudget: app.monthlyBudget == null ? null : app.monthlyBudget.toString(),
+      requestedInfo: app.requestedInfo || null,
+      requestedInfoDueAt: app.requestedInfoDueAt?.toISOString?.() ?? null,
       screeningStatus: (app as any).screeningStatus || {},
       guarantorData: (app as any).guarantorData || {},
       applicantDocuments: (app as any).applicantDocuments || [],
@@ -135,16 +136,37 @@ export async function POST(request: NextRequest) {
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
-  const gate = await assertOnboarded(user);
+  const gate = await assertInitialApplicationReady(user);
   if (gate) return gate;
 
   try {
     const body = await request.json();
-    const { listingId, message } = createBody.parse(body);
+    const { listingId, message, moveInDate, occupants, monthlyBudget } = createApplicationSchema.parse(body);
 
     const listing = await prisma.listing.findUnique({
       where: { id: listingId },
-      select: { id: true, ownerId: true, status: true, title: true, listingType: true },
+      select: {
+        id: true,
+        ownerId: true,
+        status: true,
+        title: true,
+        listingType: true,
+        owner: { select: { id: true, role: true } },
+        agent: { select: { id: true, role: true } },
+        orgListings: {
+          select: {
+            org: {
+              select: {
+                owner: { select: { id: true, role: true } },
+                members: {
+                  where: { status: 'active', role: 'manager' },
+                  select: { user: { select: { id: true, role: true } } },
+                },
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!listing) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
@@ -164,6 +186,9 @@ export async function POST(request: NextRequest) {
         tenantId: resolvedTenantId,
         landlordId: listing.ownerId,
         message: message || null,
+        moveInDate: moveInDate ? new Date(`${moveInDate}T00:00:00.000Z`) : null,
+        occupants,
+        monthlyBudget: monthlyBudget == null ? null : BigInt(Math.round(monthlyBudget)),
         status: 'pending',
       },
       include: {
@@ -182,11 +207,55 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    const recipients = new Map<string, string>();
+    const rolePath = (role: string) => role === 'estate_manager' ? 'estate-manager' : role;
+    const addRecipient = (candidate: { id: string; role: string } | null | undefined) => {
+      if (!candidate || candidate.id === user.id || !['landlord', 'agent', 'estate_manager'].includes(candidate.role)) return;
+      const actionUrl = candidate.role === 'agent'
+        ? `/dashboard/agent/applications?application=${encodeURIComponent(application.id)}`
+        : `/dashboard/${rolePath(candidate.role)}/applications/${application.id}`;
+      recipients.set(candidate.id, actionUrl);
+    };
+
+    addRecipient(listing.owner);
+
+    if (listing.agent && await hasAgentAccessToListing(listing.agent.id, listing.id, 'view_applications')) {
+      recipients.set(listing.agent.id, `/dashboard/agent/applications?application=${encodeURIComponent(application.id)}`);
+    }
+
+    for (const link of listing.orgListings ?? []) {
+      addRecipient(link.org.owner);
+      for (const member of link.org.members ?? []) addRecipient(member.user);
+    }
+
+    if (recipients.size > 0) {
+      const notificationDelegate = (prisma as unknown as { notification?: { createMany: (args: unknown) => Promise<unknown> } }).notification;
+      if (notificationDelegate?.createMany) {
+        await notificationDelegate.createMany({
+          data: Array.from(recipients, ([userId, actionUrl]) => ({
+            userId,
+            type: 'screening' as const,
+            title: 'New rental application',
+            body: `${user.fullName} applied for ${listing.title}.`,
+            data: {
+              actionUrl,
+              applicationId: application.id,
+              listingId: listing.id,
+              tenantId: user.id,
+              messageKey: 'rentalApplicationReceived',
+            },
+          })),
+        }).catch((error) => console.error('New application notification error:', error));
+      }
+    }
+
     return NextResponse.json(
       {
         success: true,
         data: {
           ...application,
+          moveInDate: application.moveInDate?.toISOString?.() ?? null,
+          monthlyBudget: application.monthlyBudget == null ? null : application.monthlyBudget.toString(),
           listing: {
             ...application.listing,
             price: application.listing.price.toString(),

@@ -58,9 +58,14 @@ interface Application {
   status: ApplicationStatus;
   stage?: ApplicationStage;
   message: string | null;
+  moveInDate: string | null;
+  occupants: number | null;
+  monthlyBudget: string | null;
   landlordNotes: string | null;
   rejectionReason: string | null;
   requestedInfoAt: string | null;
+  requestedInfo?: Record<string, unknown> | null;
+  requestedInfoDueAt?: string | null;
   createdAt: string;
   reviewedAt: string | null;
   listing: {
@@ -344,6 +349,14 @@ export default function EstateManagerApplicationDetailClient({
       </div>
 
       {/* Applicant Message */}
+      <div className="glass-card glass-card">
+        <div className="grid gap-4 p-6 sm:grid-cols-3">
+          <div><p className="text-xs text-zinc-600 dark:text-zinc-400">Intended move-in</p><p className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">{application.moveInDate ? new Date(application.moveInDate).toLocaleDateString(regionTag) : 'Not specified'}</p></div>
+          <div><p className="text-xs text-zinc-600 dark:text-zinc-400">Occupants</p><p className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">{application.occupants ?? 'Not specified'}</p></div>
+          <div><p className="text-xs text-zinc-600 dark:text-zinc-400">Monthly budget</p><p className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">{application.monthlyBudget ? `₦${Number(application.monthlyBudget).toLocaleString('en-NG')}` : 'Not specified'}</p></div>
+        </div>
+      </div>
+
       {application.message && (
         <div className="glass-card glass-card">
           <div className="p-6 p-6">

@@ -84,6 +84,11 @@ export default async function EstateManagerApplicationDetailPage({
 
   const serialized = {
     ...application,
+    moveInDate: application.moveInDate?.toISOString() ?? null,
+    occupants: application.occupants ?? null,
+    monthlyBudget: application.monthlyBudget == null ? null : application.monthlyBudget.toString(),
+    requestedInfo: application.requestedInfo ?? null,
+    requestedInfoDueAt: application.requestedInfoDueAt?.toISOString() ?? null,
     price: application.listing.price.toString(),
     yearlyIncome: application.tenant.yearlyIncome
       ? application.tenant.yearlyIncome.toString()

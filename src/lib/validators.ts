@@ -607,8 +607,11 @@ export const updateMaintenanceTicketSchema = z.object({
 export const applicationStatusSchema = z.enum(['pending', 'under_review', 'accepted', 'rejected', 'withdrawn']);
 
 export const createApplicationSchema = z.object({
-  listingId: z.string().cuid(),
+  listingId: z.string().min(1),
   message: z.string().max(2000).optional(),
+  moveInDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid move-in date').optional(),
+  occupants: z.coerce.number().int().min(1).max(50).default(1),
+  monthlyBudget: z.coerce.number().finite().nonnegative().optional(),
 });
 
 export const updateApplicationSchema = z.object({

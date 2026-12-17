@@ -38,9 +38,14 @@ type Application = {
   status: ApplicationStatus;
   stage: string | null;
   message: string | null;
+  moveInDate: string | null;
+  occupants: number | null;
+  monthlyBudget: string | null;
   landlordNotes: string | null;
   rejectionReason: string | null;
   requestedInfoAt: string | null;
+  requestedInfo?: Record<string, unknown> | null;
+  requestedInfoDueAt?: string | null;
   createdAt: string;
   updatedAt: string;
   reviewedAt: string | null;

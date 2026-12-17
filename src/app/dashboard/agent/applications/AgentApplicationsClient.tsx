@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AgentEmptyState, AgentSummary, AgentStatCard, SegmentedControl } from '../_lib/agent-ui';
 import { useMemo, useState } from 'react';
@@ -60,6 +61,9 @@ export type ApplicationRow = {
   status: 'pending' | 'under_review' | 'accepted' | 'rejected' | 'withdrawn';
   stage: string | null;
   message: string | null;
+  moveInDate: string | null;
+  occupants: number | null;
+  monthlyBudget: string | null;
   landlordNotes: string | null;
   rejectionReason: string | null;
   screeningStatus: Record<string, unknown> | null;
@@ -70,6 +74,9 @@ export type ApplicationRow = {
     type?: string;
     uploadedAt?: string;
   }[];
+  requestedInfoAt?: string | null;
+  requestedInfo?: Record<string, unknown> | null;
+  requestedInfoDueAt?: string | null;
   createdAt: string;
   updatedAt: string;
   listing: {
@@ -161,6 +168,9 @@ export default function AgentApplicationsClient({
   properties: ApplicationPropertyOption[];
 }) {
   const copyText = useTranslations();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const requestedApplicationId = searchParams.get('application');
 
   const [view, setView] = useState<'vetting' | 'comms'>('vetting');
   const [query, setQuery] = useState('');
@@ -169,7 +179,9 @@ export default function AgentApplicationsClient({
   const [listingType, setListingType] = useState('all');
   const [sort, setSort] = useState('newest');
   const [selectedAppId, setSelectedAppId] = useState<string | null>(
-    initialApplications.length > 0 ? initialApplications[0].id : null
+    requestedApplicationId && initialApplications.some((application) => application.id === requestedApplicationId)
+      ? requestedApplicationId
+      : initialApplications.length > 0 ? initialApplications[0].id : null
   );
   const [selectedConvId, setSelectedConvId] = useState<string | null>(
     conversations.length > 0 ? conversations[0].id : null
@@ -181,6 +193,34 @@ export default function AgentApplicationsClient({
   const [decisionSubmitting, setDecisionSubmitting] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [decisionDone, setDecisionDone] = useState<string | null>(null);
+
+  async function requestInfo() {
+    const current = initialApplications.find((application) => application.id === selectedAppId);
+    if (!current) return;
+    setDecisionSubmitting(true);
+    setDecisionError(null);
+    try {
+      const response = await fetch(`/api/applications/${current.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'request_info',
+          requestInfo: {
+            items: ['government_id', 'proof_of_income', 'guarantor', 'references'],
+            message: 'Please provide the outstanding screening information so we can complete our recommendation.',
+          },
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || 'Could not request information.');
+      setDecisionDone('Information request sent to the tenant.');
+      router.refresh();
+    } catch (error) {
+      setDecisionError(error instanceof Error ? error.message : 'Could not request information.');
+    } finally {
+      setDecisionSubmitting(false);
+    }
+  }
 
   const counts = useMemo(() => {
     const by = (pred: (a: ApplicationRow) => boolean) => initialApplications.filter(pred).length;
@@ -562,6 +602,7 @@ export default function AgentApplicationsClient({
               {selectedApp ? (
                 <ApplicationDossier
                   application={selectedApp}
+                  onRequestInfo={() => void requestInfo()}
                   onDecide={(kind) => {
                     setDecisionKind(kind);
                     setDecisionDone(null);
@@ -849,9 +890,11 @@ export default function AgentApplicationsClient({
 function ApplicationDossier({
   application,
   onDecide,
+  onRequestInfo,
 }: {
   application: ApplicationRow;
   onDecide: (kind: 'approve' | 'reject') => void;
+  onRequestInfo: () => void;
 }) {
   const copyText = useTranslations();
 
@@ -1058,13 +1101,15 @@ function ApplicationDossier({
               Recommend Decline
             </OpsButton>
           </div>
-          <a
-            href={`mailto:${application.tenant.email}?subject=${encodeURIComponent(`Clarification needed for application ${application.id}`)}&body=${encodeURIComponent(`Hello ${application.tenant.fullName},\n\nWe need a little more information to complete the review of your application for ${application.listing?.title ?? 'the property'}.\n\nRegards`)}`}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-white/[0.10] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          <button
+            type="button"
+            onClick={onRequestInfo}
+            disabled={application.status === 'accepted' || application.status === 'rejected'}
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/[0.10] dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
             <Mail className="h-4 w-4" />
-            Request Additional Clarification
-          </a>
+            Request Additional Information
+          </button>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {application.tenant.phone ? (
               <a

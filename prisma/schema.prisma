@@ -2898,10 +2898,15 @@ model Application {
   landlordId         String            @map("landlord_id")
   status             ApplicationStatus @default(pending)
   message            String?
+  moveInDate         DateTime?         @map("move_in_date")
+  occupants          Int?
+  monthlyBudget      BigInt?           @map("monthly_budget")
   landlordNotes      String?           @map("landlord_notes")
   reviewedAt         DateTime?         @map("reviewed_at")
   rejectionReason    String?           @map("rejection_reason")
   requestedInfoAt    DateTime?         @map("requested_info_at")
+  requestedInfo      Json?             @map("requested_info") // {items, message, requestedBy, dueAt}
+  requestedInfoDueAt DateTime?         @map("requested_info_due_at")
   stage              String?           @default("submitted") // submitted | screening | guarantor_pending | approved | rejected
   screeningStatus    Json?             @default("{}") @map("screening_status") // {nin, bvn, credit, references}
   guarantorData      Json?             @default("{}") @map("guarantor_data") // {name, relationship, occupation, phone, email, address, verified}

@@ -76,7 +76,12 @@ export default async function LandlordApplicationDetailPage({
   const serialized = {
     ...application,
     stage: application.stage ?? undefined,
+    moveInDate: application.moveInDate?.toISOString() ?? null,
+    occupants: application.occupants ?? null,
+    monthlyBudget: application.monthlyBudget == null ? null : application.monthlyBudget.toString(),
     requestedInfoAt: application.requestedInfoAt?.toISOString() ?? null,
+    requestedInfo: application.requestedInfo ?? null,
+    requestedInfoDueAt: application.requestedInfoDueAt?.toISOString() ?? null,
     reviewedAt: application.reviewedAt?.toISOString() ?? null,
     createdAt: application.createdAt.toISOString(),
     listing: {

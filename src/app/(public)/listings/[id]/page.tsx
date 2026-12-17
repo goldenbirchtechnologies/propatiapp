@@ -118,6 +118,7 @@ export default function ListingDetailPage() {
   const [inspectionTime, setInspectionTime] = useState('morning');
   const [inspectionType, setInspectionType] = useState('in_person');
   const [profileIncomplete, setProfileIncomplete] = useState(false);
+  const [profileRequirementMessage, setProfileRequirementMessage] = useState('');
   const [quote, setQuote] = useState<StayQuote | null>(null);
   const [quoteError, setQuoteError] = useState('');
   const [quoteLoading, setQuoteLoading] = useState(false);
@@ -226,7 +227,12 @@ export default function ListingDetailPage() {
         setFeedback(copyText('listingActions.onlyTenantAccountsCanApplyForRentalProperties'));
         return;
       }
-      if ((result?.data?.completion?.percent ?? 0) < 100) setProfileIncomplete(true);
+      if (!result?.data?.profile?.phoneVerified) {
+        setProfileRequirementMessage('Verify your mobile number before submitting an application.');
+        setProfileIncomplete(true);
+      } else {
+        setProfileIncomplete(false);
+      }
     }
     setWorkflow(action);
   };
@@ -245,7 +251,9 @@ export default function ListingDetailPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             listingId: listing.id,
-            message: `Intended move-in: ${moveInDate || 'Not specified'}\nOccupants: ${occupants}\n${message}`,
+            moveInDate: moveInDate || undefined,
+            occupants: Number(occupants),
+            message,
           }),
         });
       else if (!isShortlet && workflow === 'inspection')
@@ -931,7 +939,7 @@ export default function ListingDetailPage() {
             {profileIncomplete ? (
               <div className="mt-6 space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  {copyText('propertyTools.completeYourTenantProfileBeforeApplyingForThisRental')}
+                  {profileRequirementMessage || 'Verify your mobile number before submitting an application.'}
                 </p>
                 <Link
                   href="/dashboard/tenant/profile"

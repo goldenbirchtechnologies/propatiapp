@@ -19,6 +19,9 @@ type Application = {
   id: string;
   status: ApplicationStatus;
   stage: string | null;
+  moveInDate: string | null;
+  occupants: number | null;
+  monthlyBudget: string | null;
   screeningStatus: Record<string, unknown> | null;
   guarantorData: Record<string, unknown> | null;
   applicantDocuments: unknown[];
@@ -26,6 +29,8 @@ type Application = {
   landlordNotes: string | null;
   rejectionReason: string | null;
   requestedInfoAt: string | null;
+  requestedInfo?: Record<string, unknown> | null;
+  requestedInfoDueAt?: string | null;
   reviewedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -186,6 +191,14 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                     </div>
                   </div>
                 )}
+                {initial.requestedInfoAt && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-500/20 dark:bg-amber-500/10">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-200"><Info className="h-4 w-4" /> More information requested</p>
+                    <p className="mt-1 text-sm text-amber-900 dark:text-amber-100">{initial.landlordNotes || 'The property representative needs more information before completing the review.'}</p>
+                    {initial.requestedInfoDueAt && <p className="mt-2 text-xs text-amber-800/80 dark:text-amber-200/80">Requested by {formatDateLong(initial.requestedInfoDueAt)}</p>}
+                    <p className="mt-2 text-xs text-amber-800/80 dark:text-amber-200/80">Open your profile or documents area to provide the requested screening information.</p>
+                  </div>
+                )}
                 {initial.rejectionReason && (
                   <div className="rounded-xl border border-red-200 dark:border-red-500/20 bg-red-50 dark:bg-red-500/10 p-5">
                     <p className="flex items-center gap-2 text-sm font-semibold text-red-700 dark:text-red-300"><XCircle className="h-4 w-4" /> Rejection Reason</p>
@@ -201,6 +214,7 @@ export default function TenantApplicationDetailClient({ application: initial }: 
                   <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">Validated financial metrics &amp; tenancy occupancy declaration</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">APPLICATION STATUS</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{cfg.label}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Status from the application record</p></div>
+                    <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">MOVE-IN & OCCUPANCY</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{initial.moveInDate ? formatDateLong(initial.moveInDate) : 'Not specified'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{initial.occupants == null ? 'Occupants not specified' : `${initial.occupants} occupant${initial.occupants === 1 ? '' : 's'}`}</p></div>
                     <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">{copyText('sections.screeningDetails')}</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{screening && Object.keys(screening).length ? 'Details recorded' : 'No details recorded'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">Only saved screening details are shown</p></div>
                     <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">{copyText('operations.applied')}</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{formatDateLong(initial.createdAt)}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{deedRef(initial.id)}</p></div>
                     <div className="rounded-lg bg-zinc-50 dark:bg-white/[0.04] p-4"><p className="text-[11px] text-zinc-500">{copyText('common.guarantor')}</p><p className="mt-1 font-semibold text-zinc-900 dark:text-white">{guarantor?.name ? String(guarantor.name) : 'Not yet provided'}</p><p className="text-xs text-zinc-600 dark:text-zinc-400">{guarantor?.relationship ? String(guarantor.relationship) : '—'}</p></div>

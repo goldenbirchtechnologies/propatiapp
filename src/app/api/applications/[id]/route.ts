@@ -1,5 +1,6 @@
 import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { userManagesListing } from '@/lib/org-scope';
@@ -9,6 +10,7 @@ import {
 } from '@/lib/agent-access';
 import { hasLiteralAgentPermission } from '@/lib/agent-permissions';
 import { unitListingScope } from '@/lib/unit-detail';
+import { assertScreeningReadyForApproval } from '@/lib/applications/readiness';
 
 function safeJson(value: unknown, fallback: unknown = {}) {
   if (!value) return fallback;
@@ -17,6 +19,12 @@ function safeJson(value: unknown, fallback: unknown = {}) {
   }
   return value;
 }
+
+const requestInfoSchema = z.object({
+  items: z.array(z.string().min(1).max(80)).min(1).max(12),
+  message: z.string().trim().max(1000).optional(),
+  dueAt: z.string().datetime().optional(),
+});
 
 function serialize(application: any) {
   const listing = application.listing || {};
@@ -32,6 +40,10 @@ function serialize(application: any) {
       yearlyIncome: tenant.yearlyIncome ? tenant.yearlyIncome.toString() : null,
       createdAt: tenant.createdAt ? new Date(tenant.createdAt).toISOString() : null,
     },
+    moveInDate: application.moveInDate ? new Date(application.moveInDate).toISOString() : null,
+    monthlyBudget: application.monthlyBudget == null ? null : application.monthlyBudget.toString(),
+    requestedInfo: safeJson(application.requestedInfo, null),
+    requestedInfoDueAt: application.requestedInfoDueAt ? new Date(application.requestedInfoDueAt).toISOString() : null,
     screeningStatus: safeJson(application.screeningStatus, {}),
     guarantorData: safeJson(application.guarantorData, {}),
     applicantDocuments: Array.isArray(application.applicantDocuments)
@@ -93,7 +105,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const existing: any = await prisma.application.findUnique({
       where: { id },
-      select: { id: true, landlordId: true, tenantId: true, status: true, listingId: true },
+      select: {
+        id: true,
+        landlordId: true,
+        tenantId: true,
+        status: true,
+        listingId: true,
+        listing: { select: { title: true } },
+        tenant: { select: { fullName: true } },
+      },
     });
 
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -106,8 +126,20 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     const body: Record<string, unknown> = await request.json();
+    const requestInfoAction = body.action === 'request_info' || body.requestedInfoAt !== undefined;
+    let requestedInfo: { items: string[]; message?: string; dueAt?: string } | null = null;
+    if (requestInfoAction) {
+      const parsedRequestInfo = requestInfoSchema.safeParse(body.requestInfo ?? {
+        items: ['additional_information'],
+        message: typeof body.landlordNotes === 'string' ? body.landlordNotes : undefined,
+      });
+      if (!parsedRequestInfo.success) {
+        return NextResponse.json({ error: 'Provide at least one information request.' }, { status: 400 });
+      }
+      requestedInfo = parsedRequestInfo.data;
+    }
 
-    const allowedFields = ['status', 'landlordNotes', 'message', 'rejectionReason', 'requestedInfoAt'];
+    const allowedFields = ['status', 'landlordNotes', 'message', 'rejectionReason'];
     const patch: Record<string, unknown> = {};
     for (const key of allowedFields) {
       if (body[key] !== undefined) patch[key] = body[key];
@@ -115,6 +147,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (body.stage) patch.stage = body.stage;
     if (body.screeningStatus) patch.screeningStatus = body.screeningStatus;
     if (body.guarantorData) patch.guarantorData = body.guarantorData;
+    if (requestInfoAction && requestedInfo) {
+      patch.status = 'under_review';
+      patch.requestedInfoAt = new Date();
+      patch.requestedInfo = requestedInfo;
+      patch.requestedInfoDueAt = requestedInfo.dueAt ? new Date(requestedInfo.dueAt) : null;
+      if (requestedInfo.message && !patch.landlordNotes) patch.landlordNotes = requestedInfo.message;
+    }
 
     if (user.role === 'tenant' && existing.tenantId === user.id) {
       if (body.status !== 'withdrawn' || Object.keys(body).some((key) => key !== 'status')) {
@@ -161,6 +200,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       (user.role === 'estate_manager' && (await userManagesListing(user.id, existing.listingId)));
     if (body.action === 'approve' && !canApprove) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     if (body.action === 'approve' && canApprove) {
+      if (user.role !== 'admin') {
+        const screeningGate = await assertScreeningReadyForApproval(existing.tenantId);
+        if (screeningGate) return screeningGate;
+      }
       const listing = await prisma.listing.findUnique({ where: { id: existing.listingId }, include: { units: { select: { id: true } }, orgListings: { select: { orgId: true } } } });
       if (!listing) return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
       if (user.role === 'estate_manager') {
@@ -222,6 +265,25 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     };
 
     const updated = await prisma.application.update(updateOptions);
+    if (requestInfoAction) {
+      const notificationDelegate = (prisma as unknown as { notification?: { create: (args: unknown) => Promise<unknown> } }).notification;
+      if (notificationDelegate?.create) {
+        await notificationDelegate.create({
+          data: {
+            userId: existing.tenantId,
+            type: 'screening',
+            title: 'More information needed',
+            body: `${user.fullName} requested more information for your application to ${existing.listing?.title ?? 'the property'}.`,
+            data: {
+              actionUrl: `/dashboard/tenant/applications/${id}`,
+              applicationId: id,
+              listingId: existing.listingId,
+              messageKey: 'rentalApplicationInfoRequested',
+            },
+          },
+        }).catch((error) => console.error('Application information request notification error:', error));
+      }
+    }
     return NextResponse.json({ success: true, data: serialize(updated as any) });
   } catch (error) {
     const limitResponse = quotaError(error);

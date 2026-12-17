@@ -25,9 +25,14 @@ export interface Application {
   status: ApplicationStatus;
   stage?: string;
   message: string | null;
+  moveInDate: string | null;
+  occupants: number | null;
+  monthlyBudget: string | null;
   landlordNotes: string | null;
   rejectionReason: string | null;
   requestedInfoAt: string | null;
+  requestedInfo?: Record<string, unknown> | null;
+  requestedInfoDueAt?: string | null;
   createdAt: string | Date;
   reviewedAt: string | Date | null;
   listing: {
@@ -88,6 +93,9 @@ export function Background({ app }: { app: Application }) {
       {t.profileBio && <p className={d.note}>{t.profileBio}</p>}
       <Facts
         items={[
+          ['Move-in date', app.moveInDate ? date(app.moveInDate) : 'Not specified'],
+          ['Occupants', app.occupants == null ? 'Not specified' : String(app.occupants)],
+          ['Monthly budget', app.monthlyBudget ? money(Number(app.monthlyBudget)) : 'Not specified'],
           ['Email', t.email],
           ['Phone', t.phone],
           ['Employment', t.employmentStatus && label(t.employmentStatus)],

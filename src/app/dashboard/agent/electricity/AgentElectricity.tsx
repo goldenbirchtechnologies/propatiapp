@@ -35,6 +35,7 @@ type Props = {
   requests: ReactNode;
   purchases: ReactNode;
   options: ReactNode;
+  buy?: () => void;
 };
 
 export default function AgentElectricity({
@@ -54,6 +55,7 @@ export default function AgentElectricity({
   requests,
   purchases,
   options,
+  buy = () => undefined,
 }: Props) {
   const copyText = useTranslations();
 
@@ -79,6 +81,10 @@ export default function AgentElectricity({
         actions={
           <>
             <Refresh busy={saving || loading} onClick={reload} />
+            <button className={ops.secondary} disabled={loading} onClick={buy}>
+              <Zap />
+              Buy electricity
+            </button>
             {canRequest && !registration && (
               <button className={ops.primary} disabled={loading} onClick={open}>
                 <Plus />
@@ -137,7 +143,7 @@ export default function AgentElectricity({
         overview && (
           <>
             <div className={ops.split}>
-              <section className={ops.panel}>
+              <section id="electricity-meters" className={ops.panel}>
                 <div className={ops.top}>
                   <h2>{copyText('operations.meterRegister')}</h2>
                   {overview.limited && <span className={ops.muted}>Latest 200 records</span>}

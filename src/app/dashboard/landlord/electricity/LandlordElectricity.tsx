@@ -39,6 +39,7 @@ type Props = {
   meters: ReactNode[];
   requests: ReactNode;
   purchases: ReactNode;
+  buy?: () => void;
 };
 
 export default function LandlordElectricity({
@@ -61,6 +62,7 @@ export default function LandlordElectricity({
   meters,
   requests,
   purchases,
+  buy = () => undefined,
 }: Props) {
   const copyText = useTranslations();
 
@@ -80,6 +82,10 @@ export default function LandlordElectricity({
             <button className={s.btn} onClick={reload} disabled={loading}>
               <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
               {copyText('common.refresh')}
+            </button>
+            <button className={s.btn} onClick={buy} disabled={loading}>
+              <Zap size={16} />
+              Buy electricity
             </button>
             {register}
           </>
@@ -104,7 +110,7 @@ export default function LandlordElectricity({
       ) : (
         services && (
           <>
-            <section className={d.directory + ' ' + o.meters}>
+            <section id="electricity-meters" className={d.directory + ' ' + o.meters}>
               <div className={o.title}>
                 <h2>{copyText('operations.meterRegister')}</h2>
                 <small>

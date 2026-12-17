@@ -322,9 +322,10 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
           </form>
   );
   const requests = overview?.requests.length ? <div className="mt-4 space-y-3">{overview.requests.map((item) => <div key={item.id} className="border-t border-zinc-100 pt-3 dark:border-white/10"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm text-zinc-900 dark:text-white">{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{formattedDate(item.createdAt)}{(role === 'admin' || role === 'landlord' || role === 'estate_manager') && item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</p>{item.reason && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{item.reason}</p>}</div><StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} /></div>{canManage && item.status === 'pending' && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => void reviewMeterRequest(item.id, 'approved')}>{reviewingRequestId === item.id ? copyText('common.saving') : 'Add as unverified meter'}</Button><Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => void reviewMeterRequest(item.id, 'rejected')}>{copyText('common.reject')}</Button>{!item.unitId && <p className="basis-full text-xs text-amber-700 dark:text-amber-300">No active unit is linked. Administrator review is required.</p>}</div>}</div>)}</div> : <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No open requests.</p>;
-  const purchases = <><ElectricityPurchaseForm overview={overview} available={overview?.services.vendingAvailable ?? false} onMessage={setNotice} /><section className="mt-4 overflow-hidden rounded-lg border border-zinc-200 dark:border-white/10">{!overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} onReconcile={() => void reconcileTransaction(transaction.id)} />)}</div>}</section></>;
+  const purchases = <div id="electricity-purchase" className="scroll-mt-6"><ElectricityPurchaseForm overview={overview} available={overview?.services.vendingAvailable ?? false} onMessage={setNotice} /><section className="mt-4 overflow-hidden rounded-lg border border-zinc-200 dark:border-white/10">{!overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} onReconcile={() => void reconcileTransaction(transaction.id)} />)}</div>}</section></div>;
   const options = <><option value="all">{copyText('common.allStatuses')}</option><option value="verified">{copyText('common.verified')}</option><option value="pending">Pending verification</option><option value="active">Monitoring active</option><option value="offline">Offline</option><option value="failed">{copyText('common.failed')}</option></>;
   const meterRows = filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'tenant' || role === 'admin'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} onMeterValidated={() => { setNotice('Meter verified with Remita.'); void load(); }} />);
+  const scrollToPurchase = () => document.getElementById('electricity-purchase')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   if (role === 'agent') {
     return (
@@ -333,7 +334,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         open={() => { setFormError(''); setNotice(''); setFormOpen(true); }}
         saving={saving} registration={registration}
         query={query} search={setQuery} status={statusFilter} filter={setStatusFilter}
-        meters={meterRows} requests={requests} purchases={purchases} options={options}
+        meters={meterRows} requests={requests} purchases={purchases} options={options} buy={scrollToPurchase}
       />
     );
   }
@@ -346,7 +347,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         open={() => { setFormError(''); setFormOpen(true); }}
         close={() => setFormOpen(false)} saving={saving} registration={registration}
         query={query} search={setQuery} status={statusFilter} filter={setStatusFilter}
-        meters={meterRows} requests={requests} purchases={purchases} options={options}
+        meters={meterRows} requests={requests} purchases={purchases} options={options} buy={scrollToPurchase}
       />
     );
   }
@@ -373,6 +374,10 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
           <Button variant="outline" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             {copyText('common.refresh')}
+          </Button>
+          <Button variant="outline" onClick={scrollToPurchase}>
+            <Zap className="mr-2 h-4 w-4" />
+            Buy electricity
           </Button>
           {(canManage || isRequestRole) && (
             <Button onClick={() => { setFormError(''); setFormOpen((open) => !open); }}>
@@ -409,7 +414,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
       {role === 'estate_manager' && serviceAvailability}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.8fr)]">
-        <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-900">
+        <section id="electricity-meters" className="scroll-mt-6 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-900">
           <div className="flex flex-col gap-3 border-b border-zinc-200 p-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
             <div><h2 className="font-semibold text-zinc-950 dark:text-white">{copyText('operations.meterRegister')}</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{overview?.limited ? 'Showing the latest 200 records.' : role === 'estate_manager' ? 'Meters linked to your properties.' : 'Shared platform records, filtered to your access.'}</p></div>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -541,20 +546,42 @@ function ElectricityPurchaseForm({ overview, available, onMessage }: { overview:
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const meters = (overview?.meters ?? []).filter((meter) => meter.verificationStatus === 'verified' && meter.meterType === 'prepaid' && meter.vendingAvailable);
-  if (!available || !meters.length) return null;
+  const scrollToMeters = () => document.getElementById('electricity-meters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaving(true); setError('');
+    setSaving(true);
+    setError('');
     try {
       const response = await fetch('/api/electricity/purchases', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meterId, amount, idempotencyKey: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}` }) });
       const json = await response.json();
       if (!response.ok) throw new Error(json.error || 'Unable to start electricity payment');
       if (json.authorizationUrl) window.location.assign(json.authorizationUrl);
       else onMessage('This electricity payment is already in progress. Check the purchase history.');
-    } catch (submitError) { setError(submitError instanceof Error ? submitError.message : 'Unable to start electricity payment'); }
-    finally { setSaving(false); }
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Unable to start electricity payment');
+    } finally {
+      setSaving(false);
+    }
   }
-  return <section className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-400/20 dark:bg-emerald-500/[0.06]"><div><h3 className="font-semibold text-zinc-950 dark:text-white">Buy prepaid electricity</h3><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Pay securely, then Remita validates and vends the token. A pending provider result is reconciled before any retry.</p></div><form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end"><Field label="Verified meter" required><select value={meterId} onChange={(event) => setMeterId(event.target.value)} required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Choose meter</option>{meters.map((meter) => <option key={meter.id} value={meter.id}>{meter.meterNumber}{meter.disco ? ` · ${meter.disco}` : ''}</option>)}</select></Field><Field label="Amount (₦)" required><Input value={amount} onChange={(event) => setAmount(event.target.value)} type="number" min="500" step="1" required /></Field><Button type="submit" disabled={saving}>{saving ? 'Starting…' : 'Pay and vend'}</Button></form>{error && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}</section>;
+
+  if (!overview) {
+    return <section aria-busy="true" className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-zinc-900"><div className="h-5 w-48 animate-pulse rounded bg-zinc-100 dark:bg-white/[0.06]" /><div className="mt-3 h-4 max-w-xl animate-pulse rounded bg-zinc-100 dark:bg-white/[0.06]" /></section>;
+  }
+
+  if (!available) {
+    return <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-400/20 dark:bg-amber-500/[0.06]"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-800 dark:text-amber-200">Electricity top-up</p><h3 className="mt-2 text-lg font-semibold text-zinc-950 dark:text-white">Buying is not available yet</h3><p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">The vending connection is offline in this environment. You can still register your meter and return here when the provider is connected.</p></div><StatusPill label="Unavailable" tone="warning" /></div></section>;
+  }
+
+  if (!meters.length) {
+    return <section className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-400/20 dark:bg-emerald-500/[0.06]"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-200">Electricity top-up</p><h3 className="mt-2 text-lg font-semibold text-zinc-950 dark:text-white">Buy prepaid electricity</h3><p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Your meter must be registered and verified before you can pay and receive a token.</p></div><StatusPill label="Setup required" tone="warning" /></div><div className="mt-5 grid gap-3 sm:grid-cols-3"><SetupStep number="01" title="Register your meter" description="Add the meter number and its DisCo." /><SetupStep number="02" title="Validate with Remita" description="Use the validation action on the meter record." /><SetupStep number="03" title="Pay and receive your token" description="Choose the verified meter and amount here." /></div><Button type="button" variant="outline" className="mt-5" onClick={scrollToMeters}>Go to meter setup</Button></section>;
+  }
+
+  return <section className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-400/20 dark:bg-emerald-500/[0.06]"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-800 dark:text-emerald-200">Electricity top-up</p><h3 className="mt-2 text-lg font-semibold text-zinc-950 dark:text-white">Buy prepaid electricity</h3><p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">Pay securely, then Remita validates and vends the token. A pending result is reconciled before any retry.</p></div><StatusPill label="Ready" tone="good" /></div><form onSubmit={submit} className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end"><Field label="Verified meter" required><select value={meterId} onChange={(event) => setMeterId(event.target.value)} required className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Choose meter</option>{meters.map((meter) => <option key={meter.id} value={meter.id}>{meter.meterNumber}{meter.disco ? ` · ${meter.disco}` : ''}</option>)}</select></Field><Field label="Amount (₦)" required><Input value={amount} onChange={(event) => setAmount(event.target.value)} type="number" min="500" step="1" required /></Field><Button type="submit" disabled={saving}>{saving ? 'Starting…' : 'Pay and vend'}</Button></form>{error && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}</section>;
+}
+
+function SetupStep({ number, title, description }: { number: string; title: string; description: string }) {
+  return <div className="rounded-lg border border-emerald-200/80 bg-white/70 p-3 dark:border-emerald-400/20 dark:bg-zinc-900/40"><span className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">{number}</span><p className="mt-2 text-sm font-medium text-zinc-900 dark:text-white">{title}</p><p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{description}</p></div>;
 }
 
 function TransactionRow({ transaction, token, busy, onReveal, onCopy, onReconcile }: { transaction: ElectricityTransaction; token?: string; busy: boolean; onReveal: () => void; onCopy: () => void; onReconcile: () => void }) {

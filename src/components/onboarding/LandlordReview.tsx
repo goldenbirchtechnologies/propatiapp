@@ -49,8 +49,7 @@ export default function LandlordReview({
       p.emergency.name,
     ],
     landlordTax: [
-      p.taxIdType?.toUpperCase(),
-      p.taxNumber && '••••' + p.taxNumber.slice(-3),
+      p.taxVerified ? 'TIN verified via Dojah' : 'TIN verification pending',
       p.taxJurisdiction,
     ],
     landlordPortfolio: [

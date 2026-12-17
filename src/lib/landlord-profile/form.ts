@@ -65,8 +65,7 @@ export function validateSection(
   }
 
   if (section === 'tax') {
-    if (!draft.taxIdType) return 'Choose a tax ID type.';
-    if (draft.taxNumber.trim().length < 5) return 'Enter a tax ID with at least 5 characters.';
+    if (!draft.taxVerified) return 'Verify your tax identity in the Verification Centre.';
   }
 
   if (section === 'documents') {
@@ -126,8 +125,6 @@ export function buildPayload(
 
   if (section === 'tax') {
     return {
-      taxIdType: draft.taxIdType,
-      taxNumber: text(draft.taxNumber),
       taxJurisdiction: text(draft.taxJurisdiction),
     };
   }

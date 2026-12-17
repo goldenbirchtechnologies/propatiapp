@@ -26,7 +26,13 @@ type BackendKycStatus = {
   dojahRef?: string | null;
   verifiedAt?: string | null;
   rejectedAt?: string | null;
-  dojahData?: Record<string, unknown> | null;
+  credentials?: Array<{ type: 'nin' | 'bvn' | 'tin'; status: KycStatus; maskedValue?: string | null }>;
+  workflow?: {
+    key: string;
+    title: string;
+    description: string;
+    requirements: Array<{ id: string; label: string; description: string; source: 'dojah' | 'review' | 'conditional' }>;
+  } | null;
 };
 
 function normalizeCheckStatus(input: unknown): StatusCheckItem['status'] {
@@ -40,6 +46,15 @@ function normalizeCheckStatus(input: unknown): StatusCheckItem['status'] {
 }
 
 function deriveChecks(status: BackendKycStatus | null): StatusCheckItem[] {
+  if (status?.workflow?.requirements?.length) {
+    return status.workflow.requirements.map((requirement) => ({
+      id: requirement.id,
+      label: requirement.label,
+      description: requirement.description,
+      status: status.status === 'approved' && requirement.source !== 'conditional' ? 'approved' : status.status === 'rejected' ? 'rejected' : status.status === 'requires_review' ? 'requires_review' : 'not_started',
+    }));
+  }
+
   if (!status) {
     return [
       { id: 'nin', label: 'NIN Check', description: 'National Identity Number validation', status: 'not_started' },
@@ -49,18 +64,18 @@ function deriveChecks(status: BackendKycStatus | null): StatusCheckItem[] {
     ];
   }
 
-  const dojahData = (status.dojahData || {}) as Record<string, unknown>;
-  const nestedStatus = (input: unknown): StatusCheckItem['status'] => {
-    if (!input || typeof input !== 'object') return 'not_started';
-    const record = input as Record<string, unknown>;
-    const nested = record.status ?? record.verification_status ?? record.state;
-    return normalizeCheckStatus(nested);
+  const credentialStatus = (type: 'nin' | 'bvn'): StatusCheckItem['status'] => {
+    const credential = status.credentials?.find((item) => item.type === type);
+    if (credential?.status === 'approved') return 'approved';
+    if (status.status === 'approved') return 'approved';
+    if (status.status === 'rejected') return 'rejected';
+    return normalizeCheckStatus(status.status);
   };
 
-  const ninStatus = nestedStatus(dojahData.nin) || status.status === 'approved' ? 'approved' : status.status === 'rejected' ? 'rejected' : status.status;
-  const bvnStatus = nestedStatus(dojahData.bvn) || status.status === 'approved' ? 'approved' : status.status === 'rejected' ? 'rejected' : status.status;
-  const idStatus = nestedStatus(dojahData.id_verification) || status.status === 'approved' ? 'approved' : status.status === 'rejected' ? 'rejected' : status.status;
-  const livenessStatus = nestedStatus(dojahData.liveness_check || dojahData.face_match) || status.status === 'approved' ? 'approved' : status.status === 'rejected' ? 'rejected' : status.status;
+  const ninStatus = credentialStatus('nin');
+  const bvnStatus = credentialStatus('bvn');
+  const idStatus = status.status === 'approved' ? 'approved' : status.status === 'rejected' ? 'rejected' : normalizeCheckStatus(status.status);
+  const livenessStatus = idStatus;
   const reviewStatus = status.status === 'requires_review' ? 'requires_review' : status.status === 'approved' ? 'approved' : status.status === 'rejected' ? 'rejected' : 'not_started';
 
   return [
@@ -127,7 +142,7 @@ export default function VerificationDojahPadClient({ _userId }: { _userId: strin
   }, []);
 
   const checks = useMemo(() => deriveChecks(status), [status]);
-  const allVerified = checks.every((item) => item.status === 'approved');
+  const allVerified = status?.status === 'approved';
   const anyPendingOrInProgress = checks.some((item) => item.status === 'pending' || item.status === 'in_progress' || item.status === 'requires_review');
   const isApproved = status?.status === 'approved';
 
@@ -218,10 +233,10 @@ export default function VerificationDojahPadClient({ _userId }: { _userId: strin
           </div>
           <div className="p-6">
             <p className="text-sm text-slate-300 mb-4">
-              Launch the secure identity widget to complete your verification. All checks are handled securely by Dojah.
+              {status?.workflow?.description || 'Launch the secure identity widget to complete your verification. All checks are handled securely by Dojah.'}
             </p>
             <DojahWidgetClient
-              type="identification"
+              type="custom"
               onComplete={handleWidgetComplete}
             />
           </div>

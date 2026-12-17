@@ -29,8 +29,6 @@ export async function POST(request: NextRequest) {
       primaryPhone: parsed.primaryPhone,
       contactEmail: parsed.contactEmail,
       mailingAddress: parsed.mailingAddress,
-      taxIdType: parsed.taxIdType,
-      taxNumber: parsed.taxNumber,
     };
 
     const profile = await prisma.landlordProfile.upsert({

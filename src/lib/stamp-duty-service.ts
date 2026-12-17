@@ -95,6 +95,7 @@ export async function dutyQuote(id: string, user: User) {
   const canPay =
     !!side && (!e || e.payerId === user.id || !!e.rrr) && !issue && !paid && !!quote.assessment.amount;
   const channel = e?.mode ?? mode;
+  const taxIdReady = quote.taxIdVerified.landlord && quote.taxIdVerified.tenant;
   return {
     status: issue && duty && !e ? 'review' : (duty?.status ?? (quote.assessment.amount ? 'due' : 'exempt')),
     amount: Number(duty?.amount ?? quote.assessment.amount),
@@ -109,6 +110,8 @@ export async function dutyQuote(id: string, user: User) {
     liableParty: quote.liableSide,
     paidBy: e?.payerId ?? null,
     corporateParty: quote.corporateParty,
+    taxIdVerified: quote.taxIdVerified,
+    taxIdReady,
     assessmentPortal: duty?.assessmentPortal ?? 'nrs_rev360',
     assessmentReference: duty?.assessmentReference ?? null,
     assessmentUrl: duty?.assessmentUrl ?? process.env.NRS_REV360_URL ?? null,
@@ -117,7 +120,8 @@ export async function dutyQuote(id: string, user: User) {
     mode: channel,
     issue,
     canPay,
-    canRequestAssessment: canPay && !duty?.assessmentReference && duty?.status !== 'assessment_pending',
+    canRequestAssessment: canPay && taxIdReady && !duty?.assessmentReference && duty?.status !== 'assessment_pending',
+    taxIdRequiredForLiveAssessment: mode === 'live' && !taxIdReady,
     canRecordAssessment: !!side && !issue && !paid && !!quote.assessment.amount,
     canRequestAdjudication:
       !!side &&
@@ -152,6 +156,7 @@ export async function requestAssessment(id: string, user: User, expectedAmount: 
   if (!side) throw new SigningError('Only a principal party can request an assessment.', 403);
   if (issue) throw new SigningError(issue, 409);
   if (!quote.assessment.amount) throw new SigningError('No duty is payable under the current assessment.', 409);
+  assertTaxIdReadyForLiveAssessment(quote.taxIdVerified, paymentMode());
   const file = await signingFile(ctx);
   if (file.currentHash !== ctx.a.pdfContentHash || expectedHash !== file.currentHash || expectedAmount !== quote.assessment.amount)
     throw new SigningError('The quote or signed document changed. Refresh and review it.', 409);
@@ -202,6 +207,7 @@ export async function recordAssessment(id: string, user: User, reference: string
   if (!side && user.role !== 'admin') throw new SigningError('Only a principal party or administrator can record an assessment.', 403);
   if (issue) throw new SigningError(issue, 409);
   if (!quote.assessment.amount) throw new SigningError('This agreement is exempt; request an optional adjudication instead.', 409);
+  assertTaxIdReadyForLiveAssessment(quote.taxIdVerified, paymentMode());
   if (!/^[A-Za-z0-9][A-Za-z0-9./_-]{2,79}$/.test(reference)) throw new SigningError('Enter the official NRS Rev360 assessment reference.');
   if (rrr && !/^\d{12}$/.test(rrr)) throw new SigningError('Enter a valid Remita RRR, if Remita was offered for this assessment.');
   const file = await signingFile(ctx);
@@ -242,6 +248,15 @@ export async function recordAssessment(id: string, user: User, reference: string
     ]);
   }
   await appendAgreementAuditEvent(prisma, { agreementId: id, actorId: user.id, action: 'stamp_duty_assessment_recorded', payload: { assessmentReference: reference, rrr: rrr || null, paymentMode: paymentModeForAssessment } });
+}
+
+function assertTaxIdReadyForLiveAssessment(
+  taxIdVerified: { landlord: boolean; tenant: boolean },
+  mode: string | null
+) {
+  if (mode === 'live' && (!taxIdVerified.landlord || !taxIdVerified.tenant)) {
+    throw new SigningError('Both parties must complete TIN verification before the official stamp-duty assessment can be submitted.', 409);
+  }
 }
 
 export async function requestExemptAdjudication(id: string, user: User) {

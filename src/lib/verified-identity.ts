@@ -1,8 +1,8 @@
 import { prisma } from './prisma';
 import { paystack } from './paystack';
-import { decryptSensitiveValue, encryptSensitiveValue, hashSensitiveValue } from './encryption';
 import { KycStatus, Prisma } from '@prisma/client';
 import type { DojahIdentity } from './dojah';
+import { credentialHash, maskCredential, recordVerifiedCredential, resolveTransientCredential } from './credential-broker';
 
 /**
  * The verified identity we keep once Dojah has confirmed a user.
@@ -31,10 +31,7 @@ export interface VerifiedIdentityRecord {
 
 /** NIN/BVN stay readable enough to confirm the right number without exposing it. */
 export function maskIdentifier(value?: string | null): string | undefined {
-  const trimmed = (value || '').trim();
-  if (!trimmed) return undefined;
-  if (trimmed.length <= 4) return '*'.repeat(trimmed.length);
-  return `${trimmed.slice(0, 2)}${'*'.repeat(Math.max(0, trimmed.length - 4))}${trimmed.slice(-2)}`;
+  return maskCredential(value);
 }
 
 export function toVerifiedIdentity(
@@ -86,23 +83,6 @@ export function namesMatch(
   return { matched: mismatched.length === 0, mismatched };
 }
 
-/**
- * Read the BVN back out of its encrypted column.
- *
- * Returns undefined rather than throwing when the column is empty or the
- * ciphertext cannot be read, so one unreadable value degrades to "no BVN for
- * Paystack" instead of failing the whole sync.
- */
-function decryptBvn(encrypted: string | null | undefined): string | undefined {
-  if (!encrypted) return undefined;
-  try {
-    return decryptSensitiveValue(encrypted) || undefined;
-  } catch (error) {
-    console.error('[verified-identity] Could not decrypt stored BVN:', error);
-    return undefined;
-  }
-}
-
 function readIdentityFromMetadata(metadata: Prisma.JsonValue | null | undefined): VerifiedIdentityRecord | null {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
   const identity = (metadata as Record<string, unknown>).identity;
@@ -125,11 +105,10 @@ export async function recordVerifiedIdentity(params: {
   const { userId, role, identity } = params;
 
   const rawNumber = identity.idNumber?.trim();
-  const encrypted = rawNumber ? encryptSensitiveValue(rawNumber) : undefined;
-  const idNumberHash = identity.idNumberHash ?? (rawNumber ? hashSensitiveValue(rawNumber) : undefined);
+  const idNumberHash = identity.idNumberHash ?? (rawNumber ? credentialHash(rawNumber) : undefined);
 
-  // The identity kept in JSON carries only a masked number; the real value
-  // lives in the encrypted columns on User.
+  // The identity kept in JSON carries only a masked number and one-way hash.
+  // The raw government number is not persisted.
   const { idNumber, ...rest } = identity;
   void idNumber;
   const storedIdentity: VerifiedIdentityRecord = {
@@ -172,6 +151,25 @@ export async function recordVerifiedIdentity(params: {
     },
   });
 
+  if (rawNumber) {
+    try {
+      await recordVerifiedCredential({
+        userId,
+        type: identity.type,
+        rawValue: rawNumber,
+        provider: 'dojah',
+        providerReference: identity.referenceId,
+        verifiedAt: new Date(identity.verifiedAt),
+        metadata: { source: identity.source },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new Error('IDENTITY_ALREADY_LINKED');
+      }
+      throw error;
+    }
+  }
+
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { phone: true },
@@ -183,12 +181,7 @@ export async function recordVerifiedIdentity(params: {
       data: {
         idVerified: true,
         idType: identity.type,
-        ...(encrypted ? { idNumberEnc: encrypted } : {}),
-        ...(idNumberHash ? { idNumberHash } : {}),
-        ...(identity.type === 'nin' && encrypted
-          ? { ninEncrypted: encrypted, ninHash: idNumberHash, ninVerified: true }
-          : {}),
-        ...(identity.type === 'bvn' && encrypted ? { bvnEncrypted: encrypted } : {}),
+        ...(identity.type === 'nin' ? { ninVerified: true } : {}),
         ...(user?.phone || !identity.phone ? {} : { phone: identity.phone }),
       },
     });
@@ -258,7 +251,7 @@ export async function syncPaystackCustomerFromKyc(
   const [user, kyc, existing, legalSubject] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, fullName: true, phone: true, bvnEncrypted: true },
+      select: { email: true, fullName: true, phone: true },
     }),
     prisma.userKyc.findUnique({ where: { userId }, select: { metadata: true } }),
     prisma.userPaystackAccount.findUnique({ where: { userId } }),
@@ -277,10 +270,6 @@ export async function syncPaystackCustomerFromKyc(
   const firstName = identity.firstName || existing?.firstName || undefined;
   const lastName = identity.lastName || existing?.lastName || undefined;
   const phone = identity.phone || existing?.phone || user.phone || undefined;
-
-  // Prefer the BVN handed in from the live lookup; fall back to the encrypted
-  // copy on the user so a retry path needs no plaintext of its own.
-  const bvn = opts?.bvn || decryptBvn(user.bvnEncrypted);
 
   if (!paystack.isConfigured()) {
     await prisma.userPaystackAccount.upsert({
@@ -301,6 +290,19 @@ export async function syncPaystackCustomerFromKyc(
   }
 
   try {
+    // The BVN is resolved just-in-time from the provider reference when a
+    // Paystack operation actually needs it. It is never stored in Propati.
+    let bvn = opts?.bvn;
+    if (!bvn) {
+      try {
+        bvn = (await resolveTransientCredential({ userId, type: 'bvn' })).value;
+      } catch {
+        // Paystack may still create a normal customer. A dedicated account can
+        // be retried after the user's provider verification exposes a BVN.
+        bvn = undefined;
+      }
+    }
+
     let customerCode = existing?.customerCode ?? null;
 
     if (!customerCode) {

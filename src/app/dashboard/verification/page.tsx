@@ -27,7 +27,7 @@ const VERIFICATION_TYPES: { key: VerificationType; title: string; description: s
     key: 'company',
     title: 'Company / Business Verification',
     description: 'Verify your business with the business registry, TIN, and company documents.',
-    href: '/dashboard/verification/guide?type=company',
+    href: '/dashboard/verification/business',
     icon: '🏢',
   },
   {
@@ -41,10 +41,10 @@ const VERIFICATION_TYPES: { key: VerificationType; title: string; description: s
 
 const ROLE_VERIFICATION_TYPES: Record<string, typeof VERIFICATION_TYPES> = {
   tenant: VERIFICATION_TYPES.filter(item => item.key === 'identity'),
-  landlord: VERIFICATION_TYPES.filter(item => item.key === 'property' || item.key === 'identity'),
-  agent: VERIFICATION_TYPES.filter(item => item.key === 'professional' || item.key === 'identity'),
+  landlord: VERIFICATION_TYPES.filter(item => item.key === 'property' || item.key === 'identity' || item.key === 'company'),
+  agent: VERIFICATION_TYPES.filter(item => item.key === 'professional' || item.key === 'identity' || item.key === 'company'),
   estate_manager: VERIFICATION_TYPES.filter(item => item.key === 'company' || item.key === 'property' || item.key === 'identity'),
-  accountant: VERIFICATION_TYPES.filter(item => item.key === 'identity'),
+  accountant: VERIFICATION_TYPES.filter(item => item.key === 'identity' || item.key === 'company'),
   admin: VERIFICATION_TYPES,
 };
 

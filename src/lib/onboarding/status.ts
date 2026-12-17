@@ -4,6 +4,7 @@ import { OnboardingStatus, UserRole } from '@prisma/client';
 import { isSettlementReady } from '@/lib/settlement';
 import { landlordWorkspaceSummary } from '@/lib/landlord-profile/completion';
 import { prisma } from '@/lib/prisma';
+import { hasVerifiedCredential } from '@/lib/credential-broker';
 import { getStepsForRole, StepId } from './steps';
 import {
   isAgentLicenseDone,
@@ -396,16 +397,18 @@ interface LandlordRecord {
     }[];
   } | null;
   settlement: { linked: boolean; state: 'verified' | 'pending' | 'missing' };
+  taxVerified?: boolean;
 }
 
 async function readLandlordRecord(userId: string): Promise<LandlordRecord> {
-  const [profile, documents, payout] = await Promise.all([
+  const [profile, documents, payout, taxVerified] = await Promise.all([
     prisma.landlordProfile.findUnique({ where: { userId } }),
     prisma.landlordDocument.findMany({
       where: { userId },
       select: { id: true, category: true, status: true, expiresAt: true },
     }),
     isSettlementReady(userId),
+    hasVerifiedCredential(userId, 'tin'),
   ]);
   return {
     profile,
@@ -421,12 +424,13 @@ async function readLandlordRecord(userId: string): Promise<LandlordRecord> {
       linked: payout.ready || payout.reason === 'unverified',
       state: payout.ready ? 'verified' : payout.reason === 'unverified' ? 'pending' : 'missing',
     },
+    taxVerified,
   };
 }
 
 export const declarationEvent = 'landlord_onboarding_submitted';
-export function landlordFacts({ profile, documents, settlement, subject }: LandlordRecord) {
-  const { sections } = landlordWorkspaceSummary({ profile: profile ?? {}, documents, settlement });
+export function landlordFacts({ profile, documents, settlement, subject, taxVerified = false }: LandlordRecord) {
+  const { sections } = landlordWorkspaceSummary({ profile: { ...(profile ?? {}), taxVerified }, documents, settlement });
   const complete = (id: (typeof sections)[number]['sectionId']) =>
     sections.some((section) => section.sectionId === id && section.done);
   const joint = profile?.legalEntityType === 'joint';
@@ -472,7 +476,7 @@ export function landlordFacts({ profile, documents, settlement, subject }: Landl
       !!profile.city?.trim() &&
       !!profile.countryCode?.trim() &&
       !!profile.stateRegion?.trim(),
-    landlordTaxComplete: complete('tax'),
+    landlordTaxComplete: taxVerified,
     landlordDocumentsComplete: complete('documents'),
     landlordPortfolioComplete: isLandlordPortfolioDone(profile),
     landlordSettlementComplete:

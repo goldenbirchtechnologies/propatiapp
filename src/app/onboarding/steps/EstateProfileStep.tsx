@@ -24,7 +24,7 @@ export default function EstateProfileStep({ facts, onSaved }: StepProps) {
 
   const [legalEntityName, setLegalEntityName] = useState('');
   const [isCorporate, setIsCorporate] = useState(true);
-  const [cacTinNumber, setCacTinNumber] = useState('');
+  const [cacNumber, setCacNumber] = useState('');
   const [professionalCredentialNumber, setProfessionalCredentialNumber] = useState('');
   const [professionalCredentialBoard, setProfessionalCredentialBoard] = useState('');
   const [officeAddress, setOfficeAddress] = useState('');
@@ -41,7 +41,7 @@ export default function EstateProfileStep({ facts, onSaved }: StepProps) {
     const parsed = onboardingEstateProfileSchema.safeParse({
       legalEntityName,
       isCorporate,
-      cacTinNumber: cacTinNumber || undefined,
+      cacTinNumber: cacNumber || undefined,
       professionalCredentialNumber: professionalCredentialNumber || undefined,
       professionalCredentialBoard: professionalCredentialBoard || undefined,
       officeAddress,
@@ -89,11 +89,11 @@ export default function EstateProfileStep({ facts, onSaved }: StepProps) {
       </div>
 
       <DGrid cols={2} className="mt-4">
-        <DField label="Business Registration / TIN number" note="Optional" error={fieldErrors.cacTinNumber}>
+        <DField label="CAC / RC registration number" note="Optional" error={fieldErrors.cacTinNumber}>
           <DInput
-            value={cacTinNumber}
-            onChange={(e) => setCacTinNumber(e.target.value)}
-            placeholder="RC-1849204 / TIN 12345678-0001"
+            value={cacNumber}
+            onChange={(e) => setCacNumber(e.target.value)}
+            placeholder="RC-1849204"
             mono
           />
         </DField>

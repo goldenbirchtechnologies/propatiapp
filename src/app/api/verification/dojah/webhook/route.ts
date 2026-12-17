@@ -4,6 +4,7 @@ import { getDojahService } from '@/lib/dojah';
 import { KycStatus, Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { recordVerifiedIdentity, syncPaystackCustomerFromKyc } from '@/lib/verified-identity';
+import { recordVerifiedCredential } from '@/lib/credential-broker';
 
 export const runtime = 'nodejs';
 
@@ -52,18 +53,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing reference ID' }, { status: 400 });
     }
 
-    const kyc = await prisma.userKyc.findFirst({
-      where: { dojahRef: referenceId },
-      include: { user: true },
-    });
+    // Identity flows use UserKyc.dojahRef. Tax flows may run after identity is
+    // already approved, so their reference is resolved through the immutable
+    // attempt row instead of replacing the user's identity reference.
+    const attempt = await prisma.verificationAttempt.findUnique({ where: { referenceId } });
+    const kyc = attempt
+      ? await prisma.userKyc.findUnique({ where: { userId: attempt.userId }, include: { user: true } })
+      : await prisma.userKyc.findFirst({ where: { dojahRef: referenceId }, include: { user: true } });
 
     if (!kyc) {
       console.warn(`[Dojah] Webhook for unknown reference: ${referenceId}`);
       // Acknowledge so Dojah stops retrying an id we never issued.
       return NextResponse.json({ success: true, message: 'Reference not found' }, { status: 200 });
     }
-
-    const attempt = await prisma.verificationAttempt.findUnique({ where: { referenceId } });
 
     // `Completed` only means the session reached the end — whether the user
     // passed is the boolean `status`. The service owns that reading.
@@ -74,31 +76,41 @@ export async function POST(request: NextRequest) {
     const isFinalStatus = mappedStatus === KycStatus.approved || mappedStatus === KycStatus.rejected;
 
     const now = new Date();
-    const rawIdType = readString(body, 'id_type', 'idType', 'document_type', 'documentType');
+    const rawIdType = readString(body, 'id_type', 'idType', 'document_type', 'documentType')?.toLowerCase();
     // Some Dojah BVN-enabled widgets return the verified BVN in the signed
     // callback. Use it only in memory for the Paystack hand-off; never persist
     // the raw webhook body or put the BVN into KYC metadata.
     const bvn = readString(body, 'bvn', 'bvn_number', 'bvnNumber');
     const verifiedBvn = bvn && /^\d{11}$/.test(bvn) ? bvn : undefined;
-    const idType = rawIdType || (verifiedBvn ? 'bvn' : undefined);
+    const nin = readString(body, 'nin', 'nin_number', 'ninNumber');
+    const verifiedNin = nin && /^\d{11}$/.test(nin) ? nin : undefined;
+    const idType = rawIdType === 'nin' || rawIdType === 'bvn'
+      ? rawIdType
+      : (verifiedBvn ? 'bvn' : verifiedNin ? 'nin' : undefined);
+    const purpose = attempt?.purpose || 'identity';
+    const kycStatus = purpose === 'identity' ? mappedStatus : kyc.status;
+    const checksPassed = extractCheckSummary(body);
     const providerPayloadHash = createHash('sha256').update(rawBody).digest('hex');
 
     await prisma.$transaction([
       prisma.userKyc.update({
       where: { id: kyc.id },
       data: {
-        status: mappedStatus,
+        // A TIN/business attempt must not overwrite an already-approved
+        // personal KYC status. Its durable proof lives in VerifiedCredential.
+        status: kycStatus,
         metadata: {
           ...((typeof kyc.metadata === 'object' && kyc.metadata) || {}),
           lastWebhook: {
             referenceId,
+            purpose,
             status: mappedStatus,
             receivedAt: now.toISOString(),
           },
         } as unknown as Prisma.InputJsonValue,
-        verifiedAt: isFinalStatus && mappedStatus === KycStatus.approved ? now : undefined,
-        rejectedAt: isFinalStatus && mappedStatus === KycStatus.rejected ? now : undefined,
-        ...(isFinalStatus && mappedStatus === KycStatus.approved
+        ...(purpose === 'identity' && isFinalStatus && mappedStatus === KycStatus.approved ? { verifiedAt: now } : {}),
+        ...(purpose === 'identity' && isFinalStatus && mappedStatus === KycStatus.rejected ? { rejectedAt: now } : {}),
+        ...(purpose === 'identity' && isFinalStatus && mappedStatus === KycStatus.approved
           ? { rejectionReason: null }
           : {}),
       },
@@ -110,11 +122,12 @@ export async function POST(request: NextRequest) {
               status: mappedStatus,
               completedAt: isFinalStatus ? now : undefined,
               failureReason: mappedStatus === KycStatus.rejected ? 'Dojah verification was not approved.' : null,
+              checksPassed: checksPassed ?? undefined,
               providerPayloadHash,
             },
           })]
         : []),
-      ...(mappedStatus === KycStatus.approved
+      ...(mappedStatus === KycStatus.approved && purpose === 'identity'
         ? [prisma.user.update({
             where: { id: kyc.userId },
             data: {
@@ -130,13 +143,29 @@ export async function POST(request: NextRequest) {
     // fields needed by downstream money rails, then sync Paystack. Raw ID
     // numbers are intentionally not copied from the provider payload here.
     let paystackSynced = false;
-    if (mappedStatus === KycStatus.approved && (idType === 'nin' || idType === 'bvn')) {
+    if (mappedStatus === KycStatus.approved && purpose === 'tax') {
+      const tin = readString(body, 'tin', 'tax_id', 'tax_identification_number', 'taxIdentificationNumber');
+      if (tin) {
+        await recordVerifiedCredential({
+          userId: kyc.userId,
+          type: 'tin',
+          rawValue: tin,
+          provider: 'dojah',
+          providerReference: referenceId,
+          consentAt: attempt?.consentAt || now,
+          verifiedAt: now,
+          metadata: { source: 'dojah_widget', verificationProduct: 'tin' },
+        });
+      }
+    }
+    if (mappedStatus === KycStatus.approved && purpose === 'identity' && (idType === 'nin' || idType === 'bvn')) {
       try {
         await recordVerifiedIdentity({
           userId: kyc.userId,
           role: kyc.user.role,
           identity: {
             type: idType,
+            idNumber: idType === 'bvn' ? verifiedBvn : verifiedNin,
             firstName: readString(body, 'first_name', 'firstName', 'firstname'),
             middleName: readString(body, 'middle_name', 'middleName', 'middlename'),
             lastName: readString(body, 'last_name', 'lastName', 'surname', 'lastname'),
@@ -171,4 +200,43 @@ function readString(node: Record<string, unknown> | undefined, ...keys: string[]
     if (typeof value === 'string' && value.trim()) return value.trim();
   }
   return undefined;
+}
+
+/** Keep only check names and statuses from a signed payload for audit display. */
+function extractCheckSummary(node: Record<string, unknown>): Prisma.InputJsonValue | undefined {
+  const source = node.checks ?? node.verifications ?? node.results ?? node.verification_checks;
+  const summary: Record<string, string> = {};
+
+  const add = (key: unknown, value: unknown) => {
+    if (typeof key !== 'string' || !key.trim()) return;
+    if (typeof value === 'string' && value.trim()) {
+      summary[key.trim().slice(0, 80)] = value.trim().slice(0, 40);
+      return;
+    }
+    if (typeof value === 'boolean') {
+      summary[key.trim().slice(0, 80)] = value ? 'approved' : 'rejected';
+    }
+  };
+
+  if (Array.isArray(source)) {
+    for (const item of source) {
+      if (!item || typeof item !== 'object') continue;
+      const record = item as Record<string, unknown>;
+      add(
+        record.id ?? record.name ?? record.check ?? record.type,
+        record.status ?? record.verification_status ?? record.state ?? record.passed,
+      );
+    }
+  } else if (source && typeof source === 'object') {
+    for (const [key, value] of Object.entries(source as Record<string, unknown>)) {
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        const record = value as Record<string, unknown>;
+        add(key, record.status ?? record.verification_status ?? record.state ?? record.passed);
+      } else {
+        add(key, value);
+      }
+    }
+  }
+
+  return Object.keys(summary).length ? (summary as Prisma.InputJsonValue) : undefined;
 }

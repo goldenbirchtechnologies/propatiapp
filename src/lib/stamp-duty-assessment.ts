@@ -10,6 +10,7 @@ import {
   type PayerIdentity,
 } from '@/lib/stamp-duty';
 import { getVerifiedPayerIdentity } from '@/lib/verified-identity';
+import { hasVerifiedCredentialForParty } from '@/lib/credential-broker';
 
 export interface AgreementStampDutyContext {
   agreement: {
@@ -33,6 +34,8 @@ export interface AgreementStampDutyContext {
   payers: { landlord: PayerIdentity; tenant: PayerIdentity };
   /** Whether each side's payer name came from a verified identity. */
   identityVerified: { landlord: boolean; tenant: boolean };
+  /** Official NRS/ISDS assessment requires TIN readiness for each party. */
+  taxIdVerified: { landlord: boolean; tenant: boolean };
   /** The liable party named on a lease or conveyance. */
   liableSide: 'tenant' | 'landlord';
   /** True when either contracting party is a verified corporate entity. */
@@ -106,6 +109,10 @@ export async function loadStampDutyContext(
   const [landlordIdentity, tenantIdentity] = await Promise.all([
     getVerifiedPayerIdentity(agreement.landlordId),
     getVerifiedPayerIdentity(agreement.tenantId),
+  ]);
+  const [landlordTaxId, tenantTaxId] = await Promise.all([
+    hasVerifiedCredentialForParty(agreement.landlordId, 'tin'),
+    hasVerifiedCredentialForParty(agreement.tenantId, 'tin'),
   ]);
 
   const landlordPerson = withVerifiedIdentity(agreement.landlord, landlordIdentity);
@@ -208,6 +215,7 @@ export async function loadStampDutyContext(
       landlord: Boolean(landlordIdentity?.verified),
       tenant: Boolean(tenantIdentity?.verified),
     },
+    taxIdVerified: { landlord: landlordTaxId, tenant: tenantTaxId },
     propertyAddress: [agreement.listing.address, agreement.listing.area, agreement.listing.state]
       .filter(Boolean)
       .join(', '),

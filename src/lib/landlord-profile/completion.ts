@@ -18,13 +18,14 @@ export function landlordWorkspaceSummary(input: {
     Record<
       Exclude<
         keyof LandlordProfileValues,
-        'managementFeeValue' | 'ownsProperties' | 'coOwners' | 'channels' | 'emergency'
+        'managementFeeValue' | 'ownsProperties' | 'coOwners' | 'channels' | 'emergency' | 'taxVerified'
       >,
       string | null
     >
   > & {
     ownsProperties?: boolean | null;
     managementFeeValue?: string | number | null;
+    taxVerified?: boolean;
   };
   settlement: Pick<LandlordSettlementView, 'linked' | 'state'>;
   documents: { category: string; status: string; expiresAt?: string | Date | null }[];
@@ -58,8 +59,7 @@ export function landlordWorkspaceSummary(input: {
   if (!has(profile.stateRegion)) contactMissing.push('State');
 
   const taxMissing: string[] = [];
-  if (!profile.taxIdType) taxMissing.push('Tax ID type');
-  if ((profile.taxNumber?.trim().length ?? 0) < 5) taxMissing.push('Tax number');
+  if (!profile.taxVerified) taxMissing.push('Verify tax identity in the Verification Centre');
 
   const documentMissing: string[] = [];
   const categories = new Set(documents.map((doc) => doc.category));

@@ -114,9 +114,7 @@ export function OwnerSummaryPanel({
               {profile.primaryPhone || <span className="text-zinc-400">{copyText('common.notSet')}</span>}
             </KeyValue>
             <KeyValue label="Tax ID">
-              {profile.taxIdType && profile.taxNumber
-                ? `${profile.taxIdType.toUpperCase()} · ${profile.taxNumber}`
-                : copyText('common.notSet')}
+              {profile.taxVerified ? 'Verified via Dojah' : 'Not verified'}
             </KeyValue>
           </div>
           <div className="py-2.5">

@@ -65,6 +65,7 @@ export const LANDLORD_NAVIGATION: NavSection[] = [
     title: 'Account',
     items: [
       landlordLink('My profile', '/profile', <User />),
+      { label: 'Verification centre', href: '/dashboard/verification', icon: <ShieldCheck /> },
       { label: 'Help & support', href: '/support', icon: <LifeBuoy /> },
     ],
   },
@@ -252,6 +253,7 @@ export const AGENT_NAVIGATION: Array<NavItem | NavSection> = [
         children: [
           { label: 'Profile', href: '/dashboard/agent/profile' },
           { label: 'Verification', href: '/dashboard/agent/verifications' },
+          { label: 'Identity & business checks', href: '/dashboard/verification' },
           { label: 'Reputation & reviews', href: '/dashboard/agent/reputation' },
           { label: 'Onboarding', href: '/dashboard/agent/onboarding' },
         ],
@@ -270,6 +272,7 @@ export const ADMIN_NAVIGATION: NavItem[] = [
   { label: 'Properties', href: '/dashboard/admin/properties', icon: <Building2 className="h-5 w-5" /> },
   { label: 'Electricity', href: '/dashboard/admin/electricity', icon: <Zap className="h-5 w-5" /> },
   { label: 'Due diligence', href: '/dashboard/admin/due-diligence', icon: <ShieldCheck className="h-5 w-5" /> },
+  { label: 'Verification centre', href: '/dashboard/verification', icon: <ShieldCheck className="h-5 w-5" /> },
   { label: 'Reports', href: '/dashboard/admin/reports', icon: <FileText className="h-5 w-5" /> },
   { label: 'Revenue', href: '/dashboard/admin/revenue', icon: <DollarSign className="h-5 w-5" /> },
   { label:'Subscription',href:'/dashboard/admin/subscription',icon:<Wallet />},
@@ -285,6 +288,7 @@ export const ACCOUNTANT_NAVIGATION: NavItem[] = [
   { label: 'Rent & Payments', href: '/dashboard/accountant/payments', icon: <DollarSign className="h-5 w-5" /> },
   { label: 'Reports', href: '/dashboard/accountant/reports', icon: <FileText className="h-5 w-5" /> },
   { label: 'Messages', href: '/dashboard/accountant/messages', icon: <MessageSquare className="h-5 w-5" /> },
+  { label: 'Verification centre', href: '/dashboard/verification', icon: <ShieldCheck className="h-5 w-5" /> },
   { label: 'My Profile', href: '/dashboard/accountant/profile', icon: <User className="h-5 w-5" /> },
 ];
 
@@ -345,6 +349,7 @@ export const ESTATE_MANAGER_NAVIGATION: NavSection[] = [
     items: [
       { label: 'Organization', href: '/dashboard/estate-manager/organizations', icon: <Briefcase />,
         children: [{ label: 'Team access', href: '/dashboard/estate-manager/invite-property-manager' }] },
+      { label: 'Verification centre', href: '/dashboard/verification', icon: <ShieldCheck /> },
       estateGroup('My profile', 'profile', <User />),
       { label: 'Help & support', href: '/support', icon: <LifeBuoy /> },
     ],

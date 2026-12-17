@@ -11,6 +11,10 @@ export interface DojahConfig {
   secretKey: string;
   webhookSecret?: string;
   baseUrl?: string;
+  tinPath?: string;
+  cacPath?: string;
+  tinQueryKey?: string;
+  cacQueryKey?: string;
 }
 
 export interface DojahVerificationResponse {
@@ -30,6 +34,30 @@ export interface DojahKycPayload {
 }
 
 export type DojahIdType = 'nin' | 'bvn';
+
+export interface DojahTaxIdentity {
+  type: 'tin';
+  tin: string;
+  companyName?: string;
+  firstName?: string;
+  lastName?: string;
+  status?: string;
+  referenceId?: string;
+  verifiedAt: string;
+  raw?: Record<string, unknown>;
+}
+
+export interface DojahBusinessRecord {
+  registrationNumber: string;
+  companyName?: string;
+  tin?: string;
+  status?: string;
+  address?: string;
+  incorporationDate?: string;
+  referenceId?: string;
+  verifiedAt: string;
+  raw?: Record<string, unknown>;
+}
 
 /**
  * Normalised identity returned by a direct lookup. This is the shape the rest
@@ -230,6 +258,72 @@ export class DojahService {
   }
 
   /**
+   * Validate a TIN through the Dojah product enabled for this account.
+   * Dojah exposes different paths/query keys by product and account plan, so
+   * they are configured rather than guessed or hard-coded here.
+   */
+  async lookupTIN(tin: string): Promise<DojahTaxIdentity> {
+    this.requireConfigured('look up a TIN');
+    const path = this.config.tinPath?.trim();
+    if (!path) {
+      throw new DojahApiError('Dojah TIN lookup is not configured. Set DOJAH_TIN_PATH to the path enabled in your Dojah account.');
+    }
+    try {
+      const { data } = await this.client.get(path, {
+        params: { [this.config.tinQueryKey || 'tin']: tin },
+      });
+      const root = (data as Record<string, unknown>) || {};
+      const entity = ((root.entity ?? root.data ?? root) as Record<string, unknown> | undefined) || {};
+      return {
+        type: 'tin',
+        tin,
+        companyName: readField(entity, 'company_name', 'companyName', 'business_name', 'registered_name', 'name'),
+        firstName: readField(entity, 'first_name', 'firstName', 'firstname'),
+        lastName: readField(entity, 'last_name', 'lastName', 'surname', 'lastname'),
+        status: readField(entity, 'status', 'verification_status', 'tin_status'),
+        referenceId: readField(root, 'reference_id', 'referenceId'),
+        verifiedAt: new Date().toISOString(),
+        raw: entity,
+      };
+    } catch (error) {
+      throw this.failure('look up a TIN', error);
+    }
+  }
+
+  /**
+   * Look up a CAC/RC number through the Dojah KYB product enabled for this
+   * account. The response is normalized and the provider payload is retained
+   * only in process memory for the caller's match decision.
+   */
+  async lookupCAC(registrationNumber: string): Promise<DojahBusinessRecord> {
+    this.requireConfigured('look up CAC business details');
+    const path = this.config.cacPath?.trim();
+    if (!path) {
+      throw new DojahApiError('Dojah CAC lookup is not configured. Set DOJAH_CAC_PATH to the path enabled in your Dojah account.');
+    }
+    try {
+      const { data } = await this.client.get(path, {
+        params: { [this.config.cacQueryKey || 'rc_number']: registrationNumber },
+      });
+      const root = (data as Record<string, unknown>) || {};
+      const entity = ((root.entity ?? root.data ?? root) as Record<string, unknown> | undefined) || {};
+      return {
+        registrationNumber: readField(entity, 'rc_number', 'rcNumber', 'registration_number', 'registrationNumber', 'cac_number', 'cacNumber') || registrationNumber,
+        companyName: readField(entity, 'company_name', 'companyName', 'registered_name', 'business_name', 'name'),
+        tin: readField(entity, 'tin', 'tax_id', 'tax_identification_number', 'taxIdentificationNumber'),
+        status: readField(entity, 'status', 'company_status', 'registration_status'),
+        address: readField(entity, 'address', 'registered_address', 'business_address'),
+        incorporationDate: readField(entity, 'incorporation_date', 'incorporationDate', 'date_of_incorporation'),
+        referenceId: readField(root, 'reference_id', 'referenceId'),
+        verifiedAt: new Date().toISOString(),
+        raw: entity,
+      };
+    } catch (error) {
+      throw this.failure('look up CAC business details', error);
+    }
+  }
+
+  /**
    * Fetch a widget verification by the reference id we generated.
    * GET /api/v1/kyc/verification?reference_id=...
    */
@@ -321,6 +415,10 @@ export function getDojahService() {
     secretKey: process.env.DOJAH_SECRET_KEY || '',
     webhookSecret: process.env.DOJAH_WEBHOOK_SECRET || '',
     baseUrl: process.env.DOJAH_BASE_URL || DEFAULT_BASE_URL,
+    tinPath: process.env.DOJAH_TIN_PATH || '',
+    cacPath: process.env.DOJAH_CAC_PATH || '',
+    tinQueryKey: process.env.DOJAH_TIN_QUERY_KEY || 'tin',
+    cacQueryKey: process.env.DOJAH_CAC_QUERY_KEY || 'rc_number',
   };
 
   if (!config.appId || !config.publicKey || !config.secretKey) {

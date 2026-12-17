@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
           agentBio: true,
           agentAreas: true,
           ninVerified: true,
-          bvnEncrypted: true,
+          verifiedCredentials: { where: { type: 'bvn', status: 'approved' }, select: { id: true }, take: 1 },
           phoneVerified: true,
           idVerified: true,
           createdAt: true,
@@ -115,7 +115,7 @@ export async function GET(request: NextRequest) {
           createdAt: agent.createdAt,
           identity: {
             ninVerified: agent.ninVerified,
-            bvnVerified: Boolean(agent.bvnEncrypted),
+            bvnVerified: Boolean(agent.verifiedCredentials.length),
             phoneVerified: agent.phoneVerified,
             idVerified: agent.idVerified,
           },

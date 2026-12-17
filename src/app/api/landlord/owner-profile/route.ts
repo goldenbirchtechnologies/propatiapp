@@ -132,8 +132,9 @@ export async function PATCH(request: NextRequest) {
     if ('city' in parsed) data.city = nullable(parsed.city);
     if ('streetAddress' in parsed) data.streetAddress = nullable(parsed.streetAddress);
     if ('postalCode' in parsed) data.postalCode = nullable(parsed.postalCode);
-    if ('taxIdType' in parsed) data.taxIdType = parsed.taxIdType ?? null;
-    if ('taxNumber' in parsed) data.taxNumber = nullable(parsed.taxNumber);
+    // TIN/NIN values are not accepted from profile forms. The verified tax
+    // credential is managed by the Dojah provider flow and stored as status,
+    // mask, hash and provider reference only.
     if ('taxJurisdiction' in parsed) data.taxJurisdiction = nullable(parsed.taxJurisdiction);
 
     if ('managementFeeType' in parsed) {

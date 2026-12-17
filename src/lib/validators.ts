@@ -1220,8 +1220,10 @@ export const onboardingLandlordProfileSchema = z.object({
   primaryPhone: phoneSchema,
   contactEmail: emailSchema,
   mailingAddress: z.string().min(4).max(300),
-  taxIdType: z.enum(['tin', 'nin', 'other']),
-  taxNumber: z.string().min(5).max(30),
+  // Tax identifiers are verified through the provider flow, never typed into
+  // onboarding and persisted on the landlord profile.
+  taxIdType: z.enum(['tin', 'nin', 'other']).optional().nullable(),
+  taxNumber: z.string().max(30).optional(),
 }).superRefine((value, ctx) => {
   if (value.legalEntityType === 'joint' && !value.jointOwnerNames?.trim()) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['jointOwnerNames'], message: 'Add at least one co-owner.' });

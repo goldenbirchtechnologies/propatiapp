@@ -11,6 +11,7 @@ export interface KycStatusRecord {
   verifiedAt?: string | null;
   rejectedAt?: string | null;
   rejectionReason?: string | null;
+  credentials?: Array<{ type: 'nin' | 'bvn' | 'tin'; status: KycStatus; maskedValue?: string | null; verifiedAt?: string | null }>;
   metadata?: Record<string, unknown>;
   dojahData?: Record<string, unknown>;
 }
@@ -35,8 +36,7 @@ export function useKycStatus() {
         verifiedAt: record.verifiedAt || null,
         rejectedAt: record.rejectedAt || null,
         rejectionReason: record.rejectionReason || null,
-        metadata: record.metadata || {},
-        dojahData: record.dojahData || {},
+        credentials: Array.isArray(record.credentials) ? record.credentials : [],
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unknown error');

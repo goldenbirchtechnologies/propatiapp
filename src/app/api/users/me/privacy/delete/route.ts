@@ -80,6 +80,7 @@ export async function POST(request: NextRequest) {
     prisma.refreshToken.deleteMany({ where: { userId: user.id } }),
     prisma.passwordReset.deleteMany({ where: { userId: user.id } }),
     prisma.userKyc.deleteMany({ where: { userId: user.id } }),
+    prisma.verifiedCredential.deleteMany({ where: { userId: user.id } }),
     prisma.userTrustedDevice.deleteMany({ where: { userId: user.id } }),
     prisma.userMfa.deleteMany({ where: { userId: user.id } }),
   ]);

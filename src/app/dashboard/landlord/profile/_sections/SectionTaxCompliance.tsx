@@ -1,15 +1,10 @@
 'use client';
 
-import { Landmark, ReceiptText } from 'lucide-react';
+import Link from 'next/link';
+import { Landmark, ReceiptText, ShieldCheck } from 'lucide-react';
 import { NIGERIAN_STATES } from '@/lib/locations/nigeria-states';
 import type { LandlordProfileValues } from '@/lib/landlord-profile/types';
-import { SelectField, SubSection, TextField } from '../_components/parts';
-
-const TAX_ID_OPTIONS = [
-  { value: 'tin', label: 'Tax Identification Number (TIN)' },
-  { value: 'nin', label: 'National Identification Number (NIN)' },
-  { value: 'other', label: 'Other identifier' },
-];
+import { SelectField, SubSection } from '../_components/parts';
 
 const JURISDICTION_OPTIONS = [
   { value: 'FIRS', label: 'Federal — FIRS' },
@@ -33,28 +28,16 @@ export function SectionTaxCompliance({
         description="Used for rent receipts, stamp duty records, and annual statements."
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
-            id="taxIdType"
-            label="Tax ID type"
-            value={values.taxIdType ?? ''}
-            options={TAX_ID_OPTIONS}
-            onChange={(value) =>
-              onChange({
-                taxIdType: (value || null) as LandlordProfileValues['taxIdType'],
-              })
-            }
-            required
-            placeholder="Select ID type"
-          />
-          <TextField
-            id="taxNumber"
-            label="Tax ID number"
-            value={values.taxNumber}
-            onChange={(value) => onChange({ taxNumber: value })}
-            placeholder="e.g. 12345678-0001"
-            required
-            maxLength={30}
-          />
+          <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm dark:border-white/[0.08] dark:bg-white/[0.03] sm:col-span-2">
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+              <div>
+                <p className="font-semibold text-zinc-900 dark:text-white">{values.taxVerified ? 'TIN verified' : 'TIN not verified yet'}</p>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">We do not collect or display your raw TIN in this profile. Complete the provider verification flow to make it available to official assessment and payment services.</p>
+                {!values.taxVerified && <Link className="mt-3 inline-flex text-xs font-semibold text-primary underline" href="/dashboard/verification/business">Open Verification Centre</Link>}
+              </div>
+            </div>
+          </div>
           <SelectField
             id="taxJurisdiction"
             label="Remitting jurisdiction"
@@ -90,8 +73,8 @@ export function SectionTaxCompliance({
       <div className="flex items-start gap-2 text-xs text-zinc-500 dark:text-zinc-400">
         <Landmark className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
         <p>
-          Your tax details are stored on your owner record and are never shown publicly on a
-          listing.
+          Your tax proof is stored as a provider-backed status and mask, never as a raw number in
+          the profile or browser.
         </p>
       </div>
     </div>

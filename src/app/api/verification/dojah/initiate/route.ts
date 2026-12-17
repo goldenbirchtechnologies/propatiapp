@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { KycStatus, Prisma } from '@prisma/client';
+import { getDojahWorkflow } from '@/lib/dojah-workflows';
 
 export const runtime = 'nodejs';
 
@@ -23,14 +24,33 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json().catch(() => ({}));
-    const { widgetId, metadata } = body as {
-      widgetId?: string;
+    const { metadata } = body as {
       metadata?: Record<string, unknown>;
     };
 
-    const appWidgetId = widgetId || process.env.NEXT_PUBLIC_DOJAH_WIDGET_ID;
-    if (!appWidgetId) {
-      return NextResponse.json({ success: false, error: 'Missing widget ID' }, { status: 400 });
+    const workflow = getDojahWorkflow(user.role);
+    if (!workflow) {
+      return NextResponse.json({ success: false, error: 'Unsupported verification role' }, { status: 400 });
+    }
+
+    const requestedPurpose = metadata?.purpose === 'tax' ? 'tax' : 'identity';
+    // Tax/TIN is a separate provider flow. Never silently reuse an identity
+    // flow for it, because that would create a false record of tax verification.
+    const widgetId = requestedPurpose === 'tax'
+      ? process.env.NEXT_PUBLIC_DOJAH_TAX_WIDGET_ID
+      : workflow.widgetId;
+
+    if (!widgetId) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: requestedPurpose === 'tax' ? 'DOJAH_TAX_FLOW_NOT_CONFIGURED' : 'DOJAH_ROLE_FLOW_NOT_CONFIGURED',
+          message: requestedPurpose === 'tax'
+            ? 'The Dojah TIN flow is not configured'
+            : `The Dojah flow for ${workflow.role} is not configured`,
+        },
+        { status: 503 }
+      );
     }
 
     if (!process.env.NEXT_PUBLIC_DOJAH_APP_ID || !process.env.NEXT_PUBLIC_DOJAH_PUBLIC_KEY) {
@@ -41,7 +61,7 @@ export async function POST(request: NextRequest) {
     }
 
     const kyc = await prisma.userKyc.findUnique({ where: { userId: user.id } });
-    if (kyc?.status === KycStatus.approved) {
+    if (kyc?.status === KycStatus.approved && requestedPurpose === 'identity') {
       return NextResponse.json(
         { success: false, error: 'KYC already approved', status: kyc.status },
         { status: 400 }
@@ -52,13 +72,24 @@ export async function POST(request: NextRequest) {
     // a random token rather than anything identifying the user.
     const referenceId = `propati-kyc-${randomUUID()}`;
 
-    // Widget metadata is arbitrary JSON from the client, which Prisma's input
-    // type needs narrowed explicitly. Prior metadata is merged rather than
-    // replaced so a verified identity already stored there survives a re-run.
+    // Only persist a small, non-sensitive metadata allow-list. In particular,
+    // do not persist widget userData, NIN, BVN, TIN, CAC, or raw provider data.
+    const requestedLiveness = metadata?.liveness === 'required' ? 'required' : 'optional';
+    const priorIdentity = kyc?.metadata && typeof kyc.metadata === 'object' && !Array.isArray(kyc.metadata)
+      ? (kyc.metadata as Record<string, unknown>).identity
+      : undefined;
+    const safeIdentity = priorIdentity && typeof priorIdentity === 'object' && !Array.isArray(priorIdentity)
+      ? Object.fromEntries(Object.entries(priorIdentity as Record<string, unknown>).filter(([key]) => [
+          'type', 'idNumberMasked', 'idNumberHash', 'firstName', 'middleName', 'lastName', 'dateOfBirth', 'gender', 'phone', 'referenceId', 'verifiedAt', 'source',
+        ].includes(key)))
+      : undefined;
     const startedMetadata = {
-      ...((kyc && typeof kyc.metadata === 'object' && kyc.metadata) || {}),
+      ...(safeIdentity ? { identity: safeIdentity } : {}),
       verification_policy: 'liveness_optional',
-      ...(metadata || {}),
+      workflowKey: workflow.key,
+      workflowRole: workflow.role,
+      purpose: requestedPurpose,
+      liveness: requestedLiveness,
       startedAt: new Date().toISOString(),
     } as unknown as Prisma.InputJsonValue;
 
@@ -66,7 +97,8 @@ export async function POST(request: NextRequest) {
       data: {
         userId: user.id,
         referenceId,
-        flowId: appWidgetId,
+        flowId: workflow.key,
+        purpose: requestedPurpose,
         role: user.role,
         status: 'in_progress',
         consentAt: new Date(),
@@ -89,8 +121,7 @@ export async function POST(request: NextRequest) {
       await prisma.userKyc.update({
         where: { userId: user.id },
         data: {
-          dojahRef: attempt.referenceId,
-          status: KycStatus.in_progress,
+          ...(requestedPurpose === 'identity' ? { dojahRef: attempt.referenceId, status: KycStatus.in_progress } : {}),
           metadata: startedMetadata,
         },
       });
@@ -100,7 +131,9 @@ export async function POST(request: NextRequest) {
       success: true,
       data: {
         referenceId,
-        widgetId: appWidgetId,
+        widgetId,
+        workflowKey: workflow.key,
+        role: workflow.role,
         type: 'custom',
         redirectUrl: null,
       },

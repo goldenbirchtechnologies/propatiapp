@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { getDojahWorkflow } from '@/lib/dojah-workflows';
+import { getCredentialStatuses } from '@/lib/credential-broker';
 
 export const runtime = 'nodejs';
 
@@ -8,6 +10,7 @@ export async function GET(request: NextRequest) {
   const authResult = await withAuth(request);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
+  const workflow = getDojahWorkflow(user.role);
 
   try {
     const kyc = await prisma.userKyc.findUnique({
@@ -18,15 +21,14 @@ export async function GET(request: NextRequest) {
         role: true,
         status: true,
         level: true,
-        dojahRef: true,
         verifiedAt: true,
         rejectedAt: true,
         rejectionReason: true,
-        metadata: true,
         createdAt: true,
         updatedAt: true,
       },
     });
+    const credentials = await getCredentialStatuses(user.id);
 
     if (!kyc) {
       return NextResponse.json({
@@ -34,6 +36,10 @@ export async function GET(request: NextRequest) {
         data: {
           status: 'not_started',
           level: 1,
+          credentials,
+          workflow: workflow
+            ? { key: workflow.key, title: workflow.title, description: workflow.description, requirements: workflow.requirements }
+            : null,
         },
       });
     }
@@ -42,6 +48,10 @@ export async function GET(request: NextRequest) {
       success: true,
       data: {
         ...kyc,
+        credentials,
+        workflow: workflow
+          ? { key: workflow.key, title: workflow.title, description: workflow.description, requirements: workflow.requirements }
+          : null,
       },
     });
   } catch (error) {

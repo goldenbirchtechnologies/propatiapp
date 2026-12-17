@@ -4,6 +4,7 @@ import { getEffectivePlatformConfig } from '@/lib/platform-config-server';
 import { getOnboardingSnapshot } from '@/lib/onboarding/status';
 import { isLandlordSettlementDone } from '@/lib/onboarding/profiles';
 import { landlordWorkspaceSummary } from './completion';
+import { hasVerifiedCredential } from '@/lib/credential-broker';
 import type {
   LandlordDocumentCategory,
   LandlordDocumentRow,
@@ -48,7 +49,7 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
     throw new Error('User not found');
   }
 
-  const [profile, settlement, documents, config, jurisdiction] = await Promise.all([
+  const [profile, settlement, documents, config, jurisdiction, taxVerified] = await Promise.all([
     prisma.landlordProfile.findUnique({ where: { userId } }),
     getSettlementSummary(userId),
     prisma.landlordDocument.findMany({
@@ -62,6 +63,7 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
           select: { name: true },
         })
       : Promise.resolve(null),
+    hasVerifiedCredential(userId, 'tin'),
   ]);
 
   const subject =
@@ -76,6 +78,7 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
     documents,
     subject,
     settlement: settlement.settlement,
+    taxVerified,
   });
   const strings = (value: unknown): string[] =>
     Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
@@ -124,8 +127,10 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
     city: str(profile?.city ?? user.city),
     streetAddress: str(profile?.streetAddress ?? profile?.mailingAddress ?? user.addressLine1),
     postalCode: str(profile?.postalCode),
-    taxIdType: (profile?.taxIdType as LandlordProfileValues['taxIdType']) ?? null,
-    taxNumber: str(profile?.taxNumber),
+    taxIdType: taxVerified ? 'tin' : null,
+    // Legacy taxNumber is intentionally not selected into the browser model.
+    taxNumber: '',
+    taxVerified,
     taxJurisdiction: str(profile?.taxJurisdiction),
     managementFeeType:
       (profile?.managementFeeType as LandlordProfileValues['managementFeeType']) ?? null,

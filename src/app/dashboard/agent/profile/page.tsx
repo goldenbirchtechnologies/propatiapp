@@ -31,7 +31,7 @@ export default async function Page() {
       agentBio: true,
       agentAreas: true,
       ninVerified: true,
-      bvnEncrypted: true,
+      verifiedCredentials: { where: { type: 'bvn', status: 'approved' }, select: { id: true }, take: 1 },
       phoneVerified: true,
       idVerified: true,
       profileCompleted: true,
@@ -91,10 +91,11 @@ export default async function Page() {
 
   const settlement = await getSettlementSummary(profile.id);
 
-  // BVN is stored encrypted; derive the boolean flag the profile UI renders.
+  // New verifications are represented by a non-sensitive credential proof;
+  // the encrypted column remains only for legacy records.
   const profileWithBvn = {
     ...profile,
-    bvnVerified: Boolean(profile.bvnEncrypted),
+    bvnVerified: Boolean(profile.verifiedCredentials.length),
     onboardingDetails: normalizeAgentOnboardingDetails(
       profile.agentOnboardingProfile?.onboardingDetails,
     ),

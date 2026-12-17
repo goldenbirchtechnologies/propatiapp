@@ -86,7 +86,6 @@ export interface EstateManagerOnboardingDetails {
   businessPhoneVerified?: boolean;
   website?: string;
   owners?: BeneficialOwner[];
-  taxId?: string;
 
   professionalRegistrationStatus?: 'registered' | 'not_required';
   professionalBody?: string;
@@ -202,7 +201,6 @@ export const ESTATE_MANAGER_STAGE_SCHEMAS: Record<EstateManagerStageId, z.ZodTyp
     businessPhoneVerified: z.boolean().optional(),
     website: z.string().url('Enter a valid URL').optional().or(z.literal('')),
     owners: z.array(ownerSchema).max(20).optional(),
-    taxId: optionalText(80),
   }),
   compliance: z.object({
     professionalRegistrationStatus: z.enum(['registered', 'not_required']).optional(),

@@ -72,6 +72,7 @@ export interface LandlordProfileValues {
   postalCode: string;
   taxIdType: TaxIdType | null;
   taxNumber: string;
+  taxVerified: boolean;
   taxJurisdiction: string;
   managementFeeType: ManagementFeeType | null;
   managementFeeValue: string;

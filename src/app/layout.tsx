@@ -129,8 +129,8 @@ export default async function RootLayout({
           style={{
             position: 'fixed',
             inset: 0,
-            zIndex: 0,
-            opacity: 0.2,
+            zIndex: 10,
+            opacity: 0.24,
             pointerEvents: 'none',
           }}
         >

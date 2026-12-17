@@ -1,9 +1,20 @@
 import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
-import { releaseEscrowSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
 import { paystack } from '@/lib/paystack';
+import { z } from 'zod';
+
+// This legacy endpoint still accepts bank-account payout details. The
+// canonical escrow endpoint uses the ledger-backed releaseTo contract.
+const legacyReleaseEscrowSchema = z.object({
+  accountName: z.string().min(2, 'Account name is required'),
+  accountNumber: z.string().regex(/^\d{10}$/, 'Account number must be 10 digits'),
+  bankCode: z.string().min(3, 'Bank code is required'),
+  amount: z.number().positive().optional(),
+  transferType: z.enum(['payee_only', 'split', 'refund_payer']).default('payee_only'),
+  reason: z.string().min(5, 'Reason is required').optional(),
+});
 
 /**
  * POST /api/payments/release-escrow/[id]
@@ -25,7 +36,7 @@ export async function POST(
 
   try {
     const body = await request.json();
-    const validated = releaseEscrowSchema.parse(body);
+    const validated = legacyReleaseEscrowSchema.parse(body);
 
     // Find transaction
     const transaction = await prisma.transaction.findUnique({

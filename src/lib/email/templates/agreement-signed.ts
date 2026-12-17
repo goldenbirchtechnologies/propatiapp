@@ -9,6 +9,7 @@ export interface AgreementSignedEmailData {
   propertyTitle: string;
   agreementId: string;
   fullySignedNow: boolean;
+  actionUrl?: string;
 }
 
 export function renderAgreementSignedEmail(
@@ -26,6 +27,11 @@ export function renderAgreementSignedEmail(
     fullySignedNow,
   } = data;
   const appUrl = getAppUrl();
+  const actionUrl = data.actionUrl
+    ? data.actionUrl.startsWith('http')
+      ? data.actionUrl
+      : `${appUrl}${data.actionUrl}`
+    : `${appUrl}/agreements/${agreementId}`;
 
   return {
     subject: fullySignedNow
@@ -74,7 +80,7 @@ export function renderAgreementSignedEmail(
       <p>The agreement is pending your signature. Please review and sign at your earliest convenience.</p>
       `
       }
-      <a href="${appUrl}/agreements/${agreementId}" class="button">${
+      <a href="${actionUrl}" class="button">${
       fullySignedNow ? 'View Agreement' : 'Sign Agreement'
     }</a>
     </div>
@@ -111,7 +117,7 @@ The agreement is pending your signature. Please review and sign at your earliest
 `
 }
 
-${fullySignedNow ? 'View Agreement' : 'Sign Agreement'}: ${appUrl}/agreements/${agreementId}
+${fullySignedNow ? 'View Agreement' : 'Sign Agreement'}: ${actionUrl}
 
 ---
 © ${new Date().getFullYear()} PropatiBox. All rights reserved.

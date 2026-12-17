@@ -10,6 +10,7 @@ export interface PaymentReceivedEmailData {
   propertyTitle: string;
   transactionId: string;
   paymentType: string;
+  actionUrl?: string;
 }
 
 export function renderPaymentReceivedEmail(
@@ -28,6 +29,11 @@ export function renderPaymentReceivedEmail(
     paymentType,
   } = data;
   const appUrl = getAppUrl();
+  const actionUrl = data.actionUrl
+    ? data.actionUrl.startsWith('http')
+      ? data.actionUrl
+      : `${appUrl}${data.actionUrl}`
+    : `${appUrl}/transactions/${transactionId}`;
 
   return {
     subject: 'Payment Received — Transaction Confirmed',
@@ -67,7 +73,7 @@ export function renderPaymentReceivedEmail(
         <p><strong>Transaction ID:</strong> ${transactionId}</p>
       </div>
       <p>The funds are being processed and will be released according to your agreement terms.</p>
-      <a href="${appUrl}/transactions/${transactionId}" class="button">View Transaction Details</a>
+      <a href="${actionUrl}" class="button">View Transaction Details</a>
     </div>
     <div class="footer">
       <p>&copy; ${new Date().getFullYear()} PropatiBox. All rights reserved.</p>
@@ -91,7 +97,7 @@ Transaction ID: ${transactionId}
 
 The funds are being processed and will be released according to your agreement terms.
 
-View Transaction Details: ${appUrl}/transactions/${transactionId}
+View Transaction Details: ${actionUrl}
 
 ---
 © ${new Date().getFullYear()} PropatiBox. All rights reserved.

@@ -101,7 +101,7 @@
   margin-bottom: 0;
 }
 .rotatingKicker {
-  color: var(--home-ink);
+  color: var(--home-accent);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;

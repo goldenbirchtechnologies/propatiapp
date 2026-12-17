@@ -95,6 +95,9 @@ export default function HeroSection() {
             mediaType="image"
             src="/images/home/architecture.webp"
             fillScale={1.2}
+            tint="var(--home-accent)"
+            brightness={1.08}
+            saturation={1.12}
             parallax={18}
             drift={8}
             reveal="rise"

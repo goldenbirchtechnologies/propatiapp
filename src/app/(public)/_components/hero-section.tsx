@@ -112,7 +112,7 @@ export default function HeroSection() {
             weight={600}
             tracking={-0.04}
             lineHeight={1.03}
-            textScale={0.115}
+            textScale={0.135}
             data-hero-reveal
           />
         </div>

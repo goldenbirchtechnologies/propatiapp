@@ -109,8 +109,9 @@
   min-height: 1.2em;
 }
 .heroMaskedHeading {
-  max-width: 12ch;
-  color: var(--home-accent);
+  width: 100%;
+  max-width: none;
+  color: var(--home-ink);
 }
 .heroMaskedHeading :global(.masked-heading__measure) {
   color: transparent;

@@ -12,7 +12,10 @@ export interface DossierInput {
   employmentType?: 'full_time' | 'part_time' | 'contract' | 'freelance' | 'internship';
   employerName?: string | null;
   jobTitle?: string | null;
-  yearlyIncome?: bigint | null;
+  // JSON form submissions arrive as numbers, while Prisma expects BigInt for
+  // the persisted money columns. Keep the input flexible and normalize it
+  // before it reaches either the dossier or User update.
+  yearlyIncome?: bigint | number | null;
   yearsInEmployment?: string | null;
   guarantorName?: string | null;
   guarantorPhone?: string | null;
@@ -20,7 +23,7 @@ export interface DossierInput {
   guarantorAddress?: string | null;
   guarantorOccupation?: string | null;
   preferredListingType?: 'rent' | 'sale' | 'short_let' | 'share' | 'commercial';
-  monthlyBudget?: bigint | null;
+  monthlyBudget?: bigint | number | null;
 }
 
 /**
@@ -29,34 +32,50 @@ export interface DossierInput {
  * keeps the dossier and the user profile from drifting apart.
  */
 export async function upsertDossier(userId: string, data: DossierInput) {
+  const yearlyIncome = normalizeMoney(data.yearlyIncome);
+  const monthlyBudget = normalizeMoney(data.monthlyBudget);
+  const normalized = {
+    ...data,
+    ...(yearlyIncome !== undefined ? { yearlyIncome } : {}),
+    ...(monthlyBudget !== undefined ? { monthlyBudget } : {}),
+  };
+
   const dossier = await prisma.rentalApplicationDossier.upsert({
     where: { userId },
-    create: stripUndefined(data) as any,
-    update: stripUndefined(data) as any,
+    create: stripUndefined(normalized) as any,
+    update: stripUndefined(normalized) as any,
   });
 
   const userPatch: Prisma.UserUpdateInput = {};
-  if (data.employmentStatus !== undefined) userPatch.employmentStatus = data.employmentStatus;
-  if (data.employmentType !== undefined) userPatch.employmentType = data.employmentType;
-  if (data.employerName !== undefined) userPatch.employerName = data.employerName;
-  if (data.jobTitle !== undefined) userPatch.jobTitle = data.jobTitle;
-  if (data.yearlyIncome !== undefined) userPatch.yearlyIncome = data.yearlyIncome;
-  if (data.guarantorName !== undefined) userPatch.guarantorName = data.guarantorName;
-  if (data.guarantorPhone !== undefined) userPatch.guarantorPhone = data.guarantorPhone;
-  if (data.guarantorRelationship !== undefined) {
-    userPatch.guarantorRelationship = data.guarantorRelationship;
+  if (normalized.employmentStatus !== undefined) userPatch.employmentStatus = normalized.employmentStatus;
+  if (normalized.employmentType !== undefined) userPatch.employmentType = normalized.employmentType;
+  if (normalized.employerName !== undefined) userPatch.employerName = normalized.employerName;
+  if (normalized.jobTitle !== undefined) userPatch.jobTitle = normalized.jobTitle;
+  if (yearlyIncome !== undefined) userPatch.yearlyIncome = yearlyIncome;
+  if (normalized.guarantorName !== undefined) userPatch.guarantorName = normalized.guarantorName;
+  if (normalized.guarantorPhone !== undefined) userPatch.guarantorPhone = normalized.guarantorPhone;
+  if (normalized.guarantorRelationship !== undefined) {
+    userPatch.guarantorRelationship = normalized.guarantorRelationship;
   }
-  if (data.city !== undefined) userPatch.city = data.city;
-  if (data.addressLine1 !== undefined) userPatch.addressLine1 = data.addressLine1;
-  if (data.addressLine2 !== undefined) userPatch.addressLine2 = data.addressLine2;
-  if (data.countryId !== undefined) userPatch.country = { connect: { code: data.countryId as string } };
-  if (data.jurisdictionId !== undefined) userPatch.jurisdiction = { connect: { id: data.jurisdictionId as string } };
+  if (normalized.city !== undefined) userPatch.city = normalized.city;
+  if (normalized.addressLine1 !== undefined) userPatch.addressLine1 = normalized.addressLine1;
+  if (normalized.addressLine2 !== undefined) userPatch.addressLine2 = normalized.addressLine2;
+  if (normalized.countryId !== undefined) userPatch.country = { connect: { code: normalized.countryId as string } };
+  if (normalized.jurisdictionId !== undefined) userPatch.jurisdiction = { connect: { id: normalized.jurisdictionId as string } };
 
   if (Object.keys(userPatch).length > 0) {
     await prisma.user.update({ where: { id: userId }, data: userPatch });
   }
 
   return dossier;
+}
+
+function normalizeMoney(value: bigint | number | null | undefined): bigint | null | undefined {
+  if (value === undefined || value === null || typeof value === 'bigint') return value;
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error('Money values must be finite and non-negative');
+  }
+  return BigInt(Math.round(value));
 }
 
 function stripUndefined<T>(data: Partial<T>): Partial<T> {

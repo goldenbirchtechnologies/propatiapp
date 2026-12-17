@@ -2,7 +2,7 @@ import { isLanguage, cookieOptions, languageCookie } from '@/i18n/config';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { EmploymentStatus, EmploymentType } from '@prisma/client';
+import { EmploymentStatus, EmploymentType, Prisma } from '@prisma/client';
 
 export async function PATCH(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -140,6 +140,14 @@ export async function PATCH(request: NextRequest) {
     return result;
   } catch (error) {
     console.error('User profile PATCH error:', error);
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const target = Array.isArray(error.meta?.target)
+        ? error.meta.target.join(', ')
+        : String(error.meta?.target ?? '');
+      if (target.includes('phone')) {
+        return NextResponse.json({ error: 'That phone number is already in use.' }, { status: 409 });
+      }
+    }
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -117,8 +117,6 @@ export default function ListingDetailPage() {
   const [inspectionDate, setInspectionDate] = useState('');
   const [inspectionTime, setInspectionTime] = useState('morning');
   const [inspectionType, setInspectionType] = useState('in_person');
-  const [profileIncomplete, setProfileIncomplete] = useState(false);
-  const [profileRequirementMessage, setProfileRequirementMessage] = useState('');
   const [quote, setQuote] = useState<StayQuote | null>(null);
   const [quoteError, setQuoteError] = useState('');
   const [quoteLoading, setQuoteLoading] = useState(false);
@@ -226,12 +224,6 @@ export default function ListingDetailPage() {
       if (!response.ok || (result?.data?.profile?.role && result.data.profile.role !== 'tenant')) {
         setFeedback(copyText('listingActions.onlyTenantAccountsCanApplyForRentalProperties'));
         return;
-      }
-      if (!result?.data?.profile?.phoneVerified) {
-        setProfileRequirementMessage('Verify your mobile number before submitting an application.');
-        setProfileIncomplete(true);
-      } else {
-        setProfileIncomplete(false);
       }
     }
     setWorkflow(action);
@@ -936,20 +928,7 @@ export default function ListingDetailPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            {profileIncomplete ? (
-              <div className="mt-6 space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  {profileRequirementMessage || 'Verify your mobile number before submitting an application.'}
-                </p>
-                <Link
-                  href="/dashboard/tenant/profile"
-                  className="button-primary w-full justify-center"
-                >
-                  {copyText('propertyTools.completeTenantProfile')}
-                </Link>
-              </div>
-            ) : (
-              <form onSubmit={submit} className="mt-6 space-y-4">
+            <form onSubmit={submit} className="mt-6 space-y-4">
                 {workflow === 'rental-application' && (
                   <>
                     <label className="field-label">
@@ -1040,8 +1019,7 @@ export default function ListingDetailPage() {
                           ? copyText('discovery.sendOfferEnquiry')
                           : copyText('propertyTools.submitApplication')}
                 </button>
-              </form>
-            )}
+            </form>
           </div>
         </div>
       )}

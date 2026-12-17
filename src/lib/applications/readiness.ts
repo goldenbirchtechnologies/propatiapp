@@ -3,10 +3,9 @@ import { prisma } from '@/lib/prisma';
 import type { UserRole } from '@prisma/client';
 
 /**
- * Initial applications are intentionally lightweight. Full identity,
- * employment, guarantor and document screening happens after submission.
- * A verified phone is the minimum trust signal required to create an
- * application and gives the property representative a reliable contact.
+ * Initial applications are intentionally lightweight. The initial application
+ * only requires a basic tenant profile; identity, employment, guarantor and
+ * document screening happens after submission.
  */
 export async function assertInitialApplicationReady(
   user: { id: string; role: UserRole },
@@ -24,7 +23,7 @@ export async function assertInitialApplicationReady(
 
   const profile = await userDelegate.findUnique({
     where: { id: user.id },
-    select: { fullName: true, email: true, phone: true, phoneVerified: true },
+    select: { fullName: true, email: true },
   });
 
   // `withAuth` already resolved the user. A missing row here can only be a
@@ -35,13 +34,12 @@ export async function assertInitialApplicationReady(
   const missing: string[] = [];
   if (!profile.fullName?.trim()) missing.push('full_name');
   if (!profile.email?.trim()) missing.push('email');
-  if (!profile.phone || !profile.phoneVerified) missing.push('verified_phone');
 
   if (missing.length) {
     return NextResponse.json(
       {
         error: 'APPLICATION_PROFILE_REQUIRED',
-        message: 'Verify your phone number before submitting a rental application.',
+        message: 'Complete your basic tenant profile before submitting a rental application.',
         missing,
         redirect: '/dashboard/tenant/profile',
       },

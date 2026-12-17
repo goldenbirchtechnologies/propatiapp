@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GET, PATCH } from '@/app/api/applications/[id]/route';
 import { NextRequest, NextResponse } from 'next/server';
-import { notifyRentalApplication } from '@/lib/email/rental-application';
-vi.mock('@/lib/email/rental-application', () => ({ notifyRentalApplication: vi.fn() }));
 
 // --- Mocks ---
 
@@ -171,26 +169,5 @@ describe('Applications [id] API — auth protection', () => {
     const body = await response.json();
     expect(body.error).toBe('FORBIDDEN');
     expect(mockApplicationUpdate).not.toHaveBeenCalled();
-    expect(notifyRentalApplication).not.toHaveBeenCalled();
-  });
-
-  it.each(['under_review', 'rejected', 'accepted', 'withdrawn'])('dispatches a committed %s transition', async status => {
-    const tenant = status === 'withdrawn';
-    mockWithAuth.mockResolvedValue({ user: { id: tenant ? 't' : 'l', role: tenant ? 'tenant' : 'landlord' } });
-    mockApplicationFindUnique.mockResolvedValue({ id: 'app-1', status: 'pending', tenantId: 't', landlordId: 'l' });
-    const updated = { id: 'app-1', status };
-    mockApplicationUpdate.mockResolvedValue(updated);
-    const response = await PATCH(makePatch('/api/applications/app-1', {status}), {params: Promise.resolve({id: 'app-1'})});
-    expect(response.status).toBe(200);
-    expect(mockApplicationUpdate).toHaveBeenCalledWith(expect.objectContaining({where: expect.objectContaining({id:'app-1', status:'pending'})}));
-    expect(notifyRentalApplication).toHaveBeenCalledExactlyOnceWith(updated, 'pending');
-  });
-
-  it.each([{status: 'under_review'}, {landlordNotes: 'Private follow-up'}])('skips emails for an unchanged status or notes', async patch => {
-    mockWithAuth.mockResolvedValue({ user: { id:'l', role:'landlord' } });
-    mockApplicationFindUnique.mockResolvedValue({ id:'app-1', status:'under_review', landlordId:'l' });
-    mockApplicationUpdate.mockResolvedValue({ id:'app-1', status:'under_review' });
-    expect((await PATCH(makePatch('/api/applications/app-1', patch), {params: Promise.resolve({id:'app-1'})})).status).toBe(200);
-    expect(notifyRentalApplication).not.toHaveBeenCalled();
   });
 });

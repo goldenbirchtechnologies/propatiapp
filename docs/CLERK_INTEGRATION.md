@@ -8,7 +8,7 @@ The authentication layer consists of:
 
 1. **Middleware** (`src/middleware.ts`) - Route protection and role-based access control
 2. **Auth Helpers** (`src/lib/auth.ts`) - Server-side utilities for user management
-3. **Webhook Handler** (`src/app/api/webhook/clerk/route.ts`) - Clerk → Prisma user sync. The deployment URL `/api/auth/clerk-webhook` is a compatibility alias to this same handler.
+3. **Webhook Handler** (`src/app/api/webhook/clerk/route.ts`) - Clerk → Prisma user sync
 4. **Clerk Provider** (`src/components/providers/ClerkProviderWrapper.tsx`) - Client-side Clerk initialization
 5. **API Auth Utilities** (`src/lib/api-auth.ts`) - Role-based API protection
 
@@ -69,7 +69,7 @@ The Clerk webhook (`src/app/api/webhook/clerk/route.ts`) handles:
 CLERK_WEBHOOK_SECRET=whsec_...
 ```
 
-Configure in Clerk Dashboard → Webhooks → Add endpoint: `https://your-domain.com/api/auth/clerk-webhook` (the older `/api/webhook/clerk` URL remains a compatibility alias).
+Configure in Clerk Dashboard → Webhooks → Add endpoint: `https://your-domain.com/api/webhook/clerk`
 
 ### Role Management
 
@@ -193,7 +193,7 @@ Add fields to Prisma schema and update `syncClerkUserToPrisma` in `src/lib/auth.
 npm run dev
 
 # Test webhook locally with Clerk CLI
-clerk webhook forward --url http://localhost:3000/api/auth/clerk-webhook
+clerk webhook forward --url http://localhost:3000/api/webhook/clerk
 ```
 ## Core Platform Concept
 - Property marketplace (residential, commercial, industrial, short-let)

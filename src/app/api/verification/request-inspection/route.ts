@@ -3,8 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { sendBrandedEmailToUser } from '@/lib/email/event-delivery';
-import { renderInspectionScheduledEmail } from '@/lib/email/templates/inspection-scheduled';
 
 const requestInspectionSchema = z.object({
   verificationId: z.string().cuid(),
@@ -188,38 +186,6 @@ export async function POST(request: NextRequest) {
           },
         },
       });
-
-      const inspectionDate = new Date(validated.preferredDate).toLocaleDateString('en-NG', {
-        dateStyle: 'long',
-      });
-      await Promise.allSettled([
-        sendBrandedEmailToUser({
-          userId: verification.owner.id,
-          type: 'verification',
-          email: renderInspectionScheduledEmail({
-            recipientName: verification.owner.fullName,
-            propertyTitle: verification.listing.title,
-            inspectionDate,
-            inspectionTime: validated.preferredTime,
-            propertyAddress: verification.listing.address,
-            agentName: assignedAgent.fullName,
-            agentPhone: assignedAgent.phone || undefined,
-          }),
-        }),
-        sendBrandedEmailToUser({
-          userId: assignedAgent.id,
-          type: 'verification',
-          email: renderInspectionScheduledEmail({
-            recipientName: assignedAgent.fullName,
-            propertyTitle: verification.listing.title,
-            inspectionDate,
-            inspectionTime: validated.preferredTime,
-            propertyAddress: verification.listing.address,
-            agentName: verification.owner.fullName,
-            agentPhone: verification.owner.phone || undefined,
-          }),
-        }),
-      ]);
     }
 
     // Notify admins if no agent available

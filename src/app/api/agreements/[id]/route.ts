@@ -39,28 +39,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           },
         },
         signatures: {
-          select: {
-            id: true,
-            role: true,
-            ipAddress: true,
-            userAgent: true,
-            signedAt: true,
-            consentText: true,
-            consentVersion: true,
-            documentHash: true,
-            bindingHash: true,
-            verificationMethod: true,
-            verificationChannel: true,
-            verificationDestination: true,
-            verifiedAt: true,
-          },
-        },
-        auditEvents: {
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          select: { id: true, action: true, payload: true, ipAddress: true, userAgent: true, previousHash: true, eventHash: true, createdAt: true, actorId: true },
-        },
-        evidenceCertificate: {
-          select: { certificateNumber: true, certificateHash: true, pdfContentHash: true, responsibleOfficer: true, generatedAt: true },
+          select: { id: true, role: true, ipAddress: true, signedAt: true, consentText: true },
         },
         transactions: {
           select: { id: true, type: true, amount: true, status: true, createdAt: true },

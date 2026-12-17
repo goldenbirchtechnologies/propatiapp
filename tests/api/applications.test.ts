@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GET, POST } from '@/app/api/applications/route';
 import { NextRequest, NextResponse } from 'next/server';
-import { notifyRentalApplication } from '@/lib/email/rental-application';
-vi.mock('@/lib/email/rental-application', () => ({ notifyRentalApplication: vi.fn() }));
 
 // --- Mocks ---
 
@@ -31,10 +29,6 @@ vi.mock('@/lib/prisma', () => {
 
   return {
     prisma: {
-      $transaction: vi.fn(async (work) => work({
-        $queryRaw: vi.fn(), listing: { findUnique: mockListingFindUnique },
-        application: { findFirst: mockApplicationFindFirst, create: mockApplicationCreate },
-      })),
       application: {
         findMany: mockApplicationFindMany,
         count: mockApplicationCount,
@@ -150,11 +144,5 @@ describe('Applications API — auth protection', () => {
     const body = await response.json();
     expect(body.success).toBe(true);
     expect(body.data.id).toBe('app-1');
-    expect(notifyRentalApplication).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'app-1', status: 'pending' }));
-
-    mockApplicationFindFirst.mockResolvedValue({ id: 'app-1' });
-    const retry = await POST(makePost('/api/applications', { listingId: 'listing-1' }));
-    expect(retry.status).toBe(409);
-    expect(notifyRentalApplication).toHaveBeenCalledTimes(1);
   });
 });

@@ -32,27 +32,14 @@ export function NotificationsBell({
   const countRef = useEntrance<HTMLSpanElement>('count', unreadCount || null);
   const previousUnreadCount = useRef(0);
   const pollInterval = useRef<NodeJS.Timeout | null>(null);
-  const unreadRequest = useRef<AbortController | null>(null);
-  const unreadRequestId = useRef(0);
   const notificationSound = useRef(createNotificationSound());
 
   const fetchUnreadCount = useCallback(async () => {
-    const requestId = ++unreadRequestId.current;
-    unreadRequest.current?.abort();
-    const controller = new AbortController();
-    unreadRequest.current = controller;
-
     try {
-      const response = await fetch('/api/notifications/unread-count', {
-        credentials: 'same-origin',
-        cache: 'no-store',
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
+      const response = await fetch('/api/notifications/unread-count');
       if (!response.ok) return;
 
       const data = await response.json();
-      if (controller.signal.aborted || requestId !== unreadRequestId.current) return;
       const newCount = data.count || 0;
 
       if (newCount > previousUnreadCount.current && previousUnreadCount.current > 0) {
@@ -66,12 +53,7 @@ export function NotificationsBell({
       previousUnreadCount.current = newCount;
       setUnreadCount(newCount);
     } catch (error) {
-      if (controller.signal.aborted) return;
       console.error('Failed to fetch unread count:', error);
-    } finally {
-      if (unreadRequest.current === controller) {
-        unreadRequest.current = null;
-      }
     }
   }, [enableSound]);
 
@@ -111,8 +93,6 @@ export function NotificationsBell({
 
     return () => {
       stopPolling();
-      unreadRequest.current?.abort();
-      unreadRequest.current = null;
       window.removeEventListener('notifications:inbox-updated', fetchUnreadCount);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };

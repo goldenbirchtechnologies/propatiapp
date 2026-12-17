@@ -26,12 +26,9 @@ function safeJson<T>(value: unknown, fallback: T): T {
   return value as T;
 }
 
-export default async function AgentApplicationsPage({ searchParams }: {
-  searchParams: Promise<{ applicationId?: string }>;
-}) {
+export default async function AgentApplicationsPage() {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
-  const { applicationId } = await searchParams;
 
   const [listingIds, propertyListingIds] = await Promise.all([
     getAgentPermissionListingIds(
@@ -52,10 +49,7 @@ export default async function AgentApplicationsPage({ searchParams }: {
 
   const [applications, managedListings, conversations] = await Promise.all([
     prisma.application.findMany({
-      where: {
-        listing: managedListingFilter,
-        ...(typeof applicationId === 'string' && applicationId ? { id: applicationId } : {}),
-      },
+      where: { listing: managedListingFilter },
       orderBy: { createdAt: 'desc' },
       take: 200,
       include: {

@@ -7,9 +7,9 @@ const listing = {
 } as ComparisonListing;
 
 describe('comparison decision calculations', () => {
-  it('respects the current residential stamp-duty threshold', () => {
+  it('uses the actual rental period to estimate residential stamp duty', () => {
     expect(priceLabel(listing)).toBe('₦100,000 / month');
-    expect(upfrontCost(listing)).toMatchObject({ total: 200_000, unknown: [] });
+    expect(upfrontCost(listing)).toMatchObject({ total: 209_360, unknown: [] });
   });
   it('does not assume an annual basis for short lets or a lease term for commercial property', () => {
     expect(upfrontCost({ ...listing, listingType: 'short_let', pricePeriod: 'night' }).total).toBeNull();

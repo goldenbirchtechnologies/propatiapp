@@ -3,8 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { canSubmitForReview } from '@/lib/verification-helpers';
-import { sendBrandedEmailToUser } from '@/lib/email/event-delivery';
-import { renderVerificationSubmittedEmail } from '@/lib/email/templates/verification-submitted';
 
 /**
  * POST /api/verification/[id]/submit
@@ -42,7 +40,7 @@ export async function POST(
       },
     });
 
-    if (!verification || !verification.listing || !verification.listingId) {
+    if (!verification) {
       return NextResponse.json({ error: 'Verification not found' }, { status: 404 });
     }
 
@@ -99,17 +97,6 @@ export async function POST(
           ownerName: verification.owner.fullName,
         },
       })),
-    });
-
-    await sendBrandedEmailToUser({
-      userId: verification.ownerId,
-      type: 'verification',
-      email: renderVerificationSubmittedEmail({
-        name: verification.owner.fullName,
-        listingTitle: verification.listing?.title ?? 'Your property',
-        listingId: verification.listingId,
-        verificationId: verification.id,
-      }),
     });
 
     return NextResponse.json({

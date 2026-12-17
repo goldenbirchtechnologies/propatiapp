@@ -13,15 +13,6 @@ function getKey() {
   return key;
 }
 
-export function isElectricityTokenVaultConfigured() {
-  try {
-    getKey();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** Store only authenticated ciphertext. The raw token must never be logged. */
 export function encryptElectricityToken(token: string) {
   const iv = randomBytes(12);

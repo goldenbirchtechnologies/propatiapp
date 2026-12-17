@@ -1,4 +1,3 @@
-import { renderBrandedEmail } from './email/templates/shared';
 import { prisma } from './prisma';
 import { invitationEmail, resetEmail } from '@/i18n/communication';
 import { Resend } from 'resend';
@@ -119,108 +118,189 @@ export async function sendPasswordResetEmail(params: SendPasswordResetEmailParam
 // EMAIL TEMPLATES
 // ===========================================================================
 
-const naira = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 });
-
 export const emailTemplates = {
-  welcome: (name: string, loginUrl: string) => renderBrandedEmail({
+  welcome: (name: string, loginUrl: string) => ({
     subject: 'Welcome to PropatiBox!',
-    section: 'Your account', title: 'Welcome to PropatiBox.', greeting: `Hello ${name},`,
-    paragraphs: ['Your account is ready. Sign in to explore your property dashboard.'],
-    action: { label: 'Get started', url: loginUrl },
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">Welcome to PropatiBox, ${name}!</h1>
+        <p>Thank you for joining Nigeria's most trusted property marketplace.</p>
+        <a href="${loginUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Get Started</a>
+      </div>
+    `,
   }),
 
-  rentDue: (name: string, propertyTitle: string, amount: number, dueDate: string, payUrl: string) => renderBrandedEmail({
-    subject: `Rent Due: ${propertyTitle} - ${naira.format(amount)}`,
-    section: 'Rent and payments', title: 'Your rent is due.', greeting: `Hello ${name},`,
-    facts: [['Property', propertyTitle], ['Amount due', naira.format(amount)], ['Due date', dueDate]],
-    action: { label: 'Pay rent', url: payUrl },
+  rentDue: (name: string, propertyTitle: string, amount: number, dueDate: string, payUrl: string) => ({
+    subject: `Rent Due: ${propertyTitle} - ${new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount)}`,
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">Rent Payment Reminder</h1>
+        <p>Hi ${name},</p>
+        <p>Your rent of <strong>${new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount)}</strong> for <strong>${propertyTitle}</strong> is due on <strong>${dueDate}</strong>.</p>
+        <a href="${payUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Pay Now</a>
+      </div>
+    `,
   }),
 
-  paymentConfirmed: (name: string, amount: number, propertyTitle: string, receiptUrl: string) => renderBrandedEmail({
+  paymentConfirmed: (name: string, amount: number, propertyTitle: string, receiptUrl: string) => ({
     subject: `Payment Confirmed - ${propertyTitle}`,
-    section: 'Payments', title: 'Your payment is confirmed.', greeting: `Hello ${name},`,
-    facts: [['Property', propertyTitle], ['Amount paid', naira.format(amount)]],
-    action: { label: 'View receipt', url: receiptUrl },
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">Payment Confirmed</h1>
+        <p>Hi ${name},</p>
+        <p>Your payment of <strong>${new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount)}</strong> for <strong>${propertyTitle}</strong> has been confirmed.</p>
+        <a href="${receiptUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">View Receipt</a>
+      </div>
+    `,
   }),
 
-  agreementReady: (name: string, agreementTitle: string, signUrl: string) => renderBrandedEmail({
+  agreementReady: (name: string, agreementTitle: string, signUrl: string) => ({
     subject: `Agreement Ready for Signature: ${agreementTitle}`,
-    section: 'Agreements', title: 'Your agreement is ready to sign.', greeting: `Hello ${name},`,
-    paragraphs: [`Review the terms of ${agreementTitle} before adding your signature.`],
-    action: { label: 'Review and sign', url: signUrl },
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">Agreement Ready for Signature</h1>
+        <p>Hi ${name},</p>
+        <p>An agreement for <strong>${agreementTitle}</strong> is ready for your review and signature.</p>
+        <a href="${signUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Review & Sign</a>
+      </div>
+    `,
   }),
 
-  verificationUpdate: (name: string, listingTitle: string, layer: number, status: string, nextSteps?: string) => renderBrandedEmail({
+  verificationUpdate: (name: string, listingTitle: string, layer: number, status: string, nextSteps?: string) => ({
     subject: `Verification Update: ${listingTitle} - Layer ${layer} ${status}`,
-    section: 'Property verification', title: 'Your verification status has changed.', greeting: `Hello ${name},`,
-    facts: [['Property', listingTitle], ['Layer', String(layer)], ['Status', status]],
-    note: nextSteps,
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">Verification Status Update</h1>
+        <p>Hi ${name},</p>
+        <p>Your verification for <strong>${listingTitle}</strong> - Layer ${layer} has been <strong>${status}</strong>.</p>
+        ${nextSteps ? `<p>${nextSteps}</p>` : ''}
+      </div>
+    `,
   }),
 
-  orgInvite: (inviterName: string, orgName: string, acceptUrl: string) => renderBrandedEmail({
+  orgInvite: (inviterName: string, orgName: string, acceptUrl: string) => ({
     subject: `Invitation to join ${orgName} on PropatiBox`,
-    section: 'Organisation invitation', title: `Join ${orgName} on PropatiBox.`,
-    paragraphs: [`${inviterName} invited you to join the organisation. Open the invitation to review your access.`],
-    action: { label: 'Review invitation', url: acceptUrl },
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">You're Invited!</h1>
+        <p>${inviterName} has invited you to join <strong>${orgName}</strong> on PropatiBox.</p>
+        <a href="${acceptUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Accept Invitation</a>
+      </div>
+    `,
   }),
 
-  maintenanceUpdate: (name: string, ticketTitle: string, status: string, details?: string) => renderBrandedEmail({
+  maintenanceUpdate: (name: string, ticketTitle: string, status: string, details?: string) => ({
     subject: `Maintenance Update: ${ticketTitle}`,
-    section: 'Maintenance', title: 'Your maintenance ticket has an update.', greeting: `Hello ${name},`,
-    facts: [['Ticket', ticketTitle], ['Status', status]], quote: details,
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">Maintenance Ticket Update</h1>
+        <p>Hi ${name},</p>
+        <p>Your maintenance ticket <strong>${ticketTitle}</strong> is now <strong>${status}</strong>.</p>
+        ${details ? `<p>${details}</p>` : ''}
+      </div>
+    `,
   }),
 
-  agentInvite: (agentName: string, landlordName: string, acceptUrl: string, listingTitle?: string, message?: string) => renderBrandedEmail({
+  agentInvite: (agentName: string, landlordName: string, acceptUrl: string, listingTitle?: string, message?: string) => ({
     subject: `You've been invited to join PropatiBox as an agent`,
-    section: 'Agent invitation', title: 'You’re invited to act as an agent.', greeting: `Hello ${agentName || 'there'},`,
-    paragraphs: [`${landlordName} invited you to act as an agent on PropatiBox.`],
-    facts: [['Property', listingTitle]], quote: message, action: { label: 'Review invitation', url: acceptUrl },
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">You're Invited!</h1>
+        <p>Hi ${agentName || 'there'},</p>
+        <p><strong>${landlordName}</strong> has invited you to act as an agent on PropatiBox${listingTitle ? ` for <strong>${listingTitle}</strong>` : ''}.</p>
+        ${message ? `<p><em>${message}</em></p>` : ''}
+        <a href="${acceptUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Accept Invitation</a>
+      </div>
+    `,
   }),
 
-  listingApproved: (name: string, listingTitle: string, viewUrl: string) => renderBrandedEmail({
+  listingApproved: (name: string, listingTitle: string, viewUrl: string) => ({
     subject: `Listing Approved: ${listingTitle}`,
-    section: 'Your listing', title: 'Your listing is live.', greeting: `Hello ${name},`,
-    paragraphs: [`${listingTitle} has been approved. Open the public listing to see what visitors will see.`],
-    action: { label: 'View listing', url: viewUrl },
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">Listing Approved!</h1>
+        <p>Hi ${name},</p>
+        <p>Your property listing <strong>${listingTitle}</strong> has been approved and is now live on PropatiBox.</p>
+        <a href="${viewUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">View Listing</a>
+      </div>
+    `,
   }),
 
-  listingRejected: (name: string, listingTitle: string, reason: string, editUrl: string) => renderBrandedEmail({
+  listingRejected: (name: string, listingTitle: string, reason: string, editUrl: string) => ({
     subject: `Listing Needs Attention: ${listingTitle}`,
-    section: 'Listing review', title: 'Your listing needs an update.', greeting: `Hello ${name},`,
-    paragraphs: [`Please review the feedback for ${listingTitle} and update your listing.`],
-    quote: reason, action: { label: 'Edit listing', url: editUrl },
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">Listing Needs Attention</h1>
+        <p>Hi ${name},</p>
+        <p>Your listing for <strong>${listingTitle}</strong> could not be approved.</p>
+        <p><strong>Reason:</strong> ${reason}</p>
+        <a href="${editUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Edit Listing</a>
+      </div>
+    `,
   }),
 
-  offerReceived: (name: string, propertyTitle: string, offerAmount: number, offerUrl: string, message?: string) => renderBrandedEmail({
+  offerReceived: (name: string, propertyTitle: string, offerAmount: number, offerUrl: string, message?: string) => ({
     subject: `New Offer Received: ${propertyTitle}`,
-    section: 'Property offers', title: 'You have a new offer.', greeting: `Hello ${name},`,
-    facts: [['Property', propertyTitle], ['Offer amount', naira.format(offerAmount)]],
-    quote: message, action: { label: 'View offer', url: offerUrl },
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">New Offer Received</h1>
+        <p>Hi ${name},</p>
+        <p>You have a new offer for <strong>${propertyTitle}</strong> worth <strong>${new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(offerAmount)}</strong>.</p>
+        ${message ? `<p><em>${message}</em></p>` : ''}
+        <a href="${offerUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">View Offer Details</a>
+      </div>
+    `,
   }),
 
-  documentExpiring: (name: string, documentTitle: string, expiresAt: string, renewUrl?: string) => renderBrandedEmail({
+  documentExpiring: (name: string, documentTitle: string, expiresAt: string, renewUrl?: string) => ({
     subject: `Document Expiring Soon: ${documentTitle}`,
-    section: 'Your documents', title: 'Your document expires soon.', greeting: `Hello ${name},`,
-    facts: [['Document', documentTitle], ['Expiry date', expiresAt]],
-    action: renewUrl ? { label: 'Renew document', url: renewUrl } : undefined,
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">Document Expiring Soon</h1>
+        <p>Hi ${name},</p>
+        <p>Your document <strong>${documentTitle}</strong> expires on <strong>${expiresAt}</strong>.</p>
+        ${renewUrl ? `<a href="${renewUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Renew Now</a>` : ''}
+      </div>
+    `,
   }),
 
-  reviewRequested: (name: string, propertyTitle: string, ratingUrl: string) => renderBrandedEmail({
+  reviewRequested: (name: string, propertyTitle: string, ratingUrl: string) => ({
     subject: `Share Your Experience: ${propertyTitle}`,
-    section: 'Property reviews', title: 'How was your experience?', greeting: `Hello ${name},`,
-    paragraphs: [`Share your experience with ${propertyTitle} to help others make an informed decision.`],
-    action: { label: 'Leave a review', url: ratingUrl },
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">How was your experience?</h1>
+        <p>Hi ${name},</p>
+        <p>We'd love to hear about your experience with <strong>${propertyTitle}</strong> on PropatiBox.</p>
+        <a href="${ratingUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Leave a Review</a>
+        <p style="color: #74777e; font-size: 12px; margin-top: 16px;">Reviews help other users make informed decisions.</p>
+      </div>
+    `,
   }),
 
-  messageNotification: (recipientName: string, senderName: string, messagePreview: string, messageUrl: string) => renderBrandedEmail({
+  messageNotification: (recipientName: string, senderName: string, messagePreview: string, messageUrl: string) => ({
     subject: `New Message from ${senderName}`,
-    section: 'Messages', title: `${senderName} sent you a message.`, greeting: `Hello ${recipientName},`,
-    quote: messagePreview, action: { label: 'Read message', url: messageUrl },
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">New Message</h1>
+        <p>Hi ${recipientName},</p>
+        <p><strong>${senderName}</strong> sent you a message:</p>
+        <blockquote style="border-left: 3px solid #1e3a5f; padding-left: 16px; margin: 16px 0; color: #43474d;">${messagePreview}</blockquote>
+        <a href="${messageUrl}" style="display: inline-block; background: #1e3a5f; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none;">Read Message</a>
+      </div>
+    `,
   }),
 
-  inspectionScheduled: (name: string, propertyTitle: string, scheduledAt: string, address?: string, inspectorName?: string) => renderBrandedEmail({
+  inspectionScheduled: (name: string, propertyTitle: string, scheduledAt: string, address?: string, inspectorName?: string) => ({
     subject: `Inspection Scheduled: ${propertyTitle}`,
-    section: 'Property inspection', title: 'Your inspection is scheduled.', greeting: `Hello ${name},`,
-    facts: [['Property', propertyTitle], ['Date and time', scheduledAt], ['Address', address], ['Inspector', inspectorName]],
+    html: `
+      <div style="font-family: Inter, system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h1 style="color: #1e3a5f;">Inspection Scheduled</h1>
+        <p>Hi ${name},</p>
+        <p>A property inspection has been scheduled for <strong>${propertyTitle}</strong>.</p>
+        <p><strong>Date & Time:</strong> ${scheduledAt}</p>
+        ${address ? `<p><strong>Address:</strong> ${address}</p>` : ''}
+        ${inspectorName ? `<p><strong>Inspector:</strong> ${inspectorName}</p>` : ''}
+      </div>
+    `,
   }),
 };

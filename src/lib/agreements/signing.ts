@@ -18,13 +18,10 @@ export type SigningState = {
   fields: SigningField[];
   actions: string[];
   canSign: boolean;
-  verificationRequired: boolean;
   complete: boolean;
   canConfigure: boolean;
 };
-export const consentVersion = '2026-1';
-export const consentText =
-  'I expressly consent to use an electronic signature for this agreement, confirm that I have reviewed and understood the complete document, and agree that my electronic signature and the associated verification and audit record are intended to authenticate my execution of this agreement and its counterparts.';
+export const consentText = 'I have reviewed this agreement and agree to sign it electronically.';
 export const normalizeName = (s: string) =>
   s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 export class SigningError extends Error {

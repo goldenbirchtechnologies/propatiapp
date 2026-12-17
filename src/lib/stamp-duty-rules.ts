@@ -11,10 +11,18 @@ import type { StampDutyBasis, StampDutyInstrument } from '@prisma/client';
 // the client bundle outright. Keeping the statutory arithmetic here lets both
 // sides share one implementation instead of re-deriving the rate inline.
 //
-// 2026 product rules for the Nigeria Tax Act 2025 implementation. The
-// assessment is intentionally separate from payment: the official assessment
-// is created on NRS Rev360, while a supported gateway (including Remita) is
-// only used to settle that assessment.
+// Nigerian Stamp Duties Act, CAP S8, LFN 2004. The duty on a tenancy or lease
+// is ad valorem on the rent, with no duty below the threshold and a floor on
+// the payable amount.
+//
+// Which base applies differs by instrument:
+//   • an individual residential tenancy is assessed on ONE YEAR's rent
+//   • a corporate/commercial lease is assessed on the rent payable across the
+//     whole term, which is materially higher for multi-year leases
+//
+// Rates and thresholds are configurable per instrument so counsel can adjust
+// them without a code change. The defaults below are the commonly applied
+// figures — confirm the applicable band for your jurisdiction before going live.
 //
 // NOTE: envRule() reads process.env, which Next.js only populates on the
 // server. In a browser bundle these come through undefined, so a client render
@@ -26,43 +34,26 @@ export interface StampDutyRule {
   rate: number;
   /** What the rate is applied to. */
   basis: StampDutyBasis;
-  /** Statutory threshold; the boundary is instrument-specific. */
+  /** Amounts at or below this are not stampable. */
   threshold: number;
   /** Floor for any payable duty. */
   minimum: number;
-  /** Whether the threshold amount itself remains exempt for this instrument. */
-  thresholdInclusive?: boolean;
-  /** Rate for a lease above seven years. */
-  longLeaseRate?: number;
 }
 
 const DEFAULT_RULES: Record<StampDutyInstrument, StampDutyRule> = {
-  residential_tenancy: {
-    rate: 0.0078,
-    longLeaseRate: 0.03,
-    basis: 'annual_rent',
-    threshold: 10_000_000,
-    minimum: 500,
-  },
+  residential_tenancy: { rate: 0.0078, basis: 'annual_rent', threshold: 10_000, minimum: 500 },
   commercial_lease: {
     rate: 0.0078,
-    longLeaseRate: 0.03,
-    basis: 'annual_rent',
-    threshold: 10_000_000,
-    minimum: 500,
-  },
-  short_let: {
-    rate: 0.0078,
     basis: 'total_term_consideration',
-    threshold: 10_000_000,
+    threshold: 10_000,
     minimum: 500,
   },
+  short_let: { rate: 0.0078, basis: 'total_term_consideration', threshold: 10_000, minimum: 500 },
   sale_conveyance: {
     rate: 0.015,
     basis: 'total_term_consideration',
-    threshold: 10_000_000,
+    threshold: 10_000,
     minimum: 500,
-    thresholdInclusive: true,
   },
 };
 
@@ -73,7 +64,6 @@ function envRule(instrument: StampDutyInstrument): Partial<StampDutyRule> {
   const threshold = process.env[`STAMP_DUTY_THRESHOLD_${key}`];
   const minimum = process.env[`STAMP_DUTY_MINIMUM_${key}`];
   const basis = process.env[`STAMP_DUTY_BASIS_${key}`];
-  const longLeaseRate = process.env[`STAMP_DUTY_LONG_LEASE_RATE_${key}`];
   return {
     ...(rate && Number.isFinite(Number(rate)) ? { rate: Number(rate) } : {}),
     ...(threshold && Number.isFinite(Number(threshold)) ? { threshold: Number(threshold) } : {}),
@@ -81,18 +71,11 @@ function envRule(instrument: StampDutyInstrument): Partial<StampDutyRule> {
     ...(basis === 'annual_rent' || basis === 'total_term_consideration'
       ? { basis: basis as StampDutyBasis }
       : {}),
-    ...(longLeaseRate && Number.isFinite(Number(longLeaseRate))
-      ? { longLeaseRate: Number(longLeaseRate) }
-      : {}),
   };
 }
 
 export function getStampDutyRule(instrument: StampDutyInstrument): StampDutyRule {
-  const rule = { ...DEFAULT_RULES[instrument], ...envRule(instrument) };
-  const annualMinimumWage = Number(process.env.NATIONAL_MINIMUM_WAGE_ANNUAL_NGN);
-  if (Number.isFinite(annualMinimumWage) && annualMinimumWage > 0)
-    rule.threshold = Math.max(rule.threshold, annualMinimumWage * 10);
-  return rule;
+  return { ...DEFAULT_RULES[instrument], ...envRule(instrument) };
 }
 
 export interface StampDutyAssessment {
@@ -127,19 +110,11 @@ export function assessStampDuty(params: {
       ? annualRent
       : (params.total ?? Math.round(annualRent * (params.leaseTermMonths / 12) * 100) / 100);
 
-  const rate =
-    rule.longLeaseRate &&
-    ['residential_tenancy', 'commercial_lease'].includes(params.instrument) &&
-    params.leaseTermMonths > 84
-      ? rule.longLeaseRate
-      : rule.rate;
-
-  const exempt = rule.thresholdInclusive ? taxableAmount <= rule.threshold : taxableAmount < rule.threshold;
-  if (exempt) {
+  if (taxableAmount <= rule.threshold) {
     return {
       instrument: params.instrument,
       basis: rule.basis,
-      rate,
+      rate: rule.rate,
       taxableAmount,
       amount: 0,
       leaseTermMonths: params.leaseTermMonths,
@@ -147,11 +122,11 @@ export function assessStampDuty(params: {
     };
   }
 
-  const computed = taxableAmount * rate;
+  const computed = taxableAmount * rule.rate;
   return {
     instrument: params.instrument,
     basis: rule.basis,
-    rate,
+    rate: rule.rate,
     taxableAmount,
     amount: Math.round(Math.max(computed, rule.minimum) * 100) / 100,
     leaseTermMonths: params.leaseTermMonths,

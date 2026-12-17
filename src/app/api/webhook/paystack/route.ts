@@ -10,8 +10,6 @@ import { confirmPaystackPayment } from '@/lib/confirm-paystack-payment';
 import { canCheckStatus } from '@/lib/tenant-wallet';
 import { settleWalletPayment } from '@/lib/wallet-payments';
 import { jsonRecord } from '@/lib/tenant-payments';
-import { applyEscrowTransferStatus } from '@/lib/escrow-release';
-import { confirmElectricityPayment, failElectricityPayment } from '@/lib/electricity/service';
 
 const chargeSchema = z.object({
   reference: z.string().min(1), amount: z.number().int().nonnegative(),
@@ -95,15 +93,14 @@ export async function POST(request: NextRequest) {
         break;
       case 'transfer.success':
         await handleAgentWithdrawalTransfer(event.event, event.data);
-        if (!(await handleEscrowTransferEvent(event.event, event.data))) await handleTransferSuccess(event.data);
+        await handleTransferSuccess(event.data);
         break;
       case 'transfer.failed':
         await handleAgentWithdrawalTransfer(event.event, event.data);
-        if (!(await handleEscrowTransferEvent(event.event, event.data))) await handleTransferFailed(event.data);
+        await handleTransferFailed(event.data);
         break;
       case 'transfer.reversed':
         await handleAgentWithdrawalTransfer(event.event, event.data);
-        await handleEscrowTransferEvent(event.event, event.data);
         break;
       case 'charge.dispute.create':
         await handleDisputeCreate(event.data);
@@ -127,31 +124,12 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function handleEscrowTransferEvent(event: string, data: Record<string, unknown>) {
-  const reference = typeof data.reference === 'string' ? data.reference : undefined;
-  const transferCode = typeof data.transfer_code === 'string' ? data.transfer_code : undefined;
-  if (!reference?.startsWith('PROPATI_ESCROW_') && !transferCode) return false;
-  const providerStatus = event === 'transfer.success'
-    ? 'success'
-    : event === 'transfer.reversed'
-      ? 'reversed'
-      : String(data.status || 'failed');
-  const result = await applyEscrowTransferStatus({ providerReference: reference, transferCode, providerStatus, data });
-  return result.found;
-}
-
 async function handleChargeSuccess(data: Record<string, unknown>) {
-  const reference = typeof data.reference === 'string' ? data.reference : '';
-  if (reference.startsWith('ELECTRICITY_')) {
-    const result = await confirmElectricityPayment(data);
-    if (result.found) return;
-  }
   await confirmPaystackPayment(data);
 }
 
 async function handleChargeFailed(data: Record<string, unknown>) {
   const { reference, amount, gateway_response } = chargeSchema.parse(data);
-  if (reference.startsWith('ELECTRICITY_') && (await failElectricityPayment(data))) return;
   const transaction = await prisma.transaction.findUnique({ where: { reference } });
   if (!transaction) {
     console.error(`Transaction not found for reference: ${reference}`);

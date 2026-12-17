@@ -132,11 +132,6 @@ function Workspace({
   const [name, setName] = useState(self?.name ?? '');
   const [image, setImage] = useState('');
   const [consent, setConsent] = useState(false);
-  const [challengeId, setChallengeId] = useState('');
-  const [verificationId, setVerificationId] = useState('');
-  const [verificationCode, setVerificationCode] = useState('');
-  const [verificationMessage, setVerificationMessage] = useState('');
-  const [verificationBusy, setVerificationBusy] = useState(false);
   const [additional, setAdditional] = useState<Extra[]>(
     data.signers.slice(2).map((s) => ({ role: s.role, email: s.email || '' }))
   );
@@ -165,10 +160,6 @@ function Workspace({
   const clear = useCallback(() => {
     upload.current++;
     setConsent(false);
-    setChallengeId('');
-    setVerificationId('');
-    setVerificationCode('');
-    setVerificationMessage('');
     setImage('');
     setError('');
     pad.current?.getContext('2d')?.clearRect(0, 0, 900, 330);
@@ -234,7 +225,7 @@ function Workspace({
     const config = action === 'save',
       signing = action === 'sign';
     const body = signing
-      ? { hash: data.hash, signature, method: mode, consentGiven: consent, verificationId }
+      ? { hash: data.hash, signature, method: mode, consentGiven: consent }
       : config
         ? { hash: data.hash, additional, positions, sequential }
         : { action, hash: data.hash };
@@ -258,48 +249,6 @@ function Workspace({
     } catch (e) {
       setError(message(e));
       setBusy(false);
-    }
-  }
-  async function requestVerification() {
-    if (verificationBusy) return;
-    setVerificationBusy(true);
-    setError('');
-    try {
-      const response = await fetch(api + '/sign/verification', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hash: data.hash }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not send a verification code.');
-      setChallengeId(result.data.challengeId);
-      setVerificationMessage(
-        `Code sent by ${result.data.channel} to ${result.data.destination}.${result.data.devCode ? ` Development code: ${result.data.devCode}` : ''}`
-      );
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setVerificationBusy(false);
-    }
-  }
-  async function confirmVerification() {
-    if (verificationBusy || !challengeId || verificationCode.length !== 6) return;
-    setVerificationBusy(true);
-    setError('');
-    try {
-      const response = await fetch(api + '/sign/verification', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hash: data.hash, challengeId, code: verificationCode }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'That code could not be verified.');
-      setVerificationId(result.data.verificationId);
-      setVerificationMessage('Identity verified for this exact agreement version.');
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setVerificationBusy(false);
     }
   }
   function choose(file?: File) {
@@ -380,14 +329,9 @@ function Workspace({
           <h1>{data.title}</h1>
         </div>
         {data.complete ? (
-          <div className={styles.row}>
-            <a className={styles.primary} href={api + '/pdf'}>
-              <Download size={17} /> Download signed PDF
-            </a>
-            <a className={styles.primary} href={api + '/section-84-certificate'}>
-              <FileSignature size={17} /> Export evidence certificate
-            </a>
-          </div>
+          <a className={styles.primary} href={api + '/pdf'}>
+            <Download size={17} /> Download signed PDF
+          </a>
         ) : (
           <a href={preview} target="_blank" rel="noreferrer">
             Open PDF in new tab
@@ -677,45 +621,9 @@ function Workspace({
                     />
                     {consentText}
                   </label>
-                  {data.verificationRequired && !verificationId && (
-                    <div className={styles.stack}>
-                      <button
-                        type="button"
-                        className={styles.primary}
-                        disabled={verificationBusy || !consent || !valid || !ready}
-                        onClick={() => void requestVerification()}
-                      >
-                        {verificationBusy ? 'Sending…' : challengeId ? 'Resend verification code' : 'Verify identity to sign'}
-                      </button>
-                      {challengeId && (
-                        <>
-                          <label>
-                            One-time verification code
-                            <input
-                              inputMode="numeric"
-                              autoComplete="one-time-code"
-                              maxLength={6}
-                              value={verificationCode}
-                              onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            className={styles.primary}
-                            disabled={verificationBusy || verificationCode.length !== 6}
-                            onClick={() => void confirmVerification()}
-                          >
-                            {verificationBusy ? 'Checking…' : 'Confirm code'}
-                          </button>
-                        </>
-                      )}
-                      {verificationMessage && <p role="status">{verificationMessage}</p>}
-                    </div>
-                  )}
-                  {verificationId && <p role="status">{verificationMessage}</p>}
                   <button
                     className={styles.primary}
-                    disabled={!consent || !valid || !ready || busy || !verificationId}
+                    disabled={!consent || !valid || !ready || busy}
                     onClick={() => send('sign')}
                   >
                     <PenLine size={16} />

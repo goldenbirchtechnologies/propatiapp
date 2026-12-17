@@ -177,7 +177,6 @@ export async function loadLandlordWorkspace(userId: string): Promise<LandlordWor
       profile: profile ?? {},
       settlement: settlementView,
       documents: documentRows,
-      identityVerified: user.idVerified,
     }),
     platformFees: {
       reservePercent: profile?.escrowSplitPercent ?? 10,

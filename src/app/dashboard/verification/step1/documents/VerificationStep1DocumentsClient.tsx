@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { SuccessCheck } from '@/components/ui/success-check';
@@ -9,14 +10,14 @@ import { UploadProgress, useDocumentUpload } from '@/components/verification/doc
 import { Badge } from '@/components/ui/badge';
 import {
   Upload,
+  FileText,
+  XCircle,
   Loader2,
   AlertCircle,
-  ShieldCheck,
 } from 'lucide-react';
-import Link from 'next/link';
 import { toast } from 'sonner';
 
-type DocumentType = 'ownership' | 'photos' | 'utility';
+type DocumentType = 'ownership' | 'id' | 'photos' | 'utility';
 
 type Props = {
   listingId: string;
@@ -32,10 +33,11 @@ type Props = {
   overallStatus: string | null;
 };
 
-const REQUIRED_PROPERTY_DOCS: DocumentType[] = ['ownership', 'photos', 'utility'];
+const REQUIRED_DOCS: DocumentType[] = ['ownership', 'id', 'photos', 'utility'];
 
 const docLabels: Record<DocumentType, string> = {
   ownership: 'Certificate of Occupancy / Deed of Assignment',
+  id: 'Valid Government ID',
   photos: 'Property Photos',
   utility: 'Utility Bill / Tax Receipt',
 };
@@ -52,14 +54,7 @@ function Step1DocumentsClient(props: Props) {
     return acc;
   }, {});
 
-  const progress = Math.min(
-    100,
-    Math.round(
-      (REQUIRED_PROPERTY_DOCS.filter((type) => (counts[type] || 0) > 0).length /
-        REQUIRED_PROPERTY_DOCS.length) *
-        100
-    )
-  );
+  const progress = Math.min(100, Math.round((Object.keys(counts).length / 4) * 100));
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: DocumentType) => {
     const file = e.target.files?.[0];
@@ -129,7 +124,7 @@ function Step1DocumentsClient(props: Props) {
           <div>
             <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">Progress</h3>
             <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400 mt-1">
-              {REQUIRED_PROPERTY_DOCS.length} document categories required
+              {REQUIRED_DOCS.length} document categories required
             </p>
           </div>
           <span className="text-2xl font-bold">{progress}%</span>
@@ -140,7 +135,7 @@ function Step1DocumentsClient(props: Props) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {REQUIRED_PROPERTY_DOCS.map((type) => {
+        {REQUIRED_DOCS.map((type) => {
           const hasDoc = (counts[type] || 0) > 0;
           return (
             <div  key={type} className={"glass-card " + (hasDoc ? 'border-success/30' : 'border-dashed')}>
@@ -180,34 +175,13 @@ function Step1DocumentsClient(props: Props) {
         })}
       </div>
 
-      <div className="glass-card border-primary/20 bg-primary/5">
-        <div className="p-6 flex items-start gap-4">
-          <ShieldCheck className="h-6 w-6 text-[#006c49] shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <h3 className="font-semibold text-zinc-900 dark:text-white">Identity is verified with Dojah</h3>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              Do not upload a government ID here. The secure Dojah widget collects and checks identity evidence in Layer 2.
-            </p>
-            <Link
-              href={`/dashboard/verification/step2/identity?listingId=${encodeURIComponent(props.listingId)}`}
-              className="mt-3 inline-flex text-sm font-medium text-[#006c49] underline underline-offset-4"
-            >
-              Open Dojah identity verification
-            </Link>
-          </div>
-        </div>
-      </div>
-
       <div className="flex justify-between items-center pt-4 border-t">
         <p className="text-sm text-zinc-600 dark:text-zinc-400 dark:text-zinc-400">
           {currentStatusLabel(props.currentStatus)}
         </p>
         <Button
           onClick={submitLayer1}
-          disabled={
-            uploading !== null ||
-            !REQUIRED_PROPERTY_DOCS.every((type) => (counts[type] || 0) > 0)
-          }
+          disabled={uploading !== null || Object.keys(counts).length < 1}
           className="min-w-[160px]"
         >
           {uploading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}

@@ -5,10 +5,6 @@ import {
   reconcilePendingAgentWithdrawals,
   reconcileRecentAgentWithdrawals,
 } from '@/lib/agent-withdrawals';
-import {
-  reconcilePendingEscrowTransfers,
-  reconcileRecentEscrowTransfers,
-} from '@/lib/escrow-release';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -35,11 +31,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [withdrawals, recentSettlements, escrowTransfers, recentEscrowTransfers, walletPayments] = await Promise.all([
+    const [withdrawals, recentSettlements, walletPayments] = await Promise.all([
       reconcilePendingAgentWithdrawals(40),
       reconcileRecentAgentWithdrawals(25),
-      reconcilePendingEscrowTransfers(40),
-      reconcileRecentEscrowTransfers(25),
       reconcileWalletPayments(),
     ]);
 
@@ -47,8 +41,6 @@ export async function GET(request: NextRequest) {
       success: true,
       withdrawals,
       recentSettlements,
-      escrowTransfers,
-      recentEscrowTransfers,
       walletPayments,
     });
   } catch (error) {

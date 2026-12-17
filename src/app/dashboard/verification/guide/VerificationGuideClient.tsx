@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -22,8 +23,8 @@ type Props = {
 
 const STEPS_BY_TYPE: Record<string, { layer: number; label: string; desc: string; icon: any; href: string }[]> = {
   property: [
-    { layer: 1, label: 'Documents', desc: 'Upload ownership documents, property photos, and utility bill. Identity evidence is handled by Dojah.', icon: FileText, href: '/dashboard/verification/step1/documents' },
-    { layer: 2, label: 'Identity', desc: 'Complete the secure Dojah identity check. No government ID upload is needed on PropatiBox.', icon: Fingerprint, href: '/dashboard/verification/step2/identity' },
+    { layer: 1, label: 'Documents', desc: 'Upload ownership documents, valid ID, property photos, and utility bill.', icon: FileText, href: '/dashboard/verification/step1/documents' },
+    { layer: 2, label: 'Identity', desc: 'Verify your identity via NIN/BVN. We cross-check with your submitted documents.', icon: Fingerprint, href: '/dashboard/verification/step2/identity' },
     { layer: 3, label: 'Video Walkthrough', desc: 'Record a clear video of the property. Include the QR code at the start.', icon: Video, href: '/dashboard/verification/step3/video' },
     { layer: 4, label: 'Physical Inspection', desc: 'Schedule an agent to physically inspect the property.', icon: ClipboardCheck, href: '/dashboard/verification/step4/inspection' },
     { layer: 5, label: 'Certification', desc: 'Final admin review with NIPOST address cross-reference. Approved listings receive the Certified badge.', icon: ShieldCheck, href: '/dashboard/verification/checklist' },

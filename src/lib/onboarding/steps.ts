@@ -86,7 +86,7 @@ export const STEP_DEFINITIONS: Record<StepId, StepDefinition> = {
     id: 'identity',
     title: 'Identity',
     description:
-      'Verify your identity securely with Dojah to unlock listings, agreements, and rent collections.',
+      'Verify your government-issued ID to unlock listings, agreements, and rent collections.',
     skippable: true,
   },
   tenantProfile: {

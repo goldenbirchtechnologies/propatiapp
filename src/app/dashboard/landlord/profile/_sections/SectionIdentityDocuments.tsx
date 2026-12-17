@@ -39,7 +39,7 @@ const CATEGORY_COPY: Record<
   { description: string; requiredFor?: LandlordProfileValues['legalEntityType']; icon: ReactNode }
 > = {
   government_id: {
-    description: 'Identity evidence is collected and verified securely by Dojah. No manual ID upload is needed.',
+    description: 'A clear photo or scan of your government-issued ID.',
     icon: <ShieldCheck className="h-4 w-4" aria-hidden />,
   },
   ownership_evidence: {
@@ -247,6 +247,7 @@ export function SectionIdentityDocuments({
           )
             return null;
           const required =
+            category === 'government_id' ||
             (category === 'ownership_evidence' && profile.ownsProperties !== false) ||
             (copy.requiredFor === profile.legalEntityType &&
               !(category === 'joint_ownership' && profile.ownsProperties === false));
@@ -269,9 +270,7 @@ export function SectionIdentityDocuments({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-semibold text-zinc-900 dark:text-white">
-                        {category === 'government_id'
-                          ? 'Identity verification'
-                          : DOCUMENT_CATEGORY_LABELS[category]}
+                        {DOCUMENT_CATEGORY_LABELS[category]}
                       </p>
                       {required ? (
                         <Badge variant="secondary">{copyText('workspace.required')}</Badge>
@@ -287,63 +286,47 @@ export function SectionIdentityDocuments({
                   </div>
                 </div>
 
-                {category === 'government_id' ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={account.idVerified ? 'success' : 'warning'}>
-                      {account.idVerified ? 'Verified with Dojah' : 'Dojah verification required'}
-                    </Badge>
-                    {!account.idVerified && (
-                      <Button asChild type="button" variant="outline" size="sm">
-                        <Link href="/dashboard/verification/dojah-kyc">
-                          {copyText('operations.verifyIdentity')}
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                        </Link>
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-end gap-3">
-                    <label className="grid gap-1 text-xs text-muted-foreground">
-                      Expiry date (if applicable)
-                      <input
-                        aria-label={DOCUMENT_CATEGORY_LABELS[category] + ' expiry date'}
-                        type="date"
-                        value={expiryDates[category] ?? ''}
-                        onChange={(e) =>
-                          setExpiryDates({ ...expiryDates, [category]: e.target.value })
-                        }
-                        className="max-w-full rounded-md border bg-transparent px-2 py-1.5 text-sm text-foreground"
-                      />
-                    </label>
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="grid gap-1 text-xs text-muted-foreground">
+                    Expiry date (if applicable)
                     <input
-                      ref={(node) => {
-                        inputs.current[category] = node;
-                      }}
-                      type="file"
-                      accept=".pdf,image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        event.target.value = '';
-                        if (file) void upload(category, file);
-                      }}
+                      aria-label={DOCUMENT_CATEGORY_LABELS[category] + ' expiry date'}
+                      type="date"
+                      value={expiryDates[category] ?? ''}
+                      onChange={(e) =>
+                        setExpiryDates({ ...expiryDates, [category]: e.target.value })
+                      }
+                      className="max-w-full rounded-md border bg-transparent px-2 py-1.5 text-sm text-foreground"
                     />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => inputs.current[category]?.click()}
-                      disabled={busyCategory !== null}
-                    >
-                      {busyCategory === category ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                      ) : (
-                        <UploadCloud className="h-3.5 w-3.5" aria-hidden />
-                      )}
-                      {copyText('onboarding.upload')}
-                    </Button>
-                  </div>
-                )}
+                  </label>
+                  <input
+                    ref={(node) => {
+                      inputs.current[category] = node;
+                    }}
+                    type="file"
+                    accept=".pdf,image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (file) void upload(category, file);
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => inputs.current[category]?.click()}
+                    disabled={busyCategory !== null}
+                  >
+                    {busyCategory === category ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                    ) : (
+                      <UploadCloud className="h-3.5 w-3.5" aria-hidden />
+                    )}
+                    {copyText('onboarding.upload')}
+                  </Button>
+                </div>
               </div>
 
               {busyCategory === category && <UploadProgress fraction={fraction} />}

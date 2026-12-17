@@ -209,7 +209,7 @@ export default function LandlordOnboarding({ onExit }: Props) {
       }
       let next = workspace;
       if (section && section !== 'documents') {
-        const validation = validateSection(section, draft, workspace.documents, workspace.account.idVerified);
+        const validation = validateSection(section, draft, workspace.documents);
         if (validation) throw new Error(validation);
         if (dirty || !active.done) {
           next = await request<LandlordWorkspace>(copyText('setup.couldNotUpdateYourProfilePleaseTryAgain'),

@@ -174,20 +174,6 @@ enum TransactionStatus {
   refunded
 }
 
-enum EscrowTransferKind {
-  payee
-  agent
-}
-
-enum EscrowTransferStatus {
-  pending
-  submitting
-  submitted
-  success
-  failed
-  reversed
-}
-
 enum AgreementType {
   rental
   sale
@@ -476,16 +462,11 @@ enum ApplicationStatus {
 
 enum StampDutyStatus {
   pending
-  assessment_pending
-  assessment_ready
   payment_pending
   payment_failed
   paid
   processing
   issued
-  adjudication_pending
-  exempt
-  exempt_confirmed
   failed
 }
 
@@ -714,7 +695,6 @@ model User {
   refreshTokens                    RefreshToken[]
   passwordResets                   PasswordReset?
   phoneOtps                        PhoneOtp[]
-  agreementSignatureChallenges     AgreementSignatureChallenge[]
   ownedListings                    Listing[]                  @relation("ListingOwner")
   managedListings                  Listing[]                  @relation("ListingAgent")
   sentTransactions                 Transaction[]              @relation("TransactionPayer")
@@ -741,8 +721,6 @@ model User {
   reviewedVerifications            Verification[]             @relation("VerificationReviewer")
   verificationAttempts             VerificationAttempt[]
   signatureRecords                 AgreementSignature[]
-  agreementAuditEvents             AgreementAuditEvent[]
-  evidenceCertificates             AgreementEvidenceCertificate[]
   disputes                         Dispute[]                  @relation("DisputeRaisedBy")
   adminDisputes                    Dispute[]                  @relation("DisputeAdmin")
   emailLogs                        EmailLog[]                 @relation("UserEmailLogs")
@@ -777,7 +755,6 @@ model User {
   receivedInvoices                 Invoice[]                  @relation("InvoiceTenant")
   wallet                           Wallet?
   agentWithdrawals                 AgentWithdrawal[]
-  escrowTransfersReceived          EscrowTransfer[]          @relation("EscrowTransferBeneficiary")
   paystackAccount                  UserPaystackAccount?
   legalSubjects                    LegalSubject[]             @relation("LegalSubjectCreator")
   legalSubjectMemberships          LegalSubjectMember[]       @relation("LegalSubjectMemberUser")
@@ -1560,7 +1537,6 @@ model Transaction {
   amount                    BigInt // kobo (integer)
   currency                  String?           @default("NGN") // ISO-4217 currency code (for display)
   platformFee               BigInt            @default(0) @map("platform_fee")
-  stampDutyAmount           BigInt            @default(0) @map("stamp_duty_amount")
   agentCommission           BigInt            @default(0) @map("agent_commission")
   payeeAmount               BigInt?           @map("payee_amount")
   paystackRef               String?           @map("paystack_ref") // Paystack transaction reference id
@@ -1571,7 +1547,6 @@ model Transaction {
   sellerConfirmedAt         DateTime?         @map("seller_confirmed_at")
   confirmationStatus        String?           @default("pending") @map("confirmation_status") // pending | partially_confirmed | fully_confirmed | disputed
   description               String?
-  lineItems                 Json?             @map("line_items")
   paystackData              Json?             @map("paystack_data")
   paidAt                    DateTime?         @map("paid_at")
   createdAt                 DateTime          @default(now()) @map("created_at")
@@ -1592,44 +1567,8 @@ model Transaction {
   utilityAllocations      UtilityAllocation[]
   supportTickets          SupportTicket[]
   shortletSecurityDeposit ShortletSecurityDeposit?
-  escrowTransfers         EscrowTransfer[]
-  stampDutyEscrow          StampDuty?          @relation("StampDutyEscrowTransaction")
 
   @@map("transactions")
-}
-
-/// The canonical provider-backed ledger entry for an escrow payout.
-/// A transaction remains in escrow until all of its entries are successful.
-model EscrowTransfer {
-  id                String               @id @default(cuid())
-  transactionId     String               @map("transaction_id")
-  beneficiaryId     String               @map("beneficiary_id")
-  kind              EscrowTransferKind
-  idempotencyKey    String               @unique @map("idempotency_key")
-  providerReference String               @unique @map("provider_reference")
-  recipientCode     String               @map("recipient_code")
-  amount            BigInt
-  currency          String               @default("NGN")
-  status            EscrowTransferStatus @default(pending)
-  attemptCount      Int                  @default(0) @map("attempt_count")
-  transferCode     String?              @unique @map("transfer_code")
-  providerStatus    String?              @map("provider_status")
-  providerResponse  Json?                @map("provider_response")
-  failureReason     String?              @map("failure_reason")
-  retryable         Boolean              @default(false)
-  initiatedAt       DateTime?            @map("initiated_at")
-  settledAt         DateTime?            @map("settled_at")
-  reversedAt        DateTime?            @map("reversed_at")
-  createdAt         DateTime             @default(now()) @map("created_at")
-  updatedAt         DateTime             @updatedAt @map("updated_at")
-
-  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
-  beneficiary User        @relation("EscrowTransferBeneficiary", fields: [beneficiaryId], references: [id], onDelete: Restrict)
-
-  @@unique([transactionId, kind])
-  @@index([status, updatedAt], map: "idx_escrow_transfers_status_updated")
-  @@index([transactionId], map: "idx_escrow_transfers_transaction")
-  @@map("escrow_transfers")
 }
 
 model Agreement {
@@ -1684,9 +1623,6 @@ model Agreement {
   agentReviews    AgentReview[]
   autoPayMandates AutoPayMandate[]
   supportTickets  SupportTicket[]
-  auditEvents     AgreementAuditEvent[]
-  signatureChallenges AgreementSignatureChallenge[]
-  evidenceCertificate AgreementEvidenceCertificate?
 
   @@map("agreements")
 }
@@ -1726,81 +1662,11 @@ model AgreementSignature {
   // Cryptographic binding to document content at signing time
   documentHash String?  @map("document_hash")
   bindingHash  String?  @map("binding_hash")
-  verificationMethod      String?   @map("verification_method")
-  verificationChannel     String?   @map("verification_channel")
-  verificationDestination String?   @map("verification_destination")
-  verificationId          String?   @map("verification_id")
-  verifiedAt              DateTime? @map("verified_at")
-  consentVersion          String?   @map("consent_version")
 
   agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
   signer    User      @relation(fields: [signerId], references: [id])
 
   @@map("agreement_signatures")
-}
-
-/// A short-lived, single-use challenge that binds a signer to the exact PDF
-/// hash they are signing. Only the hash is stored; the OTP itself never is.
-model AgreementSignatureChallenge {
-  id            String    @id @default(cuid()) @map("id")
-  agreementId   String    @map("agreement_id")
-  signerId      String    @map("signer_id")
-  documentHash  String    @map("document_hash")
-  codeHash      String    @map("code_hash")
-  channel       String
-  destination   String    @map("destination")
-  expiresAt     DateTime  @map("expires_at")
-  verifiedAt    DateTime? @map("verified_at")
-  consumedAt    DateTime? @map("consumed_at")
-  attempts      Int       @default(0)
-  createdAt     DateTime  @default(now()) @map("created_at")
-
-  agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
-  signer    User      @relation(fields: [signerId], references: [id], onDelete: Cascade)
-
-  @@index([agreementId, signerId, documentHash])
-  @@index([expiresAt])
-  @@map("agreement_signature_challenges")
-}
-
-/// Append-only audit trail for agreement creation, verification and signing.
-/// eventHash chains each event to the prior event for the agreement.
-model AgreementAuditEvent {
-  id           String   @id @default(cuid()) @map("id")
-  agreementId  String   @map("agreement_id")
-  actorId      String?  @map("actor_id")
-  action       String
-  payload      Json
-  ipAddress    String?  @map("ip_address")
-  userAgent    String?  @map("user_agent")
-  previousHash String?  @map("previous_hash")
-  eventHash    String   @unique @map("event_hash")
-  createdAt    DateTime @default(now()) @map("created_at")
-
-  agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
-  actor     User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
-
-  @@index([agreementId, createdAt])
-  @@map("agreement_audit_events")
-}
-
-/// Stored export of the computer-generated-record certificate.
-model AgreementEvidenceCertificate {
-  id                 String   @id @default(cuid()) @map("id")
-  agreementId        String   @unique @map("agreement_id")
-  certificateNumber  String   @unique @map("certificate_number")
-  pdfContentHash     String   @map("pdf_content_hash")
-  certificateHash    String   @map("certificate_hash")
-  responsibleOfficer String   @map("responsible_officer")
-  systemDescription  String   @map("system_description")
-  certificate        Bytes
-  generatedById      String?  @map("generated_by_id")
-  generatedAt        DateTime @default(now()) @map("generated_at")
-
-  agreement    Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
-  generatedBy User?     @relation(fields: [generatedById], references: [id], onDelete: SetNull)
-
-  @@map("agreement_evidence_certificates")
 }
 
 model RentSchedule {
@@ -1811,7 +1677,7 @@ model RentSchedule {
   status        String    @default("upcoming") // upcoming, paid, overdue
   paidAt        DateTime? @map("paid_at")
   transactionId String?   @unique @map("transaction_id")
-  reminderSent  Int       @default(0) @map("reminder_sent") // bitmask: 1=7days, 2=3days, 4=1day, 8=today, 16=overdue
+  reminderSent  Int       @default(0) @map("reminder_sent") // bitmask: 1=7days, 2=3days, 4=1day
 
   agreement   Agreement    @relation(fields: [agreementId], references: [id], onDelete: Cascade)
   transaction Transaction? @relation(fields: [transactionId], references: [id])
@@ -2938,8 +2804,6 @@ model StampDutyEvidence {
   stampedPdf   Bytes?    @map("stamped_pdf")
   stampedHash  String?   @map("stamped_hash")
   proofKey     String?   @unique @map("proof_key")
-  adjudicationDocument Bytes? @map("adjudication_document")
-  adjudicationHash     String? @map("adjudication_hash")
 
   @@map("stamp_duty_evidence")
 }
@@ -2951,7 +2815,6 @@ model StampDuty {
   amount            Decimal         @db.Decimal(15, 2)
   remitaRrr         String?         @map("remita_rrr")
   transactionId     String?         @map("transaction_id")
-  escrowTransactionId String?       @unique @map("escrow_transaction_id")
   certificateNumber String?         @map("certificate_number")
   certificateUrl    String?         @map("certificate_url")
   status            StampDutyStatus @default(pending)
@@ -2959,14 +2822,6 @@ model StampDuty {
   issuedAt          DateTime?       @map("issued_at")
   createdAt         DateTime        @default(now()) @map("created_at")
   updatedAt         DateTime        @updatedAt @map("updated_at")
-
-  assessmentPortal        String?   @default("nrs_rev360") @map("assessment_portal")
-  assessmentReference     String?   @map("assessment_reference")
-  assessmentUrl           String?   @map("assessment_url")
-  adjudicationReference   String?   @map("adjudication_reference")
-  adjudicationRequestedAt DateTime? @map("adjudication_requested_at")
-  adjudicationConfirmedAt DateTime? @map("adjudication_confirmed_at")
-  exemptionReason         String?   @map("exemption_reason")
 
   // ── Assessment basis (what was stamped, on what, at what rate) ──────────
   instrument      StampDutyInstrument? @map("instrument")
@@ -2990,13 +2845,11 @@ model StampDuty {
   certificateHash  String? @map("certificate_hash")
   linkageHash      String? @map("linkage_hash")
 
-  agreement         Agreement    @relation(fields: [agreementId], references: [id], onDelete: Cascade)
-  escrowTransaction Transaction? @relation("StampDutyEscrowTransaction", fields: [escrowTransactionId], references: [id], onDelete: SetNull)
+  agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
 
   @@index([status])
   @@index([remitaRrr])
   @@index([authority])
-  @@index([assessmentReference])
   @@map("stamp_duty")
 }
 

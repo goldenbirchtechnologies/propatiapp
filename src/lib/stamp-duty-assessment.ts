@@ -33,10 +33,6 @@ export interface AgreementStampDutyContext {
   payers: { landlord: PayerIdentity; tenant: PayerIdentity };
   /** Whether each side's payer name came from a verified identity. */
   identityVerified: { landlord: boolean; tenant: boolean };
-  /** The liable party named on a lease or conveyance. */
-  liableSide: 'tenant' | 'landlord';
-  /** True when either contracting party is a verified corporate entity. */
-  corporateParty: boolean;
   propertyAddress: string;
   alreadyStamped: boolean;
   existingStatus: string | null;
@@ -124,9 +120,14 @@ export async function loadStampDutyContext(
     listingType,
   });
 
-  // The lessee/transferee is the statutory payer. The other party may fund
-  // the payment, but that must not change the liable name on the assessment.
-  const payer = tenantPayer;
+  // A corporate lease is stamped against the company where one is on file;
+  // otherwise the tenant is the natural person being assessed.
+  const payer =
+    tenantPayer.type === 'corporate'
+      ? tenantPayer
+      : landlordPayer.type === 'corporate'
+        ? landlordPayer
+        : tenantPayer;
 
   const instrument = resolveInstrument({
     agreementType: agreement.type,
@@ -166,12 +167,7 @@ export async function loadStampDutyContext(
     total,
   });
 
-  // The authority follows the parties to the instrument, not the person who
-  // advances the payment. A company/individual instrument is administered by
-  // NRS; an individual-to-individual instrument is handled by the relevant
-  // state revenue service.
-  const corporateParty = landlordPayer.type === 'corporate' || tenantPayer.type === 'corporate';
-  const authority = resolveAuthority(state, corporateParty);
+  const authority = resolveAuthority(state, payer.type === 'corporate');
 
   return {
     agreement: {
@@ -202,8 +198,6 @@ export async function loadStampDutyContext(
     authority,
     payer,
     payers: { landlord: landlordPayer, tenant: tenantPayer },
-    liableSide: agreement.type === 'sale' ? 'tenant' : 'tenant',
-    corporateParty,
     identityVerified: {
       landlord: Boolean(landlordIdentity?.verified),
       tenant: Boolean(tenantIdentity?.verified),

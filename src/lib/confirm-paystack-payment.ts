@@ -5,8 +5,6 @@ import { getSystemWalletUserId, type WalletTransactionType } from './wallet-serv
 import { isConfirmedPayment, jsonRecord } from './tenant-payments';
 import { reconcilePaidInvoice } from './invoice-payment';
 import { syncShortletBookingPayment } from './shortlet-bookings';
-import { sendBrandedEmailToUser } from './email/event-delivery';
-import { renderPaymentReceivedEmail } from './email/templates/payment-received';
 
 const chargeSchema = z.object({
   reference: z.string().min(1),
@@ -21,25 +19,17 @@ export async function confirmPaystackPayment(raw: Record<string, unknown>) {
   const result = await prisma.$transaction(
     async (tx) => {
       await tx.$queryRaw`SELECT id FROM transactions WHERE reference = ${charge.reference} FOR UPDATE`;
-      const payment = await tx.transaction.findUnique({
-        where: { reference: charge.reference },
-        include: {
-          payer: { select: { fullName: true } },
-          payee: { select: { id: true, fullName: true, role: true } },
-          agent: { select: { id: true, fullName: true, role: true } },
-          listing: { select: { title: true } },
-        },
-      });
+      const payment = await tx.transaction.findUnique({ where: { reference: charge.reference } });
       if (!payment) throw new Error('Payment has not been recorded yet.');
       if (
         payment.amount !== BigInt(charge.amount) ||
         (payment.currency || 'NGN') !== charge.currency
       )
         throw new Error('Gateway amount or currency mismatch.');
-      if (payment.status === 'refunded') return { id: payment.id, status: payment.status, email: null };
+      if (payment.status === 'refunded') return { id: payment.id, status: payment.status };
       if (isConfirmedPayment(payment.status)) {
         await reconcilePaidInvoice(payment.id, tx);
-        return { id: payment.id, status: payment.status, email: null };
+        return { id: payment.id, status: payment.status };
       }
       const metadata = jsonRecord(raw.metadata);
       const paidAt =
@@ -64,22 +54,6 @@ export async function confirmPaystackPayment(raw: Record<string, unknown>) {
             : {}),
         },
       });
-      if (payment.stampDutyAmount > BigInt(0)) {
-        const duty = await tx.stampDuty.findUnique({
-          where: { escrowTransactionId: payment.id },
-          select: { id: true, amount: true },
-        });
-        if (!duty || Math.round(Number(duty.amount) * 100) !== Number(payment.stampDutyAmount))
-          throw new Error('Stamp-duty escrow link or amount mismatch. Payment was not settled.');
-        await tx.stampDuty.update({
-          where: { id: duty.id },
-          data: {
-            status: 'paid',
-            paidAt,
-            transactionId: charge.reference,
-          },
-        });
-      }
       await reconcilePaidInvoice(payment.id, tx);
 
       const splits: { userId: string; minor: number; type: WalletTransactionType; flow: string }[] =
@@ -118,13 +92,6 @@ export async function confirmPaystackPayment(raw: Record<string, unknown>) {
             minor: Number(payment.platformFee),
             type: 'adjustment',
             flow: 'platform_fee',
-          });
-        if (platform && payment.stampDutyAmount > BigInt(0))
-          splits.push({
-            userId: platform,
-            minor: Number(payment.stampDutyAmount),
-            type: 'adjustment',
-            flow: 'stamp_duty_escrow',
           });
       }
       // Lock wallets in a stable order, avoiding lost updates across unrelated payments.
@@ -169,48 +136,10 @@ export async function confirmPaystackPayment(raw: Record<string, unknown>) {
           data: { transactionId: payment.id, reference: charge.reference, messageKey: "paymentConfirmed" },
         })),
       });
-      const email = payment.payee
-        ? {
-            amount: Number(payment.amount) / 100,
-            payerName: payment.payer?.fullName || 'PropatiBox customer',
-            propertyTitle: payment.listing?.title || payment.description || 'PropatiBox payment',
-            transactionId: payment.id,
-            paymentType: String(payment.type),
-            recipients: [
-              {
-                id: payment.payee.id,
-                name: payment.payee.fullName,
-                role: String(payment.payee.role),
-              },
-              ...(payment.agent
-                ? [{ id: payment.agent.id, name: payment.agent.fullName, role: String(payment.agent.role) }]
-                : []),
-            ],
-          }
-        : null;
-      return { id: payment.id, status, email };
+      return { id: payment.id, status };
     },
     { maxWait: 10000, timeout: 20000 },
   );
   if (isConfirmedPayment(result.status)) await syncShortletBookingPayment(result.id, 'paid');
-  if (result.email) {
-    await Promise.allSettled(
-      result.email.recipients.map((recipient) =>
-        sendBrandedEmailToUser({
-          userId: recipient.id,
-          type: 'payment',
-          email: renderPaymentReceivedEmail({
-            recipientName: recipient.name,
-            amount: result.email!.amount.toLocaleString('en-NG'),
-            payerName: result.email!.payerName,
-            propertyTitle: result.email!.propertyTitle,
-            transactionId: result.email!.transactionId,
-            paymentType: result.email!.paymentType,
-            actionUrl: `/dashboard/${recipient.role}/payments`,
-          }),
-        }),
-      ),
-    );
-  }
   return result;
 }

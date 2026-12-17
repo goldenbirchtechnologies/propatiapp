@@ -5,9 +5,6 @@ import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { canAccessConversation } from '@/lib/conversation-access';
-import { getRoleRedirectPath } from '@/lib/auth';
-import { sendBrandedEmailToUser } from '@/lib/email/event-delivery';
-import { renderMessageReceivedEmail } from '@/lib/email/templates/message-received';
 
 const querySchema = z.object({
   before: z.string().min(1).optional(),
@@ -140,27 +137,6 @@ export async function POST(
           },
         })
       )
-    );
-
-    const recipientAccounts = await prisma.user.findMany({
-      where: { id: { in: recipients } },
-      select: { id: true, fullName: true, role: true },
-    });
-    await Promise.allSettled(
-      recipientAccounts.map((recipient) =>
-        sendBrandedEmailToUser({
-          userId: recipient.id,
-          type: 'message',
-          email: renderMessageReceivedEmail({
-            recipientName: recipient.fullName,
-            senderName: user.fullName,
-            messagePreview: content.substring(0, 240),
-            propertyTitle: (conversation.listing as { title?: string } | null)?.title,
-            conversationId: id,
-            actionUrl: `${getRoleRedirectPath(recipient.role)}/messages?conversationId=${encodeURIComponent(id)}`,
-          }),
-        }),
-      ),
     );
 
     return NextResponse.json({ success: true, data: messageRecord, message: 'Message sent' }, { status: 201 });

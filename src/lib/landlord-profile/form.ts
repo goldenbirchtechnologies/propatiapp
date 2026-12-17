@@ -11,8 +11,7 @@ const text = (value: string): string | null => {
 export function validateSection(
   section: FormSection,
   draft: LandlordProfileValues,
-  documents: LandlordDocumentRow[],
-  identityVerified = false
+  documents: LandlordDocumentRow[]
 ): string | null {
   if (section === 'legal') {
     if (!draft.legalEntityType) return 'Choose how the property is held.';
@@ -75,7 +74,6 @@ export function validateSection(
       profile: draft,
       documents,
       settlement: { linked: false, state: 'missing' },
-      identityVerified,
     }).sections.find((s) => s.sectionId === 'documents')?.missing;
     if (missing?.length) return 'Required: ' + missing.join(', ') + '.';
   }

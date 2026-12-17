@@ -8,30 +8,19 @@ The Prisma models cover providers and explicit capabilities, meter records, assi
 
 Landlords and estate managers can register meters for their own property/estate records, review tenant meter requests, and enter manual opening, closing, or maintenance readings. Manual readings are labelled as such; a closing reading ends that active meter assignment and removes the former tenant's access. Tenants can request meter registration/correction and see only readings on meters actively assigned to them. Agent access is limited to assigned units with unit/tenancy management permission.
 
-Vending, payment, and token delivery have independent persisted statuses. The RemitaConnect adapter now covers prepaid meter validation, prepaid vending, transaction requery, and token retrieval. Customer payment still runs through the existing Paystack checkout and Remita vending only starts after server-side payment verification. Token retrieval is purchaser-only (or admin) and uses AES-256-GCM with `ELECTRICITY_TOKEN_ENCRYPTION_KEY`. The key must be present in server-side deployment secrets before a purchase can be started.
+Vending, payment, and token delivery have independent persisted statuses. Token retrieval is purchaser-only (or admin) and uses AES-256-GCM with `ELECTRICITY_TOKEN_ENCRYPTION_KEY`. The key must be present in server-side deployment secrets before token storage or retrieval is enabled.
 
 ## Provider activation gate
 
-Remita is registered automatically as a connected provider when the RemitaConnect demo host and test secret are configured. The adapter uses only the reviewed prepaid product codes discovered from the Remita electricity catalogue. Remote monitoring remains unavailable because the Remita Vending Bills API does not provide the platform's live balance and readings contract. The Arotob entry remains disconnected until its authorised API/HES documentation, supported meter list, response contract, webhook details, and credentials are available.
+No provider adapter is registered yet. The Arotob entry is displayed as disconnected while its authorised API/HES documentation, confirmed meter and DisCo coverage, response contract, webhook details, and credentials are unavailable. No endpoints or response fields are assumed. Provider records and capabilities stay disconnected/disabled until an implementation has been verified and deployed.
 
-Meter registration remains available as an unverified platform record. A user can validate a registered prepaid meter with Remita, pay through Paystack, and receive the encrypted Remita token in the purchase history. Remote balance, consumption readings, tariff lookup, and low-credit alerts remain unavailable; the dashboards do not show sample readings, simulated purchases, or zero-use values.
+As a result, meter registration is available as an unverified platform record, while meter verification, vending, payment initiation, remote balance, consumption readings, tariff lookup, low-credit alerts, and provider reconciliation remain unavailable. The dashboards label those services as unavailable; they do not show sample readings, generated tokens, simulated purchases, or zero-use values.
 
 ## Extension contract
 
-Implement `ElectricityProviderAdapter` in `src/lib/electricity/providers/types.ts` for each authorised provider. Register an adapter in `src/lib/electricity/providers/registry.ts` only after contract review. Implement only operations and capabilities the contract confirms. Normalize provider responses to the internal types, persist provider references and lifecycle status, and encrypt any delivered token before writing it to `ElectricityTransaction.tokenCiphertext`. The Remita adapter is the first registered implementation.
+Implement `ElectricityProviderAdapter` in `src/lib/electricity/providers/types.ts` for each authorised provider. Register the adapter in `src/lib/electricity/providers/registry.ts` only after contract review. Implement only operations and capabilities the contract confirms. Normalize provider responses to the internal types, persist provider references and lifecycle status, and encrypt any delivered token before writing it to `ElectricityTransaction.tokenCiphertext`.
 
 Payment should call the existing Propatibox payment architecture and verify payment server-side before vending. A timeout must remain ambiguous until the provider transaction is queried; it must not trigger a second vending request. Do not retry an unknown vending result without reconciling the original provider reference.
-
-## Remita vending flow
-
-The flow is exposed through:
-
-- `POST /api/electricity/meters/{id}/validate` — validates a registered prepaid meter against its reviewed DisCo product.
-- `POST /api/electricity/purchases` — initializes Paystack payment for a validated meter and amount.
-- `GET /api/electricity/purchases/verify?reference=…` — verifies the Paystack charge and starts one Remita vend.
-- `POST /api/electricity/transactions/{id}/reconcile` — requeries an ambiguous Remita transaction; it never starts a second vend.
-
-The demo configuration uses `REMITA_BASE_URL=https://api-gateway.remitademo.net`, `REMITA_API_SECRET_KEY`, and the reviewed Remita electricity catalogue. Configure `ELECTRICITY_TOKEN_ENCRYPTION_KEY` and `PAYSTACK_SECRET_KEY` in the server secret store before enabling customer purchases. Live Remita vending remains disabled until the live Connect gateway, merchant approval, and provider coverage have been separately validated.
 
 ## Migration
 

@@ -277,7 +277,3 @@ If a deploy breaks production:
 ---
 
 *PropatiBox Technologies Ltd — propati.ng*
-
-## Legal-integrity and recovery handoff
-
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the PITR restore drill, DNS/TLS evidence requirements, and operational ownership matrix. See [docs/COMPLIANCE_SIGNOFF.md](docs/COMPLIANCE_SIGNOFF.md) for NDPR deletion, legal-hold, CAC, and release sign-off criteria.

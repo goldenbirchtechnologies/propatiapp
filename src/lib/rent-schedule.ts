@@ -1,7 +1,5 @@
 import { prisma } from './prisma';
 import { addDays, addMonths, format } from 'date-fns';
-import { sendBrandedEmailToUser } from './email/event-delivery';
-import { renderRentReminderEmail } from './email/templates/rent-reminder';
 
 export interface RentScheduleEntry {
   agreementId: string;
@@ -140,82 +138,6 @@ export async function updateOverdueRentEntries(): Promise<number> {
   });
 
   return result.count;
-}
-
-/**
- * Send the configured 7/3/1-day, due-today and overdue rent reminders.
- * The bitmask claim makes each reminder idempotent across cron retries.
- */
-export async function sendRentDueReminders(): Promise<number> {
-  const today = format(new Date(), 'yyyy-MM-dd');
-  const horizon = format(addDays(new Date(), 7), 'yyyy-MM-dd');
-  const rows = await prisma.rentSchedule.findMany({
-    where: {
-      dueDate: { lte: horizon },
-      status: { in: ['upcoming', 'overdue'] },
-    },
-    include: {
-      agreement: {
-        select: {
-          id: true,
-          tenant: { select: { id: true, fullName: true } },
-          listing: { select: { title: true } },
-        },
-      },
-    },
-  });
-
-  let sentCount = 0;
-  for (const row of rows) {
-    const daysUntilDue = Math.round(
-      (new Date(`${row.dueDate}T00:00:00Z`).getTime() -
-        new Date(`${today}T00:00:00Z`).getTime()) /
-        86_400_000,
-    );
-    const bit =
-      daysUntilDue >= 7
-        ? 1
-        : daysUntilDue === 3
-          ? 2
-          : daysUntilDue === 1
-            ? 4
-            : daysUntilDue === 0
-              ? 8
-              : 16;
-    const claimed = await prisma.$executeRaw`
-      UPDATE rent_schedule
-      SET reminder_sent = reminder_sent | ${bit}
-      WHERE id = ${row.id} AND (reminder_sent & ${bit}) = 0
-    `;
-    if (claimed !== 1) continue;
-
-    const delivered = await sendBrandedEmailToUser({
-      userId: row.agreement.tenant.id,
-      type: 'rent_due',
-      email: renderRentReminderEmail({
-        tenantName: row.agreement.tenant.fullName,
-        propertyTitle: row.agreement.listing.title,
-        amount: Number(row.amount).toLocaleString('en-NG'),
-        dueDate: row.dueDate,
-        daysUntilDue,
-        agreementId: row.agreement.id,
-      }),
-    });
-
-    // If delivery was disabled or unavailable, leave the reminder eligible for
-    // a later retry after preferences or email configuration are corrected.
-    if (!delivered) {
-      await prisma.$executeRaw`
-        UPDATE rent_schedule
-        SET reminder_sent = reminder_sent & ~${bit}
-        WHERE id = ${row.id}
-      `;
-    } else {
-      sentCount += 1;
-    }
-  }
-
-  return sentCount;
 }
 
 /**

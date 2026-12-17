@@ -9,16 +9,12 @@ type Quote = Awaited<ReturnType<typeof dutyQuote>>;
 const money = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' });
 const states: Record<string, string> = {
   due: 'Ready for assessment',
-  assessment_pending: 'Rev360 assessment requested',
-  assessment_ready: 'Assessment recorded',
   pending: 'Creating reference',
   payment_pending: 'Awaiting payment',
   payment_failed: 'Payment incomplete',
   paid: 'Payment verified',
   issued: 'Certificate attached',
   exempt: 'No duty calculated',
-  exempt_confirmed: 'Exemption recorded',
-  adjudication_pending: 'Exemption adjudication pending',
   review: 'Review required',
 };
 const action =
@@ -59,7 +55,7 @@ export function StampDutyWidget({ agreementId }: { agreementId: string }) {
       if (signal?.aborted) return;
       setQuote(body.data);
       if (op === 'verify' && body.data.status === 'payment_pending')
-        setNote('The gateway has not confirmed payment yet. If you have paid, check again later.');
+        setNote('Remita has not confirmed payment yet. If you have paid, check again later.');
     } catch (e) {
       if (!signal?.aborted) setError(e instanceof Error ? e.message : 'Unable to load stamp duty.');
     } finally {
@@ -123,8 +119,8 @@ export function StampDutyWidget({ agreementId }: { agreementId: string }) {
               ],
               ['Authority', (q.authority === 'FIRS' ? 'NRS' : q.authority) + ' · ' + q.state],
               [
-                q.number ? 'Certificate' : q.assessmentReference ? 'Rev360 assessment' : 'Payer',
-                q.number || q.assessmentReference || q.payer || 'Statutory liable party',
+                q.number ? 'Certificate' : q.rrr ? 'Remita reference (RRR)' : 'Payer',
+                q.number || q.rrr || q.payer || 'Either principal party',
               ],
             ].map(([k, v]) => (
               <div key={k} className="min-w-0">
@@ -156,30 +152,6 @@ export function StampDutyWidget({ agreementId }: { agreementId: string }) {
                 Verify record
               </a>
             </div>
-          ) : q.canAttach ? (
-            <form
-              className="grid gap-3 border-t pt-3"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void run('certificate', new FormData(event.currentTarget));
-              }}
-            >
-              <input type="hidden" name="agreementId" value={agreementId} />
-              <input type="hidden" name="rrr" value={q.rrr || ''} />
-              <p>Attach the official NRS Rev360 certificate after the assessment has been settled through its wallet or supported gateway.</p>
-              <label>
-                Authority certificate or exemption reference
-                <input className="mt-1 block w-full rounded-md border bg-transparent p-2" name="number" required maxLength={80} />
-              </label>
-              <label>
-                Official authority PDF (up to 5 MB)
-                <input className="mt-1 block max-w-full" name="file" type="file" accept="application/pdf" required />
-              </label>
-              <label>
-                <input name="confirmed" type="checkbox" value="yes" required /> I verified this document with the authority and matched the payer ({q.payer}), agreement, assessment reference and amount.
-              </label>
-              <button className={action} disabled={busy}>Attach verified authority certificate</button>
-            </form>
           ) : q.status === 'paid' ? (
             <>
               <p>
@@ -235,19 +207,17 @@ export function StampDutyWidget({ agreementId }: { agreementId: string }) {
             <>
               <p>
                 {q.canPay
-                  ? q.assessmentReference
-                    ? 'Settle the official NRS Rev360 assessment via its wallet or the gateway shown on the assessment. Remita is only a payment rail where the assessment offers it.'
-                    : 'Open NRS Rev360 to file the executed agreement and generate the official assessment. PropatiBox will not create a standalone Remita bill.'
+                  ? q.rrr
+                    ? 'Use the RRR above to pay an existing invoice on Remita. If already paid, check the status before retrying.'
+                    : 'Review the amount, authority and your details before creating a payment reference in your name.'
                   : 'The principal parties can arrange payment. Refresh to check progress.'}
               </p>
               <div className="flex flex-wrap gap-2">
-                {q.canRequestAssessment && (
+                {q.canPay && !q.rrr && (
                   <button className={action} disabled={busy} onClick={() => run('initiate')}>
-                    Start NRS Rev360 assessment
+                    Create Remita reference
                   </button>
                 )}
-                {q.assessmentUrl && <a className={action} href={q.assessmentUrl} target="_blank" rel="noreferrer">Open Rev360 <ArrowUpRight size={15} /></a>}
-                {q.assessmentReference && <button className={action} type="button" onClick={async () => { try { await navigator.clipboard.writeText(q.assessmentReference!); setNote('Assessment reference copied.'); } catch { setNote('Select and copy the assessment reference above.'); } }}>Copy assessment reference</button>}
                 {q.paymentUrl && q.rrr && (
                   <button
                     className={action}
@@ -266,7 +236,7 @@ export function StampDutyWidget({ agreementId }: { agreementId: string }) {
                 )}
                 {q.paymentUrl && (
                   <a className={action} href={q.paymentUrl} target="_blank" rel="noreferrer">
-                    Settle via Remita <ArrowUpRight size={15} />
+                    Pay via Remita <ArrowUpRight size={15} />
                   </a>
                 )}
                 {q.mode === 'sandbox' && q.canPay && q.rrr && (
@@ -280,58 +250,10 @@ export function StampDutyWidget({ agreementId }: { agreementId: string }) {
                   </button>
                 )}
               </div>
-              {q.canRecordAssessment && (q.status === 'assessment_pending' || q.status === 'assessment_ready') && (
-                <form
-                  className="grid gap-3 border-t pt-3"
-                  onSubmit={async (event) => {
-                    event.preventDefault();
-                    setBusy(true);
-                    setError('');
-                    const form = new FormData(event.currentTarget);
-                    try {
-                      const response = await fetch('/api/stamp-duty/assessment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ agreementId, assessmentReference: String(form.get('assessmentReference') || ''), rrr: String(form.get('rrr') || '') || undefined }) });
-                      const result = await response.json();
-                      if (!response.ok) throw Error(result.error || 'Could not record the Rev360 assessment.');
-                      setQuote(result.data);
-                      setNote('Official assessment recorded. Settle it through the authority wallet or offered gateway.');
-                    } catch (e) { setError(e instanceof Error ? e.message : 'Could not record the assessment.'); } finally { setBusy(false); }
-                  }}
-                >
-                  <label>Official NRS Rev360 assessment reference<input className="mt-1 block w-full rounded-md border bg-transparent p-2" name="assessmentReference" required maxLength={80} /></label>
-                  <label>Remita RRR, only if Rev360 offered Remita for this assessment<input className="mt-1 block w-full rounded-md border bg-transparent p-2" name="rrr" inputMode="numeric" maxLength={12} /></label>
-                  <button className={action} disabled={busy}>Save assessment reference</button>
-                </form>
-              )}
               {note && <p role="status">{note}</p>}
             </>
           ) : (
-            <>
-              <p>No stamp duty is calculated under the configured threshold. The executed agreement still retains its signature and evidence trail.</p>
-              {q.exemptionReason && <p className="text-xs text-zinc-600 dark:text-zinc-400">{q.exemptionReason}</p>}
-              {q.adjudicationReference && <p>Adjudication reference: <strong>{q.adjudicationReference}</strong></p>}
-              {q.status === 'adjudication_pending' && !q.canConfirmAdjudication && <p>Optional exemption adjudication is awaiting authority confirmation.</p>}
-              {q.canRequestAdjudication && <button className={action} disabled={busy} onClick={async () => { setBusy(true); try { const res = await fetch('/api/stamp-duty/adjudication', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ agreementId }) }); const body = await res.json(); if (!res.ok) throw Error(body.error || 'Unable to request adjudication.'); setQuote(body.data); setNote('Optional NRS Rev360 exemption adjudication requested.'); } catch (e) { setError(e instanceof Error ? e.message : 'Unable to request adjudication.'); } finally { setBusy(false); } }}>Request optional exemption adjudication</button>}
-              {q.canConfirmAdjudication && (
-                <form
-                  className="grid gap-3 border-t pt-3"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void run('adjudication', new FormData(event.currentTarget));
-                  }}
-                >
-                  <input type="hidden" name="agreementId" value={agreementId} />
-                  <label>
-                    Official exemption or nominal-stamp reference
-                    <input className="mt-1 block w-full rounded-md border bg-transparent p-2" name="reference" required maxLength={80} />
-                  </label>
-                  <label>
-                    Authority adjudication PDF (optional, up to 5 MB)
-                    <input className="mt-1 block max-w-full" name="file" type="file" accept="application/pdf" />
-                  </label>
-                  <button className={action} disabled={busy}>Confirm exemption adjudication</button>
-                </form>
-              )}
-            </>
+            <p>No payment is due under the configured assessment rules.</p>
           )}
         </>
       )}

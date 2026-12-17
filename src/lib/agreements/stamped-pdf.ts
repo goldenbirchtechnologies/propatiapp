@@ -83,7 +83,7 @@ export async function stampedPdf(
   const lines = [
     ['Remitting authority', record.authority],
     ['Certificate number', record.number],
-    ['Assessment / payment reference', record.rrr],
+    ['Remita reference', record.rrr],
     ['Amount', 'NGN ' + record.amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })],
     ['Payment verified', record.paidAt.toISOString().slice(0, 10)],
   ];

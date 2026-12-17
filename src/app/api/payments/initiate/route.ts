@@ -8,7 +8,6 @@ import { collectionFees } from '@/lib/collection-fees';
 import { TransactionType } from '@prisma/client';
 import { notificationService } from '@/lib/notification-service';
 import { randomBytes } from 'crypto';
-import { loadStampDutyContext } from '@/lib/stamp-duty-assessment';
 
 export async function POST(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -90,25 +89,6 @@ export async function POST(request: NextRequest) {
     }
 
     const amountKobo = Math.round(validated.amount * 100);
-    const includeStampDuty = Boolean(agreement && validated.type === 'rent' && validated.metadata?.includeStampDuty !== 'false');
-    let stampDutyKobo = 0;
-    let stampDutyAssessmentReference: string | null = null;
-    if (includeStampDuty && agreement && validated.type === 'rent') {
-      const quote = await loadStampDutyContext(agreement.id);
-      stampDutyKobo = Math.round(quote?.assessment.amount ? quote.assessment.amount * 100 : 0);
-      if (stampDutyKobo > 0) {
-        const duty = await prisma.stampDuty.findUnique({ where: { agreementId: agreement.id }, select: { assessmentReference: true, remitaRrr: true, status: true } });
-        if (duty?.status === 'paid' || duty?.status === 'issued') {
-          // The authority charge was already settled outside this checkout.
-          // Do not collect it a second time as part of move-in escrow.
-          stampDutyKobo = 0;
-        } else if (duty?.status === 'payment_pending' && duty.remitaRrr) {
-          return NextResponse.json({ error: 'This assessment is already awaiting settlement through its Remita RRR. Do not bundle it into a second checkout.' }, { status: 409 });
-        } else if (!duty?.assessmentReference || duty.status !== 'assessment_ready')
-          return NextResponse.json({ error: 'Record the official NRS Rev360 assessment before adding stamp duty to move-in escrow.' }, { status: 409 });
-        else stampDutyAssessmentReference = duty.assessmentReference;
-      }
-    }
     const bookingId = validated.type === 'short_let' ? validated.metadata?.bookingId : undefined;
     if (validated.type === 'short_let' && !bookingId) {
       return NextResponse.json(
@@ -155,8 +135,7 @@ export async function POST(request: NextRequest) {
         validated.type === 'caution'
           ? listing.cautionDeposit
           : (agreement?.rentAmount ?? listing.price);
-      const expectedTotal = Math.round(Number(expected) * 100) + (validated.type === 'rent' ? stampDutyKobo : 0);
-      if (amountKobo !== expectedTotal)
+      if (amountKobo !== Math.round(Number(expected) * 100))
         return NextResponse.json(
           {
             error:
@@ -218,7 +197,6 @@ export async function POST(request: NextRequest) {
     // /dashboard/payments/callback path has no route and 404s after checkout.
     const roleSlug = user.role === 'estate_manager' ? 'estate-manager' : user.role;
     const callbackUrl = `${getAppUrl()}/dashboard/${roleSlug}/payments/callback?reference=${reference}`;
-    const payeeAmountKobo = Math.max(0, fees.payeeAmount - stampDutyKobo);
     const paystackResponse = await paystack.initializePayment({
       email: payerEmail,
       amount: amountKobo,
@@ -245,7 +223,6 @@ export async function POST(request: NextRequest) {
         ],
 
         ...(bookingId ? { bookingId } : {}),
-        ...(stampDutyKobo ? { stampDutyEscrow: true, stampDutyAmount: stampDutyKobo / 100, stampDutyAssessmentReference } : {}),
       },
       channels: ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'],
     });
@@ -270,14 +247,9 @@ export async function POST(request: NextRequest) {
             amount: BigInt(amountKobo),
             platformFee: BigInt(fees.platformFee),
             agentCommission: BigInt(fees.agentCommission),
-            payeeAmount: BigInt(payeeAmountKobo),
+            payeeAmount: BigInt(fees.payeeAmount),
             description: validated.metadata?.description || `Payment for ${listing.title}`,
-            stampDutyAmount: BigInt(stampDutyKobo),
-            lineItems: {
-              rent: validated.type === 'rent' ? Number(agreement?.rentAmount ?? listing.price) : 0,
-              stampDuty: stampDutyKobo / 100,
-            },
-            paystackData: { fees, ...(bookingId ? { bookingId } : {}), ...(stampDutyKobo ? { stampDutyEscrow: true, stampDutyAssessmentReference } : {}) },
+            paystackData: { fees, ...(bookingId ? { bookingId } : {}) },
           },
           include: {
             listing: { select: { id: true, title: true, area: true } },
@@ -332,12 +304,6 @@ export async function POST(request: NextRequest) {
               where: { id: agreementId },
               data: { transactions: { connect: { id: newTransaction.id } } },
             });
-            if (stampDutyKobo) {
-              await tx.stampDuty.update({
-                where: { agreementId },
-                data: { escrowTransactionId: newTransaction.id },
-              });
-            }
           }
         }
 

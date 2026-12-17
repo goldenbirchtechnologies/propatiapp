@@ -1,7 +1,5 @@
 'use client';
 
-/* global window, document, requestAnimationFrame, cancelAnimationFrame, ResizeObserver, IntersectionObserver */
-
 import { useEffect, useRef, useState } from 'react';
 import './Topography.css';
 

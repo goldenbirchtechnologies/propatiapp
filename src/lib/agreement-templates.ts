@@ -204,7 +204,6 @@ function signatureBlock(landlordName: string, tenantName: string): string {
 <div class="signature-block">
   <h2>SIGNATURES</h2>
   <p style="font-size:13px;color:#4b5563;">By signing below, the parties confirm they have read, understood, and agree to be bound by the terms of this agreement.</p>
-  <p style="font-size:13px;color:#4b5563;"><strong>Electronic-signature consent:</strong> Each party expressly consents to sign this agreement electronically and in counterparts, confirms that the electronic signature is intended to authenticate that party’s execution, and agrees that the signature record, identity verification, timestamps, document hash and audit trail may be relied upon as evidence of execution, subject to applicable Nigerian law.</p>
   <div class="signature-row">
     <div class="signature-box">
       <div class="signature-line">

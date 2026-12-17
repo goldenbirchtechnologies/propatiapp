@@ -428,8 +428,13 @@ export const verifyPaymentSchema = z.object({
 });
 
 export const releaseEscrowSchema = z.object({
-  releaseTo: z.enum(['payee', 'split']),
-}).strict();
+  accountName: z.string().min(2, 'Account name is required'),
+  accountNumber: z.string().regex(/^\d{10}$/, 'Account number must be 10 digits'),
+  bankCode: z.string().min(3, 'Bank code is required'),
+  amount: z.number().positive().optional(),
+  transferType: z.enum(['payee_only', 'split', 'refund_payer']).default('payee_only'),
+  reason: z.string().min(5, 'Reason is required').optional(),
+});
 
 export const transactionFiltersSchema = paginationSchema.extend({
   userId: uuidSchema.optional(),
@@ -514,7 +519,6 @@ export const signAgreementSchema = z.object({
   method: z.enum(['type','draw','upload']),
   hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
   consentGiven: z.literal(true),
-  verificationId: z.string().cuid(),
 });
 
 // Message schemas (Phase E: Messaging System)

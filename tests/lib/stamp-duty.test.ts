@@ -8,17 +8,24 @@ import {
 } from '@/lib/stamp-duty';
 
 describe('stamp-duty', () => {
-  it('returns 0 for rent at threshold', () => {
-    expect(calculateStampDuty(10_000)).toBe(0);
+  it('exempts residential annual value below ₦10m', () => {
+    expect(calculateStampDuty(9_999_999)).toBe(0);
   });
 
-  it('returns min ₦500', () => {
-    expect(calculateStampDuty(11_000)).toBe(500);
+  it('charges 0.78% at the ₦10m threshold', () => {
+    expect(calculateStampDuty(10_000_000)).toBe(78_000);
   });
 
-  it('rounds computed 0.78%', () => {
-    expect(calculateStampDuty(100_000)).toBeCloseTo(780);
-    expect(calculateStampDuty(500_000)).toBeCloseTo(3900);
+  it('charges 0.78% above the residential threshold', () => {
+    expect(calculateStampDuty(15_000_000)).toBe(117_000);
+  });
+
+  it('uses 3% for a lease above seven years', () => {
+    expect(assessStampDuty({ instrument: 'residential_tenancy', annualRent: 15_000_000, leaseTermMonths: 85 }).amount).toBe(450_000);
+  });
+
+  it('keeps a sale conveyance at ₦10m exempt', () => {
+    expect(assessStampDuty({ instrument: 'sale_conveyance', annualRent: 10_000_000, total: 10_000_000, leaseTermMonths: 1 }).amount).toBe(0);
   });
 });
 

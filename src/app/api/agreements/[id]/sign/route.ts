@@ -20,13 +20,20 @@ import {
 import { stampPdf } from '@/lib/agreements/signing-pdf';
 import {
   consentText,
+  consentVersion,
   normalizeName,
   SigningError,
   type SigningState,
 } from '@/lib/agreements/signing';
+import {
+  consumeAgreementSignatureVerification,
+} from '@/lib/agreement-signature-verification';
+import { appendAgreementAuditEvent } from '@/lib/agreement-audit';
 import { createRentScheduleEntries } from '@/lib/rent-schedule';
 import { findAgreementType, stringFrom } from '@/lib/agreements/catalog';
 import { getRoleRedirectPath } from '@/lib/auth';
+import { sendBrandedEmailToUser } from '@/lib/email/event-delivery';
+import { renderAgreementSignedEmail } from '@/lib/email/templates/agreement-signed';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -54,6 +61,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       fields: file.fields,
       actions,
       canSign,
+      verificationRequired: canSign,
       complete,
       canConfigure,
     };
@@ -137,7 +145,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const parsed = signAgreementSchema.safeParse(await request.json());
     if (!parsed.success)
       throw new SigningError('Review the agreement, add your signature and confirm consent.');
-    const { hash, signature, method } = parsed.data;
+    const { hash, signature, method, verificationId } = parsed.data;
     const ctx = await signingContext(id, user);
     const { a, workflow, index, signers, vars } = ctx;
     if (index < 0) throw new SigningError('You are not a named signer.', 403);
@@ -200,6 +208,12 @@ export async function POST(request: NextRequest, { params }: Params) {
           where: { agreementId: id, currentHash: hash },
           data: { current: bytes, currentHash: nextHash },
         });
+        const verification = await consumeAgreementSignatureVerification(tx, {
+          agreementId: id,
+          signerId: user.id,
+          verificationId,
+          documentHash: hash,
+        });
         await tx.agreement.update({
           where: { id, updatedAt: a.updatedAt, status: a.status, lockStatus: 'mutable' },
           data: {
@@ -234,11 +248,50 @@ export async function POST(request: NextRequest, { params }: Params) {
             ipAddress: ip,
             userAgent: request.headers.get('user-agent')?.slice(0, 500),
             consentText: consentText + ' (' + method + ')',
+            consentVersion,
             documentHash: hash,
             bindingHash,
             checksum: nextHash,
+            verificationMethod: 'otp',
+            verificationChannel: verification.channel,
+            verificationDestination: verification.destination,
+            verificationId: verification.id,
+            verifiedAt: verification.verifiedAt,
           },
         });
+        await appendAgreementAuditEvent(tx, {
+          agreementId: id,
+          actorId: user.id,
+          action: 'agreement_signed',
+          payload: {
+            signerName: signer.name,
+            signerEmail: signer.email,
+            role,
+            method,
+            consentText,
+            consentVersion,
+            documentHash: hash,
+            signedPdfHash: nextHash,
+            bindingHash,
+            verificationId: verification.id,
+          },
+          ipAddress: ip,
+          userAgent: request.headers.get('user-agent')?.slice(0, 500) ?? null,
+        });
+        if (complete) {
+          await appendAgreementAuditEvent(tx, {
+            agreementId: id,
+            actorId: user.id,
+            action: 'agreement_finalized',
+            payload: { pdfContentHash: nextHash, integrityChainHash: computeAgreementIntegrityChain(
+              [...a.signatures.map((s) => s.bindingHash || ''), bindingHash],
+              nextHash,
+              signedAt
+            ) },
+            ipAddress: ip,
+            userAgent: request.headers.get('user-agent')?.slice(0, 500) ?? null,
+          });
+        }
         const recipients = await tx.user.findMany({
           where: {
             id: {
@@ -269,6 +322,38 @@ export async function POST(request: NextRequest, { params }: Params) {
       },
       { timeout: 20000 }
     );
+
+    const recipientIds = Array.from(
+      new Set(
+        [
+          ...signers
+            .filter((candidate) => candidate.status !== 'not_invited')
+            .map((candidate) => candidate.id),
+          a.agentId,
+        ].filter((recipientId): recipientId is string => !!recipientId && recipientId !== user.id),
+      ),
+    );
+    const emailRecipients = await prisma.user.findMany({
+      where: { id: { in: recipientIds } },
+      select: { id: true, role: true, fullName: true },
+    });
+    await Promise.allSettled(
+      emailRecipients.map((recipient) =>
+        sendBrandedEmailToUser({
+          userId: recipient.id,
+          type: 'agreement',
+          email: renderAgreementSignedEmail({
+            recipientName: recipient.fullName,
+            signerName: signer.name,
+            propertyTitle: a.listing.title,
+            agreementId: id,
+            fullySignedNow: complete,
+            actionUrl: `${getRoleRedirectPath(recipient.role)}/agreements/${id}/sign`,
+          }),
+        }),
+      ),
+    );
+
     const type = findAgreementType(stringFrom(vars.agreementTypeId));
     if (
       complete &&

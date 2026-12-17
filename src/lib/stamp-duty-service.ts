@@ -4,12 +4,12 @@ import { Prisma, type StampDuty } from '@prisma/client';
 import type { AuthenticatedRequest } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { sha256Hex } from '@/lib/legal-hash';
+import { appendAgreementAuditEvent } from '@/lib/agreement-audit';
 import { signingContext, signingFile } from './agreements/signing-service';
 import { SigningError } from './agreements/signing';
 import { proofKey, sampleCertificate, stampedPdf } from './agreements/stamped-pdf';
 import { loadStampDutyContext } from './stamp-duty-assessment';
 import {
-  initiateStampDutyPayment,
   paymentMode,
   paymentUrl,
   verifyStampDutyPayment,
@@ -63,36 +63,27 @@ async function context(id: string, user: User) {
       : mode === 'connect-demo'
         ? connectService(quote.authority.authority, quote.agreement.jurisdictionState)
         : quote.authority.serviceTypeId;
-  // NRS circular 2026/04, schedule items 15 and 22. The project estimate
-  // cannot determine statutory exemptions or the long-lease band.
-  const { instrument, annualRent, leaseTermMonths } = quote.assessment;
-  const reviewLive =
-    mode === 'live' &&
-    (instrument === 'sale_conveyance'
-      ? annualRent <= 10_000_000
-      : instrument === 'short_let' || annualRent < 1_000_000 || leaseTermMonths > 84);
+  const mismatch =
+    duty &&
+    (!e ||
+      duty.agreementPdfHash !== a.pdfContentHash ||
+      (!!duty.remitaRrr && duty.remitaRrr !== e.rrr));
   const issue =
-    duty && (!e || duty.agreementPdfHash !== a.pdfContentHash || duty.remitaRrr !== e.rrr)
+    mismatch
       ? 'This existing payment needs reconciliation. Contact support before paying again.'
       : duty?.status === 'issued' || duty?.status === 'paid'
         ? null
-        : e && e.mode !== mode
-          ? 'The original payment channel is unavailable. Contact support.'
-          : duty?.remitaRrr
-            ? null
-            : a.status !== 'fully_signed'
-              ? 'This agreement is no longer active.'
-              : reviewLive || !supported.includes(String(ctx.vars.agreementTypeId || a.type))
-                ? 'This instrument requires an individual assessment.'
-                : !quote.assessment.taxableAmount || !a.listing.state
-                  ? 'Check the property, amount and payment period before assessment.'
-                  : !quote.assessment.amount
-                    ? null
-                    : !mode || !serviceId
-                      ? mode === 'connect-demo'
-                        ? 'No reviewed RemitaConnect stamp duty product is configured for this authority.'
-                        : 'Remita is not configured for this authority.'
-                      : null;
+        : ['exempt', 'exempt_confirmed', 'assessment_pending', 'assessment_ready', 'payment_pending', 'adjudication_pending'].includes(String(duty?.status))
+          ? null
+          : a.status !== 'fully_signed'
+            ? 'This agreement is no longer active.'
+            : !supported.includes(String(ctx.vars.agreementTypeId || a.type))
+              ? 'This instrument requires an individual assessment.'
+              : !quote.assessment.taxableAmount || !a.listing.state
+                ? 'Check the property, amount and payment period before assessment.'
+                : !quote.assessment.amount
+                  ? null
+                  : null;
   return { ctx, quote, duty, e, side, mode, serviceId, issue };
 }
 
@@ -102,13 +93,10 @@ export async function dutyQuote(id: string, user: User) {
   const paid = duty?.status === 'paid' || duty?.status === 'issued';
   const rrr = e?.rrr;
   const canPay =
-    !!side && (!e || e.payerId === user.id) && !issue && !paid && !!quote.assessment.amount;
+    !!side && (!e || e.payerId === user.id || !!e.rrr) && !issue && !paid && !!quote.assessment.amount;
   const channel = e?.mode ?? mode;
   return {
-    status:
-      issue && duty && !e
-        ? 'review'
-        : (duty?.status ?? (quote.assessment.amount ? 'due' : 'exempt')),
+    status: issue && duty && !e ? 'review' : (duty?.status ?? (quote.assessment.amount ? 'due' : 'exempt')),
     amount: Number(duty?.amount ?? quote.assessment.amount),
     rate: Number(duty?.rate ?? quote.assessment.rate),
     taxableAmount: Number(duty?.taxableAmount ?? quote.assessment.taxableAmount),
@@ -117,14 +105,31 @@ export async function dutyQuote(id: string, user: User) {
     months: duty?.leaseTermMonths ?? quote.assessment.leaseTermMonths,
     authority: duty?.authority ?? quote.authority.authority,
     state: duty?.authorityState ?? quote.agreement.jurisdictionState,
-    payer: duty?.payerName ?? (side ? quote.payers[side].name : null),
+    payer: duty?.payerName ?? quote.payer.name,
+    liableParty: quote.liableSide,
+    paidBy: e?.payerId ?? null,
+    corporateParty: quote.corporateParty,
+    assessmentPortal: duty?.assessmentPortal ?? 'nrs_rev360',
+    assessmentReference: duty?.assessmentReference ?? null,
+    assessmentUrl: duty?.assessmentUrl ?? process.env.NRS_REV360_URL ?? null,
+    adjudicationReference: duty?.adjudicationReference ?? null,
+    exemptionReason: duty?.exemptionReason ?? (quote.assessment.amount ? null : 'Annual value is below the configured statutory threshold.'),
     mode: channel,
     issue,
     canPay,
+    canRequestAssessment: canPay && !duty?.assessmentReference && duty?.status !== 'assessment_pending',
+    canRecordAssessment: !!side && !issue && !paid && !!quote.assessment.amount,
+    canRequestAdjudication:
+      !!side &&
+      !issue &&
+      !quote.assessment.amount &&
+      duty?.status !== 'exempt_confirmed' &&
+      duty?.status !== 'adjudication_pending',
+    canConfirmAdjudication: admin && !issue && duty?.status === 'adjudication_pending',
     rrr: side || admin ? rrr : null,
     paymentUrl: canPay && rrr ? paymentUrl(rrr) : null,
     canVerify: !!rrr && !issue && !paid && (admin || !!side),
-    canAttach: admin && !issue && duty?.status === 'paid' && channel === 'live',
+    canAttach: admin && !issue && ['assessment_ready', 'payment_pending', 'paid'].includes(String(duty?.status)),
     canFinish: !!e && !issue && duty?.status === 'paid' && channel !== 'live' && (admin || !!side),
     number: !issue ? duty?.certificateNumber : null,
     proof: !issue ? e?.proofKey : null,
@@ -138,90 +143,157 @@ export async function beginDuty(
   expectedAmount: number,
   expectedHash: string
 ) {
-  const { ctx, quote, duty, e, side, mode, serviceId, issue } = await context(id, user);
-  if (!side || (e && user.id !== e.payerId))
-    throw new SigningError('Only the paying party may start this payment.', 403);
+  return requestAssessment(id, user, expectedAmount, expectedHash);
+}
+
+/** Create a Rev360 assessment task. This never creates a standalone Remita bill. */
+export async function requestAssessment(id: string, user: User, expectedAmount: number, expectedHash: string) {
+  const { ctx, quote, duty, side, issue } = await context(id, user);
+  if (!side) throw new SigningError('Only a principal party can request an assessment.', 403);
   if (issue) throw new SigningError(issue, 409);
-  if (!mode || !serviceId || !quote.assessment.amount || duty?.paidAt)
-    throw new SigningError('No duty is payable.', 409);
+  if (!quote.assessment.amount) throw new SigningError('No duty is payable under the current assessment.', 409);
   const file = await signingFile(ctx);
-  const { amount, instrument, rate, taxableAmount, basis, leaseTermMonths, annualRent } =
-    quote.assessment;
-  if (
-    file.currentHash !== ctx.a.pdfContentHash ||
-    expectedHash !== file.currentHash ||
-    expectedAmount !== amount
-  )
+  if (file.currentHash !== ctx.a.pdfContentHash || expectedHash !== file.currentHash || expectedAmount !== quote.assessment.amount)
     throw new SigningError('The quote or signed document changed. Refresh and review it.', 409);
-  if (e?.rrr) return;
-  const payer = quote.payers[side];
-  if (
-    e &&
-    (e.serviceId !== serviceId || Number(duty?.amount) !== amount || duty?.payerName !== payer.name)
-  )
-    throw new SigningError('The pending order requires reconciliation.', 409);
-  // Persist one stable order before contacting the gateway. Concurrent requests
-  // compete for the unique agreement row, and retries reuse the order.
-  const orderId = e?.orderId ?? randomUUID().replace(/-/g, '').slice(0, 24);
-  const record =
-    duty ??
-    (await prisma.stampDuty.create({
+  if (duty?.assessmentReference || duty?.status === 'assessment_pending') return;
+  const orderId = 'REV360-' + randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase();
+  if (!duty) {
+    await prisma.stampDuty.create({
       data: {
         agreementId: id,
-        amount,
-        instrument,
-        rate,
-        taxableAmount,
-        basis,
-        leaseTermMonths,
+        amount: quote.assessment.amount,
+        instrument: quote.assessment.instrument,
+        rate: quote.assessment.rate,
+        taxableAmount: quote.assessment.taxableAmount,
+        basis: quote.assessment.basis,
+        leaseTermMonths: quote.assessment.leaseTermMonths,
         authority: quote.authority.authority,
         authorityState: quote.agreement.jurisdictionState,
-        payerType: payer.type,
-        payerName: payer.name,
-        payerRcNumber: payer.rcNumber,
+        payerType: quote.payer.type,
+        payerName: quote.payer.name,
+        payerRcNumber: quote.payer.rcNumber,
         agreementPdfHash: file.currentHash,
-        evidence: { create: { mode, orderId, payerId: user.id, serviceId } },
+        assessmentPortal: 'nrs_rev360',
+        assessmentUrl: process.env.NRS_REV360_URL || null,
+        status: 'assessment_pending',
+        evidence: { create: { mode: 'nrs_rev360', orderId, payerId: user.id, serviceId: 'rev360' } },
       },
-    }));
-  if (duty) {
-    const lock = await prisma.stampDuty.updateMany({
-      where: {
-        id: duty.id,
-        remitaRrr: null,
-        OR: [
-          { status: 'payment_failed' },
-          { status: 'pending', updatedAt: { lt: new Date(Date.now() - 60000) } },
-        ],
+    });
+  } else {
+    await prisma.$transaction([
+      prisma.stampDuty.update({ where: { id: duty.id }, data: { status: 'assessment_pending', assessmentPortal: 'nrs_rev360', assessmentUrl: process.env.NRS_REV360_URL || null } }),
+      prisma.stampDutyEvidence.upsert({
+        where: { stampDutyId: duty.id },
+        update: { mode: 'nrs_rev360', payerId: user.id, serviceId: 'rev360' },
+        create: { stampDutyId: duty.id, mode: 'nrs_rev360', orderId, payerId: user.id, serviceId: 'rev360' },
+      }),
+    ]);
+  }
+  await appendAgreementAuditEvent(prisma, {
+    agreementId: id,
+    actorId: user.id,
+    action: 'stamp_duty_assessment_requested',
+    payload: { portal: 'nrs_rev360', amount: quote.assessment.amount, authority: quote.authority.authority, payer: quote.payer.name },
+  });
+}
+
+export async function recordAssessment(id: string, user: User, reference: string, rrr?: string | null) {
+  const { ctx, quote, duty, side, issue } = await context(id, user);
+  if (!side && user.role !== 'admin') throw new SigningError('Only a principal party or administrator can record an assessment.', 403);
+  if (issue) throw new SigningError(issue, 409);
+  if (!quote.assessment.amount) throw new SigningError('This agreement is exempt; request an optional adjudication instead.', 409);
+  if (!/^[A-Za-z0-9][A-Za-z0-9./_-]{2,79}$/.test(reference)) throw new SigningError('Enter the official NRS Rev360 assessment reference.');
+  if (rrr && !/^\d{12}$/.test(rrr)) throw new SigningError('Enter a valid Remita RRR, if Remita was offered for this assessment.');
+  const file = await signingFile(ctx);
+  const orderId = duty?.evidence?.orderId ?? 'REV360-' + randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase();
+  const paymentModeForAssessment = rrr ? (paymentMode() || 'external') : 'nrs_rev360';
+  if (!duty) {
+    await prisma.stampDuty.create({
+      data: {
+        agreementId: id,
+        amount: quote.assessment.amount,
+        instrument: quote.assessment.instrument,
+        rate: quote.assessment.rate,
+        taxableAmount: quote.assessment.taxableAmount,
+        basis: quote.assessment.basis,
+        leaseTermMonths: quote.assessment.leaseTermMonths,
+        authority: quote.authority.authority,
+        authorityState: quote.agreement.jurisdictionState,
+        payerType: quote.payer.type,
+        payerName: quote.payer.name,
+        payerRcNumber: quote.payer.rcNumber,
+        agreementPdfHash: file.currentHash,
+        assessmentPortal: 'nrs_rev360',
+        assessmentReference: reference,
+        assessmentUrl: process.env.NRS_REV360_URL || null,
+        remitaRrr: rrr || null,
+        status: rrr ? 'payment_pending' : 'assessment_ready',
+        evidence: { create: { mode: paymentModeForAssessment, orderId, payerId: user.id, serviceId: 'rev360', rrr: rrr || undefined } },
       },
-      data: { status: 'pending' },
     });
-    if (!lock.count) throw new SigningError('An order is being created. Refresh shortly.', 409);
+  } else {
+    await prisma.$transaction([
+      prisma.stampDuty.update({ where: { id }, data: { assessmentReference: reference, remitaRrr: rrr || null, status: rrr ? 'payment_pending' : 'assessment_ready' } }),
+      prisma.stampDutyEvidence.upsert({
+        where: { stampDutyId: duty.id },
+        update: { mode: paymentModeForAssessment, rrr: rrr || null },
+        create: { stampDutyId: duty.id, mode: paymentModeForAssessment, orderId, payerId: user.id, serviceId: 'rev360', rrr: rrr || undefined },
+      }),
+    ]);
   }
-  try {
-    const { rrr } = await initiateStampDutyPayment({
-      agreementId: id,
-      orderId,
-      amount,
-      serviceTypeId: serviceId,
-      payerName: payer.name,
-      payerEmail: payer.email,
-      payerPhone: payer.phone,
-      propertyAddress: quote.propertyAddress,
-      landlordName: quote.agreement.landlord.fullName,
-      tenantName: quote.agreement.tenant.fullName,
-      annualRent,
+  await appendAgreementAuditEvent(prisma, { agreementId: id, actorId: user.id, action: 'stamp_duty_assessment_recorded', payload: { assessmentReference: reference, rrr: rrr || null, paymentMode: paymentModeForAssessment } });
+}
+
+export async function requestExemptAdjudication(id: string, user: User) {
+  const { ctx, quote, duty, side, issue } = await context(id, user);
+  if (!side) throw new SigningError('Only a principal party can request adjudication.', 403);
+  if (issue) throw new SigningError(issue, 409);
+  if (quote.assessment.amount > 0) throw new SigningError('This agreement is chargeable; use the Rev360 assessment workflow.', 409);
+  if (duty?.status === 'exempt_confirmed') return;
+  const file = await signingFile(ctx);
+  const orderId = duty?.evidence?.orderId ?? 'EXEMPT-' + randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase();
+  if (!duty) {
+    await prisma.stampDuty.create({
+      data: {
+        agreementId: id,
+        amount: 0,
+        instrument: quote.assessment.instrument,
+        rate: quote.assessment.rate,
+        taxableAmount: quote.assessment.taxableAmount,
+        basis: quote.assessment.basis,
+        leaseTermMonths: quote.assessment.leaseTermMonths,
+        authority: quote.authority.authority,
+        authorityState: quote.agreement.jurisdictionState,
+        payerType: quote.payer.type,
+        payerName: quote.payer.name,
+        payerRcNumber: quote.payer.rcNumber,
+        agreementPdfHash: file.currentHash,
+        assessmentPortal: 'nrs_rev360',
+        exemptionReason: 'Annual value is below the configured statutory threshold.',
+        adjudicationRequestedAt: new Date(),
+        status: 'adjudication_pending',
+        evidence: { create: { mode: 'nrs_rev360', orderId, payerId: user.id, serviceId: 'rev360' } },
+      },
     });
-    await prisma.stampDuty.update({
-      where: { id: record.id, remitaRrr: null, status: 'pending' },
-      data: { status: 'payment_pending', remitaRrr: rrr, evidence: { update: { rrr } } },
-    });
-  } catch (error) {
-    await prisma.stampDuty.updateMany({
-      where: { id: record.id, status: 'pending', remitaRrr: null },
-      data: { status: 'payment_failed' },
-    });
-    throw error;
+  } else {
+    await prisma.stampDuty.update({ where: { id: duty.id }, data: { status: 'adjudication_pending', adjudicationRequestedAt: new Date(), exemptionReason: 'Annual value is below the configured statutory threshold.' } });
   }
+  await appendAgreementAuditEvent(prisma, { agreementId: id, actorId: user.id, action: 'stamp_duty_exemption_adjudication_requested', payload: { portal: 'nrs_rev360', amount: 0, taxableAmount: quote.assessment.taxableAmount } });
+}
+
+export async function confirmExemptAdjudication(id: string, user: User, reference: string, document?: Buffer) {
+  if (user.role !== 'admin') throw new SigningError('Administrator access required.', 403);
+  if (!/^[A-Za-z0-9][A-Za-z0-9./_-]{2,79}$/.test(reference)) throw new SigningError('Enter the official exemption or nominal-stamp reference.');
+  const duty = await prisma.stampDuty.findUnique({ where: { agreementId: id }, include: { evidence: true } });
+  if (!duty || duty.amount.toString() !== '0') throw new SigningError('No exempt assessment is pending.', 409);
+  const data: Prisma.StampDutyUpdateInput = { status: 'exempt_confirmed', adjudicationReference: reference, adjudicationConfirmedAt: new Date() };
+  await prisma.$transaction(async (tx) => {
+    await tx.stampDuty.update({ where: { id: duty.id }, data });
+    if (document?.length) {
+      await tx.stampDutyEvidence.update({ where: { stampDutyId: duty.id }, data: { adjudicationDocument: document, adjudicationHash: sha256Hex(document), reviewedBy: user.id } });
+    }
+    await appendAgreementAuditEvent(tx, { agreementId: id, actorId: user.id, action: 'stamp_duty_exemption_adjudication_confirmed', payload: { reference, documentHash: document ? sha256Hex(document) : null } });
+  });
 }
 
 async function checkedFile(duty: StampDuty) {
@@ -269,32 +341,23 @@ async function issue(id: string, review?: { number: string; pdf: Buffer; admin: 
   });
   const e = duty.evidence;
   if (duty.status === 'issued') return;
-  if (
-    !e ||
-    !duty.paidAt ||
-    duty.status !== 'paid' ||
-    !e.rrr ||
-    e.rrr !== duty.remitaRrr ||
-    !duty.authority ||
-    e.mode !== paymentMode()
-  )
+  if (!e || !duty.authority || (!duty.paidAt && !review) || (duty.paidAt && duty.status !== 'paid'))
     throw new SigningError('A verified payment is required.', 409);
   if (e.mode === 'live' && !review) return;
-  if (review && e.mode !== 'live')
-    throw new SigningError('Only live payments accept official certificates.');
+  if (!review && e.mode !== 'sandbox') throw new SigningError('Attach the official NRS certificate before issuing the stamped copy.');
   const signed = await checkedFile(duty);
-  const number = review?.number ?? 'SAMPLE-' + e.rrr;
+  const number = review?.number ?? 'SAMPLE-' + (e.rrr || duty.assessmentReference || e.orderId);
   const certificate = review?.pdf ?? (await sampleCertificate(number));
   const certificateHash = sha256Hex(certificate);
   const proof = proofKey({ ...duty, certificateNumber: number, certificateHash }, e.mode);
   const pdf = await stampedPdf(signed, certificate, {
     proof,
-    mode: e.mode,
+    mode: review ? 'live' : e.mode,
     number,
     amount: Number(duty.amount),
-    rrr: e.rrr,
-    paidAt: duty.paidAt,
-    authority: duty.authority,
+    rrr: e.rrr || duty.assessmentReference || e.orderId,
+    paidAt: duty.paidAt!,
+    authority: duty.authority || 'NRS',
   });
   await prisma.$transaction(
     async (tx) => {
@@ -359,9 +422,12 @@ export async function attachCertificate(
     pdf.length > 5 * 1024 * 1024
   )
     throw new SigningError('Enter a certificate reference and a PDF up to 5 MB.');
-  const { e, issue: problem } = await context(id, user);
-  if (problem || !rrr || rrr !== e?.rrr)
-    throw new SigningError('Check the payment reference.', 409);
+  const { e, duty, issue: problem } = await context(id, user);
+  if (problem || !e || (rrr && rrr !== e.rrr && rrr !== duty?.assessmentReference))
+    throw new SigningError('Check the assessment or payment reference.', 409);
+  if (duty && !duty.paidAt) {
+    await prisma.stampDuty.update({ where: { id: duty.id }, data: { status: 'paid', paidAt: new Date(), transactionId: duty.assessmentReference || rrr || null } });
+  }
   await issue(id, { number, pdf, admin: user.id });
 }
 
@@ -441,8 +507,8 @@ export async function verifyEvidence(key: string) {
     !e?.certificate ||
     !e.stampedPdf ||
     d.linkageHash !== key ||
-    !e.rrr ||
-    e.rrr !== d.remitaRrr ||
+    (!e.rrr && !d.assessmentReference) ||
+    (e.rrr && e.rrr !== d.remitaRrr) ||
     proofKey(d, e.mode) !== key ||
     sha256Hex(e.certificate) !== d.certificateHash ||
     sha256Hex(e.stampedPdf) !== e.stampedHash
@@ -457,5 +523,5 @@ export async function downloadDuty(id: string, user: User, certificate: boolean)
   if (!a.stampDuty?.linkageHash) throw new SigningError('Certificate not yet available.', 404);
   const { e, d } = await verifyEvidence(a.stampDuty.linkageHash);
   if (d.agreementId !== id) throw new SigningError('Document mismatch.', 409);
-  return { bytes: (certificate ? e.certificate : e.stampedPdf)!, sample: e.mode !== 'live' };
+  return { bytes: (certificate ? e.certificate : e.stampedPdf)!, sample: d.certificateNumber?.startsWith('SAMPLE-') ?? false };
 }

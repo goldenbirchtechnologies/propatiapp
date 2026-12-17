@@ -1,7 +1,6 @@
 import {
   connectDemoConfigured,
   ConnectError,
-  initiateConnectDuty,
   lookupConnectDuty,
 } from './remita/connect';
 import { SigningError } from './agreements/signing';
@@ -29,18 +28,9 @@ const isPlaceholder = (v: string | undefined): boolean =>
 // ASSESSMENT RULES
 // ===========================================================================
 //
-// Nigerian Stamp Duties Act, CAP S8, LFN 2004. The duty on a tenancy or lease
-// is ad valorem on the rent, with no duty below the threshold and a floor on
-// the payable amount.
-//
-// Which base applies differs by instrument:
-//   • an individual residential tenancy is assessed on ONE YEAR's rent
-//   • a corporate/commercial lease is assessed on the rent payable across the
-//     whole term, which is materially higher for multi-year leases
-//
-// Rates and thresholds are configurable per instrument so counsel can adjust
-// them without a code change. The defaults live in stamp-duty-rules.ts —
-// confirm the applicable band for your jurisdiction before going live.
+// Assessment arithmetic lives in stamp-duty-rules.ts. Payment is deliberately
+// not initiated here: NRS Rev360 produces the official assessment and any
+// gateway (including Remita) is only a settlement rail for that assessment.
 
 // Keep the calculation shared with client-side estimates.
 export { assessStampDuty, calculateStampDuty, getStampDutyRule } from './stamp-duty-rules';
@@ -204,6 +194,8 @@ export interface StampDutyInitiateParams {
   leaseTermMonths?: number;
 }
 
+export const NRS_REV360_URL = process.env.NRS_REV360_URL || '';
+
 export interface StampDutyInitiateResult {
   rrr: string;
   paymentUrl: string;
@@ -288,42 +280,18 @@ async function connectRequest<T>(operation: () => Promise<T>) {
   }
 }
 
+/**
+ * @deprecated Stamp-duty assessment creation belongs to NRS Rev360. Remita
+ * may settle an official assessment, but must never be used to create a
+ * standalone bill from PropatiBox.
+ */
 export async function initiateStampDutyPayment(
-  params: StampDutyInitiateParams
+  _params: StampDutyInitiateParams
 ): Promise<StampDutyInitiateResult> {
-  const mode = paymentMode(),
-    serviceTypeId = params.serviceTypeId;
-  if (!mode || isPlaceholder(serviceTypeId))
-    throw new SigningError('Remita is unavailable for this authority.', 503);
-  const orderId = params.orderId ?? params.agreementId;
-  if (mode === 'sandbox')
-    return { rrr: 'TEST-' + orderId, paymentUrl: '', amount: params.amount, mock: true };
-  if (mode === 'connect-demo') {
-    const rrr = await connectRequest(() =>
-      initiateConnectDuty(serviceTypeId!, orderId, Number(params.amount), params)
-    );
-    return { rrr, amount: params.amount, serviceTypeId, paymentUrl: paymentUrl(rrr) };
-  }
-  const merchantId = process.env.REMITA_MERCHANT_ID!,
-    amount = Number(params.amount).toFixed(2);
-  const token = digest(merchantId + serviceTypeId + orderId + amount + process.env.REMITA_API_KEY);
-  const data = await remitaRequest('merchant/api/paymentinit', token, {
-    merchantId,
-    serviceTypeId,
-    orderId,
-    amount,
-    payerName: params.payerName,
-    payerEmail: params.payerEmail,
-    payerPhone: params.payerPhone,
-    description: 'Agreement stamp duty ' + orderId,
-  });
-  const rrr = String(data?.RRR ?? data?.rrr ?? data?.data?.RRR ?? '');
-  if (!/^\d{12}$/.test(rrr) || (data.orderId != null && String(data.orderId) !== orderId))
-    throw new SigningError(
-      'Remita did not return a valid payment reference. Retry this order or contact support.',
-      502
-    );
-  return { rrr, paymentUrl: paymentUrl(rrr), amount: params.amount, serviceTypeId };
+  throw new SigningError(
+    'Create the official stamp-duty assessment in NRS Rev360 before selecting a payment rail.',
+    409,
+  );
 }
 
 export interface StampDutyVerifyResult {

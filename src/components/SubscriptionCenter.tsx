@@ -1,124 +1,29 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '@clerk/nextjs';
 import Link from 'next/link';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Check, ReceiptText } from 'lucide-react';
 import PixelCard from '@/components/PixelCard';
 import styles from '@/components/PixelCard.module.css';
 import { money, plans, labels, price, rolePlans } from '@/lib/plans';
+import { date, useSubscriptionCenter } from './useSubscriptionCenter';
 
-type Bill = {
-  reference: string;
-  plan: string;
-  cadence: string;
-  amount: number;
-  vat: number;
-  status: string;
-  createdAt: string;
-  start: string;
-  end: string;
-};
-type Account = {
-  role: string;
-  current: string;
-  counts: Record<string, number>;
-  account: null | {
-    plan: string;
-    cadence: string;
-    start: string;
-    end: string;
-    autoRenew: boolean;
-    canSchedule: boolean;
-    nextPlan: string | null;
-    nextCadence: string | null;
-  };
-  pending: null | { reference: string; checkout: string | null };
-  invoices: Bill[];
-  targets: { id: string; title: string }[];
-  searches: { id: string; url: string; name: string }[];
-  totals?: { plan: string; _sum: { amount: number; vat: number }; _count: number }[];
-};
-const date = (d: string) => new Date(d).toLocaleDateString('en-NG', { dateStyle: 'medium' });
 const panel = 'rounded-xl border border-border bg-card p-5 sm:p-6';
 const input = 'w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm';
-async function api(payload?: object) {
-  const r = await fetch(
-    '/api/subscriptions',
-    payload
-      ? {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        }
-      : { cache: 'no-store' },
-  );
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error || 'Unable to load billing.');
-  return data;
-}
 export default function SubscriptionCenter() {
-  const client = useQueryClient();
-  const { userId } = useAuth();
-  const query = useQuery<Account>({
-    queryKey: ['my-billing', userId],
-    queryFn: () => api(),
-    retry: false,
-    staleTime: 0,
-    gcTime: 0,
-    refetchInterval: (q) => (q.state.data?.pending ? 15000 : false),
-  });
-  const [annual, setAnnual] = useState(false);
-  const [auto, setAuto] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [order, setOrder] = useState<(Bill & { revision: number }) | null>(null);
-  const run = useCallback(
-    async (action: string, payload: object = {}) => {
-      setBusy(true);
-      setNotice('');
-      try {
-        const result = await api({ action, ...payload });
-        if (result.url) {
-          window.location.assign(result.url);
-          return;
-        }
-        if (action === 'quote') {
-          setAuto(false);
-          setOrder(result);
-          return;
-        }
-        setOrder(null);
-        setNotice(result.status ? 'Payment status · ' + result.status + '.' : 'Changes saved.');
-        await client.invalidateQueries({ queryKey: ['my-billing'] });
-      } catch (e) {
-        setNotice(e instanceof Error ? e.message : 'Please try again.');
-      } finally {
-        setBusy(false);
-      }
-    },
-    [client],
-  );
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const reference = params.get('reference');
-    const plan = params.get('plan');
-    const cadence = params.get('cadence');
-    if (
-      !reference &&
-      plan &&
-      Object.prototype.hasOwnProperty.call(plans, plan) &&
-      plans[plan].monthly
-    ) {
-      setAnnual(cadence === 'annual');
-      void run('quote', { plan, cadence });
-    }
-    if (reference?.startsWith('PBILL-')) {
-      window.history.replaceState(window.history.state, '', location.pathname);
-      void run('verify', { reference });
-    }
-  }, [run]);
+  const {
+    query,
+    annual,
+    setAnnual,
+    auto,
+    setAuto,
+    busy,
+    notice,
+    setNotice,
+    order,
+    setOrder,
+    run,
+    checkout,
+  } = useSubscriptionCenter();
   const d = query.data;
   if (!d)
     return query.isError ? (
@@ -297,19 +202,7 @@ export default function SubscriptionCenter() {
                 </label>
               )}
               <div className="mt-4 flex flex-wrap gap-3">
-                <Button
-                  disabled={busy}
-                  specular
-                  onClick={() =>
-                    run('checkout', {
-                      plan: order.plan,
-                      cadence: order.cadence,
-                      revision: order.revision,
-                      maximum: order.amount + order.vat,
-                      auto,
-                    })
-                  }
-                >
+                <Button disabled={busy} specular onClick={checkout}>
                   Pay with Paystack <ArrowRight size={16} />
                 </Button>
                 <Button variant="outline" onClick={() => setOrder(null)}>

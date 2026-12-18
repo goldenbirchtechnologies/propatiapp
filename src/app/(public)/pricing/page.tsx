@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Pricing from './Pricing';
 
 export const metadata: Metadata = {
-  title: 'Plans and pricing',
+  title: 'Pricing for every property role',
   description:
-    'Compare free and paid plans for Nigerian landlords, agents, estate managers and tenants. Check listing limits and estimate collection fees.',
+    'Compare PropatiBox plans for Nigerian landlords, agents, estate managers and tenants. Check limits, choose a billing cadence and estimate collection fees.',
   alternates: { canonical: '/pricing' },
 };
 

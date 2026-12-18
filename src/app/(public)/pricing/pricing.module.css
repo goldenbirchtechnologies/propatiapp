@@ -1,322 +1,1202 @@
 .page {
-  width: min(1240px, 92%);
-  margin: auto;
-  padding: clamp(28px, 4vw, 64px) 0 88px;
-  --quiet: color-mix(in srgb, var(--foreground) 72%, var(--background));
-  --tint: color-mix(in srgb, var(--primary) 7%, var(--card));
+  --pricing-bg: #f6f7f2;
+  --pricing-surface: #ffffff;
+  --pricing-surface-soft: #edf2eb;
+  --pricing-surface-strong: #e1ebe2;
+  --pricing-ink: #183129;
+  --pricing-muted: #5b6b64;
+  --pricing-faint: #74827b;
+  --pricing-line: #d6e0d7;
+  --pricing-line-strong: #b9cdbd;
+  --pricing-accent: #006c49;
+  --pricing-accent-dark: #00422b;
+  --pricing-accent-soft: #dff3e6;
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 5rem) clamp(1rem, 5vw, 4.5rem) 7rem;
+  overflow: hidden;
+  color: var(--pricing-ink);
+  background:
+    radial-gradient(circle at 91% 10%, rgba(0, 108, 73, 0.08), transparent 24rem),
+    var(--pricing-bg);
+  font-family: var(--font-body, Inter, system-ui, sans-serif);
 }
+
+:global(html) {
+  scroll-behavior: smooth;
+}
+
 .page :is(button, summary, select) {
   cursor: pointer;
 }
+
 .page :is(button, a, input, select, summary):focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 3px;
+  outline: 3px solid var(--pricing-accent);
+  outline-offset: 4px;
 }
+
 .page a,
 .page button,
 .page summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.page button,
+.page input,
+.page select {
+  font: inherit;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+  gap: clamp(2rem, 7vw, 7rem);
+  align-items: center;
+  min-height: min(620px, calc(100dvh - 5rem));
+  padding: clamp(1rem, 3vw, 2.5rem) 0 clamp(3rem, 7vw, 6.5rem);
+}
+
+.heroCopy {
+  max-width: 620px;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--pricing-accent);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  max-width: 10ch;
+  margin: 1rem 0 0;
+  color: var(--pricing-ink);
+  font-size: clamp(3rem, 6.2vw, 5.8rem);
+  font-weight: 650;
+  letter-spacing: -0.07em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.heroLead {
+  max-width: 35rem;
+  margin: 1.5rem 0 0;
+  color: var(--pricing-muted);
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  line-height: 1.65;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.4rem;
+  margin-top: 2rem;
+}
+
+.primaryAction,
+.planCtaPrimary {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
+  justify-content: center;
+  gap: 0.65rem;
+  min-height: 3rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pricing-accent);
+  border-radius: 0.55rem;
+  color: #ffffff;
+  background: var(--pricing-accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
 }
-.page a:not(.cta),
-.estimate {
-  color: var(--primary);
+
+.primaryAction:hover,
+.planCtaPrimary:hover {
+  border-color: var(--pricing-accent-dark);
+  background: var(--pricing-accent-dark);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
-.page a:not(.cta):hover {
-  text-decoration: underline;
+
+.primaryAction:active,
+.planCtaPrimary:active,
+.planCta:active,
+.roleButton:active,
+.billingSwitch button:active {
+  transform: translateY(1px) scale(0.99);
 }
-.hero,
-.calc,
-.faq {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 6%;
+
+.textAction,
+.contactLink,
+.estimateLink {
+  display: inline-flex;
   align-items: center;
+  gap: 0.45rem;
+  color: var(--pricing-accent);
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition: gap 180ms ease, color 180ms ease;
 }
-.hero h1 {
-  font-size: clamp(36px, 4.9vw, 72px);
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  line-height: 1.06;
+
+.textAction:hover,
+.contactLink:hover,
+.estimateLink:hover {
+  gap: 0.7rem;
+  color: var(--pricing-accent-dark);
 }
-.hero p,
-.calc p,
-.faq p {
-  color: var(--quiet);
-  margin: 14px 0 20px;
-  line-height: 1.6;
-  max-width: 46ch;
-}
-.hero p {
-  font-size: clamp(16px, 1.35vw, 19px);
-}
-.photo {
-  position: relative;
-  overflow: hidden;
-  border-radius: 18px;
-  height: clamp(165px, 17vw, 245px);
-}
-.bar,
-.roles,
-.toggle {
+
+.heroFacts {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  gap: 0.65rem 1.4rem;
+  margin-top: clamp(2.2rem, 5vw, 4rem);
+  color: var(--pricing-faint);
+  font-size: 0.76rem;
+  font-weight: 650;
 }
-.bar {
-  justify-content: space-between;
-  gap: 18px;
-  margin: 44px 0 22px;
+
+.heroFacts span + span {
+  position: relative;
 }
-.roles {
-  gap: 6px;
+
+.heroFacts span + span::before {
+  position: absolute;
+  top: 50%;
+  left: -0.8rem;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--pricing-accent);
+  content: '';
+  transform: translateY(-50%);
 }
-.roles button,
-.toggle button {
-  padding: 11px 14px;
-  border-radius: 9px;
-  color: var(--quiet);
+
+.heroVisual {
+  position: relative;
+  min-height: clamp(340px, 43vw, 560px);
+  overflow: hidden;
+  border: 1px solid var(--pricing-line-strong);
+  border-radius: 0.9rem;
+  background: #dbe8dc;
+  box-shadow: 1.2rem 1.2rem 0 var(--pricing-surface-strong);
 }
-.roles button:hover,
-.roles [aria-pressed='true'] {
-  color: var(--primary);
-  background: var(--tint);
+
+.heroVisual::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 50%, rgba(6, 37, 25, 0.76) 100%);
+  content: '';
+  pointer-events: none;
 }
-.roles [aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px var(--primary);
+
+.heroImage {
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(0.82) contrast(0.98);
 }
-.toggle {
-  padding: 4px;
-  background: var(--muted);
-  border-radius: 12px;
-}
-.toggle button {
-  padding: 8px 12px;
-}
-.toggle span {
-  color: var(--primary);
-  font-size: 12px;
-}
-.toggle [aria-pressed='true'] {
-  background: var(--card);
-  color: var(--foreground);
-  box-shadow: 0 1px 4px #0001;
-}
-.cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-.cards[data-size='4'] {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.cards[data-size='2'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.cards article,
-.calc {
-  padding: clamp(18px, 2vw, 32px);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--card);
-}
-.cards [data-primary='true'] {
-  border-color: var(--primary);
-  background: var(--tint);
-}
-.cards .cardContent {
+
+.imageCaption {
+  position: absolute;
+  right: clamp(1rem, 3vw, 2rem);
+  bottom: clamp(1rem, 3vw, 2rem);
+  left: clamp(1rem, 3vw, 2rem);
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  height: 100%;
-  padding: clamp(18px, 2vw, 32px);
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
+  gap: 0.35rem;
+  color: #f1f8f1;
 }
-.cards .cardContent[data-primary='true'] {
-  border-color: transparent;
-  background: transparent;
+
+.imageCaption span:first-child {
+  font-size: 1.4rem;
+  font-weight: 650;
+  letter-spacing: -0.04em;
 }
-.page h2 {
-  font-size: clamp(26px, 2.6vw, 38px);
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-  font-weight: 600;
+
+.imageCaption span:last-child {
+  max-width: 17rem;
+  color: rgba(241, 248, 241, 0.76);
+  font-size: 0.76rem;
+  line-height: 1.5;
 }
-.cards h2 {
-  font-size: 21px;
+
+.plansSection,
+.calculator,
+.referenceSection,
+.faqSection {
+  scroll-margin-top: 6rem;
 }
-.price {
-  color: var(--quiet);
-  font-size: 14px;
-  margin-top: 20px;
+
+.plansSection {
+  padding-top: clamp(1rem, 2vw, 2rem);
 }
-.price strong {
-  color: var(--foreground);
-  font-size: clamp(26px, 2.35vw, 36px);
-  line-height: 1.2;
-  letter-spacing: -0.045em;
-  font-weight: 600;
-}
-.note,
-.caption {
-  font-size: 14px;
-  color: var(--quiet);
-  margin-top: 6px;
-}
-.page .cta {
-  width: 100%;
-  justify-content: space-between;
-  padding: 12px 14px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
-  margin: 20px 0;
-  background: var(--background);
-}
-[data-primary='true'] .cta,
-.page .cta:hover {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-color: var(--primary);
-}
-.page dl div,
-.page li {
+
+.sectionIntro,
+.planToolbar,
+.planFootnote,
+.referenceSection,
+.faqSection {
   display: flex;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.sectionIntro {
+  align-items: end;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--pricing-line);
+}
+
+.sectionIntro h2,
+.calculator h2,
+.referenceSection h2,
+.faqSection h2 {
+  margin: 0.55rem 0 0;
+  color: var(--pricing-ink);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 650;
+  letter-spacing: -0.065em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.sectionIntro > p {
+  max-width: 24rem;
+  margin: 0 0 0.15rem;
+  color: var(--pricing-muted);
+  line-height: 1.65;
+}
+
+.roleRail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--pricing-line);
+}
+
+.roleButton {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  font-size: 14px;
-  padding: 5px 0;
+  gap: 0.75rem;
+  min-height: 4.6rem;
+  padding: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  color: var(--pricing-muted);
+  background: transparent;
+  text-align: left;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease,
+    transform 180ms ease;
 }
-.page dl div {
-  justify-content: space-between;
+
+.roleButton:hover {
+  border-color: var(--pricing-line-strong);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--pricing-ink);
 }
-.page dt {
-  color: var(--quiet);
+
+.roleButton[aria-pressed='true'] {
+  border-color: var(--pricing-accent);
+  color: var(--pricing-ink);
+  background: var(--pricing-accent-soft);
 }
-.page dd {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+
+.roleIcon {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border: 1px solid var(--pricing-line);
+  border-radius: 0.45rem;
+  color: var(--pricing-accent);
+  background: var(--pricing-surface);
 }
-.page ul {
-  margin: 16px 0 0;
-  padding: 16px 0 0;
-  border-top: 1px solid var(--border);
+
+.roleButton[aria-pressed='true'] .roleIcon {
+  border-color: var(--pricing-accent);
+  color: #ffffff;
+  background: var(--pricing-accent);
 }
-.page li svg,
-.faq svg {
-  color: var(--primary);
+
+.roleText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.roleText strong {
+  overflow: hidden;
+  color: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roleText small {
+  overflow: hidden;
+  color: var(--pricing-faint);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roleArrow {
+  opacity: 0.55;
+  transition: transform 180ms ease;
+}
+
+.roleButton:hover .roleArrow,
+.roleButton[aria-pressed='true'] .roleArrow {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+.planToolbar {
+  align-items: center;
+  padding: 1.5rem 0 1rem;
+}
+
+.selectedRole {
+  margin: 0;
+  color: var(--pricing-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.toolbarNote {
+  margin: 0.3rem 0 0;
+  color: var(--pricing-faint);
+  font-size: 0.78rem;
+}
+
+.billingSwitch {
+  display: inline-flex;
   flex-shrink: 0;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border: 1px solid var(--pricing-line);
+  border-radius: 0.55rem;
+  background: var(--pricing-surface-soft);
 }
-.estimate,
-.caption {
-  margin-top: 18px;
+
+.billingSwitch button {
+  min-height: 2.25rem;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: 0.35rem;
+  color: var(--pricing-muted);
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
 }
-.calc {
-  margin: 64px 0;
-  scroll-margin-top: 100px;
-  padding: clamp(22px, 4vw, 60px);
-  background: var(--tint);
+
+.billingSwitch button:hover,
+.billingSwitch button[aria-pressed='true'] {
+  color: var(--pricing-ink);
+  background: var(--pricing-surface);
+  box-shadow: 0 1px 3px rgba(24, 49, 41, 0.08);
 }
-.calc label {
-  display: block;
-  font-weight: 600;
-  font-size: 14px;
-  margin-top: 14px;
+
+.billingSwitch span {
+  margin-left: 0.3rem;
+  color: var(--pricing-accent);
+  font-size: 0.68rem;
 }
-.calc input,
-.calc select {
-  background: var(--card);
+
+.planGrid {
   width: 100%;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  margin-top: 6px;
-  font-weight: 400;
-  color: var(--foreground);
+  overflow: visible;
 }
-.result dl div {
-  padding: 10px 0;
-  flex-wrap: wrap;
+
+.planGridInner {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.8rem;
+  animation: plansIn 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.result dl div:last-child {
-  font-size: 20px;
-  border-top: 1px solid var(--border);
-  margin-top: 12px;
-  padding-top: 20px;
+
+.planGrid[data-size='4'] .planGridInner {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.faq {
-  align-items: start;
-  grid-template-columns: 1fr 1.7fr;
+
+.planGrid[data-size='2'] .planGridInner {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 56rem;
 }
-.faq details {
-  border-bottom: 1px solid var(--border);
+
+.planCard {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: clamp(1rem, 2.2vw, 1.55rem);
+  border: 1px solid var(--pricing-line);
+  border-radius: 0.7rem;
+  background: var(--pricing-surface);
+  box-shadow: 0 1px 1px rgba(24, 49, 41, 0.02);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
-.faq summary {
-  width: 100%;
+
+.planCard::before {
+  position: absolute;
+  top: -1px;
+  right: 1.2rem;
+  left: 1.2rem;
+  height: 3px;
+  border-radius: 0 0 0.3rem 0.3rem;
+  background: transparent;
+  content: '';
+}
+
+.planCard:hover {
+  border-color: var(--pricing-line-strong);
+  box-shadow: 0 0.8rem 2rem rgba(28, 64, 46, 0.08);
+  transform: translateY(-2px);
+}
+
+.planCard[data-primary='true'] {
+  border-color: var(--pricing-accent);
+  background: #f4fbf3;
+  box-shadow: 0 0.8rem 2rem rgba(0, 108, 73, 0.1);
+}
+
+.planCard[data-primary='true']::before {
+  background: var(--pricing-accent);
+}
+
+.planCard[data-free='true'] {
+  background: #fbfcf8;
+}
+
+.planCardTop {
+  min-height: 11rem;
+}
+
+.planHeading {
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 18px 0;
-  list-style: none;
-  font-size: 16px;
+  gap: 0.7rem;
 }
-.faq details[open] svg {
+
+.planCard h3 {
+  margin: 0;
+  color: var(--pricing-ink);
+  font-size: 1.1rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.recommended {
+  margin: 0 0 0.35rem;
+  color: var(--pricing-accent);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.freeMark,
+.receiptStatus {
+  flex-shrink: 0;
+  padding: 0.28rem 0.45rem;
+  border: 1px solid var(--pricing-line);
+  border-radius: 0.35rem;
+  color: var(--pricing-faint);
+  background: var(--pricing-surface-soft);
+  font-size: 0.62rem;
+  font-weight: 750;
+}
+
+.planBenefit {
+  min-height: 2.7rem;
+  margin: 0.85rem 0 0;
+  color: var(--pricing-muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 1rem 0 0;
+  color: var(--pricing-faint);
+  font-size: 0.75rem;
+}
+
+.price strong {
+  color: var(--pricing-ink);
+  font-size: clamp(1.8rem, 3vw, 2.45rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.07em;
+  line-height: 1;
+}
+
+.planNote {
+  min-height: 1.3rem;
+  margin: 0.55rem 0 0;
+  color: var(--pricing-faint);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.planCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.8rem;
+  margin: 0.5rem 0 1.35rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--pricing-line-strong);
+  border-radius: 0.45rem;
+  color: var(--pricing-ink);
+  font-size: 0.78rem;
+  font-weight: 750;
+  white-space: nowrap;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.planCta:not(.planCtaPrimary):hover {
+  border-color: var(--pricing-accent);
+  color: var(--pricing-accent-dark);
+  background: var(--pricing-accent-soft);
+}
+
+.planDetails {
+  padding-top: 1rem;
+  border-top: 1px solid var(--pricing-line);
+}
+
+.detailsLabel {
+  margin: 0 0 0.6rem;
+  color: var(--pricing-faint);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.limits {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.limits div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.18rem 0;
+  font-size: 0.77rem;
+}
+
+.limits dt {
+  color: var(--pricing-muted);
+}
+
+.limits dd {
+  margin: 0;
+  color: var(--pricing-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.features {
+  display: grid;
+  gap: 0.55rem;
+  margin: 1rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--pricing-line);
+  list-style: none;
+}
+
+.features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--pricing-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.features svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  color: var(--pricing-accent);
+}
+
+.estimateLink {
+  align-self: flex-start;
+  margin-top: 1.15rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.planFootnote {
+  align-items: flex-start;
+  margin-top: 1.1rem;
+  color: var(--pricing-faint);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.planFootnote p {
+  max-width: 34rem;
+  margin: 0;
+}
+
+.planFootnote > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.7rem 1rem;
+}
+
+.planFootnote a {
+  color: var(--pricing-accent);
+  font-weight: 700;
+}
+
+.calculator {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(340px, 1.1fr);
+  gap: clamp(2rem, 7vw, 7rem);
+  align-items: center;
+  margin-top: clamp(5rem, 11vw, 10rem);
+  padding: clamp(1.5rem, 5vw, 4rem) 0;
+  border-top: 1px solid var(--pricing-line);
+  border-bottom: 1px solid var(--pricing-line);
+}
+
+.calculatorCopy > p:not(.kicker),
+.referenceIntro > p:not(.kicker),
+.faqIntro > p:not(.kicker) {
+  max-width: 33rem;
+  margin: 1rem 0 0;
+  color: var(--pricing-muted);
+  line-height: 1.65;
+}
+
+.formFields {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.formFields label {
+  display: block;
+  color: var(--pricing-ink);
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.fieldHint {
+  display: block;
+  margin-top: 0.28rem;
+  color: var(--pricing-faint);
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.selectWrap {
+  position: relative;
+  display: block;
+  margin-top: 0.55rem;
+}
+
+.selectWrap svg {
+  position: absolute;
+  top: 50%;
+  right: 0.8rem;
+  color: var(--pricing-accent);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.formFields input,
+.formFields select {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--pricing-line-strong);
+  border-radius: 0.45rem;
+  outline: none;
+  color: var(--pricing-ink);
+  background: var(--pricing-surface);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.formFields select {
+  appearance: none;
+  padding-right: 2.5rem;
+}
+
+.formFields input:focus,
+.formFields select:focus {
+  border-color: var(--pricing-accent);
+  box-shadow: 0 0 0 4px rgba(0, 108, 73, 0.12);
+}
+
+.formFields input[aria-invalid='true'] {
+  border-color: #b4473f;
+}
+
+.errorText {
+  display: block;
+  margin-top: 0.5rem;
+  color: #9d332c;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.receipt {
+  padding: clamp(1.3rem, 4vw, 2.2rem);
+  border: 1px solid var(--pricing-line-strong);
+  border-radius: 0.7rem;
+  background: var(--pricing-surface);
+  box-shadow: 0.8rem 0.8rem 0 var(--pricing-surface-strong);
+}
+
+.receiptHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--pricing-line);
+}
+
+.receiptLabel,
+.receiptPlan,
+.receiptNote,
+.invalidReceipt {
+  margin: 0;
+}
+
+.receiptLabel {
+  color: var(--pricing-ink);
+  font-size: 0.94rem;
+  font-weight: 750;
+}
+
+.receiptPlan {
+  margin-top: 0.25rem;
+  color: var(--pricing-faint);
+  font-size: 0.73rem;
+}
+
+.receiptStatus {
+  color: var(--pricing-accent-dark);
+  border-color: var(--pricing-line-strong);
+  background: var(--pricing-accent-soft);
+}
+
+.receiptRows {
+  margin: 0;
+  padding: 1rem 0 0;
+}
+
+.receiptRows div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0;
+}
+
+.receiptRows dt {
+  color: var(--pricing-muted);
+  font-size: 0.8rem;
+}
+
+.receiptRows dd {
+  margin: 0;
+  color: var(--pricing-ink);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.receiptRows div[data-total='true'] {
+  margin-top: 0.6rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--pricing-ink);
+}
+
+.receiptRows div[data-total='true'] dt,
+.receiptRows div[data-total='true'] dd {
+  color: var(--pricing-ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.receiptNote {
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--pricing-line);
+  color: var(--pricing-faint);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.invalidReceipt {
+  padding: 2.6rem 0;
+  color: var(--pricing-muted);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.referenceSection,
+.faqSection {
+  align-items: start;
+  padding-top: clamp(5rem, 10vw, 9rem);
+}
+
+.referenceIntro,
+.faqIntro {
+  flex: 0 1 31rem;
+}
+
+.feeReference,
+.faqList {
+  flex: 1 1 38rem;
+}
+
+.feeReference dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--pricing-line);
+}
+
+.feeReference dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.95rem 0.2rem;
+  border-bottom: 1px solid var(--pricing-line);
+}
+
+.feeReference dl div:nth-child(odd) {
+  margin-right: 1.3rem;
+}
+
+.feeReference dt {
+  color: var(--pricing-muted);
+  font-size: 0.8rem;
+}
+
+.feeReference dd {
+  margin: 0;
+  color: var(--pricing-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.feeReference > p {
+  max-width: 42rem;
+  margin: 1.2rem 0 0;
+  color: var(--pricing-faint);
+  font-size: 0.76rem;
+  line-height: 1.6;
+}
+
+.faqSection {
+  padding-bottom: 2rem;
+}
+
+.faqIntro > p:not(.kicker) {
+  max-width: 24rem;
+}
+
+.contactLink {
+  margin-top: 1.6rem;
+}
+
+.faqList details {
+  border-top: 1px solid var(--pricing-line);
+}
+
+.faqList details:last-child {
+  border-bottom: 1px solid var(--pricing-line);
+}
+
+.faqList summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.1rem 0;
+  color: var(--pricing-ink);
+  font-size: 0.94rem;
+  font-weight: 700;
+  list-style: none;
+}
+
+.faqList summary::-webkit-details-marker {
+  display: none;
+}
+
+.faqList summary svg {
+  flex-shrink: 0;
+  color: var(--pricing-accent);
+  transition: transform 180ms ease;
+}
+
+.faqList details[open] summary svg {
   transform: rotate(45deg);
 }
-.faq a {
-  margin-top: 24px;
+
+.faqList details[open] summary {
+  color: var(--pricing-accent-dark);
 }
-@media (max-width: 1050px) {
-  .cards[data-size='4'] {
+
+.faqList details p {
+  max-width: 54rem;
+  margin: -0.15rem 2rem 1.2rem 0;
+  color: var(--pricing-muted);
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+
+@keyframes plansIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html) {
+    scroll-behavior: auto;
+  }
+
+  .page *,
+  .page *::before,
+  .page *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media (max-width: 1100px) {
+  .planGrid[data-size='4'] .planGridInner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roleRail {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
 @media (max-width: 790px) {
-  .hero,
-  .calc,
-  .faq,
-  .page .cards[data-size] {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-  .photo {
-    height: 145px;
-  }
-  .bar {
-    margin: 26px 0 16px;
-  }
-  .roles {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: 100%;
-  }
-  .roles button {
-    justify-content: center;
-    padding: 12px 4px;
-    font-size: 13px;
-    gap: 5px;
-  }
-  .calc {
-    margin: 38px 0;
-  }
   .page {
-    width: calc(100% - 32px);
+    padding-right: 1rem;
+    padding-left: 1rem;
   }
-  .toggle {
+
+  .hero,
+  .calculator {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    min-height: 0;
+    gap: 2.8rem;
+    padding-top: 1rem;
+  }
+
+  .hero h1 {
+    max-width: 11ch;
+    font-size: clamp(2.9rem, 13vw, 4.5rem);
+  }
+
+  .heroVisual {
+    min-height: 20rem;
+    box-shadow: 0.65rem 0.65rem 0 var(--pricing-surface-strong);
+  }
+
+  .sectionIntro,
+  .planToolbar,
+  .planFootnote,
+  .referenceSection,
+  .faqSection {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .sectionIntro {
+    align-items: start;
+  }
+
+  .sectionIntro > p {
+    max-width: 34rem;
+    margin-top: 0;
+  }
+
+  .roleRail {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .planToolbar {
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .billingSwitch {
     width: 100%;
   }
-  .toggle button {
+
+  .billingSwitch button {
     flex: 1;
-    justify-content: center;
-    white-space: nowrap;
-    padding: 9px 6px;
   }
-  .calc select {
-    font-size: 13px;
+
+  .planGrid[data-size] .planGridInner {
+    grid-template-columns: 1fr;
+    max-width: none;
   }
-  .price strong {
-    font-size: 32px;
+
+  .planCardTop {
+    min-height: 0;
   }
+
+  .planFootnote > div {
+    justify-content: flex-start;
+  }
+
+  .calculator {
+    gap: 2.4rem;
+  }
+
+  .referenceSection,
+  .faqSection {
+    padding-top: 5.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .heroActions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .primaryAction {
+    width: 100%;
+  }
+
+  .roleRail {
+    grid-template-columns: 1fr;
+  }
+
+  .roleButton {
+    min-height: 4.1rem;
+  }
+
+  .feeReference dl {
+    grid-template-columns: 1fr;
+  }
+
+  .feeReference dl div:nth-child(odd) {
+    margin-right: 0;
+  }
+
+  .receipt {
+    box-shadow: 0.5rem 0.5rem 0 var(--pricing-surface-strong);
+  }
+}
+
+:global(.dark) .page {
+  --pricing-bg: #0e1a15;
+  --pricing-surface: #14231c;
+  --pricing-surface-soft: #1b3025;
+  --pricing-surface-strong: #203b2d;
+  --pricing-ink: #eff8f0;
+  --pricing-muted: #b5c8bb;
+  --pricing-faint: #8ea89a;
+  --pricing-line: #2d4939;
+  --pricing-line-strong: #41634d;
+  --pricing-accent: #73db9e;
+  --pricing-accent-dark: #b2f1c9;
+  --pricing-accent-soft: #173f2c;
+  background:
+    radial-gradient(circle at 91% 10%, rgba(115, 219, 158, 0.1), transparent 24rem),
+    var(--pricing-bg);
+}
+
+:global(.dark) .hero h1,
+:global(.dark) .sectionIntro h2,
+:global(.dark) .calculator h2,
+:global(.dark) .referenceSection h2,
+:global(.dark) .faqSection h2,
+:global(.dark) .planCard h3,
+:global(.dark) .price strong,
+:global(.dark) .limits dd,
+:global(.dark) .receiptRows dd,
+:global(.dark) .receiptRows div[data-total='true'] dt,
+:global(.dark) .receiptRows div[data-total='true'] dd,
+:global(.dark) .feeReference dd,
+:global(.dark) .faqList summary,
+:global(.dark) .selectedRole,
+:global(.dark) .formFields label,
+:global(.dark) .receiptLabel {
+  color: var(--pricing-ink);
+}
+
+:global(.dark) .heroVisual {
+  background: #1d392b;
+}
+
+:global(.dark) .roleButton:hover,
+:global(.dark) .planCard[data-free='true'],
+:global(.dark) .planCard[data-primary='true'],
+:global(.dark) .billingSwitch button:hover,
+:global(.dark) .billingSwitch button[aria-pressed='true'] {
+  background: var(--pricing-surface);
+}
+
+:global(.dark) .planCard[data-primary='true'] {
+  background: #173b29;
+}
+
+:global(.dark) .formFields input,
+:global(.dark) .formFields select {
+  color: var(--pricing-ink);
+  background: #101d17;
+}
+
+:global(.dark) .planCta:not(.planCtaPrimary):hover {
+  color: var(--pricing-accent-dark);
+  background: var(--pricing-accent-soft);
 }

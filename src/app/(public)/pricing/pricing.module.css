@@ -23,7 +23,7 @@
   font-family: var(--font-body, Inter, system-ui, sans-serif);
 }
 
-:global(html) {
+:global(html):has(.page) {
   scroll-behavior: smooth;
 }
 
@@ -996,7 +996,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global(html) {
+  :global(html):has(.page) {
     scroll-behavior: auto;
   }
 

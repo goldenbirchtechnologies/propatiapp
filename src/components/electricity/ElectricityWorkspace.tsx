@@ -10,6 +10,7 @@ import EstateManagerElectricity from '@/app/dashboard/estate-manager/electricity
 import { paymentMessage } from '@/app/dashboard/estate-manager/electricity/portfolio';
 import LandlordElectricity from '@/app/dashboard/landlord/electricity/LandlordElectricity';
 import TenantElectricity from '@/app/dashboard/tenant/electricity/TenantElectricity';
+import landlordElectricityStyles from '@/app/dashboard/landlord/electricity/electricity.module.css';
 import {
   canVend, checkVend, formattedDate, locationLabel, purchaseKey, readableStatus, readingQualityLabel,
   recordReading, remitaDiscoOptions, retrieveToken, reviewRequest, startPurchase, validatePrepaidMeter, verifyPurchase,
@@ -446,30 +447,30 @@ function LandlordRequestQueue({
   const copyText = useTranslations();
 
   if (!requests.length) {
-    return <div id="electricity-requests" className="landlord-request-queue"><p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No meter requests are waiting for review.</p></div>;
+    return <div id="electricity-requests" className={`landlord-request-queue ${landlordElectricityStyles.requestQueue}`}><p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No meter requests are waiting for review.</p></div>;
   }
 
   return (
-    <div id="electricity-requests" className="landlord-request-queue requestQueue">
+    <div id="electricity-requests" className={`landlord-request-queue ${landlordElectricityStyles.requestQueue}`}>
       {requests.map((item) => (
-        <article key={item.id} className="requestItem">
-          <div className="requestIdentity">
+        <article key={item.id} className={landlordElectricityStyles.requestItem}>
+          <div className={landlordElectricityStyles.requestIdentity}>
             <div>
               <strong>{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</strong>
               <small>{formattedDate(item.createdAt)}{item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</small>
             </div>
             <StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} />
           </div>
-          <p className="requestDetail">{item.unitId ? 'Active unit association available.' : 'No active unit association.'}{item.reason ? ` ${item.reason}` : ''}</p>
+          <p className={landlordElectricityStyles.requestDetail}>{item.unitId ? 'Active unit association available.' : 'No active unit association.'}{item.reason ? ` ${item.reason}` : ''}</p>
           {canManage && item.status === 'pending' && (
-            <div className="requestActions">
+            <div className={landlordElectricityStyles.requestActions}>
               <Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => onReview(item.id, 'approved')}>
                 {reviewingRequestId === item.id ? copyText('common.saving') : 'Add as unverified meter'}
               </Button>
               <Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => onReview(item.id, 'rejected')}>
                 {copyText('common.reject')}
               </Button>
-              {!item.unitId && <span className="requestHint">Approval is disabled until an active unit is linked.</span>}
+              {!item.unitId && <span className={landlordElectricityStyles.requestHint}>Approval is disabled until an active unit is linked.</span>}
             </div>
           )}
         </article>

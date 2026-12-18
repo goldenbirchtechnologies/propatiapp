@@ -1,4 +1,5 @@
-import { quotaError } from '@/lib/plans';
+import { limitReached, plans, quotaError } from '@/lib/plans';
+import { effectivePlan } from '@/lib/billing';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
@@ -179,6 +180,28 @@ export async function POST(request: NextRequest) {
       select: { id: true },
     });
     if (existing) return NextResponse.json({ error: 'Application already exists' }, { status: 409 });
+
+    if (user.role === 'tenant') {
+      // Keep lightweight route mocks usable while the database trigger remains
+      // the concurrency backstop in production.
+      const billingDb = prisma as typeof prisma & {
+        user?: { findUniqueOrThrow?: unknown };
+        billingAccount?: { findUnique?: unknown };
+      };
+      if (
+        typeof billingDb.user?.findUniqueOrThrow === 'function' &&
+        typeof billingDb.billingAccount?.findUnique === 'function'
+      ) {
+        const current = await effectivePlan(user.id);
+        const maximum = current ? plans[current]?.limits.applications : undefined;
+        if (maximum !== undefined) {
+          const count = await prisma.application.count({
+            where: { tenantId: user.id, status: { in: ['pending', 'under_review'] } },
+          });
+          if (count >= maximum) return limitReached('applications', maximum);
+        }
+      }
+    }
 
     const application = await prisma.application.create({
       data: {

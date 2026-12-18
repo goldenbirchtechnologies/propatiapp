@@ -4,7 +4,7 @@ import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { change, checkout, effectivePlan, usage, verifyBill } from '@/lib/billing';
 import { requireFeature } from '@/lib/entitlements';
-import { quotaError, BillingError, quote } from '@/lib/plans';
+import { plans, quotaError, BillingError, quote } from '@/lib/plans';
 
 const roles = ['landlord', 'estate_manager', 'tenant', 'agent'] as const;
 const invoiceSelect = {
@@ -157,10 +157,24 @@ export async function POST(request: NextRequest) {
           !/^\/(properties|listings|search|dashboard\/tenant\/search)(\?[^\\#]*)?$/.test(url)
         )
           throw new BillingError('Use a Propati search link and a name.');
-        await prisma.savedSearch.upsert({
-          where: { userId_url: { userId, url } },
-          create: { userId, url, name },
-          update: { name },
+        await prisma.$transaction(async (tx) => {
+          const existing = await tx.savedSearch.findUnique({
+            where: { userId_url: { userId, url } },
+            select: { id: true },
+          });
+          if (!existing) {
+            const current = await effectivePlan(userId, tx);
+            const maximum = current ? plans[current]?.limits.searches : undefined;
+            if (maximum !== undefined) {
+              const count = await tx.savedSearch.count({ where: { userId } });
+              if (count >= maximum) throw new Error(`PLAN_LIMIT:searches:${maximum}`);
+            }
+          }
+          await tx.savedSearch.upsert({
+            where: { userId_url: { userId, url } },
+            create: { userId, url, name },
+            update: { name },
+          });
         });
         break;
       }

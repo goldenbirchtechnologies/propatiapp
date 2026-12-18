@@ -9,7 +9,7 @@
 //   1. explicit override (from the request cookie, set by middleware)
 //   2. `bypass_role` cookie (set via /any-url?as=<role>)
 //   3. AUTH_BYPASS_ROLE env var
-//   4. 'admin'
+//   4. 'tenant' (least-privileged customer role)
 import { auth } from '@clerk/nextjs/server';
 import { cookies } from 'next/headers';
 import { prisma } from './prisma';
@@ -51,7 +51,7 @@ export async function resolveBypassRole(
   const fromEnv = normalize(process.env.AUTH_BYPASS_ROLE);
   if (isValidBypassRole(fromEnv)) return fromEnv;
 
-  return 'admin';
+  return 'tenant';
 }
 
 /**

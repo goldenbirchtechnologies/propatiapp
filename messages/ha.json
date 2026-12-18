@@ -1,4 +1,19 @@
 {
+  "listingShare": {
+    "title": "Raba wannan kadara",
+    "close": "Rufe taga rabawa",
+    "directLink": "Hanyar haɗin tallan kai tsaye",
+    "qrCode": "Lambar QR",
+    "moreOptions": "Ƙarin zaɓuɓɓuka",
+    "qrAlt": "Lambar QR ta {property}",
+    "qrHint": "Duba lambar don buɗe tallan wannan kadara.",
+    "downloadQr": "Sauke lambar QR",
+    "generatingQr": "Ana ƙirƙirar lambar QR…",
+    "qrFailed": "An kasa ƙirƙirar lambar QR. Sake buɗe ta.",
+    "copyFailed": "An kasa kwafe hanyar haɗin. Zaɓi hanyar haɗin da ke sama ka kwafe ta da kanka.",
+    "shareUnavailable": "Babu ƙarin zaɓuɓɓukan rabawa a wannan burauzar. Kwafe hanyar haɗin ko zaɓi WhatsApp ko imel.",
+    "shareFailed": "An kasa buɗe zaɓuɓɓukan rabawa. Kwafe hanyar haɗin ko zaɓi WhatsApp ko imel."
+  },
   "listingDetail": {
     "featuresAndUtilities": "Fasaloli da abubuwan more rayuwa",
     "moveInBreakdown": "Bayani dalla-dalla kan kuɗin shiga",

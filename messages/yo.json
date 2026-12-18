@@ -1,4 +1,19 @@
 {
+  "listingShare": {
+    "title": "Pín ilé yìí",
+    "close": "Pa fèrèsé pípín dé",
+    "directLink": "Ọ̀nà asopọ̀ tààrà sí ìpolówó",
+    "qrCode": "Kóòdù QR",
+    "moreOptions": "Àwọn àṣàyàn míì",
+    "qrAlt": "Kóòdù QR fún {property}",
+    "qrHint": "Ṣàyẹ̀wò kóòdù láti ṣí ìpolówó ilé yìí.",
+    "downloadQr": "Ṣe ìgbàsílẹ̀ kóòdù QR",
+    "generatingQr": "A ń ṣẹ̀dá kóòdù QR…",
+    "qrFailed": "A kò lè ṣẹ̀dá kóòdù QR. Gbìyànjú láti ṣí i lẹ́ẹ̀kan sí i.",
+    "copyFailed": "A kò lè da ọ̀nà asopọ̀ náà kọ. Yan ọ̀nà asopọ̀ lókè kí o sì da a kọ fúnra rẹ.",
+    "shareUnavailable": "Àwọn àṣàyàn pípín míì kò sí lórí aṣàwákiri yìí. Da ọ̀nà asopọ̀ kọ tàbí yan WhatsApp tàbí ímeèlì.",
+    "shareFailed": "A kò lè ṣí àwọn àṣàyàn pípín. Da ọ̀nà asopọ̀ kọ tàbí yan WhatsApp tàbí ímeèlì."
+  },
   "listingDetail": {
     "featuresAndUtilities": "Àwọn ohun èlò àti iṣẹ́ ilé",
     "moveInBreakdown": "Àlàyé kíkún owó wọlé",

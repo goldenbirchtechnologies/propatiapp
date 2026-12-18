@@ -1,4 +1,19 @@
 {
+  "listingShare": {
+    "title": "Kesaa ụlọ a",
+    "close": "Mechie windo nkesa",
+    "directLink": "Njikọ kpọmkwem nke mgbasa ozi",
+    "qrCode": "Koodu QR",
+    "moreOptions": "Nhọrọ ndị ọzọ",
+    "qrAlt": "Koodu QR maka {property}",
+    "qrHint": "Nyochaa koodu iji mepee mgbasa ozi ụlọ a.",
+    "downloadQr": "Budata koodu QR",
+    "generatingQr": "A na-emepụta koodu QR…",
+    "qrFailed": "Enweghị ike ịmepụta koodu QR. Gbalịa imepe ya ọzọ.",
+    "copyFailed": "Enweghị ike idetuo njikọ ahụ. Họrọ njikọ dị n’elu wee detuo ya n’onwe gị.",
+    "shareUnavailable": "Nhọrọ nkesa ndị ọzọ adịghị na nchọgharị a. Detuo njikọ ma ọ bụ họrọ WhatsApp ma ọ bụ email.",
+    "shareFailed": "Enweghị ike imepe nhọrọ nkesa. Detuo njikọ ma ọ bụ họrọ WhatsApp ma ọ bụ email."
+  },
   "listingDetail": {
     "featuresAndUtilities": "Akụkụ na ọrụ ụlọ",
     "moveInBreakdown": "Nkọwa doro anya nke ego ịbanye",

@@ -34,6 +34,7 @@ import { AvailabilityCalendar } from '@/components/properties/AvailabilityCalend
 import { getPublicListingActions, type PublicListingAction } from '@/lib/listing-actions';
 import { useCompareListings } from '@/hooks/useCompareListings';
 import styles from './listing-detail.module.css';
+import { ListingShareDialog } from './listing-share-dialog';
 
 type Listing = Record<string, any>;
 type StayQuote = { nights: number; totalPrice: number; basePrice: number };
@@ -101,7 +102,6 @@ export default function ListingDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [shared, setShared] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [showMore, setShowMore] = useState(false);
@@ -522,22 +522,19 @@ export default function ListingDetailPage() {
             )}
           </nav>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(`${window.location.origin}/listings/${id}`);
-                  setShared(true);
-                  setTimeout(() => setShared(false), 1800);
-                } catch {
-                  setFeedback(copyText('listingActions.couldNotCopyTheListingLinkPleaseCopyThe'));
-                }
-              }}
-              className={styles.utility}
+            <ListingShareDialog
+              key={listing.id}
+              listingId={listing.id}
+              title={listing.title}
+              location={[listing.area, listing.state].filter(Boolean).join(', ')}
+              price={`${money(primaryPrice)}${priceSuffix}`}
+              image={images.find((url) => !/\.(mp4|webm|mov)(?:\?|$)/i.test(url))}
             >
-              <Share2 className="h-4 w-4" aria-hidden="true" />
-              {shared ? copyText('discovery.linkCopied') : copyText('common.share')}
-            </button>
+              <button type="button" className={styles.utility}>
+                <Share2 className="h-4 w-4" aria-hidden="true" />
+                {copyText('common.share')}
+              </button>
+            </ListingShareDialog>
             <button
               type="button"
               disabled={isSaving || isUnsaving}

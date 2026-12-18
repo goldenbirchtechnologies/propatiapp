@@ -1,4 +1,19 @@
 {
+  "listingShare": {
+    "title": "Share this property",
+    "close": "Close share dialog",
+    "directLink": "Direct listing link",
+    "qrCode": "QR code",
+    "moreOptions": "More options",
+    "qrAlt": "QR code for {property}",
+    "qrHint": "Scan to open this property listing.",
+    "downloadQr": "Download QR code",
+    "generatingQr": "Generating QR code…",
+    "qrFailed": "Could not generate the QR code. Try opening it again.",
+    "copyFailed": "Could not copy the link. Select the link above and copy it manually.",
+    "shareUnavailable": "More sharing options are unavailable in this browser. Copy the link or choose WhatsApp or email.",
+    "shareFailed": "Could not open sharing options. Copy the link or choose WhatsApp or email."
+  },
   "listingDetail": {
     "featuresAndUtilities": "Features & utilities",
     "moveInBreakdown": "Transparent move-in breakdown",

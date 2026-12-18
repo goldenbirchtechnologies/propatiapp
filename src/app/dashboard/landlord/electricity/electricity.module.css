@@ -1,0 +1,657 @@
+.page {
+  --electricity-wash: #f0f7f3;
+  --electricity-wash-strong: #e0f0e8;
+  --electricity-amber: #96621b;
+  --electricity-amber-wash: #fff7e8;
+  --electricity-red: #b43335;
+  --electricity-red-wash: #fff1f1;
+}
+
+:global(.dark) .page {
+  --electricity-wash: #1c332a;
+  --electricity-wash-strong: #24483a;
+  --electricity-amber: #f1c275;
+  --electricity-amber-wash: #342a1b;
+  --electricity-red: #ff9491;
+  --electricity-red-wash: #3b2425;
+}
+
+.page > header:first-child {
+  align-items: flex-start;
+}
+
+.page :global(.actions) {
+  align-items: center;
+}
+
+.sync {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: 0.15rem 0.45rem;
+  color: var(--secondary-ink);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.sync strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.health {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1.35fr) repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 2px 5px #12362b05;
+}
+
+.healthItem {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding: clamp(1rem, 2.1cqi, 1.45rem);
+}
+
+.healthItem + .healthItem {
+  border-left: 1px solid var(--line);
+}
+
+.healthLead {
+  background: var(--electricity-wash);
+}
+
+.healthAttention {
+  background: color-mix(in srgb, var(--electricity-amber-wash) 72%, var(--paper));
+}
+
+.healthLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  color: var(--secondary-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.healthLabel svg {
+  color: var(--brand);
+}
+
+.healthAttention .healthLabel,
+.healthAttention .healthLabel svg {
+  color: var(--electricity-amber);
+}
+
+.healthValue {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(1.65rem, 3.4cqi, 2.35rem);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.healthLead .healthValue {
+  color: var(--brand);
+}
+
+.healthNote {
+  max-width: 24rem;
+  color: var(--secondary-ink);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.attention {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 1.7cqi, 1.35rem);
+  background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--electricity-amber) 35%, var(--line));
+  border-radius: var(--radius-panel);
+  box-shadow: inset 3px 0 var(--electricity-amber);
+}
+
+.attentionHeader,
+.sectionHeader,
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.attentionHeader h2,
+.sectionHeader h2,
+.panelHeader h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.52rem;
+}
+
+.attentionHeader h2 svg {
+  color: var(--electricity-amber);
+}
+
+.attentionHeader p,
+.sectionHeader p,
+.panelHeader p {
+  margin-top: 0.3rem;
+  color: var(--secondary-ink);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.attentionCount,
+.queueCount {
+  flex: none;
+  color: var(--electricity-amber);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.attentionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.attentionItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.72rem 0.8rem;
+  color: var(--ink);
+  text-align: left;
+  background: color-mix(in srgb, var(--electricity-amber-wash) 62%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--electricity-amber) 18%, var(--line));
+  border-radius: 0.7rem;
+}
+
+.attentionItem:hover {
+  border-color: color-mix(in srgb, var(--electricity-amber) 44%, var(--line));
+  background: var(--electricity-amber-wash);
+}
+
+.attentionIcon {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  color: var(--electricity-amber);
+  background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--electricity-amber) 23%, var(--line));
+  border-radius: 0.5rem;
+}
+
+.attentionText {
+  min-width: 0;
+}
+
+.attentionText strong,
+.attentionText small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attentionText strong {
+  font-size: 0.79rem;
+  font-weight: 600;
+}
+
+.attentionText small {
+  margin-top: 0.12rem;
+  color: var(--secondary-ink);
+  font-size: 0.72rem;
+}
+
+.attentionItem > svg {
+  color: var(--secondary-ink);
+}
+
+.attentionMore {
+  color: var(--secondary-ink);
+  font-size: 0.76rem;
+}
+
+.register {
+  overflow: hidden;
+  box-shadow: 0 2px 5px #12362b05;
+}
+
+.register > :global(.title) {
+  padding-top: 1.3rem;
+}
+
+.register > :global(.toolbar) {
+  padding-top: 0.8rem;
+  padding-bottom: 1.15rem;
+}
+
+.sectionHeader {
+  align-items: end;
+}
+
+.sectionHeader h2,
+.panelHeader h2 {
+  color: var(--ink);
+}
+
+.sectionHeader p {
+  max-width: 42rem;
+}
+
+.supportGrid {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.8fr) minmax(0, 1.4fr);
+  gap: var(--gap);
+  align-items: start;
+}
+
+.supportPanel {
+  min-width: 0;
+  box-shadow: 0 2px 5px #12362b05;
+}
+
+.serviceList {
+  display: grid;
+  gap: 0;
+}
+
+.serviceRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.serviceRow:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.serviceIcon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  color: var(--brand);
+  background: var(--electricity-wash);
+  border-radius: 0.55rem;
+}
+
+.serviceRow strong,
+.serviceRow small {
+  display: block;
+}
+
+.serviceRow strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.serviceRow small {
+  margin-top: 0.22rem;
+  color: var(--secondary-ink);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.requestPanel :global(.panelHead),
+.supportPanel :global(.panelHead) {
+  margin-bottom: 0.9rem;
+}
+
+.purchasePanel {
+  overflow: hidden;
+  box-shadow: 0 2px 5px #12362b05;
+}
+
+.purchasePanel > :global(.panelHead) {
+  padding-inline: clamp(1rem, 1.6vw, 1.5rem);
+}
+
+.notice {
+  margin: 0;
+  color: var(--brand);
+  background: var(--electricity-wash);
+  border: 1px solid color-mix(in srgb, var(--brand) 24%, var(--line));
+}
+
+.loadingState {
+  display: grid;
+  gap: var(--gap);
+}
+
+.loadingBlock {
+  min-height: 7.5rem;
+  background: linear-gradient(90deg, var(--subtle) 25%, color-mix(in srgb, var(--paper) 70%, var(--subtle)) 50%, var(--subtle) 75%);
+  background-size: 200% 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+.loadingBlockLarge {
+  min-height: 22rem;
+}
+
+:global(.requestQueue) {
+  display: grid;
+  gap: 0;
+}
+
+:global(.requestItem) {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--line);
+}
+
+:global(.requestItem:first-child) {
+  padding-top: 0;
+  border-top: 0;
+}
+
+:global(.requestIdentity) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+:global(.requestIdentity strong),
+:global(.requestIdentity small) {
+  display: block;
+}
+
+:global(.requestIdentity strong) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+
+:global(.requestIdentity small),
+:global(.requestDetail) {
+  margin-top: 0.22rem;
+  color: var(--secondary-ink);
+  font-size: 0.73rem;
+  line-height: 1.45;
+}
+
+:global(.requestActions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+:global(.requestHint) {
+  flex-basis: 100%;
+  color: var(--electricity-amber);
+  font-size: 0.72rem;
+}
+
+.register :global(.landlord-meter-row) {
+  display: grid;
+  gap: 1rem;
+  padding: 1.1rem var(--pad);
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 1.5rem;
+}
+
+.register :global(.landlord-meter-row:first-child) {
+  border-top: 0;
+}
+
+.register :global(.landlord-meter-header),
+.register :global(.landlord-meter-actions),
+.register :global(.landlord-meter-title),
+.register :global(.landlord-meter-value) {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.register :global(.landlord-meter-header) {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.register :global(.landlord-meter-title) {
+  min-width: 0;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.register :global(.landlord-meter-number) {
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+}
+
+.register :global(.landlord-meter-property) {
+  min-width: 0;
+  margin-top: 0.25rem;
+  color: var(--secondary-ink);
+  font-size: 0.77rem;
+  line-height: 1.45;
+}
+
+.register :global(.landlord-meter-property strong) {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.register :global(.landlord-meter-badges) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.register :global(.landlord-meter-facts) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.7rem;
+  padding: 0.85rem 0;
+  border-block: 1px solid var(--line);
+}
+
+.register :global(.landlord-meter-fact) {
+  min-width: 0;
+}
+
+.register :global(.landlord-meter-fact small),
+.register :global(.landlord-meter-fact strong),
+.register :global(.landlord-meter-fact > span) {
+  display: block;
+}
+
+.register :global(.landlord-meter-fact small) {
+  color: var(--secondary-ink);
+  font-size: 0.69rem;
+}
+
+.register :global(.landlord-meter-fact strong),
+.register :global(.landlord-meter-fact > span) {
+  margin-top: 0.2rem;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.79rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.register :global(.landlord-meter-fact > span) {
+  font-weight: 500;
+}
+
+.register :global(.landlord-meter-actions) {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.register :global(.landlord-meter-actions) button {
+  min-height: 2.25rem;
+}
+
+.register :global(.landlord-meter-error) {
+  color: var(--danger);
+  font-size: 0.78rem;
+}
+
+.register :global(.landlord-reading-form) {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+}
+
+.register :global(.landlord-reading-note) {
+  color: var(--secondary-ink);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.requestPanel :global(.landlord-request-queue) {
+  scroll-margin-top: 1.5rem;
+}
+
+.purchasePanel :global(.landlord-purchase-stack) {
+  margin-inline: calc(clamp(1rem, 1.6vw, 1.5rem) * -1);
+}
+
+.purchasePanel :global(.landlord-purchase-stack > section:first-child) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.purchasePanel :global(.landlord-purchase-stack > section:last-child) {
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loadingBlock {
+    animation: electricity-shimmer 1.35s ease-in-out infinite;
+  }
+
+  @keyframes electricity-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+  }
+}
+
+@container (max-width: 58rem) {
+  .health {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .healthItem + .healthItem {
+    border-left: 0;
+  }
+
+  .healthItem:nth-child(2n) {
+    border-left: 1px solid var(--line);
+  }
+
+  .healthItem:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .supportGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 38rem) {
+  .attentionGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .register :global(.landlord-meter-facts) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .register :global(.landlord-meter-fact:last-child) {
+    grid-column: 1 / -1;
+  }
+
+  .register :global(.landlord-meter-badges) {
+    justify-content: flex-start;
+  }
+
+  .sectionHeader,
+  .panelHeader {
+    align-items: flex-start;
+  }
+}
+
+@container (max-width: 30rem) {
+  .health {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .healthItem,
+  .healthItem:nth-child(2n) {
+    border-left: 0;
+  }
+
+  .healthItem + .healthItem,
+  .healthItem:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .register :global(.landlord-meter-header) {
+    display: grid;
+  }
+
+  .register :global(.landlord-meter-facts) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .register :global(.landlord-meter-fact:last-child) {
+    grid-column: auto;
+  }
+
+  .sync {
+    display: none;
+  }
+
+  .attentionHeader,
+  .sectionHeader,
+  .panelHeader {
+    display: grid;
+    gap: 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attentionItem,
+  .page :global(button),
+  .page :global(a) {
+    transition: none !important;
+  }
+}

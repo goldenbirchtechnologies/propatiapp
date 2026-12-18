@@ -1,69 +1,22 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, AlertTriangle, Check, Clipboard, Gauge, RefreshCw, Search, Settings2, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AgentElectricity from '@/app/dashboard/agent/electricity/AgentElectricity';
 import LandlordElectricity from '@/app/dashboard/landlord/electricity/LandlordElectricity';
+import TenantElectricity from '@/app/dashboard/tenant/electricity/TenantElectricity';
+import {
+  canVend, checkVend, formattedDate, locationLabel, purchaseKey, readableStatus, readingQualityLabel,
+  remitaDiscoOptions, retrieveToken, startPurchase, validatePrepaidMeter, verifyPurchase,
+  type ElectricityMeter, type ElectricityTransaction, type Overview,
+} from './client';
+
+export type { Overview } from './client';
 
 type Role = 'tenant' | 'landlord' | 'agent' | 'estate_manager' | 'admin';
-type LocationKind = 'listing' | 'unit' | 'building' | 'property';
-type ElectricityLocation = { id: string; kind: LocationKind; label: string };
-type LatestReading = {
-  value: number;
-  unit: string;
-  readingType: string;
-  quality: string;
-  source: string;
-  readingAt: string;
-  receivedAt: string;
-};
-type ElectricityMeter = {
-  id: string;
-  meterNumber: string;
-  serialNumber: string | null;
-  brand: string | null;
-  model: string | null;
-  meterType: string;
-  disco: string | null;
-  assignmentKind: string;
-  purpose: string | null;
-  isShared: boolean;
-  registrationStatus: string;
-  verificationStatus: string;
-  monitoringStatus: string;
-  connectivityStatus: string;
-  registeredAt: string | null;
-  lastSuccessfulReading: string | null;
-  lastCommunicationAt: string | null;
-  property: { id: string; name: string } | null;
-  listing: { id: string; title: string; address: string } | null;
-  building: { id: string; name: string } | null;
-  unit: { id: string; unitNumber: string; buildingName: string | null } | null;
-  vendingProvider: { id: string; name: string; code: string; status: string } | null;
-  monitoringProvider: { id: string; name: string; code: string; status: string } | null;
-  latestReading: LatestReading | null;
-  vendingAvailable: boolean;
-  monitoringAvailable: boolean;
-};
-type ElectricityTransaction = {
-  id: string;
-  reference: string;
-  meter: { meterNumber: string };
-  amount: string | number;
-  fees: string | number;
-  currency: string;
-  unitsPurchased: string | number | null;
-  paymentStatus: string;
-  vendingStatus: string;
-  tokenDeliveryStatus: string;
-  paymentReference: string | null;
-  providerReference: string | null;
-  createdAt: string;
-};
-type MeterRequest = { id: string; meterNumber: string; disco: string | null; reason: string | null; status: string; unitId: string | null; createdAt: string; requestedBy?: { fullName: string } };
 type Provider = {
   id: string | null;
   code: string;
@@ -75,57 +28,6 @@ type Provider = {
   lastSuccessfulCallAt: string | null;
   capabilities: Array<{ capability: string; enabled: boolean }>;
 };
-export type Overview = {
-  meters: ElectricityMeter[];
-  transactions: ElectricityTransaction[];
-  requests: MeterRequest[];
-  locations: ElectricityLocation[];
-  summary: { meterCount: number; verifiedCount: number; monitoredCount: number; attentionCount: number };
-  services: { vendingAvailable: boolean; monitoringAvailable: boolean };
-  limited: boolean;
-};
-
-const readingQualityLabel: Record<string, string> = {
-  live: 'Live reading',
-  recently_updated: 'Recently updated',
-  historical: 'Historical reading',
-  delayed: 'Delayed reading',
-  estimated: 'Estimated reading',
-  manually_entered: 'Manually entered',
-};
-
-const remitaDiscoOptions = [
-  ['ekedc', 'Eko Electricity (EKEDC)'],
-  ['ikedc', 'Ikeja Electric (IKEDC)'],
-  ['ibedc', 'Ibadan Electricity (IBEDC)'],
-  ['eedc', 'Enugu Electricity (EEDC)'],
-  ['phed', 'Port Harcourt Electricity (PHED)'],
-  ['cie', 'CIE'],
-  ['kaedc', 'Kaduna Electric (KAEDCO)'],
-  ['aedc', 'Abuja Electricity (AEDC)'],
-  ['kedco', 'Kano Electricity (KEDCO)'],
-  ['jedco', 'Jos Electricity (JED)'],
-  ['spark_meter', 'Spark Meter'],
-  ['apl', 'Aba Power (APLE)'],
-  ['bedc', 'Benin Electricity (BEDC)'],
-] as const;
-
-function formattedDate(value: string | null | undefined) {
-  if (!value) return 'Not reported';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Not reported';
-  return new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-}
-
-function readableStatus(value: string) {
-  return value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function locationLabel(meter: ElectricityMeter) {
-  if (meter.unit) return `${meter.unit.buildingName ? `${meter.unit.buildingName} · ` : ''}${meter.unit.unitNumber}`;
-  if (meter.building) return `${meter.building.name} · common area`;
-  return meter.property?.name || meter.listing?.title || meter.listing?.address || 'Property not linked';
-}
 
 function StatusPill({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'warning' | 'good' | 'bad' }) {
   const toneClass = {
@@ -143,6 +45,8 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [syncedAt, setSyncedAt] = useState<Date | null>(null);
+  const loadId = useRef(0);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [formOpen, setFormOpen] = useState(false);
@@ -156,35 +60,38 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
   const canManage = role === 'landlord' || role === 'estate_manager' || role === 'admin';
 
   const load = useCallback(async () => {
+    const id = ++loadId.current;
     setLoading(true);
     setLoadError('');
     try {
       const response = await fetch('/api/electricity', { cache: 'no-store' });
       const json = await response.json();
       if (!response.ok) throw new Error(json.error || 'Unable to load electricity information');
+      if (id !== loadId.current) return;
       setOverview(json.data as Overview);
+      setSyncedAt(new Date());
     } catch (error) {
+      if (id !== loadId.current) return;
       setLoadError(error instanceof Error ? error.message : 'Unable to load electricity information');
     } finally {
-      setLoading(false);
+      if (id === loadId.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
+    if (role === 'tenant') return;
     const reference = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('reference');
     if (!reference?.startsWith('ELECTRICITY_')) return;
     window.history.replaceState({}, '', window.location.pathname);
-    void fetch(`/api/electricity/purchases/verify?reference=${encodeURIComponent(reference)}`, { cache: 'no-store' })
-      .then(async (response) => {
-        const json = await response.json();
-        if (!response.ok) throw new Error(json.error || 'Unable to verify electricity payment');
-        setNotice(json.data?.vendingStatus === 'successful' ? 'Payment confirmed and electricity token delivered.' : 'Payment confirmed. Vending is being reconciled; refresh shortly.');
+    void verifyPurchase(reference)
+      .then(async (result) => {
+        setNotice(result.vendingStatus === 'successful' ? 'Payment confirmed and electricity token delivered.' : 'Payment confirmed. Vending is being reconciled; refresh shortly.');
         await load();
       })
       .catch((error) => setNotice(error instanceof Error ? error.message : 'Unable to verify electricity payment'));
-  }, [load]);
+  }, [load, role]);
 
   const filteredMeters = useMemo(() => (overview?.meters ?? []).filter((meter) => {
     const haystack = `${meter.meterNumber} ${meter.disco ?? ''} ${meter.brand ?? ''} ${meter.model ?? ''} ${locationLabel(meter)}`.toLowerCase();
@@ -235,10 +142,8 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
     setTokenBusy(transactionId);
     setNotice('');
     try {
-      const response = await fetch(`/api/electricity/transactions/${transactionId}/token`, { cache: 'no-store' });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.error || 'Token is not available');
-      setTokenResult((current) => ({ ...current, [transactionId]: json.data.token }));
+      const token = await retrieveToken(transactionId);
+      setTokenResult((current) => ({ ...current, [transactionId]: token }));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Token retrieval is unavailable');
     } finally {
@@ -258,10 +163,8 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
   async function reconcileTransaction(transactionId: string) {
     setNotice('');
     try {
-      const response = await fetch(`/api/electricity/transactions/${transactionId}/reconcile`, { method: 'POST' });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.error || 'Unable to reconcile transaction');
-      setNotice(json.data?.vendingStatus === 'successful' ? 'Remita has confirmed the electricity vend.' : 'Remita has not returned a final result yet. Do not start another purchase.');
+      const result = await checkVend(transactionId);
+      setNotice(result.vendingStatus === 'successful' ? 'Remita has confirmed the electricity vend.' : 'Remita has not returned a final result yet. Do not start another purchase.');
       await load();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Unable to reconcile transaction');
@@ -288,13 +191,11 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
     }
   }
 
-  const roleSummary = role === 'tenant'
-    ? 'Your registered meter details, provider status, and electricity purchase history.'
-    : role === 'agent'
-      ? 'Meter onboarding and operational details for properties assigned to you.'
-      : role === 'admin'
-        ? 'Provider configuration, platform meter records, and operational transaction status.'
-        : 'Meter inventory and service status within properties you are authorised to manage.';
+  const roleSummary = role === 'agent'
+    ? 'Meter onboarding and operational details for properties assigned to you.'
+    : role === 'admin'
+      ? 'Provider configuration, platform meter records, and operational transaction status.'
+      : 'Meter inventory and service status within properties you are authorised to manage.';
 
   const registration = formOpen && (
     <form onSubmit={submitMeter} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -340,7 +241,21 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
   const requests = overview?.requests.length ? <div className="mt-4 space-y-3">{overview.requests.map((item) => <div key={item.id} className="border-t border-zinc-100 pt-3 dark:border-white/10"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm text-zinc-900 dark:text-white">{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{formattedDate(item.createdAt)}{(role === 'admin' || role === 'landlord' || role === 'estate_manager') && item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</p>{item.reason && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{item.reason}</p>}</div><StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} /></div>{canManage && item.status === 'pending' && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => void reviewMeterRequest(item.id, 'approved')}>{reviewingRequestId === item.id ? copyText('common.saving') : 'Add as unverified meter'}</Button><Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => void reviewMeterRequest(item.id, 'rejected')}>{copyText('common.reject')}</Button>{!item.unitId && <p className="basis-full text-xs text-amber-700 dark:text-amber-300">No active unit is linked. Administrator review is required.</p>}</div>}</div>)}</div> : <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No open requests.</p>;
   const purchases = <div id="electricity-purchase" className="scroll-mt-6"><ElectricityPurchaseForm overview={overview} available={overview?.services.vendingAvailable ?? false} onMessage={setNotice} /><section className="mt-4 overflow-hidden rounded-lg border border-zinc-200 dark:border-white/10">{!overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} onReconcile={() => void reconcileTransaction(transaction.id)} />)}</div>}</section></div>;
   const options = <><option value="all">{copyText('common.allStatuses')}</option><option value="verified">{copyText('common.verified')}</option><option value="pending">Pending verification</option><option value="active">Monitoring active</option><option value="offline">Offline</option><option value="failed">{copyText('common.failed')}</option></>;
-  const meterRows = filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'tenant' || role === 'admin'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} onMeterValidated={() => { setNotice('Meter verified with Remita.'); void load(); }} />);
+  if (role === 'tenant') {
+    return (
+      <TenantElectricity
+        overview={overview} loading={loading} error={loadError} syncedAt={syncedAt}
+        reload={load} notice={notice} notify={setNotice}
+        registration={registration} requests={requests}
+        openRequest={() => { setFormError(''); setNotice(''); setFormOpen(true); }}
+        closeRequest={() => setFormOpen(false)}
+        filteredMeters={filteredMeters} query={query} search={setQuery}
+        status={statusFilter} filter={setStatusFilter} options={options}
+      />
+    );
+  }
+
+  const meterRows = filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'admin'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} onMeterValidated={() => { setNotice('Meter verified with Remita.'); void load(); }} />);
   const scrollToPurchase = () => document.getElementById('electricity-purchase')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   if (role === 'agent') {
@@ -376,7 +291,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
   );
 
   return (
-    <div className={role === 'estate_manager' ? 'em-power space-y-5' : role === 'tenant' ? "space-y-6"  : "mx-auto w-full max-w-7xl space-y-7 px-4 pb-10 pt-6 sm:px-6 lg:px-8"}>
+    <div className={role === 'estate_manager' ? 'em-power space-y-5' : "mx-auto w-full max-w-7xl space-y-7 px-4 pb-10 pt-6 sm:px-6 lg:px-8"}>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
@@ -525,9 +440,7 @@ function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved, onMeterVal
     setValidating(true);
     setError('');
     try {
-      const response = await fetch(`/api/electricity/meters/${meter.id}/validate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(disco ? { disco } : {}) });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.error || 'Unable to validate meter');
+      await validatePrepaidMeter(meter.id, disco);
       onMeterValidated();
     } catch (validationError) {
       setError(validationError instanceof Error ? validationError.message : 'Unable to validate meter');
@@ -563,7 +476,7 @@ function ElectricityPurchaseForm({ overview, available, onMessage }: { overview:
   const [amount, setAmount] = useState('500');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const meters = (overview?.meters ?? []).filter((meter) => meter.verificationStatus === 'verified' && meter.meterType === 'prepaid' && meter.vendingAvailable);
+  const meters = (overview?.meters ?? []).filter(canVend);
   const scrollToMeters = () => document.getElementById('electricity-meters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -571,10 +484,8 @@ function ElectricityPurchaseForm({ overview, available, onMessage }: { overview:
     setSaving(true);
     setError('');
     try {
-      const response = await fetch('/api/electricity/purchases', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meterId, amount, idempotencyKey: typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}` }) });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.error || 'Unable to start electricity payment');
-      if (json.authorizationUrl) window.location.assign(json.authorizationUrl);
+      const url = await startPurchase(meterId, amount, purchaseKey());
+      if (url) window.location.assign(url);
       else onMessage('This electricity payment is already in progress. Check the purchase history.');
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Unable to start electricity payment');

@@ -22,7 +22,21 @@ export async function usage(id: string, db: Tx = prisma) {
   const rows = await db.$queryRaw<
     { metric: string; count: number }[]
   >`SELECT metric,billing_usage(${id},metric) AS count FROM jsonb_object_keys(billing_limits(${id})) metric`;
-  return Object.fromEntries(rows.map((r) => [r.metric, r.count])) as Record<string, number>;
+  const result = Object.fromEntries(rows.map((r) => [r.metric, r.count])) as Record<string, number>;
+
+  // The tenant-facing "saved properties" action uses saved_listings, while
+  // the original billing function only counted saved_searches. Keep the
+  // application view correct even before the follow-up SQL migration is
+  // applied; the migration adds the matching database trigger backstop.
+  if (result.searches !== undefined) {
+    const [savedSearches, savedListings] = await Promise.all([
+      db.savedSearch.count({ where: { userId: id } }),
+      db.savedListing.count({ where: { userId: id } }),
+    ]);
+    result.searches = savedSearches + savedListings;
+  }
+
+  return result;
 }
 export async function effectivePlan(userId: string, db: Tx = prisma) {
   const user = await db.user.findUniqueOrThrow({

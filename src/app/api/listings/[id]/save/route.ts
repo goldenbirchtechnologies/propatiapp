@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAuth } from '@/lib/api-auth';
+import { effectivePlan } from '@/lib/billing';
+import { plans, quotaError } from '@/lib/plans';
 
 export async function POST(
   request: NextRequest,
@@ -22,25 +24,41 @@ export async function POST(
       return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
     }
 
-    const existing = await prisma.savedListing.findUnique({
-      where: { userId_listingId: { userId: user.id, listingId } },
-    });
-
-    if (existing) {
-      await prisma.savedListing.delete({
+    const saved = await prisma.$transaction(async (tx) => {
+      const existing = await tx.savedListing.findUnique({
         where: { userId_listingId: { userId: user.id, listingId } },
+        select: { id: true },
       });
-      return NextResponse.json({ success: true, saved: false });
-    }
 
-    await prisma.savedListing.create({
-      data: { userId: user.id, listingId },
+      if (existing) {
+        await tx.savedListing.delete({ where: { id: existing.id } });
+        return false;
+      }
+
+      if (user.role === 'tenant') {
+        const current = await effectivePlan(user.id, tx);
+        const maximum = current ? plans[current]?.limits.searches : undefined;
+        if (maximum !== undefined) {
+          const [savedListings, savedSearches] = await Promise.all([
+            tx.savedListing.count({ where: { userId: user.id } }),
+            tx.savedSearch.count({ where: { userId: user.id } }),
+          ]);
+          if (savedListings + savedSearches >= maximum) {
+            throw new Error(`PLAN_LIMIT:searches:${maximum}`);
+          }
+        }
+      }
+
+      await tx.savedListing.create({
+        data: { userId: user.id, listingId },
+      });
+      return true;
     });
 
-    return NextResponse.json({ success: true, saved: true });
+    return NextResponse.json({ success: true, saved });
   } catch (error) {
     console.error('POST /api/listings/[id]/save error:', error);
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
+    return quotaError(error) ?? NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 }
 

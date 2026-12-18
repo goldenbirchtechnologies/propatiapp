@@ -6,11 +6,13 @@ import { Activity, AlertTriangle, Check, Clipboard, Gauge, RefreshCw, Search, Se
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AgentElectricity from '@/app/dashboard/agent/electricity/AgentElectricity';
+import EstateManagerElectricity from '@/app/dashboard/estate-manager/electricity/EstateManagerElectricity';
+import { paymentMessage } from '@/app/dashboard/estate-manager/electricity/portfolio';
 import LandlordElectricity from '@/app/dashboard/landlord/electricity/LandlordElectricity';
 import TenantElectricity from '@/app/dashboard/tenant/electricity/TenantElectricity';
 import {
   canVend, checkVend, formattedDate, locationLabel, purchaseKey, readableStatus, readingQualityLabel,
-  remitaDiscoOptions, retrieveToken, startPurchase, validatePrepaidMeter, verifyPurchase,
+  recordReading, remitaDiscoOptions, retrieveToken, reviewRequest, startPurchase, validatePrepaidMeter, verifyPurchase,
   type ElectricityMeter, type ElectricityTransaction, type Overview,
 } from './client';
 
@@ -87,7 +89,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
     window.history.replaceState({}, '', window.location.pathname);
     void verifyPurchase(reference)
       .then(async (result) => {
-        setNotice(result.vendingStatus === 'successful' ? 'Payment confirmed and electricity token delivered.' : 'Payment confirmed. Vending is being reconciled; refresh shortly.');
+        setNotice(role === 'estate_manager' ? paymentMessage(result) : result.vendingStatus === 'successful' ? 'Payment confirmed and electricity token delivered.' : 'Payment confirmed. Vending is being reconciled; refresh shortly.');
         await load();
       })
       .catch((error) => setNotice(error instanceof Error ? error.message : 'Unable to verify electricity payment'));
@@ -129,13 +131,28 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
       const json = await response.json();
       if (!response.ok) throw new Error(json.error || 'Unable to save meter details');
       setFormOpen(false);
-      setNotice(isRequestRole ? 'Meter registration request submitted.' : json.data.notice);
+      setNotice(isRequestRole ? 'Meter registration request submitted.' : role === 'estate_manager'
+        ? 'Meter registered. Provider verification is pending.' : json.data.notice);
       await load();
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Unable to save meter details');
     } finally {
       setSaving(false);
     }
+  }
+
+  if (role === 'estate_manager') {
+    return (
+      <EstateManagerElectricity
+        overview={overview} loading={loading} error={loadError} syncedAt={syncedAt}
+        reload={load} notice={notice} notify={setNotice}
+        registration={{
+          open: formOpen, saving, error: formError, submit: submitMeter,
+          show: () => { setFormError(''); setNotice(''); setFormOpen(true); },
+          close: () => setFormOpen(false),
+        }}
+      />
+    );
   }
 
   async function revealToken(transactionId: string) {
@@ -175,13 +192,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
     setReviewingRequestId(id);
     setNotice('');
     try {
-      const response = await fetch(`/api/electricity/requests/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.error || 'Unable to review request');
+      await reviewRequest(id, status);
       setNotice(status === 'approved' ? 'Meter record added as unverified.' : 'Meter request rejected.');
       await load();
     } catch (error) {
@@ -306,7 +317,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
   );
 
   return (
-    <div className={role === 'estate_manager' ? 'em-power space-y-5' : "mx-auto w-full max-w-7xl space-y-7 px-4 pb-10 pt-6 sm:px-6 lg:px-8"}>
+    <div className="mx-auto w-full max-w-7xl space-y-7 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
@@ -333,7 +344,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         </div>
       </header>
 
-      {role !== 'estate_manager' && serviceAvailability}
+      {serviceAvailability}
       {notice && <div role="status" className="rounded-lg border border-emerald-300/50 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-500/10 dark:text-emerald-100">{notice}</div>}
       {loadError && <div role="alert" className="flex flex-col gap-3 rounded-lg border border-red-300/60 bg-red-50 p-4 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-100"><span>{loadError}</span><Button variant="outline" onClick={() => void load()}>{copyText('common.tryAgain')}</Button></div>}
 
@@ -357,12 +368,10 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         <Metric icon={<AlertTriangle className="h-4 w-4" />} label={copyText('common.needsAttention')} value={overview?.summary.attentionCount} loading={loading} />
       </section>
 
-      {role === 'estate_manager' && serviceAvailability}
-
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.8fr)]">
         <section id="electricity-meters" className="scroll-mt-6 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-900">
           <div className="flex flex-col gap-3 border-b border-zinc-200 p-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-            <div><h2 className="font-semibold text-zinc-950 dark:text-white">{copyText('operations.meterRegister')}</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{overview?.limited ? 'Showing the latest 200 records.' : role === 'estate_manager' ? 'Meters linked to your properties.' : 'Shared platform records, filtered to your access.'}</p></div>
+            <div><h2 className="font-semibold text-zinc-950 dark:text-white">{copyText('operations.meterRegister')}</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{overview?.limited ? 'Showing the latest 200 records.' : 'Shared platform records, filtered to your access.'}</p></div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <label className="relative"><span className="sr-only">Search meters</span><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search meters" className="pl-9 sm:w-48" /></label>
               <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} aria-label="Filter meter status" className="h-10 rounded-md border border-input bg-background px-3 text-sm">
@@ -485,12 +494,7 @@ function MeterRow({ meter, canSeeReadings, landlordVariant = false, canManage, o
     setError('');
     const form = new FormData(event.currentTarget);
     try {
-      const response = await fetch(`/api/electricity/meters/${meter.id}/readings`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ value: form.get('value'), type: form.get('type'), note: form.get('note') }),
-      });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.error || 'Unable to record reading');
+      await recordReading(meter.id, form);
       setEntryOpen(false);
       onReadingSaved();
     } catch (saveError) {

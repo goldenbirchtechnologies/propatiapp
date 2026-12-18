@@ -349,56 +349,56 @@
   min-height: 22rem;
 }
 
-:global(.requestQueue) {
+.requestPanel :global(.requestQueue) {
   display: grid;
   gap: 0;
 }
 
-:global(.requestItem) {
+.requestPanel :global(.requestItem) {
   display: grid;
   gap: 0.7rem;
   padding: 0.85rem 0;
   border-top: 1px solid var(--line);
 }
 
-:global(.requestItem:first-child) {
+.requestPanel :global(.requestItem:first-child) {
   padding-top: 0;
   border-top: 0;
 }
 
-:global(.requestIdentity) {
+.requestPanel :global(.requestIdentity) {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
-:global(.requestIdentity strong),
-:global(.requestIdentity small) {
+.requestPanel :global(.requestIdentity strong),
+.requestPanel :global(.requestIdentity small) {
   display: block;
 }
 
-:global(.requestIdentity strong) {
+.requestPanel :global(.requestIdentity strong) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.78rem;
   letter-spacing: 0.01em;
 }
 
-:global(.requestIdentity small),
-:global(.requestDetail) {
+.requestPanel :global(.requestIdentity small),
+.requestPanel :global(.requestDetail) {
   margin-top: 0.22rem;
   color: var(--secondary-ink);
   font-size: 0.73rem;
   line-height: 1.45;
 }
 
-:global(.requestActions) {
+.requestPanel :global(.requestActions) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
 }
 
-:global(.requestHint) {
+.requestPanel :global(.requestHint) {
   flex-basis: 100%;
   color: var(--electricity-amber);
   font-size: 0.72rem;

@@ -123,6 +123,20 @@ export async function validatePrepaidMeter(meterId: string, disco: string) {
   }, 'Unable to validate meter');
 }
 
+export async function recordReading(meterId: string, form: FormData) {
+  await request(`meters/${meterId}/readings`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value: form.get('value'), type: form.get('type'), note: form.get('note') }),
+  }, 'Unable to record reading');
+}
+
+export async function reviewRequest(id: string, status: 'approved' | 'rejected') {
+  await request(`requests/${id}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  }, 'Unable to review request');
+}
+
 export function purchaseKey() {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;

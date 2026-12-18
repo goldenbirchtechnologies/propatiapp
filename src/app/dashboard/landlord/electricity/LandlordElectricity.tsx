@@ -1,355 +1,168 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
-import {
-  Activity,
-  AlertTriangle,
-  BadgeCheck,
-  Cable,
-  ChevronRight,
-  Gauge,
-  Inbox,
-  Plus,
-  Receipt,
-  RefreshCw,
-  Zap,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import type { ElectricityMeter, Overview as MeterOverview } from '@/components/electricity/ElectricityWorkspace';
-import { PageHead, Panel, SearchBox, Status, s } from '../_portfolio/Workspace';
-import { count } from '../_portfolio/model';
-import { Blank, Picker, Sheet, d } from '../_people/Directory';
+import { Activity, AlertTriangle, ArrowDown, BadgeCheck, ChevronRight, Gauge, Plus, RefreshCw, X, Zap } from 'lucide-react';
+import type { Overview } from '@/components/electricity/client';
+import { PageHead, s } from '../_portfolio/Workspace';
 import { Problem, o } from '../_operations/Overview';
-import styles from './electricity.module.css';
+import { RegistrationSheet, type Registration } from './MeterForms';
+import { MeterRegister, meterFilters, reviewFilters, type Filter, type Readings } from './MeterRegister';
+import { MeterRequests, Services } from './Support';
+import { Purchases, PurchaseSheet } from './Purchases';
+import c from './electricity.module.css';
 
 type Props = {
-  summary?: MeterOverview['summary'];
-  services?: MeterOverview['services'];
-  limited?: boolean;
+  overview: Overview | null;
   loading: boolean;
   error: string;
   notice: string;
-  syncedAt?: Date | null;
-  reload: () => void;
-  open: () => void;
-  close: () => void;
-  saving: boolean;
-  registration: ReactNode;
-  query: string;
-  search: (q: string) => void;
-  status: string;
-  filter: (s: string) => void;
-  options: ReactNode;
-  meters: ReactNode[];
-  attentionMeters: ElectricityMeter[];
-  pendingRequests: number;
-  requests: ReactNode;
-  purchases: ReactNode;
-  buy?: () => void;
+  syncedAt: Date | null;
+  reload: () => Promise<void>;
+  notify: (message: string) => void;
+  registration: Registration;
 };
 
-function scrollToTarget(target: string) {
-  document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function issueLabels(meter: ElectricityMeter) {
-  const issues: string[] = [];
-  if (meter.verificationStatus === 'failed') issues.push('Verification failed');
-  else if (meter.verificationStatus !== 'verified') issues.push('Verification pending');
-  if (meter.connectivityStatus === 'offline') issues.push('Offline');
-  else if (meter.connectivityStatus === 'delayed') issues.push('Delayed connection');
-  if (!meter.disco) issues.push('DisCo missing');
-  if (!meter.lastSuccessfulReading) issues.push('Reading unavailable');
-  return issues;
-}
-
-function syncedLabel(value?: Date | null) {
-  if (!value) return 'Not synced yet';
-  return new Intl.DateTimeFormat('en-NG', { timeStyle: 'short' }).format(value);
+function jump(id: string) {
+  requestAnimationFrame(() => {
+    const target = document.getElementById(id);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  });
 }
 
 export default function LandlordElectricity({
-  summary,
-  services,
-  limited,
-  loading,
-  error,
-  notice,
-  syncedAt,
-  reload,
-  open,
-  close,
-  saving,
-  registration,
-  query,
-  search,
-  status,
-  filter,
-  options,
-  meters,
-  attentionMeters,
-  pendingRequests,
-  requests,
-  purchases,
-  buy = () => undefined,
+  overview, loading, error, notice, syncedAt, reload, notify, registration,
 }: Props) {
-  const copyText = useTranslations();
-  const attentionCount = summary?.attentionCount ?? 0;
-  const meterCount = summary?.meterCount ?? 0;
-  const verifiedCount = summary?.verifiedCount ?? 0;
-  const monitoredCount = summary?.monitoredCount ?? 0;
+  const t = useTranslations();
+  const [buying, setBuying] = useState(false);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [readings, setReadings] = useState<Readings>({});
+  const [feedback, setFeedback] = useState('');
 
-  const register = (
-    <button className={s.primary} onClick={open} disabled={loading || !summary}>
-      <Plus size={16} />
-      Register meter
-    </button>
-  );
+  function showMeters(status: Filter) {
+    setBuying(false);
+    setQuery('');
+    setFilter(status);
+    jump('electricity-meters');
+  }
+
+  const pending = overview?.requests.filter(request => request.status === 'pending').length ?? 0;
+  const groups = reviewFilters.map(key => ({
+    key, count: overview?.meters.filter(meter => meterFilters[key].test(meter, readings[meter.id])).length ?? 0,
+  })).filter(group => group.count);
 
   return (
-    <div className={`${s.workspace} ${o.page} ${styles.page}`}>
+    <div className={`${s.workspace} ${o.page} ${c.page}`}>
       <PageHead
-        title={copyText('navigation.electricity')}
-        description="Monitor meters, provider access, readings, and electricity activity across your properties."
-        actions={
-          <>
-            <span className={styles.sync} aria-live="polite">
-              Last synced <strong>{syncedLabel(syncedAt)}</strong>
-            </span>
+        title={t('navigation.electricity')}
+        description="Monitor meters, readings and electricity purchases across your properties."
+        actions={<div className={c.actions}>
+          <div className={c.sync}>
+            {syncedAt && <small>Last synced <time dateTime={syncedAt.toISOString()}>
+              {syncedAt.toLocaleTimeString('en-NG', { timeStyle: 'short' })}
+            </time></small>}
             <button className={s.btn} onClick={reload} disabled={loading}>
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-              {copyText('common.refresh')}
+              <RefreshCw size={15} className={loading ? c.spin : undefined} />
+              {loading && overview ? 'Refreshing…' : t('common.refresh')}
             </button>
-            <button className={s.btn} onClick={buy} disabled={loading}>
-              <Zap size={16} />
-              Buy electricity
-            </button>
-            {register}
-          </>
-        }
+          </div>
+          <button id="electricity-buy" className={s.btn} onClick={() => setBuying(true)} disabled={!overview}>
+            <Zap size={16} /> Buy electricity
+          </button>
+          <button id="electricity-register" className={s.primary} onClick={registration.show} disabled={!overview}>
+            <Plus size={17} /> Register meter
+          </button>
+        </div>}
       />
 
-      {notice && (
-        <p role="status" className={`${o.notice} ${styles.notice}`}>
-          {notice}
-        </p>
-      )}
+      {notice && <div role="status" className={c.notice}>
+        {notice}
+        <button className={s.iconBtn} aria-label="Dismiss notice" onClick={() => notify('')}><X size={16} /></button>
+      </div>}
       {error && <Problem retry={reload}>{error}</Problem>}
-
-      {loading ? (
-        <LoadingState />
-      ) : (
-        services && (
-          <>
-            <section className={styles.health} aria-label="Portfolio electricity health">
-              <HealthMetric
-                className={styles.healthLead}
-                icon={Gauge}
-                label="Total meters"
-                value={meterCount}
-                note={meterCount ? 'Registered across your managed properties.' : 'Register your first meter to start monitoring the portfolio.'}
-              />
-              <HealthMetric
-                icon={BadgeCheck}
-                label="Verified meters"
-                value={verifiedCount}
-                note={`${verifiedCount} of ${meterCount} ${meterCount === 1 ? 'meter is' : 'meters are'} validated with the provider.`}
-              />
-              <HealthMetric
-                icon={Activity}
-                label="Monitoring active"
-                value={monitoredCount}
-                note={monitoredCount ? 'Remote monitoring is enabled on these records.' : 'No meter is currently reporting through a monitoring provider.'}
-              />
-              <HealthMetric
-                className={attentionCount ? styles.healthAttention : undefined}
-                icon={AlertTriangle}
-                label="Needs attention"
-                value={attentionCount}
-                note={attentionCount ? 'Review flagged meter or request records below.' : 'No flagged meter states are reported right now.'}
-              />
-            </section>
-
-            {(attentionMeters.length > 0 || pendingRequests > 0) && (
-              <section className={styles.attention} aria-labelledby="electricity-attention-title">
-                <div className={styles.attentionHeader}>
-                  <div>
-                    <h2 id="electricity-attention-title"><AlertTriangle size={18} /> Needs attention</h2>
-                    <p>Resolve the records that could block validation, readings, or tenant requests.</p>
-                  </div>
-                  <span className={styles.attentionCount}>{attentionMeters.length + pendingRequests} open items</span>
-                </div>
-                <div className={styles.attentionGrid}>
-                  {attentionMeters.slice(0, 5).map((meter) => (
-                    <button
-                      type="button"
-                      className={styles.attentionItem}
-                      key={meter.id}
-                      onClick={() => scrollToTarget(`electricity-meter-${meter.id}`)}
-                    >
-                      <span className={styles.attentionIcon}><Gauge size={15} /></span>
-                      <span className={styles.attentionText}>
-                        <strong>{meter.meterNumber}</strong>
-                        <small>{issueLabels(meter).slice(0, 2).join(' · ') || 'Review meter status'}</small>
-                      </span>
-                      <ChevronRight size={15} aria-hidden />
-                    </button>
-                  ))}
-                  {pendingRequests > 0 && (
-                    <button type="button" className={styles.attentionItem} onClick={() => scrollToTarget('electricity-requests')}>
-                      <span className={styles.attentionIcon}><Inbox size={15} /></span>
-                      <span className={styles.attentionText}>
-                        <strong>{pendingRequests} pending {pendingRequests === 1 ? 'request' : 'requests'}</strong>
-                        <small>Review tenant or agent meter requests</small>
-                      </span>
-                      <ChevronRight size={15} aria-hidden />
-                    </button>
-                  )}
-                </div>
-                {attentionMeters.length > 5 && <p className={styles.attentionMore}>Showing the first 5 flagged meters. Use the register below to review the rest.</p>}
-              </section>
-            )}
-
-            <section id="electricity-meters" className={`${d.directory} ${styles.register}`}>
-              <div className={styles.sectionHeader}>
-                <div className={o.title}>
-                  <h2>{copyText('operations.meterRegister')}</h2>
-                  <p>{limited ? 'Showing the latest 200 records.' : 'The operational record for every meter linked to your properties.'}</p>
-                </div>
-                <small>{count(meters.length, 'meter')}</small>
-              </div>
-              <div className={d.toolbar}>
-                <SearchBox
-                  query={query}
-                  setQuery={search}
-                  placeholder="Search meter, property, unit, brand, or provider"
-                />
-                <Picker label="Meter status" value={status} onChange={filter}>
-                  {options}
-                </Picker>
-              </div>
-              {meters.length ? (
-                meters
-              ) : (
-                <Blank
-                  icon={Gauge}
-                  title="No registered meters"
-                  detail="Add a meter number and link it to a property or unit to start recording readings."
-                  reset={
-                    query || status !== 'all'
-                      ? () => {
-                          search('');
-                          filter('all');
-                        }
-                      : undefined
-                  }
-                >
-                  {register}
-                </Blank>
-              )}
-            </section>
-
-            <div className={styles.supportGrid}>
-              <Panel title="Provider connections" icon={Cable} className={styles.supportPanel}>
-                <div className={styles.serviceList}>
-                  <ServiceRow
-                    icon={Zap}
-                    title="Prepaid vending"
-                    connected={services.vendingAvailable}
-                    detail={services.vendingAvailable ? 'Purchases and token delivery are available.' : 'Purchases are unavailable until a vending provider is connected.'}
-                  />
-                  <ServiceRow
-                    icon={Activity}
-                    title="Remote monitoring"
-                    connected={services.monitoringAvailable}
-                    detail={services.monitoringAvailable ? 'Connectivity and readings depend on each meter.' : 'Manual readings remain available when remote monitoring is unavailable.'}
-                  />
-                </div>
-              </Panel>
-              <Panel title={copyText('operations.meterRequests')} icon={Inbox} className={`${styles.supportPanel} ${styles.requestPanel}`}>
-                <p className={s.copy}>Review tenant and agent requests before adding an unverified meter record.</p>
-                {requests}
-              </Panel>
+      {!overview && loading && <LoadingState />}
+      {overview && <>
+        <section className={c.panel} aria-label="Portfolio electricity health">
+          <Health summary={overview.summary} />
+          {(groups.length > 0 || pending > 0) && <section className={c.attention} aria-labelledby="electricity-review">
+            <h2 id="electricity-review"><AlertTriangle size={16} /> Needs attention</h2>
+            <div>
+              {groups.map(({ key, count }) => (
+                <button key={key} onClick={() => showMeters(key)} aria-controls="electricity-meters">
+                  <b>{count}</b>{meterFilters[key].label}<ChevronRight size={13} />
+                </button>
+              ))}
+              {pending > 0 && <button onClick={() => jump('electricity-requests')} aria-controls="electricity-requests">
+                <b>{pending}</b>Pending requests<ArrowDown size={13} />
+              </button>}
             </div>
-
-            <Panel title={copyText('operations.electricityPurchases')} icon={Receipt} className={styles.purchasePanel}>
-              <p className={s.copy}>Payment, vending, and token delivery are tracked separately. Pending results should be reconciled before another purchase.</p>
-              {purchases}
-            </Panel>
-          </>
-        )
-      )}
-
-      {registration && (
-        <Sheet
-          title="Register a meter"
-          description="Add the meter details and property assignment. The record stays unverified until the provider confirms it."
-          onClose={close}
-          busy={saving}
-          wide
-        >
-          <div className={o.register}>{registration}</div>
-        </Sheet>
-      )}
+            {overview.limited && <small>Meter groups cover the latest {overview.meters.length} records.</small>}
+          </section>}
+        </section>
+        <div className={c.operations}>
+          <MeterRegister
+            data={overview} query={query} search={setQuery} filter={filter} select={setFilter}
+            register={registration.show} readings={readings} feedback={feedback}
+            saved={(message, id, reading) => {
+              if (reading) setReadings(previous => ({ ...previous, [id]: reading }));
+              setFeedback(message);
+              void reload();
+            }}
+          />
+          <div className={c.rail}>
+            <Services services={overview.services} />
+            <MeterRequests data={overview} pending={pending} reload={reload} />
+          </div>
+        </div>
+        <Purchases data={overview} reload={reload} />
+        {registration.open && <RegistrationSheet registration={registration} locations={overview.locations} />}
+        {buying && <PurchaseSheet data={overview} notify={notify} close={() => setBuying(false)} setup={() => showMeters('all')} />}
+      </>}
     </div>
   );
 }
 
-function HealthMetric({
-  className,
-  icon: Icon,
-  label,
-  value,
-  note,
-}: {
-  className?: string;
-  icon: LucideIcon;
-  label: string;
-  value: number;
-  note: string;
-}) {
+function Health({ summary }: { summary: Overview['summary'] }) {
+  const { meterCount, verifiedCount, monitoredCount, attentionCount } = summary;
+  const measures = [
+    { label: 'Total meters', value: meterCount, icon: Gauge, note: 'Across your properties' },
+    { label: 'Verified meters', value: verifiedCount, icon: BadgeCheck, note: 'Provider confirmed' },
+    { label: 'Monitoring active', value: monitoredCount, icon: Activity, note: 'Remote monitoring enabled' },
+    { label: 'Needs attention', value: attentionCount, icon: AlertTriangle, note: 'Offline or failed verification' },
+  ];
   return (
-    <div className={`${styles.healthItem} ${className ?? ''}`}>
-      <div className={styles.healthLabel}><Icon size={16} aria-hidden />{label}</div>
-      <strong className={styles.healthValue}>{value}</strong>
-      <p className={styles.healthNote}>{note}</p>
-    </div>
-  );
-}
-
-function ServiceRow({
-  icon: Icon,
-  title,
-  connected,
-  detail,
-}: {
-  icon: LucideIcon;
-  title: string;
-  connected: boolean;
-  detail: string;
-}) {
-  const copyText = useTranslations();
-
-  return (
-    <div className={styles.serviceRow}>
-      <span className={styles.serviceIcon}><Icon size={16} aria-hidden /></span>
-      <div>
-        <strong>{title}</strong>
-        <small>{detail}</small>
-      </div>
-      <Status value={connected ? 'active' : 'maintenance'} text={connected ? copyText('operations.connected') : 'Unavailable'} />
-    </div>
+    <dl className={c.health}>
+      {measures.map(({ label, value, icon: Icon, note }, index) => {
+        const percent = meterCount ? Math.round(value * 100 / meterCount) : null;
+        return <div key={label} data-flagged={index === 3 && value > 0}>
+          <dt><Icon size={16} />{label}</dt>
+          <dd>
+            <strong>{value.toLocaleString('en-NG')}</strong>
+            {(index === 1 || index === 2) && percent !== null && <span>
+              <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden>
+                <circle cx="10" cy="10" r="8" />
+                <circle cx="10" cy="10" r="8" pathLength="100" strokeDasharray={percent + ' 100'} />
+              </svg>
+              {percent}%
+            </span>}
+          </dd>
+          <dd>{note}</dd>
+        </div>;
+      })}
+    </dl>
   );
 }
 
 function LoadingState() {
-  return (
-    <div className={styles.loadingState} aria-busy="true" role="status">
-      <span className="sr-only">Loading electricity workspace</span>
-      <div className={styles.loadingBlock} />
-      <div className={`${styles.loadingBlock} ${styles.loadingBlockLarge}`} />
-      <div className={styles.loadingBlock} />
+  return <div role="status" aria-busy="true" className={c.skeleton}>
+    <span className="sr-only">Loading electricity workspace</span>
+    <div className={`${c.health} ${c.panel}`}>{[1, 2, 3, 4].map(key => <div key={key}><i /><i /><i /></div>)}</div>
+    <div className={c.operations}>
+      <div className={c.panel}><i /><i />{[1, 2, 3, 4].map(key => <div key={key}><i /><i /></div>)}</div>
+      <div className={c.rail}>{[1, 2].map(key => <div className={c.panel} key={key}><i /><i /><i /></div>)}</div>
     </div>
-  );
+    <div className={c.panel}><i /><i /></div>
+  </div>;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -297,6 +297,7 @@ export function Sheet({
   children,
   busy = false,
   wide = false,
+  formFocusFallback,
 }: {
   title: string;
   description: string;
@@ -304,8 +305,10 @@ export function Sheet({
   children: ReactNode;
   busy?: boolean;
   wide?: boolean;
+  formFocusFallback?: string;
 }) {
   const copyText = useTranslations();
+  const opener = useRef<HTMLElement | null>(null);
 
   return (
     <Dialog.Root
@@ -316,7 +319,27 @@ export function Sheet({
     >
       <Dialog.Portal>
         <Dialog.Overlay className={d.overlay}>
-          <Dialog.Content className={`${s.workspace} ${d.sheet}`} data-wide={wide}>
+          <Dialog.Content
+            className={`${s.workspace} ${d.sheet}`}
+            data-wide={wide}
+            aria-busy={busy || undefined}
+            onOpenAutoFocus={(event) => {
+              if (!formFocusFallback) return;
+              opener.current = document.activeElement as HTMLElement | null;
+              const first = (event.target as HTMLElement).querySelector<HTMLElement>('form :is(input, select):enabled');
+              if (first) {
+                event.preventDefault();
+                first.focus({ preventScroll: true });
+              }
+            }}
+            onCloseAutoFocus={(event) => {
+              if (!formFocusFallback) return;
+              event.preventDefault();
+              const target = opener.current;
+              if (target?.isConnected && !target.matches('body, :disabled')) target.focus({ preventScroll: true });
+              else document.getElementById(formFocusFallback)?.focus({ preventScroll: true });
+            }}
+          >
             <header className={s.row}>
               <div className={s.grow}>
                 <Dialog.Title>{title}</Dialog.Title>

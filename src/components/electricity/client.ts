@@ -124,10 +124,11 @@ export async function validatePrepaidMeter(meterId: string, disco: string) {
 }
 
 export async function recordReading(meterId: string, form: FormData) {
-  await request(`meters/${meterId}/readings`, {
+  const result = await request(`meters/${meterId}/readings`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ value: form.get('value'), type: form.get('type'), note: form.get('note') }),
   }, 'Unable to record reading');
+  return result.data as LatestReading;
 }
 
 export async function reviewRequest(id: string, status: 'approved' | 'rejected') {

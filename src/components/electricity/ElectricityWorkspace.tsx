@@ -7,10 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AgentElectricity from '@/app/dashboard/agent/electricity/AgentElectricity';
 import EstateManagerElectricity from '@/app/dashboard/estate-manager/electricity/EstateManagerElectricity';
-import { paymentMessage } from '@/app/dashboard/estate-manager/electricity/portfolio';
+import { paymentMessage } from './portfolio';
 import LandlordElectricity from '@/app/dashboard/landlord/electricity/LandlordElectricity';
 import TenantElectricity from '@/app/dashboard/tenant/electricity/TenantElectricity';
-import landlordElectricityStyles from '@/app/dashboard/landlord/electricity/electricity.module.css';
 import {
   canVend, checkVend, formattedDate, locationLabel, purchaseKey, readableStatus, readingQualityLabel,
   recordReading, remitaDiscoOptions, retrieveToken, reviewRequest, startPurchase, validatePrepaidMeter, verifyPurchase,
@@ -90,7 +89,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
     window.history.replaceState({}, '', window.location.pathname);
     void verifyPurchase(reference)
       .then(async (result) => {
-        setNotice(role === 'estate_manager' ? paymentMessage(result) : result.vendingStatus === 'successful' ? 'Payment confirmed and electricity token delivered.' : 'Payment confirmed. Vending is being reconciled; refresh shortly.');
+        setNotice((role === 'estate_manager' || role === 'landlord') ? paymentMessage(result) : result.vendingStatus === 'successful' ? 'Payment confirmed and electricity token delivered.' : 'Payment confirmed. Vending is being reconciled; refresh shortly.');
         await load();
       })
       .catch((error) => setNotice(error instanceof Error ? error.message : 'Unable to verify electricity payment'));
@@ -132,7 +131,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
       const json = await response.json();
       if (!response.ok) throw new Error(json.error || 'Unable to save meter details');
       setFormOpen(false);
-      setNotice(isRequestRole ? 'Meter registration request submitted.' : role === 'estate_manager'
+      setNotice(isRequestRole ? 'Meter registration request submitted.' : (role === 'estate_manager' || role === 'landlord')
         ? 'Meter registered. Provider verification is pending.' : json.data.notice);
       await load();
     } catch (error) {
@@ -142,9 +141,10 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
     }
   }
 
-  if (role === 'estate_manager') {
+  if (role === 'estate_manager' || role === 'landlord') {
+    const Portfolio = role === 'landlord' ? LandlordElectricity : EstateManagerElectricity;
     return (
-      <EstateManagerElectricity
+      <Portfolio
         overview={overview} loading={loading} error={loadError} syncedAt={syncedAt}
         reload={load} notice={notice} notify={setNotice}
         registration={{
@@ -260,10 +260,8 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
       </div>
     </form>
   );
-  const requests = role === 'landlord'
-    ? <LandlordRequestQueue requests={overview?.requests ?? []} canManage={canManage} reviewingRequestId={reviewingRequestId} onReview={reviewMeterRequest} />
-    : overview?.requests.length ? <div className="mt-4 space-y-3">{overview.requests.map((item) => <div key={item.id} className="border-t border-zinc-100 pt-3 dark:border-white/10"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm text-zinc-900 dark:text-white">{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{formattedDate(item.createdAt)}{canManage && item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</p>{item.reason && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{item.reason}</p>}</div><StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} /></div>{canManage && item.status === 'pending' && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => void reviewMeterRequest(item.id, 'approved')}>{reviewingRequestId === item.id ? copyText('common.saving') : 'Add as unverified meter'}</Button><Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => void reviewMeterRequest(item.id, 'rejected')}>{copyText('common.reject')}</Button>{!item.unitId && <p className="basis-full text-xs text-amber-700 dark:text-amber-300">No active unit is linked. Administrator review is required.</p>}</div>}</div>)}</div> : <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No open requests.</p>;
-  const purchases = <div id="electricity-purchase" className={`scroll-mt-6 ${role === 'landlord' ? 'landlord-purchase-stack' : ''}`}><ElectricityPurchaseForm overview={overview} available={overview?.services.vendingAvailable ?? false} onMessage={setNotice} /><section className="mt-4 overflow-hidden rounded-lg border border-zinc-200 dark:border-white/10">{!overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} onReconcile={() => void reconcileTransaction(transaction.id)} />)}</div>}</section></div>;
+  const requests = overview?.requests.length ? <div className="mt-4 space-y-3">{overview.requests.map((item) => <div key={item.id} className="border-t border-zinc-100 pt-3 dark:border-white/10"><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-sm text-zinc-900 dark:text-white">{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{formattedDate(item.createdAt)}{canManage && item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</p>{item.reason && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{item.reason}</p>}</div><StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} /></div>{canManage && item.status === 'pending' && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => void reviewMeterRequest(item.id, 'approved')}>{reviewingRequestId === item.id ? copyText('common.saving') : 'Add as unverified meter'}</Button><Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => void reviewMeterRequest(item.id, 'rejected')}>{copyText('common.reject')}</Button>{!item.unitId && <p className="basis-full text-xs text-amber-700 dark:text-amber-300">No active unit is linked. Administrator review is required.</p>}</div>}</div>)}</div> : <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No open requests.</p>;
+  const purchases = <div id="electricity-purchase" className="scroll-mt-6"><ElectricityPurchaseForm overview={overview} available={overview?.services.vendingAvailable ?? false} onMessage={setNotice} /><section className="mt-4 overflow-hidden rounded-lg border border-zinc-200 dark:border-white/10">{!overview?.transactions.length ? <p className="px-5 py-8 text-sm text-zinc-500 dark:text-zinc-400">No electricity purchase records are available.</p> : <div className="divide-y divide-zinc-200 dark:divide-white/10">{overview.transactions.map((transaction) => <TransactionRow key={transaction.id} transaction={transaction} token={tokenResult[transaction.id]} busy={tokenBusy === transaction.id} onReveal={() => void revealToken(transaction.id)} onCopy={() => void copyToken(tokenResult[transaction.id])} onReconcile={() => void reconcileTransaction(transaction.id)} />)}</div>}</section></div>;
   const options = <><option value="all">{copyText('common.allStatuses')}</option><option value="verified">{copyText('common.verified')}</option><option value="pending">Pending verification</option><option value="active">Monitoring active</option><option value="offline">Offline</option><option value="failed">{copyText('common.failed')}</option></>;
   if (role === 'tenant') {
     return (
@@ -279,9 +277,7 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
     );
   }
 
-  const meterRows = filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'admin' || role === 'landlord'} landlordVariant={role === 'landlord'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} onMeterValidated={() => { setNotice('Meter verified with Remita.'); void load(); }} />);
-  const attentionMeters = (overview?.meters ?? []).filter((meter) => meter.verificationStatus !== 'verified' || meter.connectivityStatus === 'offline' || meter.connectivityStatus === 'delayed' || !meter.disco || !meter.lastSuccessfulReading);
-  const pendingRequests = (overview?.requests ?? []).filter((request) => request.status === 'pending').length;
+  const meterRows = filteredMeters.map((meter) => <MeterRow key={meter.id} meter={meter} canSeeReadings={role === 'admin'} canManage={canManage} onReadingSaved={() => { setNotice('Manual reading recorded and labelled.'); void load(); }} onMeterValidated={() => { setNotice('Meter verified with Remita.'); void load(); }} />);
   const scrollToPurchase = () => document.getElementById('electricity-purchase')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   if (role === 'agent') {
@@ -290,20 +286,6 @@ export default function ElectricityWorkspace({ role }: { role: Role }) {
         overview={overview} loading={loading} error={loadError} notice={notice} reload={load}
         open={() => { setFormError(''); setNotice(''); setFormOpen(true); }}
         saving={saving} registration={registration}
-        query={query} search={setQuery} status={statusFilter} filter={setStatusFilter}
-        meters={meterRows} requests={requests} purchases={purchases} options={options} buy={scrollToPurchase}
-      />
-    );
-  }
-
-  if (role === 'landlord') {
-    return (
-      <LandlordElectricity
-        summary={overview?.summary} services={overview?.services} limited={overview?.limited}
-        loading={loading} error={loadError} notice={notice} reload={load}
-        syncedAt={syncedAt} attentionMeters={attentionMeters} pendingRequests={pendingRequests}
-        open={() => { setFormError(''); setFormOpen(true); }}
-        close={() => setFormOpen(false)} saving={saving} registration={registration}
         query={query} search={setQuery} status={statusFilter} filter={setStatusFilter}
         meters={meterRows} requests={requests} purchases={purchases} options={options} buy={scrollToPurchase}
       />
@@ -433,53 +415,7 @@ function Field({ label, required, children }: { label: string; required?: boolea
   return <label className="block space-y-1.5 text-sm font-medium text-zinc-800 dark:text-zinc-200"><span>{label}{required && <span aria-hidden="true"> *</span>}</span>{children}</label>;
 }
 
-function LandlordRequestQueue({
-  requests,
-  canManage,
-  reviewingRequestId,
-  onReview,
-}: {
-  requests: Overview['requests'];
-  canManage: boolean;
-  reviewingRequestId: string | null;
-  onReview: (id: string, status: 'approved' | 'rejected') => void;
-}) {
-  const copyText = useTranslations();
-
-  if (!requests.length) {
-    return <div id="electricity-requests" className={`landlord-request-queue ${landlordElectricityStyles.requestQueue}`}><p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">No meter requests are waiting for review.</p></div>;
-  }
-
-  return (
-    <div id="electricity-requests" className={`landlord-request-queue ${landlordElectricityStyles.requestQueue}`}>
-      {requests.map((item) => (
-        <article key={item.id} className={landlordElectricityStyles.requestItem}>
-          <div className={landlordElectricityStyles.requestIdentity}>
-            <div>
-              <strong>{item.meterNumber}{item.disco ? ` · ${item.disco}` : ''}</strong>
-              <small>{formattedDate(item.createdAt)}{item.requestedBy ? ` · ${item.requestedBy.fullName}` : ''}</small>
-            </div>
-            <StatusPill label={readableStatus(item.status)} tone={item.status === 'rejected' ? 'bad' : item.status === 'completed' ? 'good' : 'warning'} />
-          </div>
-          <p className={landlordElectricityStyles.requestDetail}>{item.unitId ? 'Active unit association available.' : 'No active unit association.'}{item.reason ? ` ${item.reason}` : ''}</p>
-          {canManage && item.status === 'pending' && (
-            <div className={landlordElectricityStyles.requestActions}>
-              <Button size="sm" variant="outline" disabled={reviewingRequestId === item.id || !item.unitId} onClick={() => onReview(item.id, 'approved')}>
-                {reviewingRequestId === item.id ? copyText('common.saving') : 'Add as unverified meter'}
-              </Button>
-              <Button size="sm" variant="ghost" disabled={reviewingRequestId === item.id} onClick={() => onReview(item.id, 'rejected')}>
-                {copyText('common.reject')}
-              </Button>
-              {!item.unitId && <span className={landlordElectricityStyles.requestHint}>Approval is disabled until an active unit is linked.</span>}
-            </div>
-          )}
-        </article>
-      ))}
-    </div>
-  );
-}
-
-function MeterRow({ meter, canSeeReadings, landlordVariant = false, canManage, onReadingSaved, onMeterValidated }: { meter: ElectricityMeter; canSeeReadings: boolean; landlordVariant?: boolean; canManage: boolean; onReadingSaved: () => void; onMeterValidated: () => void }) {
+function MeterRow({ meter, canSeeReadings, canManage, onReadingSaved, onMeterValidated }: { meter: ElectricityMeter; canSeeReadings: boolean; canManage: boolean; onReadingSaved: () => void; onMeterValidated: () => void }) {
   const copyText = useTranslations();
 
   const [entryOpen, setEntryOpen] = useState(false);
@@ -511,71 +447,6 @@ function MeterRow({ meter, canSeeReadings, landlordVariant = false, canManage, o
     } catch (validationError) {
       setError(validationError instanceof Error ? validationError.message : 'Unable to validate meter');
     } finally { setValidating(false); }
-  }
-
-  if (landlordVariant) {
-    const verificationTone = meter.verificationStatus === 'verified' ? 'good' : meter.verificationStatus === 'failed' ? 'bad' : 'warning';
-    const monitoringTone = ['active', 'connected', 'available'].includes(meter.monitoringStatus) ? 'good' : 'warning';
-    const connectionTone = meter.connectivityStatus === 'online' ? 'good' : meter.connectivityStatus === 'offline' ? 'bad' : meter.connectivityStatus === 'delayed' ? 'warning' : 'neutral';
-    const reading = meter.latestReading;
-    const property = meter.unit
-      ? `${meter.unit.buildingName ? `${meter.unit.buildingName} · ` : ''}${meter.unit.unitNumber}`
-      : meter.building
-        ? `${meter.building.name} · common area`
-        : meter.property?.name || meter.listing?.title || meter.listing?.address || 'Property not linked';
-
-    return (
-      <article id={`electricity-meter-${meter.id}`} className="landlord-meter-row">
-        <div className="landlord-meter-header">
-          <div className="min-w-0">
-            <div className="landlord-meter-title">
-              <h3 className="landlord-meter-number">{meter.meterNumber}</h3>
-              {meter.isShared && <StatusPill label="Shared" />}
-              {meter.purpose && <span className="text-xs text-zinc-500 dark:text-zinc-400">{meter.purpose}</span>}
-            </div>
-            <p className="landlord-meter-property"><strong>{property}</strong>{meter.disco ? ` · ${meter.disco}` : ' · DisCo not provided'}</p>
-          </div>
-          <div className="landlord-meter-badges">
-            <StatusPill label={readableStatus(meter.verificationStatus)} tone={verificationTone} />
-            <StatusPill label={readableStatus(meter.connectivityStatus)} tone={connectionTone} />
-          </div>
-        </div>
-
-        <div className="landlord-meter-facts">
-          <div className="landlord-meter-fact"><small>DisCo</small><strong>{meter.disco || 'Not provided'}</strong></div>
-          <div className="landlord-meter-fact"><small>Meter type</small><strong>{readableStatus(meter.meterType)}</strong></div>
-          <div className="landlord-meter-fact"><small>Monitoring</small><span><StatusPill label={readableStatus(meter.monitoringStatus)} tone={monitoringTone} /></span></div>
-          <div className="landlord-meter-fact"><small>Connection</small><span><StatusPill label={communicationStatus} tone={connectionTone} /></span></div>
-          <div className="landlord-meter-fact"><small>Latest reading</small><strong>{reading ? `${reading.value.toLocaleString()} ${reading.unit}` : 'Not reported'}</strong>{reading ? <small>{readingQualityLabel[reading.quality] ?? readableStatus(reading.quality)} · {formattedDate(reading.readingAt)}</small> : meter.lastSuccessfulReading ? <small>Last successful sync · {formattedDate(meter.lastSuccessfulReading)}</small> : <small>Awaiting a reading</small>}</div>
-        </div>
-
-        {!meter.disco && (
-          <div className="max-w-xs">
-            <Field label="DisCo required for vending">
-              <select value={disco} onChange={(event) => setDisco(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-                <option value="">Select DisCo</option>
-                {remitaDiscoOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </Field>
-          </div>
-        )}
-
-        <div className="landlord-meter-actions">
-          <Button size="sm" variant="outline" disabled={validating || meter.verificationStatus === 'verified' || (!meter.disco && !disco)} onClick={() => void validateMeter()}>
-            {validating ? 'Validating…' : meter.verificationStatus === 'verified' ? 'Meter verified' : 'Validate with Remita'}
-          </Button>
-          {canManage && <Button size="sm" onClick={() => { setError(''); setEntryOpen((open) => !open); }}>{entryOpen ? copyText('common.close') : 'Record reading'}</Button>}
-        </div>
-        {error && <p role="alert" className="landlord-meter-error">{error}</p>}
-        {entryOpen && canManage && <form onSubmit={submitReading} className="landlord-reading-form sm:grid-cols-3">
-          <Field label="Reading (kWh)" required><Input type="number" name="value" min="0" max="1000000000" step="0.001" required /></Field>
-          <Field label="Reading purpose" required><select name="type" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="manual">Manual observation</option><option value="opening">Move-in opening reading</option><option value="closing">Move-out closing reading</option></select></Field>
-          <Field label={copyText('operations.notesOptional')}><Input name="note" maxLength={500} /></Field>
-          <p className="landlord-reading-note sm:col-span-3">This entry is labelled manual. A move-out closing reading ends the current tenant assignment.</p>
-          <div className="sm:col-span-3"><Button type="submit" size="sm" disabled={saving}>{saving ? copyText('common.saving') : 'Save reading'}</Button></div>
-        </form>}
-      </article>
-    );
   }
 
   return <article className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-5">

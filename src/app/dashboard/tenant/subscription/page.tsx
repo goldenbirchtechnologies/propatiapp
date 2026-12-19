@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser, getRoleRedirectPath } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { getNavigationForRole } from '@/lib/navigation';
-import SubscriptionCenter from '@/components/SubscriptionCenter';
+import TenantSubscriptionCenter from './TenantSubscriptionCenter';
+
 export default async function Page() {
   const user = await getCurrentUser();
   if (!user) redirect('/sign-in');
@@ -13,7 +14,7 @@ export default async function Page() {
       userRole={user.role}
       userName={user.fullName}
     >
-      <SubscriptionCenter />
+      <TenantSubscriptionCenter identityVerified={user.idVerified || user.ninVerified} />
     </DashboardShell>
   );
 }

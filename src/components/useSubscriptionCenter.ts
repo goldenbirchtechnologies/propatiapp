@@ -40,6 +40,13 @@ export type Quote = Pick<Bill, 'plan' | 'cadence' | 'start' | 'end' | 'amount' |
 };
 export const date = (d: string) => new Date(d).toLocaleDateString('en-NG', { dateStyle: 'medium' });
 
+const tenantPaymentMessages: Record<string, string> = {
+  paid: 'Payment confirmed.',
+  pending: 'Your payment is still pending. Check again before paying.',
+  review: 'Your payment needs manual review.',
+  failed: 'Payment failed. If you were charged, contact support before trying again.',
+};
+
 async function api(payload?: object) {
   const r = await fetch(
     '/api/subscriptions',
@@ -55,7 +62,7 @@ async function api(payload?: object) {
   if (!r.ok) throw new Error(data.error || 'Unable to load billing.');
   return data;
 }
-export function useSubscriptionCenter() {
+export function useSubscriptionCenter(view?: 'tenant') {
   const client = useQueryClient();
   const { userId } = useAuth();
   const query = useQuery<Account>({
@@ -71,12 +78,14 @@ export function useSubscriptionCenter() {
     selectedAnnual ?? (query.data?.role === 'landlord' && query.data.account?.cadence === 'annual');
   const [auto, setAuto] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [lastAction, setLastAction] = useState('');
   const [notice, setNotice] = useState('');
   const [noticeKind, setNoticeKind] = useState<'success' | 'warning' | 'error'>('success');
   const [order, setOrder] = useState<Quote | null>(null);
   const run = useCallback(
-    async (action: string, payload: object = {}) => {
+    async (action: string, payload: object = {}, successMessage = 'Changes saved.') => {
       setBusy(true);
+      setLastAction(action);
       setNotice('');
       try {
         const result = await api({ action, ...payload });
@@ -89,7 +98,7 @@ export function useSubscriptionCenter() {
           setOrder(result);
           return;
         }
-        setOrder(null);
+        if (view !== 'tenant' || (action !== 'save' && action !== 'remove')) setOrder(null);
         setNoticeKind(
           result.status === 'failed'
             ? 'error'
@@ -97,22 +106,49 @@ export function useSubscriptionCenter() {
               ? 'warning'
               : 'success',
         );
-        setNotice(result.status ? 'Payment status · ' + result.status + '.' : 'Changes saved.');
+        if (view === 'tenant' && action === 'verify') {
+          const message = tenantPaymentMessages[result.status];
+          if (!message) setNoticeKind('error');
+          setNotice(message || 'We couldn’t confirm your payment. Check its status before trying again.');
+        } else {
+          setNotice(result.status ? 'Payment status · ' + result.status + '.' : successMessage);
+        }
         await client.invalidateQueries({ queryKey: ['my-billing'] });
+        if (view === 'tenant') return true;
       } catch (e) {
         setNoticeKind('error');
         setNotice(e instanceof Error ? e.message : 'Please try again.');
+        // A checkout can open before its response reaches the browser.
+        if (view === 'tenant' && action === 'checkout') {
+          setOrder(null);
+          await client.invalidateQueries({ queryKey: ['my-billing'] });
+        }
       } finally {
         setBusy(false);
       }
     },
-    [client],
+    [client, view],
   );
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const reference = params.get('reference');
     const plan = params.get('plan');
     const cadence = params.get('cadence');
+    if (view === 'tenant') {
+      if (reference !== null) {
+        window.history.replaceState(window.history.state, '', location.pathname);
+        if (reference.startsWith('PBILL-') && reference.length <= 150) {
+          void run('verify', { reference });
+        } else {
+          setNoticeKind('error');
+          setNotice('Invalid payment reference. Check your payment status before trying again.');
+        }
+      } else if (plan === 'TENANT_VERIFIED') {
+        window.history.replaceState(window.history.state, '', location.pathname);
+        void run('quote', { plan, cadence: 'once' });
+      }
+      return;
+    }
     if (
       !reference &&
       plan &&
@@ -126,7 +162,7 @@ export function useSubscriptionCenter() {
       window.history.replaceState(window.history.state, '', location.pathname);
       void run('verify', { reference });
     }
-  }, [run]);
+  }, [run, view]);
   const checkout = () =>
     order &&
     run('checkout', {
@@ -143,6 +179,7 @@ export function useSubscriptionCenter() {
     auto,
     setAuto,
     busy,
+    lastAction,
     notice,
     noticeKind,
     setNotice,

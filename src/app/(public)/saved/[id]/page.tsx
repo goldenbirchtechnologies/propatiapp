@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { cn, getInitials } from '@/lib/utils';
 import { useListing, useToggleSaveListing } from '@/hooks/useListings';
+import { useListingDestination } from '@/components/layout/public-navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -338,6 +339,7 @@ export default function SavedListingDetailPage({ params }: PageProps) {
 
   const { data, isLoading, error } = useListing(id, !!id);
   const listing = data?.data || data;
+  useListingDestination(id, null, listing?.listingType, listing?.propertyType);
 
   const isSaved = listing?.savedByCurrentUser || false;
 

@@ -5,82 +5,21 @@ import { useStaticLabel } from '@/i18n/labels';
 import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { accountDestinations } from '@/lib/portal-context';
 import { usePathname } from "next/navigation";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { usePublicSession } from "@/hooks/usePublicSession";
+import * as Dialog from '@radix-ui/react-dialog';
 import {
-  ChevronDown,
-  Heart,
-  Handshake,
-  Menu,
-  Moon,
-  MoveUpRight,
-  Settings2,
-  MessageSquare,
-  Plus,
-  ArrowUp,
-  BadgeCheck,
-  BookOpen,
-  Building2,
-  Calculator,
-  Info,
-  KeyRound,
-  LandPlot,
-  LogOut,
-  Scale,
-  UsersRound,
-  Sun,
-  UserRound,
-} from "lucide-react";
-import { useTheme } from "@/components/providers/ThemeProvider";
-import PropatiBoxLogo from "@/components/brand/PropatiBoxLogo";
-import { PORTALS, getPortalForPath } from "@/lib/portal-registry";
-import styles from "./stitch-layout.module.css";
-
-const discoveryLinks = [
-  { href: PORTALS.homes.entryPath, label: "Buy", icon: Building2 },
-  { href: PORTALS.rentals.entryPath, label: "Rent", icon: KeyRound },
-  { href: PORTALS.shortlets.entryPath, label: "Short-let", icon: BookOpen },
-  { href: "/properties/commercial", label: "Commercial", icon: Building2 },
-  { href: "/properties/land", label: "Land", icon: LandPlot },
-];
-
-const navigationLinks = [...discoveryLinks, { href: "/find-agent", label: "Find an agent", icon: UsersRound }];
-
-const footerGroups = [
-  {
-    title: "Discover",
-    links: [
-      ["All properties", "/properties"],
-      ...discoveryLinks.map(({ label, href }) => [label, href]),
-    ],
-  },
-  {
-    title: "Tools & trust",
-    links: [
-      ["Compare", "/compare"],
-      ["Mortgage calculators", "/mortgage-calculator"],
-      ["Find an agent", "/find-agent"],
-      ["Verification", "/verification"],
-      ["Pricing", "/pricing"],
-      ["How it works", "/how-it-works"],
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      ["About", "/about-us"],
-      ["Partner with us", PORTALS.partners.entryPath],
-      ["Press", "/press"],
-      ["Contact us", "/contact-us"],
-      ["Careers", "/careers"],
-      ["Digital agreements", "/agreements"],
-    ],
-  },
-];
+  ArrowRight, ArrowUp, ArrowUpRight, ChevronDown, Heart, LogOut, Menu, MessageSquare,
+  Moon, MoveUpRight, Settings2, Sun, UserRound, X,
+} from 'lucide-react';
+import { useTheme } from '@/components/providers/ThemeProvider';
+import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
+import { directory, discovery, PublicNavigation, usePublicDestination } from './public-navigation';
+import styles from './stitch-layout.module.css';
 
 type Destinations = ReturnType<typeof accountDestinations>;
 
@@ -100,22 +39,6 @@ function useAccountDestinations(userId: string | undefined | null) {
   return state && state.userId === userId ? state.links : undefined;
 }
 
-function isActive(pathname: string, href: string) {
-  if (href === PORTALS.homes.entryPath && pathname === '/properties/buy') return true;
-  if (href === PORTALS.rentals.entryPath && pathname === '/properties/rent') return true;
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-const resources = [
-  { href: PORTALS.partners.entryPath, label: "Partner with us", icon: Handshake },
-  { href: "/pricing", label: "Pricing", icon: Calculator },
-  { href: "/verification", label: "Property verification", icon: BadgeCheck },
-  { href: "/how-it-works", label: "How it works", icon: BookOpen },
-  { href: "/compare", label: "Compare properties", icon: Scale },
-  { href: "/mortgage-calculator", label: "Mortgage calculators", icon: Calculator },
-  { href: "/about-us", label: "About PropatiBox", icon: Info },
-];
-
 function Brand() {
   return (
     <PropatiBoxLogo
@@ -123,32 +46,6 @@ function Brand() {
       className={styles.brand}
       textClassName={styles.wordmark}
     />
-  );
-}
-
-function ThemeButton({ compact = false }: { compact?: boolean }) {
-  const copyText = useTranslations();
-  const { resolvedTheme, toggleTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
-  const Icon = dark ? Sun : Moon;
-  const label = dark ? copyText('navigation.lightMode') : copyText('navigation.darkMode');
-  if (compact) {
-    return (
-      <Dropdown.Item onSelect={toggleTheme} className={styles.menuItem}>
-        <Icon size={18} aria-hidden />{dark ? copyText('navigation.lightMode') : copyText('navigation.darkMode')}
-      </Dropdown.Item>
-    );
-  }
-  return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      aria-label={label}
-      title={label}
-      className={styles.theme}
-    >
-      <Icon size={18} aria-hidden />
-    </button>
   );
 }
 
@@ -202,173 +99,215 @@ function AccountMenu({ paths }: { paths?: Destinations }) {
   );
 }
 
-function NavigationMenu({ size, listHref = "/sign-up?role=landlord" }: { listHref?: string; size: "mobile" | "compact" | "wide" }) {
-  const copyText = useTranslations();
-  const localLabel = useStaticLabel();
-
-  const pathname = usePathname();
-  const mobile = size === "mobile";
-  const { isSignedIn } = usePublicSession();
-  const links = size === "wide" ? resources : [...navigationLinks.slice(mobile ? 0 : 3), ...resources];
+function ThemeButton() {
+  const t = useTranslations('navigation');
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const dark = resolvedTheme === 'dark';
+  const Icon = dark ? Sun : Moon;
+  const label = t(dark ? 'lightMode' : 'darkMode');
   return (
-    <Dropdown.Root>
-      <Dropdown.Trigger
-        className={mobile ? styles.mobileMenu : styles.more}
-        data-size={size}
-        aria-label={mobile ? copyText('navigation.openNavigationMenu') : undefined}
-        data-active={links.some(({ href }) => isActive(pathname, href))}
-      >
-        {mobile ? <Menu size={22} aria-hidden /> : (
-          <>{size === "wide" ? copyText('navigation.resources') : copyText('navigation.more')} <ChevronDown size={15} aria-hidden /></>
-        )}
-      </Dropdown.Trigger>
-      <Dropdown.Portal>
-        <Dropdown.Content align="end" sideOffset={10} collisionPadding={12} className={styles.menu}>
-          {links.map(({ href, label, icon: Icon }) => (
-            <Dropdown.Item asChild key={href}>
-              <Link href={href} className={styles.menuItem} aria-current={isActive(pathname, href) ? "page" : undefined}>
-                <Icon size={17} aria-hidden />{localLabel(label)}
-              </Link>
-            </Dropdown.Item>
-          ))}
-          {isSignedIn === false && <>
-            <Dropdown.Separator className={styles.divider} />
-            {mobile && (
-              <Dropdown.Item asChild>
-                <Link href="/sign-in" className={styles.menuItem}>{copyText('navigation.signIn')}</Link>
-              </Dropdown.Item>
-            )}
-            <Dropdown.Item asChild>
-              <Link href="/sign-up" className={styles.menuItem}>{copyText('navigation.getStarted')}</Link>
-            </Dropdown.Item>
-          </>}
-          {mobile && (
-            <>
-              <Dropdown.Separator className={styles.divider} />
-              <Dropdown.Item asChild><Link href={listHref} className={styles.menuItem}>{copyText('navigation.listProperty')}</Link></Dropdown.Item>
-              <ThemeButton compact />
-            </>
-          )}
-        </Dropdown.Content>
-      </Dropdown.Portal>
-    </Dropdown.Root>
+    <button type="button" onClick={toggleTheme} aria-label={label} title={label} className={styles.theme}>
+      <Icon size={19} aria-hidden />
+    </button>
   );
 }
 
-export function StitchHeader() {
-  const copyText = useTranslations();
-  const localLabel = useStaticLabel();
+function Illustration({ art, small = false }: { art: string; small?: boolean }) {
+  return (
+    <Image src={'/images/open-house/' + art + '.webp'} alt="" width={small ? 52 : 240}
+      height={small ? 52 : 240} priority={small} draggable={false} />
+  );
+}
 
-  const pathname = usePathname();
+function NavigationMenu({ listHref, action, guest }: { listHref: string; action: string; guest: boolean }) {
+  const t = useTranslations('navigation');
+  const path = usePathname();
+  const active = usePublicDestination();
+  const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState(directory[0].links[0]);
+  const current = directory.flatMap(group => group.links).find(link => link.href === active);
+  useEffect(() => setOpen(false), [path]);
+
+  return (
+    <Dialog.Root open={open} onOpenChange={next => {
+      if (next) setPreview(current ?? directory[0].links[0]);
+      setOpen(next);
+    }}>
+      <Dialog.Trigger className={styles.more} aria-label={t('openNavigationMenu')}
+        data-active={!!current && !discovery.some(link => link.href === active)}
+        data-secondary={discovery.slice(3).some(link => link.href === active)}>
+        <span><Menu size={21} aria-hidden /></span>
+        {t('more')}
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className={styles.shade} />
+        <Dialog.Content className={styles.directory} aria-describedby={undefined}>
+          <Dialog.Title className="sr-only">{t('mainNavigation')}</Dialog.Title>
+          <div className={styles.directoryHead}>
+            <Dialog.Close asChild>
+              <button aria-label={t('closeMenu')} type="button" className={styles.close}>
+                <X size={22} aria-hidden />
+              </button>
+            </Dialog.Close>
+            <div className={styles.preferences}>
+              <LocaleSwitcher id="directory-language" />
+              <ThemeButton />
+            </div>
+          </div>
+          <div className={styles.index}>
+            {directory.map(group => (
+              <nav key={group.title} aria-label={t(group.title)}>
+                <h2>{t(group.title)}</h2>
+                {group.links.map(link => (
+                  <Dialog.Close key={link.href} asChild>
+                    <Link href={link.href} prefetch={false}
+                      onFocus={() => setPreview(link)} onMouseEnter={() => setPreview(link)}
+                      aria-current={active === link.href ? 'page' : undefined}>
+                      <Illustration art={link.art} />
+                      {t(link.label)}
+                      <ArrowUpRight size={17} aria-hidden />
+                    </Link>
+                  </Dialog.Close>
+                ))}
+              </nav>
+            ))}
+            <div className={styles.preview} aria-hidden="true">
+              <Illustration key={preview.art} art={preview.art} />
+              <span>{t(preview.label)}</span>
+            </div>
+          </div>
+          <div className={styles.directoryFoot}>
+            <Dialog.Close asChild><Link href={listHref}>{action} <ArrowUpRight size={18} /></Link></Dialog.Close>
+            {guest && <>
+              <Dialog.Close asChild><Link href="/sign-in">{t('signIn')}</Link></Dialog.Close>
+              <Dialog.Close asChild><Link href="/sign-up">{t('getStarted')}</Link></Dialog.Close>
+            </>}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function StitchHeader() {
+  const t = useTranslations('navigation');
+  const active = usePublicDestination();
   const { userId, isSignedIn } = usePublicSession();
   const paths = useAccountDestinations(userId);
-  const showDashboard = !!userId && !paths?.create;
+  const action = t(userId && !paths?.create ? 'dashboard' : 'listProperty');
   const listHref = userId ? paths?.create ?? paths?.dashboard ?? '/dashboard' : '/sign-up?role=landlord';
+  const marker = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
 
-  if (pathname === PORTALS.shortlets.entryPath) {
-    return (
-      <header className={`${styles.header} ${styles.stayHeader}`}>
-        <div className={styles.stayBar}>
-          <Brand />
-          <nav aria-label={copyText('navigation.propertyDiscovery')}>
-            {[
-              [PORTALS.shortlets.entryPath, 'beach_with_umbrella', copyText('navigation.shortlets')],
-              [PORTALS.rentals.entryPath, 'key', copyText('navigation.rent')],
-              [PORTALS.homes.entryPath, 'house_with_garden', copyText('navigation.buy')],
-            ].map(([href, art, label]) => (
-              <Link key={href} href={href} aria-current={href === pathname ? 'page' : undefined}>
-                <Image src={`/images/shortlets/${art}_3d.png`} alt="" width={39} height={39} priority />
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <div className={styles.actions}>
-            <Link href={listHref}>{copyText(showDashboard ? 'navigation.dashboard' : 'navigation.listProperty')}</Link>
-            <LocaleSwitcher id="stay-language" />
-            {isSignedIn && <AccountMenu paths={paths} />}
-            <NavigationMenu size="mobile" listHref={listHref} />
+  useEffect(() => {
+    if (!marker.current || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(([entry]) => setCompact(!entry.isIntersecting));
+    observer.observe(marker.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <>
+      <div ref={marker} aria-hidden="true" className={styles.marker} />
+      <header className={styles.header} data-compact={compact}>
+        <div className={styles.strip}>
+          <div className={styles.bar}>
+            <Brand />
+            <nav className={styles.nav} aria-label={t('propertyDiscovery')}>
+              {discovery.map(({ label, href, art }) => (
+                <Link href={href} key={href} aria-current={href === active ? 'page' : undefined} data-art={art}>
+                  <Illustration art={art} small />
+                  <span>{t(label)}</span>
+                </Link>
+              ))}
+            </nav>
+            <div className={styles.utilities}>
+              <div className={styles.actions}>
+                <Link href={listHref} className={styles.list}>{action}<ArrowUpRight size={16} aria-hidden /></Link>
+                <LocaleSwitcher id="public-language" />
+                {isSignedIn && <AccountMenu paths={paths} />}
+                {isSignedIn === false && <Link href="/sign-in" className={styles.signIn}>{t('signIn')}</Link>}
+              </div>
+              <NavigationMenu listHref={listHref} action={action} guest={isSignedIn === false} />
+            </div>
           </div>
         </div>
       </header>
-    );
-  }
-
-  return (
-    <header className={styles.header} data-marketplace={getPortalForPath(pathname)?.kind === 'marketplace'}>
-      <div className={styles.bar}>
-        <Brand />
-        <nav aria-label={copyText('navigation.propertyDiscovery')} className={styles.nav}>
-          {navigationLinks.map(({ href, label }) => (
-            <Link href={href} key={href} aria-current={isActive(pathname, href) ? "page" : undefined}>
-              {href === "/find-agent" && <UsersRound size={17} aria-hidden />}
-              {localLabel(label)}
-            </Link>
-          ))}
-          <NavigationMenu size="wide" />
-          <NavigationMenu size="compact" />
-        </nav>
-        <div className={styles.actions}>
-          <LocaleSwitcher />
-          <ThemeButton />
-          {isSignedIn === false && (
-            <Link href="/sign-in" className={styles.signIn}>{copyText('navigation.signIn')}</Link>
-          )}
-          <Link href={listHref} className={styles.list}>
-            {showDashboard ? <MoveUpRight size={17} aria-hidden /> : <Plus size={17} aria-hidden />}
-            {copyText(showDashboard ? 'navigation.dashboard' : 'navigation.listProperty')}
-          </Link>
-          {isSignedIn && <AccountMenu paths={paths} />}
-          <NavigationMenu size="mobile" listHref={listHref} />
-        </div>
-      </div>
-    </header>
+    </>
   );
 }
 
-export function StitchFooter() {
-  const copyText = useTranslations();
-  const localLabel = useStaticLabel();
+function StitchFooter() {
+  const t = useTranslations();
+  const navigation = useTranslations('navigation');
+  const path = usePathname();
+  const { resolvedTheme } = useTheme();
+  const verification = path === '/verification';
 
-  const pathname = usePathname();
-  const verification = pathname === "/verification";
   return (
     <footer className={styles.footer}>
+      <div className={styles.doorway}>
+        <Image src={'/images/open-house/' + (resolvedTheme === 'dark' ? 'night' : 'day') + '.webp'}
+          width={1914} height={822} alt="" />
+        <div className={styles.invitation}>
+          <h2>{t('navigation.openHouse')}</h2>
+          <Link href="/properties">{t('public.exploreProperties')} <ArrowRight size={19} aria-hidden /></Link>
+        </div>
+      </div>
       <div className={styles.footerInner}>
         <div className={styles.footerTop}>
           <div className={styles.intro}>
-            <Brand />
-            <p>{copyText('navigation.findRentAndManagePropertyAcrossNigeriaWithPropatibox')}</p>
-            <Link className={styles.feature} href={verification ? "/about-us" : "/verification"}>
-              {verification ? copyText('navigation.whyWeBuiltPropatibox') : copyText('navigation.howVerificationWorks')}
-              <MoveUpRight size={15} aria-hidden />
+            <p>{t('navigation.findRentAndManagePropertyAcrossNigeriaWithPropatibox')}</p>
+            <Link href={verification ? '/about-us' : '/verification'}>
+              {t(verification ? 'navigation.whyWeBuiltPropatibox' : 'navigation.howVerificationWorks')}
+              <ArrowUpRight size={16} aria-hidden />
             </Link>
+            <div className={styles.preferences}>
+              <LocaleSwitcher id="footer-language" />
+              <ThemeButton />
+            </div>
           </div>
-          {footerGroups.map(({ title, links }) => (
-            <nav key={title} aria-label={localLabel(title)}>
-              <h2>{localLabel(title)}</h2>
-              <ul>
-                {links.map(([label, href]) => (
-                  <li key={href}>
-                    <Link href={href} aria-current={pathname === href ? "page" : undefined}>{localLabel(label)}</Link>
-                  </li>
-                ))}
-              </ul>
+          {directory.map(group => (
+            <nav key={group.title} aria-label={navigation(group.title)}>
+              <h2>{navigation(group.title)}</h2>
+              {group.links.map(({ label, href }) => (
+                <Link href={href} key={href} prefetch={false} aria-current={path === href ? 'page' : undefined}>
+                  {navigation(label)}
+                </Link>
+              ))}
             </nav>
           ))}
         </div>
+        <Link href="/" className={styles.signature} aria-label={t('navigation.propatiboxHome')}>
+          <svg viewBox="0 0 1000 215" aria-hidden="true">
+            <text x="-8" y="164" textLength="1012" lengthAdjust="spacingAndGlyphs" fill="currentColor">PropatiBox</text>
+          </svg>
+        </Link>
         <div className={styles.legal}>
-          <p>© {new Date().getFullYear()} PropatiBox Technologies Ltd. {copyText('about.rights')}</p>
-          <nav aria-label={copyText('navigation.legal')}>
-            <Link href="/privacy-policy">{copyText('navigation.privacyPolicy')}</Link>
-            <Link href="/terms-of-agreement">{copyText('navigation.termsOfAgreement')}</Link>
-            <Link href="/cookies">{copyText('navigation.cookies')}</Link>
-            <Link href="/contact-us">{copyText('navigation.contactUs')}</Link>
+          <p>© {new Date().getFullYear()} PropatiBox Technologies Ltd. {t('about.rights')}</p>
+          <nav aria-label={t('navigation.legal')}>
+            <Link href="/privacy-policy">{t('navigation.privacyPolicy')}</Link>
+            <Link href="/terms-of-agreement">{t('navigation.termsOfAgreement')}</Link>
+            <Link href="/cookies">{t('navigation.cookies')}</Link>
+            <Link href="/contact-us">{t('navigation.contactUs')}</Link>
           </nav>
-          <a href="#main-content" aria-label={copyText('navigation.backToTop')} className={styles.toTop}>
-            <ArrowUp size={17} aria-hidden />
+          <a href="#main-content" aria-label={t('navigation.backToTop')} className={styles.toTop}>
+            <ArrowUp size={19} aria-hidden />
           </a>
         </div>
       </div>
     </footer>
+  );
+}
+
+export function PublicLayout({ children }: { children: ReactNode }) {
+  return (
+    <PublicNavigation>
+      <div className="app-layout theme-landing relative flex min-h-screen flex-col bg-background text-foreground">
+        <StitchHeader />
+        <div className="flex-1 bg-background">{children}</div>
+        <StitchFooter />
+      </div>
+    </PublicNavigation>
   );
 }

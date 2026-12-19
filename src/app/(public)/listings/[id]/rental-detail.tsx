@@ -20,7 +20,6 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import PropatiBoxLogo from '@/components/brand/PropatiBoxLogo';
 import { PropertyGallery } from '@/components/properties/PropertyGallery';
 import { labelize } from '@/components/properties/marketplace';
 import { ListingShareDialog } from './listing-share-dialog';
@@ -90,12 +89,13 @@ function RentalToolbar({
   useEffect(() => {
     const update = () => {
       const hero = document.getElementById('rental-gallery');
-      setStuck(!!hero && (!hero.querySelector('section') || hero.getBoundingClientRect().bottom < 74));
+      const offset = nav.current?.parentElement?.getBoundingClientRect().top ?? 0;
+      setStuck(!!hero && (!hero.querySelector('section') || hero.getBoundingClientRect().bottom < offset + 74));
       const anchors = nav.current?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]');
       let current = '';
       anchors?.forEach((a) => {
         const section = document.getElementById(a.hash.slice(1));
-        if (section && section.getBoundingClientRect().top < 170) current = section.id;
+        if (section && section.getBoundingClientRect().top < offset + 170) current = section.id;
       });
       setActive(current);
     };
@@ -115,9 +115,6 @@ function RentalToolbar({
           <ChevronLeft size={21} />
           <span>{t('portals.searchBack')}</span>
         </Link>
-        <div className={styles.brand}>
-          <PropatiBoxLogo size="md" textClassName={styles.wordmark} />
-        </div>
         <div className={styles.tools}>
           <button
             type="button"

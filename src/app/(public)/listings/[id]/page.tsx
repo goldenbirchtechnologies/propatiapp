@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { usePublicUser } from '@/hooks/usePublicSession';
+import { useListingDestination } from '@/components/layout/public-navigation';
 import { listingOrigin, listingPath, listingIntent } from '@/components/properties/discovery-links';
 import { isRecordId } from '@/lib/record-id';
 import { stayWindow } from '@/lib/domains/shortlets';
@@ -205,6 +206,7 @@ function ListingDetail({ id, session }: { id: string; session: ReturnType<typeof
     [listingImages, hotelRooms],
   );
   const type = listing?.listingType || 'rent';
+  useListingDestination(id, params.get('from'), listing?.listingType, listing?.propertyType);
   const origin = useMemo(() => listingOrigin(type, params), [type, params]);
   const workspace: WorkspaceLinks = isSignedIn ? listing?.workspaceLinks ?? {} : {};
   const isShortlet = type === 'short_let';

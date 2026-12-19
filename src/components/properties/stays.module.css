@@ -255,6 +255,3 @@
   }
   .photo strong { font-size: .68rem; padding: .23rem .45rem; left: .45rem; }
 }
-@media (max-width: 35rem) {
-  .searchBand { padding-top: 3.6rem; }
-}

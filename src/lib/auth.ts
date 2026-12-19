@@ -4,27 +4,18 @@ import { currentUser } from '@clerk/nextjs/server';
 import { prisma } from './prisma';
 import { UserRole } from '@prisma/client';
 import { isAuthBypassEnabled, getBypassUser, resolveAuthUserId } from './auth-bypass';
+import { initialAccountRole } from './account-role';
 
-// Roles a user may end up with via signup/onboarding. 'admin' is excluded on
-// purpose: it can only be granted through the admin-guarded change-role route.
-const SELF_ASSIGNABLE_ROLES: UserRole[] = ['landlord', 'tenant', 'agent', 'estate_manager'];
-
+function activeAccount<T extends { isActive: boolean; isBanned: boolean }>(user: T | null) {
+  return user?.isActive && !user.isBanned ? user : null;
+}
 
 async function ensurePrismaUserFromClerk() {
   const clerkUser = await currentUser();
   if (!clerkUser) return null;
 
   const email = clerkUser.emailAddresses[0]?.emailAddress ?? '';
-  // publicMetadata only. unsafeMetadata is writable by the end user from the
-  // browser, so it must never determine authorization state. 'admin' is never
-  // self-assignable; it is granted only through the admin-guarded route.
-  // Role assignment comes only from server-controlled public metadata. The
-  // client-writable unsafeMetadata field must never influence authorization.
-  const claimedRole = clerkUser.publicMetadata?.role as UserRole | undefined;
-  const role: UserRole =
-    claimedRole && claimedRole !== 'admin' && SELF_ASSIGNABLE_ROLES.includes(claimedRole)
-      ? claimedRole
-      : 'tenant';
+  const role = initialAccountRole(clerkUser.publicMetadata?.role);
   const fullName = `${clerkUser.firstName ?? ''} ${clerkUser.lastName ?? ''}`.trim() || email;
   const phone = clerkUser.phoneNumbers[0]?.phoneNumber ?? null;
 
@@ -79,7 +70,7 @@ export async function getCurrentUser() {
       user = await ensurePrismaUserFromClerk();
     }
 
-    return user;
+    return activeAccount(user);
   } catch (error) {
     console.error('Error in getCurrentUser:', error);
     try {
@@ -88,7 +79,7 @@ export async function getCurrentUser() {
       console.error('getCurrentUser fallback: database unavailable, cannot resolve Prisma user id for', clerkUser.id);
       
       try {
-        return await ensurePrismaUserFromClerk();
+        return activeAccount(await ensurePrismaUserFromClerk());
       } catch (provisionError) {
         console.error('getCurrentUser fallback provisioning failed:', provisionError);
         return null;
@@ -159,11 +150,7 @@ export async function syncClerkUser(clerkUser: Awaited<ReturnType<typeof current
     });
   }
 
-  const claimedRole = clerkUser.publicMetadata?.role as UserRole | undefined;
-  const role: UserRole =
-    claimedRole && claimedRole !== 'admin' && SELF_ASSIGNABLE_ROLES.includes(claimedRole)
-      ? claimedRole
-      : 'tenant';
+  const role = initialAccountRole(clerkUser.publicMetadata?.role);
 
   return prisma.user.create({
     data: {
@@ -214,7 +201,7 @@ export async function getCurrentUserWithProfile() {
       baseUser = await prisma.user.findUnique({ where: { clerkId: userId } });
     }
 
-    if (!baseUser) return null;
+    if (!baseUser || !activeAccount(baseUser)) return null;
 
     try {
       const profiledUser = await prisma.user.findUnique({
@@ -228,11 +215,7 @@ export async function getCurrentUserWithProfile() {
         },
       });
 
-      return profiledUser ?? {
-        ...baseUser,
-        ownedOrganisations: [],
-        orgMemberships: [],
-      };
+      return activeAccount(profiledUser);
     } catch (profileError) {
       console.error('Profile relation lookup failed; continuing with base user:', profileError);
       return {
@@ -249,7 +232,7 @@ export async function getCurrentUserWithProfile() {
       console.error('getCurrentUserWithProfile fallback: database unavailable, cannot resolve Prisma user id for', clerkUser.id);
       
       try {
-        const provisioned = await ensurePrismaUserFromClerk();
+        const provisioned = activeAccount(await ensurePrismaUserFromClerk());
         if (!provisioned) return null;
         // ensurePrismaUserFromClerk() returns a bare User row. Callers of the
         // *WithProfile* variant index ownedOrganisations/orgMemberships

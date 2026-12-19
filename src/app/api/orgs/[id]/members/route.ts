@@ -1,32 +1,28 @@
+import { canManageTeam, resolveWorkspaceContext } from '@/lib/workspace-context';
 import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { paginationSchema, inviteOrgMemberSchema } from '@/lib/validators';
 import { prisma } from '@/lib/prisma';
-import { getOrgPropertyAccess, getOrganisationPlanLimits } from '@/lib/org-property-access';
-import { OrgMemberRole, OrgMemberStatus } from '@prisma/client';
+import { getOrganisationPlanLimits } from '@/lib/org-property-access';
 import { z } from 'zod';
 import { organisationInvitation } from '@/i18n/communication';
 import { sendEmail } from '@/lib/email';
 import { getAppUrl } from '@/lib/urls';
 
-const updateMemberSchema = z.object({
-  role: z.enum(['manager', 'accountant', 'maintenance', 'owner_view']).optional(),
-  status: z.enum(['active', 'removed']).optional(),
-});
-
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'landlord', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   const { id } = await params;
 
   try {
-    const access = await getOrgPropertyAccess(user, id, 'manage');
+    const access = await resolveWorkspaceContext(user, id);
+    if (access.allowed && !canManageTeam(access)) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
 
     const searchParams = request.nextUrl.searchParams;
@@ -67,7 +63,7 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      data: members,
+      data: members.map(member => ({ ...member, inviteToken: undefined })),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
   } catch (error) {
@@ -83,36 +79,18 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'landlord', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   const { id } = await params;
 
   try {
-    // Check membership and role
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
-    const org = await prisma.organisation.findUnique({
-      where: { id },
-      select: { ownerId: true, name: true },
-    });
-
-    if (!org) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-    }
-
-    // Only owner or manager can invite
-    if (org.ownerId !== user.id && membership.role !== 'manager') {
-      return NextResponse.json({ error: 'FORBIDDEN: Insufficient role' }, { status: 403 });
-    }
+    const access = await resolveWorkspaceContext(user, id);
+    if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+    if (!canManageTeam(access)) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    const { org } = access;
+    const isOwner = access.access === 'owner';
 
     // Check seat limit
     const activeMembersCount = await prisma.orgMember.count({
@@ -128,6 +106,9 @@ export async function POST(
     const body = await request.json();
     const validated = inviteOrgMemberSchema.parse({ ...body, orgId: id });
 
+    if (!isOwner && ['manager', 'accountant'].includes(validated.role)) {
+      return NextResponse.json({ error: 'Only the owner can invite managers or accountants.' }, { status: 403 });
+    }
     // Check if user already exists and is a member
     const existingUser = await prisma.user.findUnique({ where: { email: validated.email } });
 
@@ -147,7 +128,10 @@ export async function POST(
         const updated = await prisma.orgMember.update({
           where: { id: existingMember.id },
           data: {
-            role: validated.role,
+            role: validated.role, email: validated.email,
+            permissions: [], scope: validated.role === 'accountant' ? 'current' : 'selected', propertyIds: [], includeFutureProperties: false,
+            invitationRevokedAt: null, invitationStatus: 'pending', invitationMessage: null,
+            invitationExpiresAt: new Date(Date.now() + 30 * 86400000),
             status: 'pending',
             invitedBy: user.id,
             inviteToken: crypto.randomUUID(),
@@ -168,7 +152,7 @@ export async function POST(
           console.error('Failed to send reactivation invitation email:', error);
         }
 
-        return NextResponse.json({ success: true, data: updated }, { status: 201 });
+        return NextResponse.json({ success: true, data: { ...updated, inviteToken: undefined } }, { status: 201 });
       }
     }
 
@@ -181,7 +165,7 @@ export async function POST(
         role: validated.role,
         status: 'pending',
         invitedBy: user.id,
-        inviteToken: crypto.randomUUID(),
+        inviteToken: crypto.randomUUID(), invitationExpiresAt: new Date(Date.now() + 30 * 86400000),
       },
       include: {
         user: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
@@ -200,7 +184,7 @@ export async function POST(
       console.error('Failed to send invitation email:', error);
     }
 
-    return NextResponse.json({ success: true, data: member }, { status: 201 });
+    return NextResponse.json({ success: true, data: { ...member, inviteToken: undefined } }, { status: 201 });
   } catch (error) {
     const limitResponse = quotaError(error);
     if (limitResponse) return limitResponse;

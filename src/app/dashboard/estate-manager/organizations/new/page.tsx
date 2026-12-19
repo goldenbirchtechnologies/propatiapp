@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { workspaceHref } from '@/lib/workspace-selection';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -95,8 +96,7 @@ export default function CreateOrganizationPage() {
         setSubmitting(false);
         return;
       }
-      router.push('/dashboard/estate-manager');
-      router.refresh();
+      router.push(body.data?.id ? workspaceHref(body.data.id) : '/dashboard/workspaces');
     } catch {
       setServerError('Network error. Please try again.');
       setSubmitting(false);

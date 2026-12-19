@@ -51,7 +51,7 @@ export default function OrganizationSettingsPage() {
       });
   }, [org]);
   const dirty = !!org && JSON.stringify(draft) !== JSON.stringify(saved);
-  const canEdit = !!org && (org.ownerId === profile.data?.id || org.userRole === 'manager');
+  const canEdit = !!org && (org.ownerId === profile.data?.id || org.canEdit === true);
   const nameError =
     draft.name.trim().length < 2 ? 'Enter an organization name with at least 2 characters.' : '';
   const emailError =

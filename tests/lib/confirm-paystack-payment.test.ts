@@ -3,6 +3,7 @@ const mocks = vi.hoisted(() => ({
   find: vi.fn(),
   update: vi.fn(),
   wallet: vi.fn(),
+  provision: vi.fn(),
   credit: vi.fn(),
   entry: vi.fn(),
   notify: vi.fn(),
@@ -16,7 +17,7 @@ vi.mock('@/lib/prisma', () => ({
       fn({
         $queryRaw: mocks.lock,
         transaction: { findUnique: mocks.find, update: mocks.update },
-        wallet: { findUnique: mocks.wallet, update: mocks.credit },
+        wallet: { createMany: mocks.provision, findUnique: mocks.wallet, update: mocks.credit },
         walletTransaction: { create: mocks.entry },
         notification: { createMany: mocks.notify },
       }),
@@ -80,7 +81,19 @@ describe('atomic payment confirmation', () => {
     mocks.find.mockResolvedValue({ ...record, status: 'in_escrow' });
     await confirmPaystackPayment(charge);
     expect(mocks.credit).not.toHaveBeenCalled();
+    expect(mocks.provision).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+  it('provisions a missing wallet before crediting and aborts if the recipient cannot be credited', async () => {
+    mocks.wallet.mockResolvedValueOnce(null);
+    await expect(confirmPaystackPayment(charge)).rejects.toThrow('recipient wallet');
+    expect(mocks.provision).toHaveBeenCalledWith({
+      data: [{ userId: 'owner', currency: 'NGN' }], skipDuplicates: true,
+    });
+    expect(mocks.notify).not.toHaveBeenCalled();
+    expect(mocks.entry).not.toHaveBeenCalled();
+    await confirmPaystackPayment(charge);
+    expect(mocks.credit).toHaveBeenCalledTimes(1);
   });
   it('keeps the agent informed when a sale commission is held', async () => {
     mocks.find.mockResolvedValue({

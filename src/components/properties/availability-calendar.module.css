@@ -1,0 +1,27 @@
+.calendar :global(.rdp-root) {
+  --rdp-accent-color: var(--primary);
+  --rdp-range_middle-background-color: var(--market-pill);
+  --rdp-range_middle-color: var(--primary);
+  --rdp-range_start-date-background-color: var(--primary);
+  --rdp-range_end-date-background-color: var(--primary);
+  --rdp-range_start-color: var(--primary-foreground);
+  --rdp-range_end-color: var(--primary-foreground);
+  --rdp-selected-border: 0;
+  --rdp-months-gap: 1.5rem;
+  --rdp-day_button-width: 100%;
+  --rdp-day_button-height: auto;
+  --rdp-day-height: auto;
+  --rdp-day-width: auto;
+  --rdp-disabled-opacity: .46;
+  font-size: .875rem;
+}
+.calendar :global(.rdp-months) { max-width: none; flex-wrap: nowrap; }
+.calendar :global(.rdp-month) { flex: 1; min-width: 0; max-width: 25rem; margin-inline: auto; }
+.calendar :global(.rdp-month_grid) { table-layout: fixed; width: 100%; }
+.calendar :global(.rdp-nav) { width: 100%; justify-content: space-between; }
+.calendar :global(.rdp-month_caption) { justify-content: center; font-size: 1rem; font-weight: 600; }
+.calendar :global(.rdp-selected) { font-size: inherit; font-weight: 600; }
+.calendar :global(.rdp-day_button) { aspect-ratio: 1; max-width: 3.25rem; margin: auto; }
+.calendar :global(.rdp-day_button):not(:disabled):hover { outline: 1px solid var(--primary); border-radius: 50%; }
+.calendar :global(.rdp-disabled) { text-decoration: line-through; }
+.calendar :global(.rdp-weekday) { color: var(--muted-foreground); font-size: .75rem; }

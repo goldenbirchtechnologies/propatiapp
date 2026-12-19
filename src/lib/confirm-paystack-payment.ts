@@ -157,11 +157,20 @@ export async function confirmPaystackPayment(raw: Record<string, unknown>) {
             flow: 'stamp_duty_escrow',
           });
       }
+      // Provision missing wallets in the same transaction. A duplicate webhook
+      // is stopped by the payment lock above, before any wallet writes.
+      splits.sort((a, b) => a.userId.localeCompare(b.userId));
+      if (splits.length) {
+        await tx.wallet.createMany({
+          data: splits.map(({ userId }) => ({ userId, currency: charge.currency })),
+          skipDuplicates: true,
+        });
+      }
       // Lock wallets in a stable order, avoiding lost updates across unrelated payments.
-      for (const split of splits.sort((a, b) => a.userId.localeCompare(b.userId))) {
+      for (const split of splits) {
         await tx.$queryRaw`SELECT id FROM wallets WHERE user_id = ${split.userId} FOR UPDATE`;
         const wallet = await tx.wallet.findUnique({ where: { userId: split.userId } });
-        if (!wallet) continue;
+        if (!wallet) throw new Error('Payment recipient wallet is unavailable.');
         if (wallet.currency !== charge.currency)
           throw new Error('Wallet and payment currencies differ.');
         const amount = split.minor / 100;

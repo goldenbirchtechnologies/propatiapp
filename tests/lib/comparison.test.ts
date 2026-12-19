@@ -7,9 +7,19 @@ const listing = {
 } as ComparisonListing;
 
 describe('comparison decision calculations', () => {
-  it('uses the actual rental period to estimate residential stamp duty', () => {
+  it('adds no estimated duty when the annualised rent is below the configured threshold', () => {
     expect(priceLabel(listing)).toBe('₦100,000 / month');
-    expect(upfrontCost(listing)).toMatchObject({ total: 209_360, unknown: [] });
+    expect(upfrontCost(listing)).toMatchObject({ total: 200_000, unknown: [] });
+  });
+  it('annualises monthly rent for the estimate but charges only one base period upfront', () => {
+    const monthly = { ...listing, price: 1_000_000 };
+    const annual = { ...listing, price: 12_000_000, pricePeriod: 'year' };
+    const duty = COMPARISON_ROWS.find(row => row.id === 'stamp')!;
+    expect(duty.value(monthly)).toBe('₦93,600 estimated');
+    expect(duty.value(annual)).toBe(duty.value(monthly));
+    expect(upfrontCost(monthly)).toMatchObject({ total: 1_193_600, unknown: [] });
+    expect(upfrontCost(annual)).toMatchObject({ total: 12_193_600, unknown: [] });
+    expect(upfrontCost({ ...monthly, stampDuty: 0 }).total).toBe(1_100_000);
   });
   it('does not assume an annual basis for short lets or a lease term for commercial property', () => {
     expect(upfrontCost({ ...listing, listingType: 'short_let', pricePeriod: 'night' }).total).toBeNull();

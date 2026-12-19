@@ -1,3 +1,4 @@
+import { activeSeatWhere } from '@/lib/domains/management';
 import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
@@ -21,23 +22,9 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
     const take = limit;
 
-    // Get user's organizations via membership
-    const memberships = await prisma.orgMember.findMany({
-      where: { userId: user.id, status: 'active' },
-      select: { orgId: true },
-    });
-
-    const orgIds = memberships.map((m) => m.orgId);
-
-    if (orgIds.length === 0) {
-      return NextResponse.json({
-        success: true,
-        data: [],
-        pagination: { page, limit, total: 0, totalPages: 0 },
-      });
-    }
-
-    const where: Record<string, unknown> = { id: { in: orgIds } };
+    const where = {
+      OR: [{ ownerId: user.id }, { members: { some: { userId: user.id, ...activeSeatWhere } } }],
+    };
 
     let orderBy: Record<string, string> = { createdAt: 'desc' };
     if (sort) {
@@ -52,14 +39,7 @@ export async function GET(request: NextRequest) {
         orderBy,
         skip,
         take,
-        include: {
-          owner: { select: { id: true, fullName: true, email: true } },
-          members: {
-            where: { status: 'active' },
-            include: { user: { select: { id: true, fullName: true, email: true, avatarUrl: true, role: true } } },
-          },
-          _count: { select: { listings: true, maintenanceTickets: true } },
-        },
+        select: { id: true, name: true, ownerId: true, planTier: true, createdAt: true, updatedAt: true },
       }),
       prisma.organisation.count({ where }),
     ]);
@@ -68,7 +48,7 @@ export async function GET(request: NextRequest) {
       success: true,
       data: organisations,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Orgs GET error:', error);
     if (error instanceof Error && error.name === 'ZodError') {

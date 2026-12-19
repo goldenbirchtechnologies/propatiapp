@@ -1,4 +1,6 @@
 import './estate.css';
+import { cookies } from 'next/headers';
+import { estatePreference, estateSelection, workspacePath } from '@/lib/workspace-selection';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { ActiveOrganizationProvider } from '@/contexts/ActiveOrganizationContext';
@@ -6,6 +8,7 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
 import type { Organization } from '@/lib/api';
 import { getOrganisationPlanLimits } from '@/lib/org-property-access';
+import { profileWorkspaces } from '@/lib/workspace-context';
 
 export default async function EstateManagerLayout({
   children,
@@ -20,10 +23,9 @@ export default async function EstateManagerLayout({
     redirect(getRoleRedirectPath(user.role));
   }
 
-  const organisations = [
-    ...(user.ownedOrganisations || []),
-    ...(user.orgMemberships?.map((membership) => membership.org) || []),
-  ];
+  const organisations = profileWorkspaces(user);
+  const { organization: selected, stale } = estateSelection(user.id, organisations, (await cookies()).get(estatePreference)?.value);
+  if (stale) redirect(workspacePath + '?unavailable=1');
   const planLimits = await Promise.all(
     organisations.map(async (organization) => [
       organization.id,
@@ -46,10 +48,12 @@ export default async function EstateManagerLayout({
     createdAt: organization.createdAt.toISOString(),
     updatedAt: organization.updatedAt.toISOString(),
   }));
-  const initialOrganization = initialOrganizations[0] || null;
+  const initialOrganization = initialOrganizations.find(item => item.id === selected?.id) ?? null;
 
   return (
     <ActiveOrganizationProvider
+      key={user.id + ':' + (selected?.id ?? 'none')}
+      accountId={user.id}
       initialOrganizations={initialOrganizations}
       initialOrganization={initialOrganization}
     >

@@ -1,0 +1,35 @@
+# Only send the application and its build inputs to Vercel.
+/*
+!/src
+!/src/**
+!/messages
+!/messages/**
+!/public
+!/public/**
+!/prisma
+/prisma/*
+!/prisma/schema.prisma
+!/scripts
+/scripts/*
+!/scripts/check-portals.ts
+!/scripts/portal-deployment.ts
+!/scripts/check-staging.ts
+!/scripts/staging-config.ts
+!package.json
+!package-lock.json
+!next.config.js
+!postcss.config.js
+!tailwind.config.ts
+!tsconfig.json
+!sentry.edge.config.ts
+!sentry.server.config.ts
+!vercel.json
+
+# Keep private files out even inside the application directories.
+.env*
+*.key
+*.pem
+*.log
+*.bak*
+public/uploads
+public/uploads/**

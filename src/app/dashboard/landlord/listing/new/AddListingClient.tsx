@@ -239,6 +239,7 @@ export default function AddListingClient({
   const values = useWatch({ control: form.control });
   const unit = vacantUnits.find((item) => item.id === selectedUnitId);
   const space = registeredSpaces.find((item) => item.id === selectedSpaceId);
+  const isHotel = type === 'short_let' && shortletDetails.property_structure === 'hotel';
   // Every listing starts from one property-register inventory selector.
   // The API still accepts unitId and spaceId so existing records remain compatible.
 
@@ -782,13 +783,14 @@ export default function AddListingClient({
               </div>
             </section>
             <section>
-              <h2>
+                 <h2>
                 <Building2 size={18} />
-                Choose a space
+                 {isHotel ? 'Choose a hotel room' : 'Choose a space'}
               </h2>
               <p>
-                {count(inventoryGroups.length, 'property', 'properties')} ·{' '}
-                {count(filteredSpaces.length + filteredUnits.length, 'available space')}
+                 {isHotel
+                   ? 'Select the room that anchors this hotel listing. Other listed rooms can appear in the hotel tour.'
+                   : <>{count(inventoryGroups.length, 'property', 'properties')} ·{' '}{count(filteredSpaces.length + filteredUnits.length, 'available space')}</>}
               </p>
               <div className={e.tools}>
                 <SearchBox
@@ -823,7 +825,7 @@ export default function AddListingClient({
                           <strong>{item.name}</strong>
                           <small>
                             {[item.area, item.state].filter(Boolean).join(', ')} ·{' '}
-                            {count(item.spaces.length + item.units.length, 'space')}
+                             {count(isHotel ? item.units.length : item.spaces.length + item.units.length, isHotel ? 'room' : 'space')}
                           </small>
                         </span>
                         <ChevronRight size={14} />
@@ -866,7 +868,7 @@ export default function AddListingClient({
                         )}
                       </button>
                     ))}
-                    {group.spaces.map((item) => (
+                     {!isHotel && group.spaces.map((item) => (
                       <button
                         key={item.id}
                         aria-pressed={selectedSpaceId === item.id}
@@ -914,11 +916,29 @@ export default function AddListingClient({
               )}
               {hasSelectedInventory && (
                 <small role="status" className="pt-2">
-                  Selected · {space?.property.name || unit?.listingTitle} ·{' '}
+                   {isHotel ? 'Room selected · ' : 'Selected · '}{space?.property.name || unit?.listingTitle} ·{' '}
                   {space?.identifier || unit?.unitNumber}
                 </small>
               )}
             </section>
+            {type === 'short_let' && (
+              <section className="mt-5">
+                <h2><BedDouble size={18} /> Stay type</h2>
+                <p>Choose hotel to switch the inventory selector to hotel rooms.</p>
+                <select
+                  className="field-select mt-3 max-w-sm"
+                  value={shortletDetails.property_structure ?? 'apartment'}
+                  onChange={(event) => setShortletDetails((current) => ({ ...current, property_structure: event.target.value }))}
+                >
+                  <option value="apartment">Apartment / serviced apartment</option>
+                  <option value="house">House</option>
+                  <option value="bed_and_breakfast">Bed &amp; breakfast</option>
+                  <option value="hotel">Hotel</option>
+                  <option value="guesthouse">Guesthouse</option>
+                  <option value="tent">Tent / glamping</option>
+                </select>
+              </section>
+            )}
           </>
         )}
         {currentStep === 2 && (

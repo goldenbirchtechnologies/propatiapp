@@ -1,3 +1,4 @@
+import { canEstateManagerAccessListing } from '@/lib/domains/messaging';
 import { prisma } from '@/lib/prisma';
 import { hasAgentAccessToListing } from '@/lib/agent-access';
 
@@ -30,72 +31,14 @@ export function parseConversationParticipants(raw: unknown): Array<{ userId: str
   );
 }
 
-export async function getEstateManagerOrganisationIds(userId: string): Promise<string[]> {
-  const [owned, memberships] = await Promise.all([
-    prisma.organisation.findMany({ where: { ownerId: userId }, select: { id: true } }),
-    prisma.orgMember.findMany({ where: { userId, status: 'active' }, select: { orgId: true } }),
-  ]);
-  return Array.from(new Set([...owned.map((organisation) => organisation.id), ...memberships.map((membership) => membership.orgId)]));
-}
-
-function jsonStringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-}
-
-/**
- * Check a manager's actual listing scope. Organisation owners can access all
- * linked listings; members need an active membership and either an all/future
- * scope or an explicit listing/property assignment.
- */
-export async function canEstateManagerAccessListing(
-  userId: string,
-  orgId: string,
-  listingId: string,
-  propertyId?: string | null,
-): Promise<boolean> {
-  const [organisation, membership] = await Promise.all([
-    prisma.organisation.findUnique({ where: { id: orgId }, select: { ownerId: true } }),
-    prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId, userId } },
-      select: { status: true, scope: true, propertyIds: true, includeFutureProperties: true },
-    }),
-  ]);
-  if (!organisation) return false;
-  if (organisation.ownerId === userId) return true;
-  if (!membership || membership.status !== 'active') return false;
-  if (membership.scope === 'future' || membership.includeFutureProperties) return true;
-  const assignedIds = jsonStringArray(membership.propertyIds);
-  return assignedIds.includes(listingId) || (!!propertyId && assignedIds.includes(propertyId));
-}
-
-/** Conversation list scope used to keep estate managers' SQL candidate query narrow. */
-export async function getEstateManagerConversationScope(userId: string): Promise<{ orgIds: string[]; listingIds: string[] }> {
-  const [owned, memberships] = await Promise.all([
-    prisma.organisation.findMany({ where: { ownerId: userId }, select: { id: true } }),
-    prisma.orgMember.findMany({
-      where: { userId, status: 'active' },
-      select: { orgId: true, scope: true, propertyIds: true, includeFutureProperties: true },
-    }),
-  ]);
-  const orgIds = new Set(owned.map((organisation) => organisation.id));
-  const listingIds = new Set<string>();
-  for (const membership of memberships) {
-    if (membership.scope === 'future' || membership.includeFutureProperties) orgIds.add(membership.orgId);
-    else jsonStringArray(membership.propertyIds).forEach((id) => listingIds.add(id));
-  }
-  return { orgIds: Array.from(orgIds), listingIds: Array.from(listingIds) };
-}
-
-/**
- * Admin status alone never grants access to a private user conversation.
- * Estate managers may also access conversations attached to an organisation
- * they own or actively belong to.
- */
+/** Organisation and reservation threads require a current manager grant even
+ * when an old participant record still names the manager. */
 export async function canAccessConversation(user: ConversationAccessUser, conversation: ConversationAccessRecord): Promise<boolean> {
   const roleParticipant = parseConversationParticipants(conversation.participants).some((participant) =>
     participant.userId === user.id && participant.role === user.role
   );
-  if (roleParticipant) return true;
+  const managedThread = user.role === 'estate_manager' && (conversation.orgId || conversation.bookingId);
+  if (roleParticipant && !managedThread) return true;
 
   if (user.role === 'landlord' && conversation.landlordId === user.id) return true;
   if (user.role === 'tenant' && conversation.tenantId === user.id) return true;
@@ -125,20 +68,21 @@ export async function canAccessConversation(user: ConversationAccessUser, conver
         'manage_shortlets', 'manage_shortlet_bookings', 'manage_bookings', 'edit_listings', 'add_listings',
       )) return true;
       if (user.role === 'estate_manager') {
-        const scoped = await Promise.all(booking.listing.orgListings.map((row) =>
-          canEstateManagerAccessListing(user.id, row.orgId, booking.listing.id, booking.listing.propertyId)
+        const links = booking.listing.orgListings.filter(row => !conversation.orgId || row.orgId === conversation.orgId);
+        const scoped = await Promise.all(links.map(row =>
+          canEstateManagerAccessListing(user.id, row.orgId, booking.listing.id)
         ));
-        if (scoped.some(Boolean)) return true;
+        return scoped.some(Boolean);
       }
     }
+    return false;
   }
 
   if (user.role === 'estate_manager' && conversation.orgId) {
     return canEstateManagerAccessListing(
       user.id,
       conversation.orgId,
-      conversation.listingId || '',
-      conversation.propertyId,
+      conversation.listingId ?? null,
     );
   }
 

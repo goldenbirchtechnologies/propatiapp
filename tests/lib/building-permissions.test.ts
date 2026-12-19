@@ -19,12 +19,25 @@ describe('building organization authority', () => {
   it('allows platform administrators to manage', async () => {
     expect(await getOrgPropertyAccess({ id: 'admin', role: 'admin' }, 'org', 'manage')).toMatchObject({ allowed: true, canManage: true });
   });
-  it('allows active managers to manage', async () => {
-    mocks.orgMember.findUnique.mockResolvedValue({ role: 'manager', status: 'active' });
+  it('allows managers with organisation-wide operational permission to manage', async () => {
+    mocks.orgMember.findUnique.mockResolvedValue({ role: 'manager', status: 'active', scope: 'future', permissions: ['manage_property_operations'] });
     expect(await getOrgPropertyAccess({ id: 'manager', role: 'estate_manager' }, 'org', 'manage')).toMatchObject({ allowed: true, canManage: true });
   });
-  it('allows active staff to view but denies property changes', async () => {
-    mocks.orgMember.findUnique.mockResolvedValue({ role: 'staff', status: 'active' });
+  it('does not grant whole-building access for a listing snapshot or an unrelated permission', async () => {
+    const actor = { id: 'manager', role: 'estate_manager' } as const;
+    for (const grant of [
+      { scope: 'selected', propertyIds: ['one'], permissions: ['manage_property_operations'], includeFutureProperties: true },
+      { scope: 'current', propertyIds: [], permissions: ['manage_property_operations'] },
+      { scope: 'future', permissions: ['view_payments'] },
+      { scope: 'future', permissions: ['manage_property_operations'], invitationStatus: 'revoked' },
+    ]) {
+      mocks.orgMember.findUnique.mockResolvedValue({ role: 'manager', status: 'active', ...grant });
+      expect(await getOrgPropertyAccess(actor, 'org', 'view')).toMatchObject({ allowed: false, status: 403 });
+      expect(await getOrgPropertyAccess(actor, 'org', 'manage')).toMatchObject({ allowed: false, status: 403 });
+    }
+  });
+  it('allows an assigned representative to view the whole portfolio but denies property changes', async () => {
+    mocks.orgMember.findUnique.mockResolvedValue({ role: 'owner_view', status: 'active', scope: 'future', permissions: ['view_owned_properties'] });
     expect(await getOrgPropertyAccess({ id: 'staff', role: 'estate_manager' }, 'org', 'view')).toMatchObject({ allowed: true, canManage: false });
     expect(await getOrgPropertyAccess({ id: 'staff', role: 'estate_manager' }, 'org', 'manage')).toMatchObject({ allowed: false, status: 403 });
   });

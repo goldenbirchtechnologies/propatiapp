@@ -84,6 +84,18 @@ describe('organisation maintenance action access', () => {
     await expect(canAccessOrgMaintenance('manager-1', 'org-1', 'listing-1', 'view')).resolves.toBe(false);
   });
 
+  it.each([{ invitationRevokedAt: new Date() }, { invitationStatus: 'revoked' }])(
+    'rejects revoked access for a ticket, a collection and the dashboard %j', async revoked => {
+      const assignment = member({ ...revoked, scope: 'future' });
+      database.memberFindUnique.mockResolvedValue(assignment);
+      database.orgFindMany.mockResolvedValue([]);
+      database.memberFindMany.mockResolvedValue([assignment]);
+      await expect(canAccessOrgMaintenance('manager-1', 'org-1', 'listing-1', 'view')).resolves.toBe(false);
+      await expect(orgMaintenanceListingScope('manager-1', 'org-1', 'view')).resolves.toBeNull();
+      expect((await estateManagerMaintenanceWhere('manager-1')).OR).not.toContainEqual({ orgId: 'org-1' });
+    },
+  );
+
   it('grants a permitted manager future scope without a selected listing', async () => {
     database.memberFindUnique.mockResolvedValue(member({ scope: 'future', propertyIds: [] }));
     await expect(canAccessOrgMaintenance('manager-1', 'org-1', null, 'view')).resolves.toBe(true);
@@ -142,7 +154,11 @@ describe('estate manager maintenance list scope', () => {
     expect(where.OR).toContainEqual({ orgId: 'future-org' });
     expect(where.OR).not.toContainEqual(expect.objectContaining({ orgId: 'no-view-org' }));
     expect(database.memberFindMany).toHaveBeenCalledWith({
-      where: { userId: 'manager-1', status: 'active', role: { in: ['manager', 'maintenance'] } },
+      where: {
+        userId: 'manager-1', status: 'active', role: { in: ['manager', 'maintenance'] },
+        invitationRevokedAt: null, invitationStatus: { notIn: ['revoked', 'expired'] },
+      },
+      select: expect.objectContaining({ orgId: true, invitationRevokedAt: true, invitationStatus: true, propertyIds: true }),
     });
   });
 });

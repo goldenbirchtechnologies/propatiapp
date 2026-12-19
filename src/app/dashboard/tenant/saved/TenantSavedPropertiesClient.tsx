@@ -12,8 +12,10 @@ import styles from '@/components/properties/marketplace.module.css';
 
 export default function TenantSavedPropertiesClient({
   initialSavedProperties,
+  unavailableIds = [],
 }: {
   initialSavedProperties: Listing[];
+  unavailableIds?: string[];
 }) {
   const copyText = useTranslations();
 
@@ -102,6 +104,14 @@ export default function TenantSavedPropertiesClient({
       <p className="mb-4 text-sm text-muted-foreground" role="status">
         {notice || matches.length + (matches.length === 1 ? ' property' : ' properties')}
       </p>
+      {!query.trim() && unavailableIds.map((id) => (
+        <div key={id} className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2">
+          <span className="text-sm text-muted-foreground">{copyText('common.unavailable')}</span>
+          <button className="min-h-11 text-sm font-medium text-primary" disabled={busy} onClick={() => remove(id)}>
+            {copyText('discovery.removeUnavailable')}
+          </button>
+        </div>
+      ))}
       {matches.length ? (
         <div className={styles.results + (view === 'list' ? ' ' + styles.list : '')}>
           {matches.map((item) => (
@@ -117,7 +127,7 @@ export default function TenantSavedPropertiesClient({
             />
           ))}
         </div>
-      ) : (
+      ) : unavailableIds.length && !query.trim() ? null : (
         <section className="rounded-2xl border border-border bg-card px-6 py-16 text-center">
           <Heart className="mx-auto mb-4 text-primary" size={28} />
           <h2 className="text-lg">

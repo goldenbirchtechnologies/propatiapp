@@ -1,304 +1,389 @@
-"use client";
+'use client';
 
-import { useTranslations, useLocale } from 'next-intl';
-import { useStaticLabel } from '@/i18n/labels';
-import { ListingArticle } from '@/components/listings/ListingArticle';
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Search, ShieldCheck } from 'lucide-react';
+import { motion } from 'motion/react';
 import {
-  ArrowRight,
-  ArrowUpRight,
-  Bath,
-  BedDouble,
-  Building2,
-  MapPin,
-  ShieldCheck,
-} from "lucide-react";
-import styles from "./home.module.css";
+  buildSearchParams,
+  categories,
+  emptyFilters,
+  listingParams,
+  normalizeListing,
+  type Filters,
+  type Listing,
+} from '@/components/properties/marketplace';
+import { listingPath, searchContext } from '@/components/properties/discovery-links';
+import PropertyCard from '@/components/properties/MarketplaceCard';
+import { stayWindow } from '@/lib/domains/shortlets';
+import { useStaticLabel } from '@/i18n/labels';
+import type { Selection } from './homepage';
+import s from './home.module.css';
 
-interface Listing {
-  id: string;
-  title: string;
-  area: string;
-  state: string;
-  address: string;
-  price: number | string;
-  pricePeriod: string;
-  listingType: string;
-  bedrooms: number;
-  bathrooms: number;
-  sizeSqm: number | null;
-  coverImage: string | null;
-  verificationTier: string;
-}
-
-const filters = [
-  { label: "All properties", value: "" },
-  { label: "For rent", value: "rent" },
-  { label: "For sale", value: "sale" },
-  { label: "Short stays", value: "short_let" },
-];
-const tierLabels: Record<string, string> = {
-  verified: "Verified",
-  inspected: "Inspected",
-  certified: "Certified",
-};
-const periods: Record<string, string> = {
-  year: "/ year",
-  yearly: "/ year",
-  month: "/ month",
-  monthly: "/ month",
-  night: "/ night",
-  nightly: "/ night",
-  day: "/ day",
-  daily: "/ day",
-  week: "/ week",
-  weekly: "/ week",
-  total: "",
-  outright: "",
+const markets = ['rent', 'buy', 'short-let', 'commercial', 'land'] as const;
+type Market = (typeof markets)[number];
+type Props = {
+  location: string;
+  onLocation: (value: string) => void;
+  signedIn: boolean;
+  compare: Selection;
 };
 
-function PropertyImage({ listing }: { listing: Listing }) {
-  const copyText = useTranslations();
+function Latest({
+  market,
+  signedIn,
+  compare,
+}: Pick<Props, 'signedIn' | 'compare'> & { market: Market }) {
+  const t = useTranslations();
+  const router = useRouter();
+  const [listings, setListings] = useState<Listing[] | null>();
+  const [retry, setRetry] = useState(0);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const context = searchContext(market, new URLSearchParams({ sort: 'newest' }));
 
-  const [failed, setFailed] = useState(false);
-  return (
-    <div className={styles.propertyImage} data-listing-photo>
-      {listing.coverImage && !failed ? (
-        <Image
-          src={listing.coverImage}
-          alt={listing.title}
-          fill
-          sizes="(max-width: 600px) 90vw, (max-width: 1000px) 45vw, 410px"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <div className={styles.noPhoto}>
-          <Building2 size={32} aria-hidden="true" />
-          <span>{copyText('public.photographyComingSoon')}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export default function PropertiesSection() {
-  const copyText = useTranslations();
-  const localLabel = useStaticLabel();
-  const regionTag = useLocale() + '-NG';
-
-  const [filter, setFilter] = useState("");
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
-    "loading",
-  );
-  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!signedIn) return;
+    try {
+      const ids = JSON.parse(localStorage.getItem('propatibox:saved') || '[]');
+      if (Array.isArray(ids)) setSaved(ids);
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }, [signedIn]);
 
   useEffect(() => {
     const controller = new AbortController();
-    setStatus("loading");
-    const timeout = window.setTimeout(() => {
-      controller.abort();
-      setStatus("error");
-    }, 20000);
-    const params = new URLSearchParams({ limit: "3", sortBy: "newest" });
-    if (filter) params.set("listingType", filter);
-    fetch(`/api/listings?${params}`, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Listings unavailable");
-        const data = await response.json();
-        if (!Array.isArray(data.listings))
-          throw new Error("Invalid listings response");
-        return data.listings as Listing[];
-      })
+    let current = true;
+    const params = listingParams(market, emptyFilters, 'newest', 1);
+    params.set('limit', '3');
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    setListings(undefined);
+    fetch('/api/listings?' + params, { signal: controller.signal })
+      .then(async (r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (controller.signal.aborted) return;
-        setListings(data);
-        setStatus("ready");
+        if (current)
+          setListings(Array.isArray(data?.listings) ? data.listings.map(normalizeListing) : null);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setStatus("error");
+        if (current) setListings(null);
       })
-      .finally(() => window.clearTimeout(timeout));
+      .finally(() => clearTimeout(timeout));
     return () => {
-      window.clearTimeout(timeout);
+      current = false;
       controller.abort();
+      clearTimeout(timeout);
     };
-  }, [filter, attempt]);
+  }, [market, retry]);
 
-  return (
-    <section className={styles.section} aria-labelledby="latest-heading">
-      <div className={styles.sectionHeading}>
-        <h2 id="latest-heading">{copyText('public.discoverYourNextAddress')}</h2>
-        <p>{copyText('public.exploreTheLatestPlacesOnPropatibox')}</p>
+  async function save(id: string) {
+    if (busy) return;
+    if (!signedIn) {
+      router.push('/sign-in?redirect_url=' + encodeURIComponent(listingPath(id, context)));
+      return;
+    }
+    setBusy(true);
+    setNotice('');
+    try {
+      const response = await fetch('/api/listings/' + id + '/save', {
+        method: saved.includes(id) ? 'DELETE' : 'POST',
+      });
+      const result = await response.json();
+      if (!response.ok || typeof result.saved !== 'boolean') throw new Error();
+      const ids = saved.filter((item) => item !== id);
+      if (result.saved) ids.push(id);
+      setSaved(ids);
+      try {
+        localStorage.setItem('propatibox:saved', JSON.stringify(ids));
+      } catch {
+        /* Keep in memory. */
+      }
+    } catch {
+      setNotice(t('discovery.saveFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (listings === undefined)
+    return (
+      <div className={s.loading} role="status">
+        {t('common.loading')}
       </div>
-      <div className={styles.propertyToolbar}>
-        <div
-          className={styles.propertyFilters}
-          role="group"
-          aria-label={copyText('public.filterLatestProperties')}
-        >
-          {filters.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={filter === item.value}
-              onClick={() => {
-                if (filter !== item.value) {
-                  setStatus("loading");
-                  setFilter(item.value);
-                }
-              }}
-            >
-              {localLabel(item.label)}
-            </button>
-          ))}
-        </div>
-        <Link className={styles.textLink} href="/properties">
-          {copyText('public.viewAllProperties')} <ArrowUpRight size={17} aria-hidden="true" />
+    );
+  if (!listings?.length)
+    return (
+      <div className={s.empty} role="status">
+        <p>
+          {listings
+            ? t('public.noPropertiesInThisCategoryYet')
+            : t('public.weCouldnTLoadTheLatestProperties')}
+        </p>
+        {!listings && (
+          <button className={s.link} onClick={() => setRetry((r) => r + 1)}>
+            {t('common.tryAgain')}
+          </button>
+        )}
+        <Link className={s.link} href="/properties">
+          {t('public.viewAllProperties')} <ArrowUpRight size={16} />
         </Link>
       </div>
-      <div aria-live="polite" aria-busy={status === "loading"}>
-        {status === "loading" ? (
-          <div className={styles.propertyGrid} role="status">
-            <span className={styles.srOnly}>{copyText('public.loadingProperties')}</span>
-            {[0, 1, 2].map((key) => (
-              <div key={key} className={styles.skeleton} aria-hidden="true">
-                <div />
-                <span />
-                <span />
-              </div>
-            ))}
+    );
+  return (
+    <>
+      <div role="status">{notice}</div>
+      <div className={s.listings}>
+        {listings.map((item) => (
+          <div className={s.listing} key={item.id}>
+            <PropertyCard
+              listing={item}
+              context={context}
+              view="grid"
+              saved={saved.includes(item.id)}
+              onSave={() => save(item.id)}
+              compared={compare.ids.includes(item.id)}
+              compareDisabled={compare.ids.length >= compare.max && !compare.ids.includes(item.id)}
+              onCompare={() => {
+                if (!compare.toggle(item.id)) setNotice(t('discovery.compareUpToFourProperties'));
+              }}
+            />
+            {item.listingType === 'sale' && (
+              <Link
+                className={s.link}
+                prefetch={false}
+                href={'/mortgage-calculator?listingId=' + item.id}
+              >
+                {t('portals.estimate')} <ArrowUpRight size={16} />
+              </Link>
+            )}
           </div>
-        ) : status === "error" ? (
-          <div className={styles.listingNotice}>
-            <Building2 size={28} aria-hidden="true" />
-            <div>
-              <h3>{copyText('public.weCouldnTLoadTheLatestProperties')}</h3>
-              <p>{copyText('public.pleaseTryAgainOrContinueToTheMarketplace')}</p>
-            </div>
-            <button
-              className={styles.secondaryButton}
-              type="button"
-              onClick={() => setAttempt((value) => value + 1)}
-            >
-              {copyText('common.tryAgain')} <ArrowRight size={16} aria-hidden="true" />
-            </button>
-          </div>
-        ) : listings.length === 0 ? (
-          <div className={styles.listingNotice}>
-            <Building2 size={28} aria-hidden="true" />
-            <div>
-              <h3>
-                {filter
-                  ? copyText('public.noPropertiesInThisCategoryYet')
-                  : copyText('public.yourNextPlaceCouldBeOnItsWay')}
-              </h3>
-              <p>
-                {filter
-                  ? copyText('public.tryAnotherCategoryToExploreMoreProperties')
-                  : copyText('about.explore')}
-              </p>
-            </div>
-            <Link
-              href={filter ? "/properties" : "/find-agent"}
-              className={styles.secondaryButton}
-            >
-              {filter ? copyText('public.exploreProperties') : copyText('navigation.findAnAgent')}{" "}
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        ) : (
-          <div className={styles.propertyGrid}>
-            {listings.map((listing) => {
-              const tier = tierLabels[listing.verificationTier];
-              const price = Number(listing.price);
-              const period =
-                listing.listingType === "sale"
-                  ? ""
-                  : (periods[listing.pricePeriod] ??
-                    (listing.pricePeriod
-                      ? `/ ${listing.pricePeriod.replaceAll("_", " ")}`
-                      : ""));
-              return (
-                <ListingArticle key={listing.id} className={styles.propertyCard}>
-                  <Link
-                    href={`/listings/${listing.id}`}
-                    className={styles.propertyCardLink}
-                  >
-                    <PropertyImage listing={listing} />
-                    <div className={styles.propertyMeta} data-listing-details>
-                      <span>
-                        {listing.listingType === "sale"
-                          ? copyText('public.forSale')
-                          : listing.listingType === "short_let"
-                            ? copyText('public.shortStay')
-                            : listing.listingType === "commercial"
-                              ? copyText('navigation.commercial')
-                              : copyText('public.forRent')}
-                      </span>
-                      {tier && (
-                        <span className={styles.verified}>
-                          <ShieldCheck size={14} aria-hidden="true" />
-                          {tier}
-                        </span>
-                      )}
-                    </div>
-                    <h3>{listing.title}</h3>
-                    <p className={styles.propertyLocation}>
-                      <MapPin size={14} aria-hidden="true" />
-                      {[listing.area, listing.state]
-                        .filter(Boolean)
-                        .join(", ") ||
-                        listing.address ||
-                        copyText('public.locationOnRequest')}
-                    </p>
-                    <div className={styles.propertySpecs}>
-                      {listing.bedrooms > 0 && (
-                        <span>
-                          <BedDouble size={16} aria-hidden="true" />
-                          {listing.bedrooms} beds
-                        </span>
-                      )}
-                      {listing.bathrooms > 0 && (
-                        <span>
-                          <Bath size={16} aria-hidden="true" />
-                          {listing.bathrooms} baths
-                        </span>
-                      )}
-                      {Number(listing.sizeSqm) > 0 && (
-                        <span>
-                          {Number(listing.sizeSqm).toLocaleString(regionTag)} m²
-                        </span>
-                      )}
-                    </div>
-                    <div className={styles.propertyBottom}>
-                      <p>
-                        {Number.isFinite(price) && price > 0
-                          ? new Intl.NumberFormat(regionTag, {
-                              style: "currency",
-                              currency: "NGN",
-                              maximumFractionDigits: 0,
-                            }).format(price)
-                          : copyText('public.priceOnRequest')}
-                        <span>
-                          {" "}
-                          {Number.isFinite(price) && price > 0 ? period : ""}
-                        </span>
-                      </p>
-                      <span className={styles.roundArrow}>
-                        <ArrowUpRight size={19} aria-hidden="true" />
-                        <span className={styles.srOnly}>{copyText('public.viewProperty')}</span>
-                      </span>
-                    </div>
-                  </Link>
-                </ListingArticle>
-              );
-            })}
-          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export default function PropertiesSection({ location, onLocation, signedIn, compare }: Props) {
+  const t = useTranslations();
+  const local = useStaticLabel();
+  const router = useRouter();
+  const [market, setMarket] = useState<Market>('rent');
+  const [options, setOptions] = useState<Partial<Record<Market, Partial<Filters>>>>({});
+  const [invalid, setInvalid] = useState(false);
+  const stay = market === 'short-let';
+  const filters = { ...emptyFilters, ...options[market], location: location.trim() };
+  const change = (data: Partial<Filters>) => {
+    setInvalid(false);
+    setOptions((old) => ({ ...old, [market]: { ...old[market], ...data } }));
+  };
+  const types =
+    market === 'commercial'
+      ? ['office', 'shop', 'warehouse']
+      : ['apartment', 'house', 'duplex', ...(market === 'buy' ? ['land'] : [])];
+  const today = new Date().toISOString().slice(0, 10);
+  const label = (id: Market) =>
+    id === 'short-let' ? t('portals.stays') : (local(categories[id].label) ?? categories[id].label);
+  return (
+    <section className={s.market} aria-labelledby="browse-heading" id="discover">
+      <div className={s.between}>
+        <h2 id="browse-heading">{t('front.explore')}</h2>
+        {signedIn && (
+          <Link href="/saved" className={s.link}>
+            {t('navigation.savedProperties')} <ArrowRight size={16} />
+          </Link>
         )}
       </div>
+      <div className={s.markets} role="group" aria-label={t('discovery.propertyCategory')}>
+        {markets.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={market === id}
+            onClick={() => {
+              setInvalid(false);
+              if (id === market) return;
+              if ((market === 'rent' && id === 'buy') || (id === 'rent' && market === 'buy')) {
+                const propertyType = filters.propertyType === 'land' ? 'all' : filters.propertyType;
+                setOptions((old) => ({ ...old, [id]: { ...old[id], propertyType } }));
+              }
+              setMarket(id);
+            }}
+          >
+            {label(id)}
+            {id === market && (
+              <motion.span layoutId="home-market" transition={{ duration: 0.18 }} />
+            )}
+          </button>
+        ))}
+      </div>
+      <form
+        className={s.search}
+        role="search"
+        aria-label={t('discovery.propertySearch')}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (
+            stay &&
+            (filters.checkIn || filters.checkOut) &&
+            !stayWindow(filters.checkIn, filters.checkOut).ok
+          ) {
+            setInvalid(true);
+            return;
+          }
+          const query = buildSearchParams(filters);
+          router.push(categories[market].path + (query.size ? '?' + query : ''));
+        }}
+      >
+        <label>
+          {t('common.location')}
+          <input
+            placeholder={t('public.cityOrNeighbourhood')}
+            value={location}
+            onChange={(e) => onLocation(e.target.value)}
+          />
+        </label>
+        {stay ? (
+          <>
+            <label>
+              {t('common.checkIn')}
+              <input
+                type="date"
+                min={today}
+                value={filters.checkIn}
+                onChange={(e) => change({ checkIn: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('common.checkOut')}
+              <input
+                type="date"
+                min={filters.checkIn || today}
+                value={filters.checkOut}
+                onChange={(e) => change({ checkOut: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('navigation.guests')}
+              <input
+                type="number"
+                min={1}
+                required
+                value={filters.guests}
+                onChange={(e) => change({ guests: e.target.value })}
+              />
+            </label>
+          </>
+        ) : (
+          <>
+            {market !== 'land' && (
+              <label>
+                {t('common.propertyType')}
+                <select
+                  value={filters.propertyType}
+                  onChange={(e) => change({ propertyType: e.target.value })}
+                >
+                  <option value="all">{t('public.anyType')}</option>
+                  {types.map((key) => (
+                    <option key={key} value={key}>
+                      {local(key[0].toUpperCase() + key.slice(1))}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {market === 'rent' && (
+              <label>
+                {t('front.period')}
+                <select
+                  value={filters.pricePeriod}
+                  onChange={(e) =>
+                    change({ pricePeriod: e.target.value as Filters['pricePeriod'] })
+                  }
+                >
+                  <option value="">{t('front.anyPeriod')}</option>
+                  <option value="month">{t('portals.monthly')}</option>
+                  <option value="year">{t('portals.annual')}</option>
+                </select>
+              </label>
+            )}
+          </>
+        )}
+        <label>
+          {stay ? t('discovery.nightlyBudget') : t('discovery.maximumPrice')}
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            placeholder={t('public.anyBudget')}
+            value={filters.maxPrice}
+            onChange={(e) => change({ maxPrice: e.target.value })}
+          />
+        </label>
+        <button className={s.primary} type="submit">
+          <Search size={17} />
+          {t('navigation.search')}
+        </button>
+      </form>
+      {invalid && <p role="alert">{t('front.dates')}</p>}
+      <div className={s.between}>
+        <h3>
+          {t('front.latest', {
+            market:
+              market === 'rent'
+                ? t('portals.rentals')
+                : market === 'buy'
+                  ? t('portals.homes')
+                  : label(market),
+          })}
+        </h3>
+        {compare.ids.length > 0 && (
+          <Link className={s.link} href={compare.href} aria-live="polite">
+            <Check size={16} />
+            {t('navigation.compareProperties')} ({compare.ids.length})
+          </Link>
+        )}
+        {(market === 'commercial' || market === 'land') && (
+          <Link
+            className={s.link}
+            href={
+              '/find-agent?service=' +
+              (market === 'land' ? 'Land+Sales' : 'Commercial+Rentals') +
+              '#directory'
+            }
+          >
+            {t('navigation.findAnAgent')} <ArrowUpRight size={16} />
+          </Link>
+        )}
+        <Link href={categories[market].path} className={s.link}>
+          {t('common.viewAll')} <ArrowRight size={17} />
+        </Link>
+      </div>
+      <Latest key={market} market={market} compare={compare} signedIn={signedIn} />
+      <details className={s.trust}>
+        <summary>
+          <ShieldCheck size={19} />
+          {t('home.seeWhatSBeenChecked')} <ChevronDown size={16} />
+        </summary>
+        <ol>
+          {[
+            t('marketing.review'),
+            t('discovery.identityMatch'),
+            t('discovery.liveWalkthrough'),
+            t('discovery.onSiteInspection'),
+            t('discovery.certification'),
+          ].map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        <p>{t('home.verificationAnswer')}</p>
+        <div className={s.inlineLinks}>
+          <Link href="/verification">{t('navigation.verification')}</Link>
+          <Link href="/properties?verifiedOnly=true">{t('discovery.viewCertifiedListings')}</Link>
+        </div>
+      </details>
     </section>
   );
 }

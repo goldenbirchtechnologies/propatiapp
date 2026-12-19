@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { publicSaleForEstimate } from '@/lib/portal-context';
+import { limits } from './mortgage';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { ArrowDown, Info } from 'lucide-react';
@@ -27,8 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function MortgageCalculatorPage() {
-  const copyText = useTranslations();
+export default async function MortgageCalculatorPage({
+  searchParams,
+}: { searchParams: Promise<{ listingId?: string | string[] }> }) {
+  const copyText = await getTranslations();
+  const { listingId } = await searchParams;
+  const sale = listingId ? await publicSaleForEstimate(listingId).catch(() => null) : null;
+  const inRange = sale && sale.price >= limits.price.min && sale.price <= limits.price.max;
 
   return (
     <div className="marketplace-page bg-background text-foreground">
@@ -52,7 +59,16 @@ export default function MortgageCalculatorPage() {
             alt=""
           />
         </header>
-        <MortgageCalculator />
+        {listingId && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+            {inRange && <strong>{sale.title}</strong>}
+            {!inRange && <p role="status" className="text-sm text-muted-foreground">{copyText('portals.unavailable')}</p>}
+            {sale && <Link href={`/listings/${sale.id}`} className="text-sm font-semibold text-primary hover:underline">
+              {copyText('portals.returnListing')}
+            </Link>}
+          </div>
+        )}
+        <MortgageCalculator key={sale?.id ?? 'standard'} priceFromListing={inRange ? sale.price : undefined} />
         <p className="mt-5 flex items-start gap-2 text-xs leading-5 text-muted-foreground sm:justify-center sm:text-[13px]">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>

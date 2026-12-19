@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { z } from 'zod';
+import { serializeBigInt } from '@/lib/serializers';
+import { ledgerScope } from '@/lib/domains/payments';
+import { resolveWorkspaceContext } from '@/lib/workspace-context';
 
 export async function GET(
   request: NextRequest,
@@ -14,30 +16,14 @@ export async function GET(
   const { id } = await params;
 
   try {
-    // Check membership
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
+    // Ledger authority is organisation-specific. Platform roles alone confer no access.
+    const workspace = await resolveWorkspaceContext(user, id);
+    if (!workspace.allowed) {
+      return NextResponse.json({ error: workspace.error }, { status: workspace.status });
+    }
+    const scope = ledgerScope(workspace);
+    if (!scope) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
-    const org = await prisma.organisation.findUnique({
-      where: { id },
-      select: { ownerId: true },
-    });
-
-    if (!org) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-    }
-
-    // Only owner, manager, or accountant can view ledger
-    const isOwner = org.ownerId === user.id;
-    const allowedRoles = ['manager', 'accountant'];
-    if (!isOwner && !allowedRoles.includes(membership.role)) {
-      return NextResponse.json({ error: 'FORBIDDEN: Only owner, manager, or accountant can view ledger' }, { status: 403 });
     }
 
     const searchParams = request.nextUrl.searchParams;
@@ -58,12 +44,14 @@ export async function GET(
 
     const where: Record<string, unknown> = {};
 
-    // Filter by org's listings through agreements/listings
     const orgListingIds = await prisma.orgListing.findMany({
-      where: { orgId: id },
+      where: { orgId: id, ...(!scope.all ? { listingId: { in: scope.listingIds } } : {}) },
       select: { listingId: true },
     });
-    const listingIds = orgListingIds.map(l => l.listingId);
+    const listingIds = orgListingIds.map(l => l.listingId).filter(value => !listingId || value === listingId);
+    if (listingId && !listingIds.length) {
+      return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
+    }
 
     if (listingIds.length > 0) {
       where.listingId = { in: listingIds };
@@ -79,7 +67,6 @@ export async function GET(
 
     if (type) where.type = type;
     if (status) where.status = status;
-    if (listingId) where.listingId = listingId;
 
     if (startDate || endDate) {
       const dateFilter: { gte?: Date; lte?: Date } = {};
@@ -170,6 +157,7 @@ export async function GET(
       const units = await prisma.unit.findMany({
         where: {
           organizationId: id,
+          ...(!scope.all || listingId ? { listingId: { in: listingIds } } : {}),
           ...(unitId ? { id: unitId } : {}),
         },
         select: {
@@ -231,7 +219,7 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      data: transactions,
+      data: serializeBigInt(transactions),
       unitRentData,
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       summary: { totalIncome, totalExpenses, netAmount, byType, byStatus },

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Calculator, Check, House, RotateCcw, Share2 } from 'lucide-react';
 import { formatNaira } from '@/lib/utils';
+import { PORTALS } from '@/lib/portal-registry';
 import { calculateMortgage, defaultLoan, limits, readSharedLoan, type Loan } from './mortgage';
 import styles from './mortgage.module.css';
 
@@ -12,11 +13,14 @@ function percent(value: number, locale: string) {
   return value.toLocaleString(locale, { style: 'percent', maximumFractionDigits: 1 });
 }
 
-export function MortgageCalculator() {
+export function MortgageCalculator({ priceFromListing }: { priceFromListing?: number } = {}) {
   const copyText = useTranslations();
   const regionTag = useLocale() + '-NG';
 
-  const [loan, setLoan] = useState(defaultLoan);
+  const initial = priceFromListing === undefined ? defaultLoan : {
+    ...defaultLoan, price: priceFromListing, down: Math.round(priceFromListing * defaultLoan.down / defaultLoan.price),
+  };
+  const [loan, setLoan] = useState(initial);
   const { price, rate, years } = loan;
   const estimate = calculateMortgage(loan);
   const { deposit, principal, payments, monthly } = estimate;
@@ -26,10 +30,10 @@ export function MortgageCalculator() {
       const shared = readSharedLoan(window.location.hash);
       if (shared) setLoan(shared);
     }
-    restoreEstimate();
+    if (priceFromListing === undefined) restoreEstimate();
     window.addEventListener('hashchange', restoreEstimate);
     return () => window.removeEventListener('hashchange', restoreEstimate);
-  }, []);
+  }, [priceFromListing]);
 
   function update(field: keyof Loan, value: number) {
     setLoan((current) => ({ ...current, [field]: value }));
@@ -46,7 +50,7 @@ export function MortgageCalculator() {
             <Calculator className="size-[21px] text-primary" aria-hidden="true" />
             {copyText('discovery.loanDetails')}
           </h2>
-          <button type="button" className={styles.reset} onClick={() => setLoan(defaultLoan)}>
+          <button type="button" className={styles.reset} onClick={() => setLoan(initial)}>
             <RotateCcw size={15} aria-hidden="true" /> {copyText('common.reset')}
           </button>
         </div>
@@ -105,7 +109,7 @@ export function MortgageCalculator() {
         <div className={styles.actions}>
           <ShareEstimate loan={{ ...loan, down: deposit }} monthly={monthly} />
           <Link
-            href={`/properties/buy?maxPrice=${price}`}
+            href={`${PORTALS.homes.entryPath}?maxPrice=${price}`}
             prefetch={false}
             className={styles.browse}
           >

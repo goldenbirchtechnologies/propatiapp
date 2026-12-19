@@ -1,31 +1,25 @@
+import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import type { Metadata } from "next";
-import HeroSection from "./_components/hero-section";
-import PropertiesSection from "./_components/properties-section";
-import {
-  FAQSection,
-  JourneySection,
-  OwnersSection,
-  TrustSection,
-} from "./_components/home-sections";
-import styles from "./_components/home.module.css";
+import { PORTAL_ORIGIN } from '@/lib/portal-registry';
+import Homepage from './_components/homepage';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations();
-  return {title: t('public.findYourPlaceInNigeria'), description: t('home.intro')};
+  const t = await getTranslations('front');
+  const title = t('meta');
+  const description = t('intro');
+  return {
+    title,
+    description,
+    alternates: { canonical: PORTAL_ORIGIN },
+    openGraph: {
+      title,
+      description,
+      url: PORTAL_ORIGIN,
+      images: [PORTAL_ORIGIN + '/images/home/yaba.webp'],
+    },
+  };
 }
 
 export default function HomePage() {
-  return (
-    <div className={styles.home}>
-      <div className={styles.container}>
-        <HeroSection />
-        <PropertiesSection />
-        <TrustSection />
-        <JourneySection />
-        <OwnersSection />
-        <FAQSection />
-      </div>
-    </div>
-  );
+  return <Homepage />;
 }

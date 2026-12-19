@@ -5,10 +5,14 @@ import { prisma } from '@/lib/prisma';
 import { paystack, PaystackApiError } from '@/lib/paystack';
 import { getAppUrl } from '@/lib/urls';
 import { collectionFees } from '@/lib/collection-fees';
-import { TransactionType } from '@prisma/client';
+import type { AgreementStatus, TransactionType } from '@prisma/client';
 import { notificationService } from '@/lib/notification-service';
 import { randomBytes } from 'crypto';
 import { loadStampDutyContext } from '@/lib/stamp-duty-assessment';
+
+const payableStatuses: AgreementStatus[] = [
+  'pending_landlord', 'pending_tenant', 'tenant_signed', 'landlord_signed', 'fully_signed',
+];
 
 export async function POST(request: NextRequest) {
   const authResult = await withAuth(request);
@@ -45,7 +49,7 @@ export async function POST(request: NextRequest) {
 
     let agreement: {
       id: string;
-      status: string;
+      status: AgreementStatus;
       tenantId: string;
       landlordId: string;
       agentId: string | null;
@@ -78,15 +82,7 @@ export async function POST(request: NextRequest) {
           { error: 'Agreement does not belong to this listing' },
           { status: 400 },
         );
-      if (
-        ![
-          'pending_landlord',
-          'pending_tenant',
-          'tenant_signed',
-          'landlord_signed',
-          'fully_signed',
-        ].includes(agreement.status)
-      ) {
+      if (!payableStatuses.includes(agreement.status)) {
         return NextResponse.json({ error: 'Agreement not ready for payment' }, { status: 400 });
       }
       if (agreement.landlordId !== listing.ownerId) {
@@ -207,7 +203,6 @@ export async function POST(request: NextRequest) {
     // Collection routing
     const isManaged = validated.collectionType === 'managed';
     let managerId: string | null = null;
-    let platformRecipientId: string | null = null;
     if (isManaged) {
       managerId = validated.managedById || null;
       if (!managerId)
@@ -224,7 +219,6 @@ export async function POST(request: NextRequest) {
       });
       if (!manager || manager.role !== 'estate_manager')
         return NextResponse.json({ error: 'Invalid manager' }, { status: 400 });
-      platformRecipientId = managerId;
     }
 
     const landlordId = listing.ownerId;
@@ -274,7 +268,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to initialize payment' }, { status: 502 });
     }
 
-    const transactionResult = await prisma.$transaction(
+    const transaction = await prisma.$transaction(
       async (tx) => {
         const newTransaction = await tx.transaction.create({
           data: {
@@ -318,38 +312,23 @@ export async function POST(request: NextRequest) {
           let agreementId = validated.agreementId;
           if (!agreementId) {
             const candidate = await tx.agreement.findFirst({
-              where: { listingId: listing.id, tenantId: user.id },
+              where: { listingId: listing.id, tenantId: user.id, landlordId: listing.ownerId },
               orderBy: { createdAt: 'desc' },
               select: { id: true, status: true },
             });
-            if (
-              candidate &&
-              [
-                'pending_landlord',
-                'pending_tenant',
-                'tenant_signed',
-                'landlord_signed',
-                'fully_signed',
-              ].includes(candidate.status)
-            ) {
+            if (candidate && payableStatuses.includes(candidate.status)) {
               agreementId = candidate.id;
             }
           }
 
           if (agreementId) {
-            const linkedAgreement = await tx.agreement.findUnique({
-              where: { id: agreementId },
-              select: { id: true, listingId: true },
-            });
-            if (!linkedAgreement || linkedAgreement.listingId !== listing.id) {
-              return NextResponse.json(
-                { error: 'Invalid agreement for this listing' },
-                { status: 400 },
-              );
-            }
-
+            // Recheck the binding at write time. An unmatched update throws,
+            // rolling back the pending payment if the agreement changed.
             await tx.agreement.update({
-              where: { id: agreementId },
+              where: {
+                id: agreementId, listingId: listing.id, tenantId: user.id, landlordId: listing.ownerId,
+                status: validated.type === 'caution' ? 'fully_signed' : { in: payableStatuses },
+              },
               data: { transactions: { connect: { id: newTransaction.id } } },
             });
             if (stampDutyKobo) {
@@ -366,12 +345,6 @@ export async function POST(request: NextRequest) {
       { maxWait: 10000, timeout: 15000 },
     );
 
-    // The callback can bail out with a response (invalid agreement) instead of a
-    // transaction, so pass that through rather than treating it as one.
-    if (transactionResult instanceof NextResponse) return transactionResult;
-    const transaction = transactionResult;
-
-    const payeeName = transaction.payee?.fullName || 'Landlord';
     notificationService
       .notifyUsersForEvent({
         userIds: [transaction.payeeId, ...(agentId ? [agentId] : [])].filter(Boolean),
@@ -421,6 +394,9 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'P2025') {
+      return NextResponse.json({ error: 'Payment details have changed. Refresh and try again.' }, { status: 409 });
+    }
     console.error('Payment initiation error:', error);
 
     // A missing or invalid Paystack key is an operator problem, not a user

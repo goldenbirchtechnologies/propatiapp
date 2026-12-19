@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { memberListingScope, membershipSelect } from '@/lib/domains/management';
+import { canViewFinanceOverview } from '@/lib/domains/payments';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { requirePlan } from '@/lib/entitlements';
@@ -111,14 +113,10 @@ export async function GET(request: NextRequest) {
     const membership = ownedOrg
       ? null
       : await prisma.orgMember.findFirst({
-          where: { userId: user.id, status: 'active', ...(requestedOrgId ? { orgId: requestedOrgId } : {}) },
+          where: { userId: user.id, status: 'active', invitationRevokedAt: null, invitationStatus: { not: 'revoked' }, ...(requestedOrgId ? { orgId: requestedOrgId } : {}) },
           select: {
             orgId: true,
-            role: true,
-            permissions: true,
-            scope: true,
-            propertyIds: true,
-            includeFutureProperties: true,
+            ...membershipSelect,
             org: { select: { id: true, name: true, ownerId: true } },
           },
         });
@@ -132,18 +130,12 @@ export async function GET(request: NextRequest) {
     const memberPermissions = Array.isArray(membership?.permissions)
       ? membership.permissions.filter((permission): permission is string => typeof permission === 'string')
       : [];
-    const hasFinancePermission = memberPermissions.some((permission) => [
-      'view_payments', 'view_financial_reports', 'view_financial_summaries',
-      'view_rent_collection_summaries', 'view_payment_history', 'view_financial_statements',
-      'view_expenditure_records',
-    ].includes(permission));
-    if (user.role === 'estate_manager' && !isOrgOwner && !hasFinancePermission) {
+    const scope = membership && memberListingScope(membership);
+    if (user.role === 'estate_manager' && !isOrgOwner && (!scope || !canViewFinanceOverview(memberPermissions))) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
-    const allowedListingIds = Array.isArray(membership?.propertyIds)
-      ? membership.propertyIds.filter((propertyId): propertyId is string => typeof propertyId === 'string')
-      : [];
-    const hasAllPropertyAccess = user.role === 'admin' || isOrgOwner || membership?.scope === 'future' || Boolean(membership?.includeFutureProperties);
+    const allowedListingIds = scope?.listingIds ?? [];
+    const hasAllPropertyAccess = user.role === 'admin' || isOrgOwner || !!scope?.all;
     const statement = searchParams.get('view') === 'statement';
     if (statement && user.role !== 'admin') {
       const denied = await requirePlan(org.ownerId, 'ESTATE_GROWTH');

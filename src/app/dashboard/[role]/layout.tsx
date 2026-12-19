@@ -4,6 +4,9 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { getNavigationForRole } from '@/lib/navigation';
 import { ReactNode } from 'react';
 import { UserRole } from '@prisma/client';
+import { cookies } from 'next/headers';
+import { estatePreference, estateSelection } from '@/lib/workspace-selection';
+import { profileWorkspaces } from '@/lib/workspace-context';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,8 +43,9 @@ export default async function RoleLayout({
   const navigation = getNavigationForRole(canonicalRole);
   const displayName = user.fullName || 'User';
 
-  const activeOrg = user.ownedOrganisations?.[0] || user.orgMemberships?.[0]?.org || null;
-  const orgName = activeOrg?.name || null;
+  const orgName = user.role === 'estate_manager'
+    ? estateSelection(user.id, profileWorkspaces(user), (await cookies()).get(estatePreference)?.value).organization?.name
+    : null;
 
   return (
     <DashboardShell

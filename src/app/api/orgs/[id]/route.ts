@@ -1,3 +1,5 @@
+import { activeSeatWhere } from '@/lib/domains/management';
+import { resolveWorkspaceContext, canManageTeam } from '@/lib/workspace-context';
 import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
@@ -16,30 +18,23 @@ export async function GET(
   const { id } = await params;
 
   try {
-    // Check membership
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { id: true, role: true, status: true },
-    });
-
-    const owner = await prisma.organisation.findUnique({ where: { id }, select: {
-      id: true, name: true, ownerId: true, address: true, cacNumber: true,
-      billingEmail: true, businessPhone: true, state: true, lga: true,
-      website: true, description: true, logoUrl: true, logoPublicId: true,
-      verified: true, verifiedAt: true,
-    } });
-    const isOwner = owner?.ownerId === user.id;
-    if (!membership && !isOwner) {
-      return NextResponse.json({ error: 'FORBIDDEN: Not a member of this organization' }, { status: 403 });
+    const context = await resolveWorkspaceContext(user, id);
+    if (!context.allowed) return NextResponse.json({ error: context.error }, { status: context.status });
+    const userRole = context.member?.role ?? 'owner';
+    const canEdit = canManageTeam(context) && ['estate_manager', 'landlord', 'admin'].includes(user.role);
+    if (!canEdit) {
+      const { name, ownerId } = context.org;
+      return NextResponse.json({ success: true, data: { id, name, ownerId, userRole, canEdit } });
     }
-
-    if (!isOwner && membership?.status !== 'active') {
-      return NextResponse.json({ error: 'Membership not active' }, { status: 403 });
-    }
-
     if (request.nextUrl.searchParams.get('view') === 'settings') {
-      if (!owner) return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-      return NextResponse.json({ success: true, data: { ...owner, userRole: isOwner ? 'owner' : membership!.role } });
+      const settings = await prisma.organisation.findUnique({ where: { id }, select: {
+        id: true, name: true, ownerId: true, address: true, cacNumber: true,
+        billingEmail: true, businessPhone: true, state: true, lga: true,
+        website: true, description: true, logoUrl: true, logoPublicId: true,
+        verified: true, verifiedAt: true,
+      } });
+      if (!settings) return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
+      return NextResponse.json({ success: true, data: { ...settings, userRole, canEdit } });
     }
 
     const organisation = await prisma.organisation.findUnique({
@@ -47,8 +42,8 @@ export async function GET(
       include: {
         owner: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
         members: {
-          where: { status: 'active' },
-          include: { user: { select: { id: true, fullName: true, email: true, avatarUrl: true, role: true } } },
+          where: activeSeatWhere,
+          select: { id: true, role: true, userId: true, status: true, user: { select: { id: true, fullName: true, email: true, avatarUrl: true, role: true } } },
         },
         listings: {
           include: {
@@ -71,7 +66,7 @@ export async function GET(
 
     return NextResponse.json(serializeBigInt({
       success: true,
-      data: { ...organisation, userRole: isOwner ? 'owner' : membership!.role },
+      data: { ...organisation, userRole, canEdit },
     }));
   } catch (error) {
     console.error('Org GET error:', error);
@@ -83,32 +78,16 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'landlord', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   const { id } = await params;
 
   try {
-    // Check membership and role (only managers/owners can update)
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { id: true, role: true, status: true },
-    });
-
-    const org = await prisma.organisation.findUnique({
-      where: { id },
-      select: { ownerId: true },
-    });
-
-    if (!org) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-    }
-
-    // Only owner or manager can update
-    if (org.ownerId !== user.id && (membership?.status !== 'active' || membership.role !== 'manager')) {
-      return NextResponse.json({ error: 'FORBIDDEN: Insufficient role' }, { status: 403 });
-    }
+    const context = await resolveWorkspaceContext(user, id);
+    if (!context.allowed) return NextResponse.json({ error: context.error }, { status: context.status });
+    if (!canManageTeam(context)) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
 
     const body = await request.json();
     const updateSchema = z.object({
@@ -147,7 +126,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'landlord', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 

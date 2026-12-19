@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
+import { CO_OWNER_ROLES } from '@/lib/account-role';
 import { prisma } from '@/lib/prisma';
 
-const roles = ['landlord', 'agent', 'tenant', 'estate_manager'] as const;
 function invitations(user: { id: string; email: string }) {
   return {
     role: 'owner',
@@ -19,7 +19,7 @@ function invitations(user: { id: string; email: string }) {
   };
 }
 export async function GET(request: NextRequest) {
-  const auth = await withAuth(request, [...roles]);
+  const auth = await withAuth(request, [...CO_OWNER_ROLES]);
   if (auth instanceof NextResponse) return auth;
   const rows = await prisma.legalSubjectMember.findMany({
     where: invitations(auth.user),
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
   });
 }
 export async function POST(request: NextRequest) {
-  const auth = await withAuth(request, [...roles]);
+  const auth = await withAuth(request, [...CO_OWNER_ROLES]);
   if (auth instanceof NextResponse) return auth;
   const input = z
     .object({ id: z.string().min(1), accept: z.boolean() })

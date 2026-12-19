@@ -7,6 +7,7 @@ import AgentApplicationsClient from '@/app/dashboard/agent/applications/AgentApp
 
 const route = vi.hoisted(() => ({ pathname: '', search: '' }));
 vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
   usePathname: () => route.pathname,
   useSearchParams: () => new URLSearchParams(route.search),
 }));
@@ -43,6 +44,8 @@ describe('Agent business workspace', () => {
   });
 
   it('shows the empty application queue without redundant filters', () => {
+    route.pathname = '/dashboard/agent/applications';
+    route.search = '';
     const html = renderToStaticMarkup(
       <AgentApplicationsClient
         initialApplications={[]}

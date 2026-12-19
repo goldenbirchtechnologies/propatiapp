@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { organisationInvitation } from '@/i18n/communication';
 import { sendEmail } from '@/lib/email';
 import { getAppUrl } from '@/lib/urls';
+import { activeSeatWhere } from '@/lib/domains/management';
 import { MANAGER_PERMISSION_GROUPS, normalizeInvitationPermissions } from '@/lib/estate-invitation-permissions';
 import { getOrganisationPlanLimits } from '@/lib/org-property-access';
 
@@ -22,7 +23,7 @@ const INVITE_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 
 async function getActiveOrgForUser(userId: string, orgId: string | null) {
   return prisma.organisation.findFirst({
-    where: { id: orgId ?? undefined, OR: [{ ownerId: userId }, { members: { some: { userId, status: 'active' } } }] },
+    where: { id: orgId ?? undefined, OR: [{ ownerId: userId }, { members: { some: { userId, ...activeSeatWhere } } }] },
     select: { id: true, name: true, ownerId: true },
     orderBy: { createdAt: 'asc' },
   });
@@ -31,10 +32,7 @@ async function getActiveOrgForUser(userId: string, orgId: string | null) {
 async function canManageOrg(orgId: string, userId: string, role: string) {
   if (role === 'admin') return true;
   const org = await prisma.organisation.findUnique({ where: { id: orgId }, select: { ownerId: true } });
-  if (!org) return false;
-  if (org.ownerId === userId) return true;
-  const membership = await prisma.orgMember.findUnique({ where: { orgId_userId: { orgId, userId } }, select: { role: true, status: true } });
-  return membership?.status === 'active' && membership.role === 'manager';
+  return org?.ownerId === userId;
 }
 
 export async function GET(request: NextRequest) {
@@ -106,7 +104,7 @@ export async function POST(request: NextRequest) {
     const invitationExpiresAt = new Date(Date.now() + INVITE_LIFETIME_MS);
     const memberData = {
       orgId: activeOrg.id,
-      userId: existingUser?.id,
+      userId: existingUser?.id ?? null,
       email,
       role: 'manager' as const,
       status: 'pending' as const,
@@ -115,7 +113,7 @@ export async function POST(request: NextRequest) {
       permissions,
       scope: validated.scope,
       propertyIds,
-      includeFutureProperties: validated.scope === 'future' || validated.includeFutureProperties,
+      includeFutureProperties: validated.scope === 'future' || (validated.scope === 'current' && validated.includeFutureProperties),
       invitationMessage: validated.message || null,
       invitationStatus: 'pending',
       invitationExpiresAt,

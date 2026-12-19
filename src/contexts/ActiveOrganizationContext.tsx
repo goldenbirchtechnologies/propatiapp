@@ -1,6 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, useTransition, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { saveEstateSelection } from '@/app/dashboard/workspaces/actions';
+import { workspacePath } from '@/lib/workspace-selection';
 import type { Organization } from '@/lib/api';
 
 interface ActiveOrganizationContextValue {
@@ -13,60 +17,46 @@ interface ActiveOrganizationContextValue {
 
 const ActiveOrganizationContext = createContext<ActiveOrganizationContextValue | undefined>(undefined);
 
-const STORAGE_KEY = 'propati:activeOrgId';
-
 export function ActiveOrganizationProvider({
-  children,
-  initialOrganizations = [],
-  initialOrganization = null,
+  children, accountId, initialOrganizations, initialOrganization,
 }: {
   children: ReactNode;
-  initialOrganizations?: Organization[];
-  initialOrganization?: Organization | null;
+  accountId: string;
+  initialOrganizations: Organization[];
+  initialOrganization: Organization | null;
 }) {
-  const [organization, setOrganizationState] = useState<Organization | null>(initialOrganization);
-  const [organizations, setOrganizations] = useState<Organization[]>(initialOrganizations);
-  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const t = useTranslations('workspaces');
+  const [pending, startTransition] = useTransition();
+  const [failed, setFailed] = useState(false);
 
-  // On mount, restore persisted org preference from localStorage
-  useEffect(() => {
-    setLoading(true);
-    let savedId: string | null = null;
-    try { savedId = localStorage.getItem(STORAGE_KEY); } catch { /* Storage may be unavailable. Keep the in-memory selection. */ }
-    if (savedId && initialOrganizations.length > 0) {
-      const saved = initialOrganizations.find((o) => o.id === savedId);
-      if (saved) {
-        setOrganizationState(saved);
-        try { if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, saved.id); } catch { /* Storage may be unavailable. Keep the in-memory selection. */ }
+  function refetch() {
+    startTransition(() => router.refresh());
+  }
+
+  function setOrganization(next: Organization | null) {
+    if (pending || !next || !initialOrganizations.some(item => item.id === next.id)) return;
+    // An edit to the current organisation refreshes its server copy, never trusts a client name or plan.
+    if (next.id === initialOrganization?.id) return refetch();
+    setFailed(false);
+    startTransition(async () => {
+      try {
+        // Setting the cookie in the server action re-renders the layout and refreshes its grants.
+        if (!await saveEstateSelection(accountId, next.id)) setFailed(true);
+      } catch {
+        setFailed(true);
       }
-    } else if (initialOrganizations.length > 0) {
-      const first = initialOrganizations[0];
-      setOrganizationState(first);
-      try { if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, first.id); } catch { /* Storage may be unavailable. Keep the in-memory selection. */ }
-    }
-    setLoading(false);
-  }, [initialOrganizations, initialOrganization]);
-
-  const setOrganization = useCallback((org: Organization | null) => {
-    setOrganizationState(org);
-    if (org) setOrganizations(current => current.map(item => item.id === org.id ? org : item));
-    try {
-      if (typeof window !== 'undefined') {
-        if (org) localStorage.setItem(STORAGE_KEY, org.id);
-        else localStorage.removeItem(STORAGE_KEY);
-      }
-    } catch { /* Storage may be unavailable. Keep the in-memory selection. */ }
-  }, []);
-
-  const refetch = useCallback(() => {
-    setLoading(true);
-    setTimeout(() => setLoading(false), 100);
-  }, []);
+    });
+  }
 
   return (
-    <ActiveOrganizationContext.Provider
-      value={{ organization, organizations, loading, setOrganization, refetch }}
-    >
+    <ActiveOrganizationContext.Provider value={{
+      organization: initialOrganization, organizations: initialOrganizations, loading: pending,
+      setOrganization, refetch,
+    }}>
+      {failed && <div role="alert" className="fixed inset-x-4 top-3 z-[100] mx-auto max-w-lg rounded-lg border border-destructive bg-background p-4 text-sm">
+        {t('unavailable')} <a href={workspacePath} className="underline">{t('switch')}</a>
+      </div>}
       {children}
     </ActiveOrganizationContext.Provider>
   );

@@ -18,9 +18,11 @@ import { SidebarOverlay } from '@/components/layout/sidebar';
 import { TenantBreadcrumb, TenantSections } from './TenantSections';
 import TenantWorkspaceSidebar from './TenantWorkspaceSidebar';
 import CoOwnerInvitations from '@/components/onboarding/CoOwnerInvitations';
+import { showCoOwnerInvitations } from '@/lib/account-role';
 import styles from './tenant-workspace.module.css';
 import { OnboardingOverlay } from '@/components/onboarding/OnboardingOverlay';
 import { HeaderOverlayProvider } from '@/components/layout/header-overlay-context';
+import { OrganizationSwitcher } from '@/components/organizations/OrganizationSwitcher';
 import AccountMenu from '@/components/navigation/AccountMenu';
 import { cn } from '@/lib/utils';
 import { getDashboardPageTitle } from '@/lib/dashboard-titles';
@@ -62,7 +64,7 @@ export default function TenantRailShell({
   userRole,
   userName,
   userAvatar,
-  orgName: _orgName,
+  orgName,
   quickAction,
   hideGlobalSearch = false,
   hideOnboardingOverlay = false,
@@ -275,7 +277,7 @@ export default function TenantRailShell({
           {tenant && <TenantBreadcrumb parent={activeItem} current={current} detail={detail} pathname={pathname} />}
           {(agent || landlord || estate) && (
             <div className={styles.crumb}>
-              <span>{estate ? copyText('navigation.estateManager') : landlord ? copyText('navigation.landlord') : copyText('navigation.agent')}</span><ChevronRight size={14} aria-hidden />
+              <span>{estate ? <OrganizationSwitcher name={orgName} /> : landlord ? copyText('navigation.landlord') : copyText('navigation.agent')}</span><ChevronRight size={14} aria-hidden />
               <strong>{localLabel(currentLabel) || copyText('navigation.dashboard')}</strong>
             </div>
           )}
@@ -335,7 +337,7 @@ export default function TenantRailShell({
             <WorkspaceNavigation userRole={userRole} />
           ))}
           {!isInbox && !hideOnboardingOverlay && estate && pathname !== '/dashboard/estate-manager' && <OnboardingOverlay />}
-          {userRole && pathname === '/dashboard/' + userRole.replace('_', '-') && <CoOwnerInvitations />}
+          {showCoOwnerInvitations(userRole, pathname) && <CoOwnerInvitations />}
           {tenant && !isInbox ? <div className={styles.page}>{children}</div> : agentBusiness ? <main id="main-content" className={biz.workspace}>{children}</main> : children}
           {!isInbox && !hideOnboardingOverlay && inlineOnboarding && <OnboardingOverlay inline />}
         </div>

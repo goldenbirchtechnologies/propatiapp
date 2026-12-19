@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { SignIn } from '@clerk/nextjs';
 import { useSearchParams } from 'next/navigation';
+import { safeAuthDestination } from '@/lib/urls';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import {
   AuthFrame,
@@ -16,7 +17,7 @@ export default function SignInPage() {
 
   const searchParams = useSearchParams();
   const { resolvedTheme } = useTheme();
-  const redirectUrl = searchParams.get('redirect_url') || '/dashboard';
+  const redirectUrl = safeAuthDestination(searchParams.get('redirect_url'), '/dashboard');
   const signUpHref = `/sign-up?redirect_url=${encodeURIComponent(redirectUrl)}`;
 
   return (

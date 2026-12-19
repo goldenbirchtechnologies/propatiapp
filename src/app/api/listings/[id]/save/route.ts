@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { withAuth } from '@/lib/api-auth';
 import { effectivePlan } from '@/lib/billing';
 import { plans, quotaError } from '@/lib/plans';
+import { publicListingWhere } from '@/lib/public-listing';
 
 export async function POST(
   request: NextRequest,
@@ -15,15 +16,6 @@ export async function POST(
 
     const { id: listingId } = await params;
 
-    const listing = await prisma.listing.findUnique({
-      where: { id: listingId },
-      select: { id: true },
-    });
-
-    if (!listing) {
-      return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
-    }
-
     const saved = await prisma.$transaction(async (tx) => {
       const existing = await tx.savedListing.findUnique({
         where: { userId_listingId: { userId: user.id, listingId } },
@@ -34,6 +26,13 @@ export async function POST(
         await tx.savedListing.delete({ where: { id: existing.id } });
         return false;
       }
+
+      // Let users remove old saves, but only accept new saves from the public catalogue.
+      const listing = await tx.listing.findUnique({
+        where: { ...publicListingWhere, id: listingId },
+        select: { id: true },
+      });
+      if (!listing) return null;
 
       if (user.role === 'tenant') {
         const current = await effectivePlan(user.id, tx);
@@ -55,6 +54,9 @@ export async function POST(
       return true;
     });
 
+    if (saved === null) {
+      return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
+    }
     return NextResponse.json({ success: true, saved });
   } catch (error) {
     console.error('POST /api/listings/[id]/save error:', error);
@@ -73,26 +75,7 @@ export async function DELETE(
 
     const { id: listingId } = await params;
 
-    const listing = await prisma.listing.findUnique({
-      where: { id: listingId },
-      select: { id: true },
-    });
-
-    if (!listing) {
-      return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
-    }
-
-    const existing = await prisma.savedListing.findUnique({
-      where: { userId_listingId: { userId: user.id, listingId } },
-    });
-
-    if (!existing) {
-      return NextResponse.json({ success: true, saved: false }, { status: 200 });
-    }
-
-    await prisma.savedListing.delete({
-      where: { userId_listingId: { userId: user.id, listingId } },
-    });
+    await prisma.savedListing.deleteMany({ where: { userId: user.id, listingId } });
 
     return NextResponse.json({ success: true, saved: false }, { status: 200 });
   } catch (error) {

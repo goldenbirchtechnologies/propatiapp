@@ -7,11 +7,12 @@ import { managedListingWhere } from '@/lib/org-scope';
 import { z } from 'zod';
 import { createApplicationSchema } from '@/lib/validators';
 import { assertInitialApplicationReady } from '@/lib/applications/readiness';
-import {
-  getAgentPropertyPermissionListingIds,
-  hasAgentPermission,
-  hasAgentAccessToListing,
-} from '@/lib/agent-access';
+import { hasAgentAccessToListing } from '@/lib/agent-access';
+import { getRoleRedirectPath } from '@/lib/auth';
+import { isRecordId } from '@/lib/record-id';
+import type { UserRole } from '@prisma/client';
+import { membershipSelect } from '@/lib/domains/management';
+import { agentApplicationListingIds, receivesApplicationNotice } from '@/lib/domains/rentals';
 
 const listQuery = z.object({
   page: z.coerce.number().int().positive().default(1),
@@ -33,6 +34,8 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
     const take = limit;
     const where: Record<string, unknown> = {};
+    if (listingId) where.listingId = listingId;
+    if (status) where.status = status;
 
     if (user.role === 'tenant') {
       where.tenantId = user.id;
@@ -41,40 +44,14 @@ export async function GET(request: NextRequest) {
     } else if (user.role === 'estate_manager') {
       where.listing = await managedListingWhere(user.id);
     } else if (user.role === 'agent') {
-      const now = new Date();
-      const assignments = await prisma.agentAssignment.findMany({
-        where: {
-          agentId: user.id,
-          status: 'active',
-          OR: [{ effectiveFrom: null }, { effectiveFrom: { lte: now } }],
-          AND: [{ OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }] }],
-        },
-        select: { listingId: true, permissions: true },
-      });
-      const listingIds = assignments
-        .filter((assignment) =>
-          hasAgentPermission(
-            assignment.permissions,
-            'view_applications',
-            'add_screening_notes',
-            'recommend_application_decision',
-          ),
-        )
-        .map((assignment) => assignment.listingId);
-      const propertyListingIds = await getAgentPropertyPermissionListingIds(
-        user.id,
-        'view_applications',
-        'add_screening_notes',
-        'recommend_application_decision',
-      );
-      listingIds.push(...propertyListingIds);
-      where.listingId = listingId && listingIds.includes(listingId) ? listingId : { in: listingIds };
+      const listingIds = await agentApplicationListingIds(user.id);
+      if (listingId && !listingIds.includes(listingId)) {
+        return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+      }
+      if (!listingId) where.listingId = { in: listingIds };
     } else if (user.role !== 'admin') {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
-
-    if (status) where.status = status;
-    if (listingId) where.listingId = listingId;
 
     const [applications, total] = await Promise.all([
       prisma.application.findMany({
@@ -113,9 +90,9 @@ export async function GET(request: NextRequest) {
       monthlyBudget: app.monthlyBudget == null ? null : app.monthlyBudget.toString(),
       requestedInfo: app.requestedInfo || null,
       requestedInfoDueAt: app.requestedInfoDueAt?.toISOString?.() ?? null,
-      screeningStatus: (app as any).screeningStatus || {},
-      guarantorData: (app as any).guarantorData || {},
-      applicantDocuments: (app as any).applicantDocuments || [],
+      screeningStatus: app.screeningStatus || {},
+      guarantorData: app.guarantorData || {},
+      applicantDocuments: app.applicantDocuments || [],
     }));
 
     return NextResponse.json({
@@ -161,7 +138,7 @@ export async function POST(request: NextRequest) {
                 owner: { select: { id: true, role: true } },
                 members: {
                   where: { status: 'active', role: 'manager' },
-                  select: { user: { select: { id: true, role: true } } },
+                  select: { ...membershipSelect, user: { select: { id: true, role: true } } },
                 },
               },
             },
@@ -231,12 +208,11 @@ export async function POST(request: NextRequest) {
     });
 
     const recipients = new Map<string, string>();
-    const rolePath = (role: string) => role === 'estate_manager' ? 'estate-manager' : role;
-    const addRecipient = (candidate: { id: string; role: string } | null | undefined) => {
+    const addRecipient = (candidate: { id: string; role: UserRole } | null | undefined) => {
       if (!candidate || candidate.id === user.id || !['landlord', 'agent', 'estate_manager'].includes(candidate.role)) return;
       const actionUrl = candidate.role === 'agent'
         ? `/dashboard/agent/applications?application=${encodeURIComponent(application.id)}`
-        : `/dashboard/${rolePath(candidate.role)}/applications/${application.id}`;
+        : `${getRoleRedirectPath(candidate.role)}/applications/${application.id}`;
       recipients.set(candidate.id, actionUrl);
     };
 
@@ -248,7 +224,11 @@ export async function POST(request: NextRequest) {
 
     for (const link of listing.orgListings ?? []) {
       addRecipient(link.org.owner);
-      for (const member of link.org.members ?? []) addRecipient(member.user);
+      for (const member of link.org.members ?? []) {
+        if (member.user?.role === 'estate_manager' && receivesApplicationNotice(member, listing.id)) {
+          addRecipient(member.user);
+        }
+      }
     }
 
     if (recipients.size > 0) {
@@ -277,6 +257,9 @@ export async function POST(request: NextRequest) {
         success: true,
         data: {
           ...application,
+          applicationUrl: user.role === 'tenant' && application.tenantId === user.id &&
+            application.listingId === listing.id && isRecordId(application.id)
+            ? `${getRoleRedirectPath(user.role)}/applications/${application.id}` : undefined,
           moveInDate: application.moveInDate?.toISOString?.() ?? null,
           monthlyBudget: application.monthlyBudget == null ? null : application.monthlyBudget.toString(),
           listing: {

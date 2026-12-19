@@ -2,7 +2,9 @@
 
 ## Dashboard workflow
 
-Open Agreements and select the signed file. All five dashboards use the same signing room. The principal parties can initiate payment after the last signature. The first person to create the order becomes its payer. Remita returns one retrieval reference (RRR) for that order. Use that reference to complete payment, then select **Check payment**. An administrator can also reconcile an RRR from **Stamp duty follow-up**. Invited signers and authorized agents and managers can monitor progress and download the final files.
+Open Agreements and select the signed file. After the final signature, a principal party can request an assessment for a chargeable agreement. The app checks both parties' verified tax credentials for live assessments. Record the official Rev360 assessment reference and, if supplied, the Remita retrieval reference (RRR). A matching assessment can receive its RRR later. A repeated submission cannot replace an existing RRR or reopen a settled payment.
+
+Use **Check payment** for an existing RRR. An administrator can also reconcile it from **Stamp duty follow-up**. Invited signers and authorized agents and managers can monitor progress and download the final files.
 
 Payment confirmation leaves a live order in **Payment verified**. Obtain the authority PDF through the relevant authority process. In Admin → Agreements → Stamp duty follow-up, check the number, payer, property, amount, RRR and signed agreement against the authority record before attaching the original certificate. The attachment records the administrator and issuance time. Remita payment confirmation alone cannot create an official certificate.
 
@@ -24,16 +26,16 @@ Review the actual payee and product before configuring an authority. Set `REMITA
 
 Remita status `96` means **System malfunction**. If catalogue listing succeeds but every `GET /biller/{billerId}/products` request returns `96`, the biller IDs are not the cause. Retry later and provide Remita the timestamp, gateway host and sample biller ID. Do not configure a stamp-duty product or initiate an invoice until at least one product lookup returns status `00`.
 
-For an explicitly mapped product, the agreement flow rechecks the catalogue on initiation, requests an RRR and looks it up on **Check payment**. A successful lookup alone cannot confirm settlement. The linked order, biller, reference, amount, currency and paid status must match. The demo path issues only marked samples. It does not use the merchant webhook, debit customers or call the provider's funds processing operation. Use synthetic parties and agreements when testing.
+The assessment request creates a local record. It makes no request to generate a Remita bill. When a party records the RRR, the Connect demo stores the mapped biller and product for the subsequent lookup. The linked order, biller, reference, amount, currency and paid status must match. The demo issues only marked samples. Use synthetic parties and agreements. Before enabling any live channel, verify with the provider how its lookup returns the order identifier stored with the assessment. Local tests supply that match with a simulated provider.
 
 The [Vending Bills API](https://api.remita.net/#66af5bef-13b5-432f-a73a-2031f1516620) documents electricity meter validation, purchase and transaction requery. Only catalogue discovery is enabled here. Before activating the electricity provider, verify product coverage, meter validation, payment authorization, duplicate prevention, token and unit delivery, and recovery from pending transactions with the provider.
 
 ## Configuration and rollout
 
-- Apply the signing migration and then `20261215193000_stamp_evidence`. Use `npx prisma generate` before building. The new table stores private binary evidence under RLS. Existing payment records without bound evidence require manual reconciliation. Do not charge them again.
+- Apply the full reviewed migration history before testing, including signing, assessment, credential and integrity changes. Run `npm run build` to regenerate Prisma Client and compile Next.js. Reconcile existing payment records without bound evidence before further processing.
 - For isolated local tests set `REMITA_MOCK=true`. Use **Simulate payment** to generate a labelled sample. Production refuses this mode. The Remita demo environment also produces sample documents only.
 - Set `NEXT_PUBLIC_APP_URL` to the public HTTPS origin for QR verification. Configure the merchant ID and API key for the RRR API, base URL and approved service types. Credentials for other Remita products are not interchangeable. The federal service retains the database key FIRS. State services use LIRS or SIRS plus the state suffix. There is no generic fallback biller.
-- Validate the authority, taxable base, rates, thresholds, term bands and exemptions with the collecting authority before enabling a live channel. The repository defaults are configurable estimates. The automated path is limited to the supported instruments in `src/lib/stamp-duty-service.ts`. The live path routes short lets, leases longer than seven years, annual values below NGN 1 million and sales of NGN 10 million or less for individual assessment. See [NRS circular 2026/04, items 15 and 22](https://www.nrs.gov.ng/uploads/INFORMATION_CIRCULAR_ON_CLARIFICATION_ON_DUTIABLE_INSTRUMENTS_30_05_2026_98e1159e24.pdf).
+- Validate the authority, taxable base, rates, thresholds, term bands and exemptions with the collecting authority before enabling a live channel. The [configured estimate](../src/lib/stamp-duty-rules.ts) and [supported instruments](../src/lib/stamp-duty-service.ts) determine the application workflow. Test a zero estimate, an individual assessment and a chargeable agreement separately.
 - Verify the merchant's integration against [Remita's reference implementation](https://github.com/RemitaPaymentServices/remita-rrr-generator-status-dotnet). Test invoice generation and verification with the demo merchant. If the merchant provides a checkout link, configure `REMITA_CHECKOUT_URL` with the `{rrr}` token and the matching gateway origin. Otherwise the payer can enter the RRR on Remita.
 - Confirm the callback contract before enabling notifications. The existing webhook convention uses a hex SHA-512 of the raw request followed by the API key in `x-remita-signature`. A valid notification triggers a fresh server-side status lookup. This route never trusts callback payment claims or document URLs. Manual **Check payment** calls the same verifier.
 - For production use `REMITA_BASE_URL=https://login.remita.net` and explicitly set `REMITA_LIVE_ENABLED=true` after validation. Test live merchant onboarding separately. Never point local tests at a real merchant.
@@ -43,7 +45,9 @@ The [Vending Bills API](https://api.remita.net/#66af5bef-13b5-432f-a73a-2031f151
 | Method and path | Purpose |
 | --- | --- |
 | GET /api/stamp-duty/quote?agreementId=… | Role-aware quote, reference and status |
-| POST /api/stamp-duty/initiate | Confirm agreementId, amount and hash from the current quote |
+| POST /api/stamp-duty/initiate | Request an assessment with agreementId, amount and hash from the current quote |
+| POST /api/stamp-duty/assessment | Record agreementId, assessmentReference and optional rrr |
+| POST /api/stamp-duty/adjudication | Request review of an exempt agreement or confirm it as an administrator |
 | POST /api/stamp-duty/verify | Reconcile agreementId and rrr with the provider |
 | POST /api/webhook/remita | Authenticated payment notification |
 | POST /api/stamp-duty/certificate | Admin multipart upload with agreementId, rrr, number, file and confirmed=yes |

@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { getOrgPropertyAccess, getOrganisationPlanLimits } from '@/lib/org-property-access';
+import { resolveWorkspaceContext } from '@/lib/workspace-context';
+import { hasPermission, includesListing, memberListingScope, portfolioScope } from '@/lib/domains/management';
+import { listingLinks } from '@/lib/domains/properties';
+import { getOrganisationPlanLimits } from '@/lib/org-property-access';
 
 const addListingSchema = z.object({
   listingId: z.string().min(1, 'listingId is required'),
@@ -19,9 +22,13 @@ export async function GET(
   const { id } = await params;
 
   try {
-    const access = await getOrgPropertyAccess(user, id, 'view');
+    const access = await resolveWorkspaceContext(user, id, { allowPlatformAdmin: true });
     if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
     const org = access.org;
+    const assignment = access.member ? portfolioScope(access.member) : { all: true, listingIds: [] };
+    if (!assignment) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    const links = listingLinks(id, assignment);
+    const limits = user.role === 'admin' ? null : await getOrganisationPlanLimits(org.ownerId);
 
     const searchParams = request.nextUrl.searchParams;
     const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
@@ -64,7 +71,7 @@ export async function GET(
       ];
     }
     const where: Record<string, unknown> = {
-      orgId: id,
+      ...links,
       ...(Object.keys(listingWhere).length > 0 ? { listing: listingWhere } : {}),
     };
     const orderBy = sort === 'oldest'
@@ -83,10 +90,11 @@ export async function GET(
           listing: {
             include: {
               images: { where: { isCover: true }, take: 1 },
-              unit: { select: { id: true, unitNumber: true, occupancy: true, occupancyState: true, status: true, building: { select: { id: true, name: true } } } },
+              unit: { select: { id: true, organizationId: true, unitNumber: true, occupancy: true, occupancyState: true, status: true, building: { select: { id: true, name: true } } } },
               verification: { select: { overallStatus: true, currentLayer: true } },
               owner: { select: { id: true, fullName: true, email: true } },
               units: {
+                where: { organizationId: id },
                 select: {
                   id: true,
                   unitNumber: true,
@@ -104,24 +112,28 @@ export async function GET(
       prisma.orgListing.count({ where }),
       prisma.listing.groupBy({
         by: ['status'],
-        where: { orgListings: { some: { orgId: id } } },
+        where: { orgListings: { some: links } },
         _count: true,
       }),
-      prisma.listing.count({ where: { orgListings: { some: { orgId: id } }, status: { not: 'deleted' }, verification: { is: { overallStatus: 'in_progress' } } } }),
-      prisma.listing.count({ where: { orgListings: { some: { orgId: id } }, status: { not: 'deleted' }, verification: { is: { overallStatus: 'rejected' } } } }),
-      prisma.listing.count({ where: { orgListings: { some: { orgId: id } }, status: 'active', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] } }),
+      prisma.listing.count({ where: { orgListings: { some: links }, status: { not: 'deleted' }, verification: { is: { overallStatus: 'in_progress' } } } }),
+      prisma.listing.count({ where: { orgListings: { some: links }, status: { not: 'deleted' }, verification: { is: { overallStatus: 'rejected' } } } }),
+      prisma.listing.count({ where: { orgListings: { some: links }, status: 'active', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] } }),
     ]);
 
     return NextResponse.json({
       success: true,
-      data: orgListings,
+      data: orgListings.map(link => ({
+        ...link, listing: {
+          ...link.listing, unit: link.listing.unit?.organizationId === id ? link.listing.unit : null,
+        },
+      })),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
       summary: statusGroups.reduce((acc, group) => {
         if (group.status !== 'deleted') acc.total += group._count;
         if (group.status !== 'active') acc[group.status] = group._count;
         return acc;
       }, { total: 0, active: publishedCount, draft: 0, suspended: 0, deleted: 0, pending: pendingCount, rejected: rejectedCount } as Record<string, number>),
-      limits: { maxUnits: org.maxUnits, currentUnits: total },
+      limits: { maxUnits: limits?.maxUnits ?? org.maxUnits, currentUnits: total },
     });
   } catch (error) {
     console.error('Org Listings GET error:', error);
@@ -133,36 +145,19 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'landlord', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   const { id } = await params;
 
   try {
-    // Check membership and role
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
+    const access = await resolveWorkspaceContext(user, id);
+    if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+    const { org, member } = access;
+    if (member && (member.role !== 'manager' || !hasPermission(member, 'manage_property_operations') ||
+        !memberListingScope(member)?.all)) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
-    const org = await prisma.organisation.findUnique({
-      where: { id },
-      select: { ownerId: true },
-    });
-
-    if (!org) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-    }
-
-    const isOwner = org.ownerId === user.id;
-    const allowedRoles = ['owner', 'manager', 'maintenance'];
-    if (!isOwner && !allowedRoles.includes(membership.role)) {
-      return NextResponse.json({ error: 'FORBIDDEN: Insufficient role' }, { status: 403 });
     }
 
     const limits = await getOrganisationPlanLimits(org.ownerId);
@@ -175,7 +170,6 @@ export async function POST(
     }
 
     const body = await request.json();
-    console.log('Org Listings POST body:', JSON.stringify(body));
     const validated = addListingSchema.safeParse(body);
     if (!validated.success) {
       console.error('Org Listings POST validation error:', validated.error);
@@ -251,42 +245,26 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'landlord', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   const { id } = await params;
 
   try {
-    // Check membership and role
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
-    const org = await prisma.organisation.findUnique({
-      where: { id },
-      select: { ownerId: true },
-    });
-
-    if (!org) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-    }
-
-    // Only owner or manager can remove listings
-    if (org.ownerId !== user.id && membership.role !== 'manager') {
-      return NextResponse.json({ error: 'FORBIDDEN: Only owner or manager can remove listings' }, { status: 403 });
-    }
-
+    const access = await resolveWorkspaceContext(user, id);
+    if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+    const { member } = access;
     const searchParams = request.nextUrl.searchParams;
     const listingId = searchParams.get('listingId');
 
     if (!listingId) {
       return NextResponse.json({ error: 'listingId query parameter required' }, { status: 400 });
+    }
+
+    if (member && (member.role !== 'manager' || !hasPermission(member, 'manage_property_operations') ||
+        !includesListing(memberListingScope(member), listingId))) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
     const orgListing = await prisma.orgListing.findUnique({

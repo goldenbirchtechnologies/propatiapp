@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useClerk, useUser } from '@clerk/nextjs';
-import { ChevronDown, LogOut, UserRound } from 'lucide-react';
+import { workspacePath } from '@/lib/workspace-selection';
+import { Building2, ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useHeaderOverlay } from '@/components/layout/header-overlay-context';
 import {
@@ -213,6 +214,12 @@ export default function AccountMenu({
         </div>
 
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild className="my-0.5 cursor-pointer px-3 py-2.5">
+          <a href={workspacePath} onClick={close}>
+            <MenuIcon><Building2 aria-hidden /></MenuIcon>
+            {copyText('workspaces.switch')}
+          </a>
+        </DropdownMenuItem>
         {links.workspace.map((item) => (
           <DropdownMenuItem key={item.href} asChild className="my-0.5 cursor-pointer px-3 py-2.5">
             <Link href={item.href} onClick={close}>

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { withAuth, errorResponse } from '@/lib/api-auth';
 import { createBookingSchema } from '@/lib/validators.short-let';
 import { getAgentShortletListingIds } from '@/lib/agent-access';
+import { stayWindow } from '@/lib/domains/shortlets';
 import { quoteShortletStay } from '@/lib/shortlet-availability';
 
 class AvailabilityConflict extends Error {}
@@ -219,17 +220,17 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['tenant', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   try {
-    const body = await request.json();
-    const validated = createBookingSchema.parse(body);
+    const parsed = createBookingSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return NextResponse.json({ error: 'Invalid reservation', details: parsed.error.issues }, { status: 400 });
+    const validated = parsed.data;
 
-    if (user.role !== 'tenant' && user.role !== 'admin') {
-      return NextResponse.json({ error: 'Only tenants can create bookings' }, { status: 403 });
-    }
+    const stay = stayWindow(validated.checkIn, validated.checkOut);
+    if (!stay.ok) return NextResponse.json({ error: stay.error }, { status: 400 });
 
     const listing = await prisma.listing.findUnique({
       where: { id: validated.listingId },
@@ -240,43 +241,21 @@ export async function POST(request: NextRequest) {
     if (listing.status !== 'active') return NextResponse.json({ error: 'Listing is not active' }, { status: 400 });
     if (listing.listingType !== 'short_let') return NextResponse.json({ error: 'Bookings are only available for shortlet listings' }, { status: 400 });
 
-    const checkIn = new Date(validated.checkIn);
-    const checkOut = new Date(validated.checkOut);
-    const nights = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24));
-
-    if (nights <= 0) return NextResponse.json({ error: 'Invalid stay duration' }, { status: 400 });
-    if (checkIn.toISOString().slice(0, 10) < new Date().toISOString().slice(0, 10)) return NextResponse.json({ error: 'Check-in must be a future date' }, { status: 400 });
-    if (listing.minimumStay && nights < listing.minimumStay) return NextResponse.json({ error: `Minimum stay is ${listing.minimumStay} nights` }, { status: 400 });
+    if (listing.minimumStay && stay.nights < listing.minimumStay) return NextResponse.json({ error: `Minimum stay is ${listing.minimumStay} nights` }, { status: 400 });
     if (listing.guestsCount && validated.adults + validated.children > listing.guestsCount) return NextResponse.json({ error: `This listing allows up to ${listing.guestsCount} guests` }, { status: 400 });
 
-    const blocked = await prisma.calendarSlot.findFirst({ where: { listingId: validated.listingId, date: { gte: validated.checkIn, lt: validated.checkOut }, status: 'blocked' } });
-    if (blocked) return NextResponse.json({ error: 'Selected dates include an unavailable day' }, { status: 409 });
-
-    // Check overlap with existing bookings
-    const overlap = await prisma.booking.findFirst({
-      where: {
-        listingId: validated.listingId,
-        status: { not: 'cancelled' },
-        OR: [
-        { checkIn: { lt: checkOut.toISOString().slice(0, 10) }, checkOut: { gt: checkIn.toISOString().slice(0, 10) } },
-        ],
-      },
-    });
-
-    if (overlap) {
-      return NextResponse.json({ error: 'Selected dates overlap with an existing booking' }, { status: 409 });
-    }
-
+    // The serializable quote checks slots and overlaps against the same snapshot as the insert.
     const booking = await prisma.$transaction(async (database) => {
-      const quote = await quoteShortletStay(validated.listingId, validated.checkIn, validated.checkOut, validated.adults + validated.children, database);
+      const quote = await quoteShortletStay(validated.listingId, validated.checkIn, validated.checkOut, validated.adults + validated.children, database, validated.unitId);
       if (!quote.ok) throw new AvailabilityConflict(quote.error);
       return database.booking.create({
         data: {
           listingId: validated.listingId,
+          unitId: validated.unitId,
           guestId: user.id,
           checkIn: validated.checkIn,
           checkOut: validated.checkOut,
-          nights,
+          nights: quote.nights,
           basePrice: quote.basePrice,
           totalPrice: quote.totalPrice,
           guestName: validated.guestName,

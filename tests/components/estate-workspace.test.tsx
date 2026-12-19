@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from './render-localized';
 describe('estate manager records', () => {
   it('offers creation without empty search and export controls', () => {
     const html = renderToStaticMarkup(
-      <ActiveOrganizationProvider>
+      <ActiveOrganizationProvider accountId="manager" initialOrganizations={[]} initialOrganization={null}>
         <Agreements initialAgreements={[]} />
       </ActiveOrganizationProvider>
     );
@@ -20,7 +20,7 @@ describe('estate manager records', () => {
 
   it('includes partially signed agreements in the filter and links to the record', () => {
     const html = renderToStaticMarkup(
-      <ActiveOrganizationProvider>
+      <ActiveOrganizationProvider accountId="manager" initialOrganizations={[]} initialOrganization={null}>
         <Agreements
           initialAgreements={[
             {
@@ -66,7 +66,7 @@ describe('estate manager records', () => {
     });
     const html = renderToStaticMarkup(
       <QueryClientProvider client={client}>
-        <ActiveOrganizationProvider initialOrganization={org} initialOrganizations={[org]}>
+        <ActiveOrganizationProvider accountId="manager" initialOrganization={org} initialOrganizations={[org]}>
           <Subscription />
         </ActiveOrganizationProvider>
       </QueryClientProvider>

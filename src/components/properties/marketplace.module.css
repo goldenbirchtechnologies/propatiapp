@@ -27,14 +27,15 @@
 .container { margin-inline: auto; max-width: 1360px; padding-inline: 32px; }
 
 /* Keep the photograph behind the heading and the upper half of the search bar. */
-.hero { position: relative; isolation: isolate; padding-top: 34px; }
+.hero { position: relative; isolation: isolate; padding-top: 34px; --hero-image: url("/images/home/interior.webp"); }
+.hero[data-portal="homes"] { --hero-image: url("/images/home/architecture.webp"); }
 .hero::before {
   content: "";
   position: absolute;
   inset: 0 0 44px;
   z-index: -1;
   background: linear-gradient(90deg, var(--tint) 0% 46%, transparent 80%),
-    url("/images/home/interior.webp") right 57% / 66% auto no-repeat, var(--tint);
+    var(--hero-image) right 57% / 66% auto no-repeat, var(--tint);
 }
 :global(.dark) .hero::before { filter: brightness(.76); }
 .crumbs, .crumbs a { display: flex; align-items: center; gap: 9px; color: var(--sub); font-size: 13px; }
@@ -50,6 +51,51 @@
   text-wrap: balance;
 }
 .hero h1 span { color: var(--green); white-space: nowrap; }
+.hero[data-portal] h1 { margin-bottom: 4px; }
+.portalTool {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 18px;
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--market-accent-strong);
+}
+.portalTool:hover { text-decoration: underline; text-underline-offset: 4px; }
+.hero[data-portal]::before { bottom: 108px; }
+.portalChoices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 18px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.portalChoices :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding-inline: 14px;
+  border-radius: 9px;
+  background: var(--paper);
+}
+.portalChoices button { border: 1px solid var(--line); }
+.portalChoices button:hover { border-color: var(--green); }
+.portalChoices button[aria-pressed="true"] {
+  color: var(--market-accent-strong);
+  border-color: var(--green);
+  background: var(--market-pill);
+}
+.portalChoices a { margin-left: auto; color: var(--market-accent-strong); }
+.portalChoices a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 720px) {
+  .portalChoices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 12px; }
+  .portalChoices :is(button, a) { padding: 8px; min-height: 44px; justify-content: center; margin: 0; text-align: center; }
+  .hero[data-portal]::before { bottom: 160px; }
+}
 .searchBar {
   display: grid;
   grid-template-columns: 1.55fr 1.05fr 1.05fr 1fr auto auto;
@@ -295,7 +341,7 @@
   .actions, .titleRow { justify-content: space-between; }
   .actions { margin-top: 8px; }
   .compare { padding-inline: 0; margin-right: auto; }
-  .hero::before { background-image: linear-gradient(90deg, var(--tint) 0% 54%, transparent 96%), url("/images/home/interior.webp"); }
+  .hero::before { background-image: linear-gradient(90deg, var(--tint) 0% 54%, transparent 96%), var(--hero-image); }
   .hero h1 { max-width: 65%; }
 }
 @media (max-width: 649px) {

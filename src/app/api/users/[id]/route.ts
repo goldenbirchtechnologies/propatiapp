@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
-import { UserRole } from '@prisma/client';
 
 export async function GET(
   request: NextRequest,
@@ -111,7 +110,6 @@ export async function PATCH(
     let adminFields: Record<string, unknown> = {};
     if (user.role === 'admin') {
       adminFields = {
-        role: body.role,
         isActive: body.isActive,
         isBanned: body.isBanned,
         banReason: body.banReason,

@@ -16,6 +16,12 @@ import {
 } from './stamp-duty';
 
 type User = AuthenticatedRequest['user'];
+
+function canIssueSample(mode: string | null) {
+  return process.env.NODE_ENV !== 'production' &&
+    (mode === 'sandbox' || mode === 'demo' || mode === 'connect-demo');
+}
+
 const metadata = {
   orderId: true,
   mode: true,
@@ -122,7 +128,7 @@ export async function dutyQuote(id: string, user: User) {
     canPay,
     canRequestAssessment: canPay && taxIdReady && !duty?.assessmentReference && duty?.status !== 'assessment_pending',
     taxIdRequiredForLiveAssessment: mode === 'live' && !taxIdReady,
-    canRecordAssessment: !!side && !issue && !paid && !!quote.assessment.amount,
+    canRecordAssessment: !!side && !issue && !paid && !rrr && !!quote.assessment.amount,
     canRequestAdjudication:
       !!side &&
       !issue &&
@@ -134,7 +140,7 @@ export async function dutyQuote(id: string, user: User) {
     paymentUrl: canPay && rrr ? paymentUrl(rrr) : null,
     canVerify: !!rrr && !issue && !paid && (admin || !!side),
     canAttach: admin && !issue && ['assessment_ready', 'payment_pending', 'paid'].includes(String(duty?.status)),
-    canFinish: !!e && !issue && duty?.status === 'paid' && channel !== 'live' && (admin || !!side),
+    canFinish: !!e && !issue && duty?.status === 'paid' && canIssueSample(channel) && (admin || !!side),
     number: !issue ? duty?.certificateNumber : null,
     proof: !issue ? e?.proofKey : null,
     hash: ctx.a.pdfContentHash,
@@ -203,16 +209,27 @@ export async function requestAssessment(id: string, user: User, expectedAmount: 
 }
 
 export async function recordAssessment(id: string, user: User, reference: string, rrr?: string | null) {
-  const { ctx, quote, duty, side, issue } = await context(id, user);
+  const { ctx, quote, duty, side, issue, mode, serviceId } = await context(id, user);
   if (!side && user.role !== 'admin') throw new SigningError('Only a principal party or administrator can record an assessment.', 403);
   if (issue) throw new SigningError(issue, 409);
   if (!quote.assessment.amount) throw new SigningError('This agreement is exempt; request an optional adjudication instead.', 409);
-  assertTaxIdReadyForLiveAssessment(quote.taxIdVerified, paymentMode());
+  assertTaxIdReadyForLiveAssessment(quote.taxIdVerified, mode);
   if (!/^[A-Za-z0-9][A-Za-z0-9./_-]{2,79}$/.test(reference)) throw new SigningError('Enter the official NRS Rev360 assessment reference.');
   if (rrr && !/^\d{12}$/.test(rrr)) throw new SigningError('Enter a valid Remita RRR, if Remita was offered for this assessment.');
+  if (duty?.paidAt || duty?.status === 'paid' || duty?.status === 'issued')
+    throw new SigningError('This assessment has already been settled.', 409);
+  if (duty?.assessmentReference && duty.assessmentReference !== reference)
+    throw new SigningError('The recorded assessment reference does not match.', 409);
+  if (duty?.remitaRrr) {
+    if (duty.remitaRrr === rrr && duty.assessmentReference === reference) return;
+    throw new SigningError('This assessment already has a payment reference.', 409);
+  }
   const file = await signingFile(ctx);
   const orderId = duty?.evidence?.orderId ?? 'REV360-' + randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase();
-  const paymentModeForAssessment = rrr ? (paymentMode() || 'external') : 'nrs_rev360';
+  const paymentModeForAssessment = rrr ? (mode || 'external') : 'nrs_rev360';
+  const service = paymentModeForAssessment === 'connect-demo' ? serviceId : 'rev360';
+  if (!service) throw new SigningError('Configure the RemitaConnect biller and product before recording payment.', 409);
+  const evidence = { mode: paymentModeForAssessment, serviceId: service, rrr: rrr || null };
   if (!duty) {
     await prisma.stampDuty.create({
       data: {
@@ -234,16 +251,23 @@ export async function recordAssessment(id: string, user: User, reference: string
         assessmentUrl: process.env.NRS_REV360_URL || null,
         remitaRrr: rrr || null,
         status: rrr ? 'payment_pending' : 'assessment_ready',
-        evidence: { create: { mode: paymentModeForAssessment, orderId, payerId: user.id, serviceId: 'rev360', rrr: rrr || undefined } },
+        evidence: { create: { ...evidence, orderId, payerId: user.id } },
       },
     });
   } else {
     await prisma.$transaction([
-      prisma.stampDuty.update({ where: { id }, data: { assessmentReference: reference, remitaRrr: rrr || null, status: rrr ? 'payment_pending' : 'assessment_ready' } }),
+      prisma.stampDuty.update({
+        // Bind the write to the unchanged duty row. A concurrent settlement or new RRR wins.
+        where: {
+          id: duty.id, agreementId: id, status: duty.status, paidAt: null,
+          assessmentReference: duty.assessmentReference, remitaRrr: null,
+        },
+        data: { assessmentReference: reference, remitaRrr: rrr || null, status: rrr ? 'payment_pending' : 'assessment_ready' },
+      }),
       prisma.stampDutyEvidence.upsert({
         where: { stampDutyId: duty.id },
-        update: { mode: paymentModeForAssessment, rrr: rrr || null },
-        create: { stampDutyId: duty.id, mode: paymentModeForAssessment, orderId, payerId: user.id, serviceId: 'rev360', rrr: rrr || undefined },
+        update: evidence,
+        create: { ...evidence, stampDutyId: duty.id, orderId, payerId: user.id },
       }),
     ]);
   }
@@ -359,7 +383,7 @@ async function issue(id: string, review?: { number: string; pdf: Buffer; admin: 
   if (!e || !duty.authority || (!duty.paidAt && !review) || (duty.paidAt && duty.status !== 'paid'))
     throw new SigningError('A verified payment is required.', 409);
   if (e.mode === 'live' && !review) return;
-  if (!review && e.mode !== 'sandbox') throw new SigningError('Attach the official NRS certificate before issuing the stamped copy.');
+  if (!review && !canIssueSample(e.mode)) throw new SigningError('Attach the official NRS certificate before issuing the stamped copy.');
   const signed = await checkedFile(duty);
   const number = review?.number ?? 'SAMPLE-' + (e.rrr || duty.assessmentReference || e.orderId);
   const certificate = review?.pdf ?? (await sampleCertificate(number));

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
+  effectivePlan: vi.fn(),
   unit: { findMany: vi.fn(), findFirst: vi.fn() },
   utilityAllocation: { create: vi.fn() },
   organisation: { findUnique: vi.fn() },
@@ -13,6 +14,7 @@ vi.mock('@/lib/api-auth', () => ({
   errorResponse: () => NextResponse.json({ success: false }, { status: 400 }),
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: mocks }));
+vi.mock('@/lib/billing', () => ({ effectivePlan: mocks.effectivePlan }));
 
 import { GET as tenants } from '@/app/api/dashboard/estate-manager/tenants/route';
 import { GET as utilities, POST as allocate } from '@/app/api/utilities/route';
@@ -37,6 +39,7 @@ function allocation(id: string) {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.auth.mockResolvedValue({ user: manager });
+  mocks.effectivePlan.mockResolvedValue('ESTATE_GROWTH');
 });
 
 describe('Estate manager tenancy workspaces', () => {
@@ -55,6 +58,20 @@ describe('Estate manager tenancy workspaces', () => {
     const query = mocks.user.findMany.mock.calls[0][0];
     expect(query.select.currentlyRentingUnits.where).toEqual({ organizationId: 'org' });
     expect((await response.json()).data[0]).toMatchObject({ unitId, status: 'active' });
+  });
+
+  it('checks the manager’s plan before disclosing units or creating charges', async () => {
+    mocks.effectivePlan.mockResolvedValue('ESTATE_STARTER');
+    const read = await utilities(new NextRequest(url + '?view=units'));
+    const write = await allocate(allocation(unitId));
+    for (const response of [read, write]) {
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ code: 'FEATURE_GATED' });
+    }
+    expect(mocks.effectivePlan).toHaveBeenCalledWith(manager.id);
+    expect(mocks.unit.findMany).not.toHaveBeenCalled();
+    expect(mocks.unit.findFirst).not.toHaveBeenCalled();
+    expect(mocks.utilityAllocation.create).not.toHaveBeenCalled();
   });
 
   it('lists only units belonging to the manager’s organisations', async () => {

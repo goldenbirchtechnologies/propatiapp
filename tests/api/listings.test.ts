@@ -208,6 +208,38 @@ describe('Listings API', () => {
     });
   });
 
+  it('combines a price ceiling and a collection with the public listing rules for rows and count', async () => {
+    mockListingFindMany.mockResolvedValue([]);
+    mockListingCount.mockResolvedValue(0);
+    mockWithRateLimit.mockResolvedValue({ success: true });
+    const response = await GET(makeGet('/api/listings?status=draft&maxPrice=900000&collection=land&propertyType=house'));
+    expect(response.status).toBe(200);
+    const { where } = mockListingFindMany.mock.calls[0][0];
+    expect(where).toMatchObject({
+      status: 'active', price: { gt: 0 }, propertyType: 'house',
+      AND: [{ propertyType: 'land' }, { price: { lte: 900000 } }],
+    });
+    expect(mockListingCount).toHaveBeenCalledWith({ where });
+  });
+
+  it('deduplicates compare IDs before applying the same four-listing cap as comparison', async () => {
+    mockListingFindMany.mockResolvedValue([]);
+    mockListingCount.mockResolvedValue(0);
+    mockWithRateLimit.mockResolvedValue({ success: true });
+    await GET(makeGet('/api/listings?ids=a,a,b,c,d,e'));
+    expect(mockListingFindMany.mock.calls[0][0].where.id).toEqual({ in: ['a', 'b', 'c', 'd'] });
+  });
+
+  it.each([
+    'checkIn=2099-03-01', 'checkOut=2099-03-02',
+    'checkIn=2099-02-30&checkOut=2099-03-04', 'checkIn=2099-03-02&checkOut=2099-03-01',
+  ])('rejects invalid stays before querying listings (%s)', async dateQuery => {
+    mockWithRateLimit.mockResolvedValue({ success: true });
+    expect((await GET(makeGet('/api/listings?listingType=short_let&' + dateQuery))).status).toBe(400);
+    expect(mockListingFindMany).not.toHaveBeenCalled();
+    expect(mockListingCount).not.toHaveBeenCalled();
+  });
+
   it('GET /api/listings returns 429 when rate limit is exceeded', async () => {
     mockWithRateLimit.mockResolvedValue({
       success: false,

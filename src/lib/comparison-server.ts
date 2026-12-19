@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { publicListingWhere, publicationIssues } from '@/lib/public-listing';
+import { publicationIssues } from '@/lib/public-listing';
+import { comparisonQuery } from '@/lib/domains/listings';
 import type { ComparisonListing, ComparisonDocument, EvidenceStatus } from '@/lib/comparison';
 
 function layerStatus(status: string | null | undefined, submitted = false): EvidenceStatus {
@@ -21,10 +22,10 @@ function coordinates(value: unknown) {
 }
 
 export async function loadComparisonListings(ids: string[], viewerId?: string | null, isAdmin = false): Promise<ComparisonListing[]> {
-  const unique = Array.from(new Set(ids)).slice(0, 4);
+  const { ids: unique, where } = comparisonQuery(ids);
   if (!unique.length) return [];
   const records = await prisma.listing.findMany({
-    where: { ...publicListingWhere, id: { in: unique } },
+    where,
     include: {
       images: { where: { isCover: true }, take: 1, select: { url: true } },
       owner: { select: { id: true, fullName: true, email: true, phone: true } },

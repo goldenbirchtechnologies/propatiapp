@@ -1,46 +1,19 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { managerScopes } from './domains/management';
+import { scopedOrgListings } from './domains/properties';
 
-export async function userOrgIds(userId: string): Promise<string[]> {
-  const orgs = await prisma.organisation.findMany({
-    where: {
-      OR: [
-        { ownerId: userId },
-        { members: { some: { userId, status: 'active' } } },
-      ],
-    },
-    select: { id: true },
-  });
-  return orgs.map((o) => o.id);
-}
-
-export async function managedListingWhere(userId: string) {
-  const orgIds = await userOrgIds(userId);
-  const orgClause = orgIds.length > 0 ? [{ orgListings: { some: { orgId: { in: orgIds } } } }] : [];
-  return {
-    OR: [{ ownerId: userId }, ...orgClause],
-  };
+/** Data scope only. The calling application or agreement still authorizes the action. */
+export async function managedListingWhere(userId: string): Promise<Prisma.ListingWhereInput> {
+  const scopes = await managerScopes(userId);
+  if (!scopes.length) return { ownerId: userId };
+  return { OR: [{ ownerId: userId }, { orgListings: { some: scopedOrgListings(scopes) } }] };
 }
 
 export async function userManagesListing(userId: string, listingId: string): Promise<boolean> {
-  const listing = await prisma.listing.findUnique({
-    where: { id: listingId },
-    select: {
-      ownerId: true,
-      orgListings: { select: { orgId: true } },
-    },
+  const listing = await prisma.listing.findFirst({
+    where: { id: listingId, ...await managedListingWhere(userId) },
+    select: { id: true },
   });
-  if (!listing) return false;
-  if (listing.ownerId === userId) return true;
-  const linkedOrgIds = listing.orgListings.map((l) => l.orgId);
-  if (linkedOrgIds.length === 0) return false;
-  const managed = await prisma.organisation.count({
-    where: {
-      id: { in: linkedOrgIds },
-      OR: [
-        { ownerId: userId },
-        { members: { some: { userId, status: 'active' } } },
-      ],
-    },
-  });
-  return managed > 0;
+  return !!listing;
 }

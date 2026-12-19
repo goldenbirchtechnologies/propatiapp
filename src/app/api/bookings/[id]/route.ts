@@ -71,6 +71,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
+    if (isGuest && validated.status === 'completed' && existing.status !== 'completed') {
+      return NextResponse.json({ error: 'Guests cannot mark their own stay complete.' }, { status: 403 });
+    }
     if (validated.status && user.role !== 'admin' && validated.status !== existing.status) {
       const allowedTransitions: Record<string, string[]> = {
         pending: ['confirmed', 'cancelled'],

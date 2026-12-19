@@ -1,38 +1,19 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
-import { prisma } from '@/lib/prisma';
-import { UserRole } from '@prisma/client';
+import { initialAccountRole } from '@/lib/account-role';
 
-// Allowed self-onboarding roles (no admin self-promotion)
-const SELF_SERVICEABLE_ROLES: UserRole[] = [
-  'landlord',
-  'tenant',
-  'agent',
-  'estate_manager',
-];
-
-export async function POST(request: Request) {
-  const authResult = await withAuth(request as any);
-  if (authResult instanceof NextResponse) return authResult;
-  // Only roles explicitly allowed by SELF_SERVICEABLE_ROLES may be set here.
-  // Admin promotion must go through a server-only privileged path.
-  const { user } = authResult;
-
-  try {
-    const { role } = await request.json();
-
-    if (!SELF_SERVICEABLE_ROLES.includes(role as UserRole)) {
-      return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
-    }
-
-    const updated = await prisma.user.update({
-      where: { id: user.id },
-      data: { role: role as UserRole },
-      select: { id: true, role: true },
-    });
-    return NextResponse.json({ success: true, data: updated });
-  } catch (error) {
-    console.error('Role update error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+// Compatibility for clients confirming their signup choice. A repeat request
+// must never change the account's role or undo an administrator's decision.
+export async function POST(request: NextRequest) {
+  const auth = await withAuth(request);
+  if (auth instanceof NextResponse) return auth;
+  const body = await request.json().catch(() => null);
+  const role = body?.role;
+  if (role !== initialAccountRole(role)) {
+    return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
   }
+  if (role !== auth.user.role) {
+    return NextResponse.json({ error: 'Only an administrator can change your role' }, { status: 403 });
+  }
+  return NextResponse.json({ success: true, data: { id: auth.user.id, role } });
 }

@@ -1,6 +1,30 @@
-import MarketplacePage from '@/components/properties/MarketplacePage';
 import { notFound } from 'next/navigation';
+import MarketplacePage from '@/components/properties/MarketplacePage';
+import { categories, type Category } from '@/components/properties/marketplace';
+import { DiscoveryPortal, discoveryMetadata } from '../../_components/discovery-portal';
 
-const categories = ['buy', 'rent', 'short-let', 'commercial', 'land', 'featured'] as const;
-export async function generateMetadata({ params }: { params: Promise<{ category: string }> }) { const { category } = await params; const label = category.replace('-', ' '); return { title: `${label.replace(/\b\w/g, (c) => c.toUpperCase())} properties | Propatibox`, description: `Browse ${label} properties across Nigeria.` }; }
-export default async function PropertyCategoryPage({ params }: { params: Promise<{ category: string }> }) { const { category } = await params; if (!categories.includes(category as (typeof categories)[number])) notFound(); return <MarketplacePage initialCategory={category as any} />; }
+type Props = { params: Promise<{ category: string }> };
+
+function readCategory(value: string): Category {
+  if (value === 'all' || !Object.hasOwn(categories, value)) notFound();
+  return value as Category;
+}
+
+export async function generateMetadata({ params }: Props) {
+  const category = readCategory((await params).category);
+  if (category === 'buy') return discoveryMetadata('homes');
+  if (category === 'rent') return discoveryMetadata('rentals');
+  const label = category.replace('-', ' ');
+  return {
+    title: `${label.replace(/\b\w/g, c => c.toUpperCase())} properties | Propatibox`,
+    description: `Browse ${label} properties across Nigeria.`,
+    alternates: { canonical: categories[category].path },
+  };
+}
+
+export default async function PropertyCategoryPage({ params }: Props) {
+  const category = readCategory((await params).category);
+  if (category === 'buy') return <DiscoveryPortal id="homes" />;
+  if (category === 'rent') return <DiscoveryPortal id="rentals" />;
+  return <MarketplacePage initialCategory={category} />;
+}

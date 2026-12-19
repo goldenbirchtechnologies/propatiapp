@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { withAuth } from '@/lib/api-auth';
-import { canAccessConversation, getEstateManagerConversationScope, parseConversationParticipants } from '@/lib/conversation-access';
+import { managerConversationFilter } from '@/lib/domains/messaging';
+import { canAccessConversation, parseConversationParticipants } from '@/lib/conversation-access';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(request: NextRequest) {
@@ -10,20 +11,11 @@ export async function GET(request: NextRequest) {
   const { user } = authResult;
 
   try {
-    const scope = await getEstateManagerConversationScope(user.id);
-    const orgClause = scope.orgIds.length ? Prisma.sql`OR org_id IN (${Prisma.join(scope.orgIds)})` : Prisma.empty;
-    const listingClause = scope.listingIds.length ? Prisma.sql`OR listing_id IN (${Prisma.join(scope.listingIds)}) OR property_id IN (${Prisma.join(scope.listingIds)})` : Prisma.empty;
+    const managerFilter = await managerConversationFilter(user.id);
     const rows = await prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       SELECT id FROM conversations
       WHERE status != 'blocked'
-        AND (
-          participants @> ${JSON.stringify([{ userId: user.id, role: user.role }])}::jsonb
-          OR landlord_id = ${user.id}
-          OR tenant_id = ${user.id}
-          OR agent_id = ${user.id}
-          ${orgClause}
-          ${listingClause}
-        )
+        AND (${managerFilter})
       ORDER BY last_message_at DESC NULLS LAST, updated_at DESC
       LIMIT 100
     `);

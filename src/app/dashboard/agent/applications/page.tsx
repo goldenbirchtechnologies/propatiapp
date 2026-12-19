@@ -6,7 +6,7 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { AGENT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
-import { getAgentPermissionListingIds, getAgentPropertyPermissionListingIds } from '@/lib/agent-access';
+import { agentApplicationListingIds } from '@/lib/domains/rentals';
 import AgentApplicationsClient, {
   type ApplicationConversation,
   type ApplicationMessage,
@@ -30,21 +30,7 @@ export default async function AgentApplicationsPage() {
   const user = await getCurrentUserWithProfile();
   if (!user || user.role !== 'agent') redirect('/dashboard');
 
-  const [listingIds, propertyListingIds] = await Promise.all([
-    getAgentPermissionListingIds(
-      user.id,
-      'view_applications',
-      'add_screening_notes',
-      'recommend_application_decision'
-    ),
-    getAgentPropertyPermissionListingIds(
-      user.id,
-      'view_applications',
-      'add_screening_notes',
-      'recommend_application_decision'
-    ),
-  ]);
-  const permittedListingIds = [...new Set([...listingIds, ...propertyListingIds])];
+  const permittedListingIds = await agentApplicationListingIds(user.id);
   const managedListingFilter = { id: { in: permittedListingIds } };
 
   const [applications, managedListings, conversations] = await Promise.all([

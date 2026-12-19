@@ -1,6 +1,6 @@
 import { signupLanguage } from '@/i18n/config';
+import { initialAccountRole } from '@/lib/account-role';
 import { NextRequest, NextResponse } from 'next/server';
-import { headers } from 'next/headers';
 import { Webhook } from 'svix';
 import { prisma } from '@/lib/prisma';
 import { withRateLimit, webhookRateLimiter, getRateLimitHeaders } from '@/lib/rate-limit';
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Get headers
-  const headerPayload = await headers();
+  const headerPayload = request.headers;
   const svixId = headerPayload.get('svix-id');
   const svixTimestamp = headerPayload.get('svix-timestamp');
   const svixSignature = headerPayload.get('svix-signature');
@@ -34,9 +34,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Missing svix headers' }, { status: 400 });
   }
 
-  // Get body
-  const payload = await request.json();
-  const body = JSON.stringify(payload);
+  // Svix signs the original request bytes, including whitespace.
+  const body = await request.text();
 
   // Verify webhook
   const wh = new Webhook(webhookSecret);
@@ -109,14 +108,7 @@ async function handleUserCreated(data: Record<string, unknown>) {
   const imageUrl = data.image_url as string;
   const publicMetadata = data.public_metadata as Record<string, unknown> | undefined;
 
-  // Role is read from publicMetadata ONLY. unsafeMetadata is writable by the end
-  // user from the browser via the Clerk client SDK, so trusting it here would let
-  // any user self-assign a role (including admin). 'admin' is additionally never
-  // grantable through this webhook; admin promotion is an admin-only server path.
-  const allowedRoles = ['landlord', 'tenant', 'agent', 'estate_manager'] as const;
-  type AllowedRole = typeof allowedRoles[number];
-  const rawRole = publicMetadata?.role as string | undefined;
-  const role: AllowedRole = (allowedRoles.includes(rawRole as AllowedRole) ? rawRole : 'tenant') as AllowedRole;
+  const role = initialAccountRole(publicMetadata?.role);
 
   if (!email) {
     console.warn('User created without email:', clerkId);
@@ -130,7 +122,6 @@ async function handleUserCreated(data: Record<string, unknown>) {
       fullName: `${firstName || ''} ${lastName || ''}`.trim(),
       avatarUrl: imageUrl,
       phone: phoneNumber || null,
-      role,
     },
     create: {
       clerkId,
@@ -162,7 +153,7 @@ async function handleUserUpdated(data: Record<string, unknown>) {
   // of truth for authorization; the Prisma `role` column is. Writing role here
   // would (a) let a user self-assign via client-writable unsafeMetadata and
   // (b) clobber a legitimate admin promotion whenever the user edits a profile
-  // field. Role changes belong to /api/onboarding/role and the admin route.
+  // field. Role changes belong to the admin route.
   const updatedUser = await prisma.user.update({
     where: { clerkId },
     data: {

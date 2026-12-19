@@ -68,6 +68,8 @@ jobs:
           path: node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
       - run: npm run build
+      - name: Verify portal routes, shared services and scheduled jobs in the production build
+        run: npm run portals:check
 
   test:
     needs: build
@@ -85,10 +87,20 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U qa -d billing_test"
           --health-interval 5s --health-timeout 5s --health-retries 12
+      agreements:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - '127.0.0.1:56743:5432'
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     env:
       DATABASE_URL: postgresql://qa@127.0.0.1:55486/billing_test
       DIRECT_URL: postgresql://qa@127.0.0.1:55486/billing_test
       BILLING_TEST_DB: local
+      AGREEMENT_TEST_DB: local
       AUTH_BYPASS: 'false'
     steps:
       - uses: actions/checkout@v4
@@ -105,6 +117,15 @@ jobs:
         run: |
           echo 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;' | npx prisma db execute --stdin --schema prisma/schema.prisma
       - run: npx prisma migrate deploy
+      - name: Compare all applied migrations with the Prisma model
+        run: npm run db:check-schema
+      - name: Prepare the disposable signing database for agreement and evidence tests
+        env:
+          DATABASE_URL: postgresql://postgres@127.0.0.1:56743/postgres
+          DIRECT_URL: postgresql://postgres@127.0.0.1:56743/postgres
+        run: |
+          echo 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;' | npx prisma db execute --stdin --schema prisma/schema.prisma
+          npx prisma migrate deploy
       - run: npm run billing:check -- --local
       - run: npm run test -- --maxWorkers=2
       - run: npm run billing:check -- --local

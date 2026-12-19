@@ -8,7 +8,8 @@ import { listingFilterSchema } from '@/lib/validators';
 import { formatCurrencyKobo } from '@/lib/fees';
 import { withRateLimit, apiRateLimiter, getRateLimitHeaders } from '@/lib/rate-limit';
 import { assertOnboarded } from '@/lib/onboarding/guard';
-import { publicListingWhere, publicationIssues } from '@/lib/public-listing';
+import { publicationIssues } from '@/lib/public-listing';
+import { listingSearch } from '@/lib/domains/listings';
 
 export async function GET(request: NextRequest) {
   // Rate limiting
@@ -27,112 +28,19 @@ export async function GET(request: NextRequest) {
     const params = Object.fromEntries(searchParams.entries());
 
     const validated = listingFilterSchema.parse(params);
-    const { page, limit, sortBy, order, q, ownerId, ids: rawIds, ...filters } = validated as typeof validated & { ids?: string };
-    const skip = (page - 1) * limit;
-    const take = limit;
-
-    // Compare mode: ?ids=id1,id2,id3,id4 fetches those exact listings.
-    // Keep this cap in sync with MAX_COMPARE in app/(public)/compare/page.tsx.
-    const compareIds = rawIds
-      ? rawIds
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .slice(0, 4)
-      : null;
-
-    // Build where clause
-    const where: Record<string, unknown> = compareIds
-      ? { ...publicListingWhere, id: { in: compareIds } }
-      : { ...publicListingWhere };
-
-    if (ownerId === 'me') {
+    const { page, limit } = validated;
+    if (validated.ownerId === 'me') {
       const auth = await withAuth(request);
       if (auth instanceof NextResponse) return auth;
-      where.ownerId = auth.user.id;
-    } else if (ownerId) {
-      where.ownerId = ownerId;
+      validated.ownerId = auth.user.id;
     }
-
-    // Text search across title, description, and area
-    if (q) {
-      where.OR = [
-        { id: q.trim() },
-        { title: { contains: q, mode: 'insensitive' } },
-        { description: { contains: q, mode: 'insensitive' } },
-        { area: { contains: q, mode: 'insensitive' } },
-        { address: { contains: q, mode: 'insensitive' } },
-      ];
-    }
-
-    if (filters.listingType) where.listingType = filters.listingType;
-    if (filters.collection === 'featured') {
-      const boosts=await prisma.listingBoost.findMany({where:{expiresAt:{gt:new Date()}},select:{listingId:true}})
-      where.AND=[...(Array.isArray(where.AND)?where.AND:[]),{OR:[{isFeatured:true},{id:{in:boosts.map(b=>b.listingId)}}]}]
-    }
-    if (filters.collection === 'land') where.propertyType = 'land';
-    if (filters.collection === 'commercial') where.AND = [{ OR: [
-      { listingType: 'commercial' },
-      { propertyType: { in: ['office', 'shop', 'warehouse'] } },
-    ] }];
-    if (filters.availability === 'now') where.AND = [...((where.AND as Record<string, unknown>[] | undefined) || []), { OR: [{ availableFrom: null }, { availableFrom: { lte: new Date() } }] }];
-    if (filters.availability === 'upcoming') where.availableFrom = { gt: new Date() };
-    if (filters.propertyType) where.propertyType = filters.propertyType;
-    if (filters.area) where.area = { contains: filters.area, mode: 'insensitive' };
-    if (filters.state) where.state = filters.state;
-    if (filters.minPrice || filters.maxPrice) {
-      const priceFilter: { gte?: number; lte?: number } = {};
-      if (filters.minPrice) priceFilter.gte = filters.minPrice;
-      if (filters.maxPrice) priceFilter.lte = filters.maxPrice;
-      where.price = priceFilter;
-    }
-
-    // Handle bedroom range filters
-    if (filters.minBedrooms !== undefined || filters.maxBedrooms !== undefined) {
-      const bedroomFilter: { gte?: number; lte?: number } = {};
-      if (filters.minBedrooms !== undefined) bedroomFilter.gte = filters.minBedrooms;
-      if (filters.maxBedrooms !== undefined) bedroomFilter.lte = filters.maxBedrooms;
-      where.bedrooms = bedroomFilter;
-    }
-
-    if (filters.verificationTier) where.verificationTier = filters.verificationTier;
-    if (filters.verifiedOnly) where.verification = { overallStatus: 'certified' };
-    if (filters.titleReviewed) where.verification = { ...(where.verification as object || {}), l1Status: 'approved' };
-    if (filters.minBathrooms !== undefined) where.bathrooms = { gte: filters.minBathrooms };
-    if (filters.minSize !== undefined || filters.maxSize !== undefined) where.sizeSqm = { gte: filters.minSize, lte: filters.maxSize };
-    if (filters.furnished !== undefined) where.furnished = filters.furnished;
-    if (filters.minGuests !== undefined) where.guestsCount = { gte: filters.minGuests };
-    if (filters.instantBook) where.bookingModel = 'instant_book';
-    if (filters.amenities) where.amenities = { array_contains: filters.amenities.split(',').filter(Boolean) };
-    if (filters.checkIn && filters.checkOut && filters.checkOut > filters.checkIn) {
-      where.calendarSlots = { none: { date: { gte: filters.checkIn, lt: filters.checkOut }, status: { not: 'available' } } };
-      where.bookings = { none: { status: { not: 'cancelled' }, checkIn: { lt: filters.checkOut }, checkOut: { gt: filters.checkIn } } };
-    }
-    if (filters.location) {
-      const conditions = (where.AND as Record<string, unknown>[] | undefined) || [];
-      where.AND = [...conditions, { OR: [
-        { area: { contains: filters.location, mode: 'insensitive' } },
-        { city: { contains: filters.location, mode: 'insensitive' } },
-        { state: { contains: filters.location, mode: 'insensitive' } },
-        { address: { contains: filters.location, mode: 'insensitive' } },
-      ] }];
-    }
-
-    // Build orderBy
-    let orderBy: Record<string, string> = { createdAt: 'desc' };
-    switch (sortBy) {
-      case 'price_asc':
-        orderBy = { price: 'asc' };
-        break;
-      case 'price_desc':
-        orderBy = { price: 'desc' };
-        break;
-      case 'most_verified':
-        orderBy = { verificationTier: 'desc' };
-        break;
-      default:
-        orderBy = { createdAt: 'desc' };
-    }
+    const now = new Date();
+    const boosts = validated.collection === 'featured'
+      ? await prisma.listingBoost.findMany({ where: { expiresAt: { gt: now } }, select: { listingId: true } })
+      : [];
+    const query = listingSearch(validated, boosts.map(boost => boost.listingId), now);
+    if (!query.ok) return NextResponse.json({ error: query.error }, { status: 400 });
+    const { where, orderBy, skip, take } = query;
 
     const [listings, total] = await Promise.all([
       prisma.listing.findMany({
@@ -288,16 +196,17 @@ export async function POST(request: NextRequest) {
       if (parent.ownerId !== userId && auth.user.role !== 'admin') {
         return NextResponse.json({ error: 'Forbidden: that unit is not yours to list' }, { status: 403 });
       }
+      const shortlet = isShortletWizardPayload ? (validated as any) : null;
       const merged = {
         ...(validated as any),
         title: (validated as any).title || parent.title || `${unit.buildingName || 'Property'} - Unit ${unit.unitNumber}`,
-        address: (validated as any).address || parent.address,
+        address: shortlet?.location?.formatted_address || (validated as any).address || parent.address,
         area: (validated as any).area || parent.area || parent.address,
         state: (validated as any).state || parent.state || 'Lagos',
-        price: (validated as any).price || Number(unit.rent || 0),
-        pricePeriod: (validated as any).pricePeriod || unit.pricePeriod || 'month',
-        bedrooms: (validated as any).bedrooms ?? unit.bedrooms ?? undefined,
-        bathrooms: (validated as any).bathrooms ?? unit.bathrooms ?? undefined,
+        price: shortlet?.pricing?.base_price || (validated as any).price || Number(unit.rent || 0),
+        pricePeriod: shortlet ? 'night' : (validated as any).pricePeriod || unit.pricePeriod || 'month',
+        bedrooms: shortlet?.floor_plan?.bedrooms_count ?? (validated as any).bedrooms ?? unit.bedrooms ?? undefined,
+        bathrooms: shortlet?.floor_plan?.bathrooms_count ?? (validated as any).bathrooms ?? unit.bathrooms ?? undefined,
         sizeSqm: (validated as any).sizeSqm ?? (unit.sizeSqm ? Number(unit.sizeSqm) : undefined),
         listingType: (validated as any).listingType || unit.listingType || 'rent',
         propertyType: (validated as any).propertyType || unit.type || undefined,
@@ -307,7 +216,7 @@ export async function POST(request: NextRequest) {
         agencyFee: (validated as any).agencyFee ?? undefined,
         stampDuty: (validated as any).stampDuty ?? undefined,
         minimumStay: (validated as any).minimumStay ?? unit.minimumStay ?? undefined,
-        description: (validated as any).description || parent.title || `Unit ${unit.unitNumber}`,
+        description: shortlet?.description || (validated as any).description || parent.title || `Unit ${unit.unitNumber}`,
       };
       if (publishRequested) {
         const owner = await prisma.user.findUnique({ where: { id: parent.ownerId }, select: { fullName: true, email: true, phone: true } });
@@ -325,6 +234,8 @@ export async function POST(request: NextRequest) {
         prisma.listing.update({
           data: {
             status: publishRequested ? 'active' : 'draft',
+            title: merged.title,
+            description: merged.description,
             price: unitPrice,
             pricePeriod: merged.pricePeriod,
             listingType: merged.listingType,
@@ -338,6 +249,20 @@ export async function POST(request: NextRequest) {
             agencyFee: merged.agencyFee ?? null,
             stampDuty: merged.stampDuty ?? null,
             minimumStay: merged.minimumStay ?? null,
+            allowShortlet: Boolean(shortlet) || Boolean((validated as any).allowShortlet),
+            guestsCount: shortlet?.floor_plan?.guests_count ?? null,
+            bedsCount: shortlet?.floor_plan?.beds_count ?? null,
+            privacyType: shortlet?.privacy_type ?? null,
+            propertyStructure: shortlet?.property_structure ?? null,
+            bookingModel: shortlet?.booking_model ?? null,
+            weekendPricing: shortlet?.pricing?.weekend_pricing ?? null,
+            discounts: shortlet?.discounts ?? null,
+            highlights: shortlet?.highlights ?? null,
+            houseRules: shortlet?.house_rules ?? null,
+            safetyDisclosures: shortlet?.safety_disclosures ?? null,
+            kycCompliance: shortlet?.kyc_compliance ?? null,
+            amenities: shortlet?.amenities ?? (validated as any).amenities ?? null,
+            coordinates: shortlet?.location?.coordinates ?? null,
           },
           where: { id: parent.id },
         } as any),

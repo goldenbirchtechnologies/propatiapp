@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
-import { canEstateManagerAccessListing } from '@/lib/conversation-access';
+import { canEstateManagerAccessListing } from '@/lib/domains/messaging';
 import { hasAgentAccessToListing } from '@/lib/agent-access';
 import { prisma } from '@/lib/prisma';
 
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest, { params }: RouteProps) {
     contactId = booking.guestId;
   } else if (user.role === 'estate_manager') {
     for (const row of booking.listing.orgListings) {
-      if (await canEstateManagerAccessListing(user.id, row.orgId, booking.listing.id, booking.listing.propertyId)) {
+      if (await canEstateManagerAccessListing(user.id, row.orgId, booking.listing.id)) {
         organisationId = row.orgId;
         break;
       }
@@ -172,7 +172,7 @@ async function resolveHost(listing: {
     const managerUsers = await prisma.user.findMany({ where: { id: { in: candidateIds }, role: 'estate_manager' }, select: { id: true } });
     const managerIds = new Set(managerUsers.map((manager) => manager.id));
     for (const candidate of candidates) {
-      if (managerIds.has(candidate.userId) && await canEstateManagerAccessListing(candidate.userId, candidate.orgId, listing.id, listing.propertyId)) {
+      if (managerIds.has(candidate.userId) && await canEstateManagerAccessListing(candidate.userId, candidate.orgId, listing.id)) {
         return { userId: candidate.userId, orgId: candidate.orgId };
       }
     }

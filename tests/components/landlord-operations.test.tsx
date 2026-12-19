@@ -88,7 +88,9 @@ describe('Landlord agreements and operations', () => {
     const meters = renderToStaticMarkup(<Electricity role="landlord" />);
     expect(repairs).toContain('Loading records');
     expect(repairs).not.toContain('No maintenance requests');
-    expect(meters).toContain('Loading records');
+    expect(meters).toContain('role="status" aria-busy="true"');
+    expect(meters).toContain('Loading electricity workspace');
+    expect(meters).not.toContain('Portfolio electricity health');
     expect(meters).not.toContain('Not connected');
   });
 });

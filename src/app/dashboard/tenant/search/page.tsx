@@ -4,6 +4,7 @@ import TenantRailShell from '@/components/layout/TenantRailShell';
 import { TENANT_NAVIGATION } from '@/lib/navigation';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { prisma } from '@/lib/prisma';
+import { publicListingWhere } from '@/lib/public-listing';
 import MarketplacePage from '@/components/properties/MarketplacePage';
 
 export default async function TenantSearchPage() {
@@ -14,7 +15,7 @@ export default async function TenantSearchPage() {
   }
 
   const saved = await prisma.savedListing.findMany({
-    where: { userId: user.id },
+    where: { userId: user.id, listing: publicListingWhere },
     select: { listingId: true },
   });
 

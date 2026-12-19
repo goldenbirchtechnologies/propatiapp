@@ -3,9 +3,13 @@
 import { useStaticLabel } from '@/i18n/labels';
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
-import { useParams, usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { useUser } from '@clerk/nextjs';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { usePublicUser } from '@/hooks/usePublicSession';
+import { listingOrigin, listingPath, listingIntent } from '@/components/properties/discovery-links';
+import { isRecordId } from '@/lib/record-id';
+import { stayWindow } from '@/lib/domains/shortlets';
+import type { WorkspaceLinks } from '@/lib/portal-context';
 import {
   Bath,
   BedDouble,
@@ -25,19 +29,21 @@ import {
   Scale,
   Share2,
   Square,
-  Users,
   X,
 } from 'lucide-react';
 import { useToggleSaveListing } from '@/hooks/useListings';
 import { PropertyGallery } from '@/components/properties/PropertyGallery';
-import { AvailabilityCalendar } from '@/components/properties/AvailabilityCalendar';
+import { ShortletDetail, type HotelRoom, type StayListing } from './shortlet-detail';
+import { GuestControls, type StayQuote } from './shortlet-booking';
+import stayStyles from './shortlet-detail.module.css';
 import { getPublicListingActions, type PublicListingAction } from '@/lib/listing-actions';
 import { useCompareListings } from '@/hooks/useCompareListings';
 import styles from './listing-detail.module.css';
+import { RentalDetail } from './rental-detail';
+import type { RentalUnit } from './rental-pricing';
 import { ListingShareDialog } from './listing-share-dialog';
 
 type Listing = Record<string, any>;
-type StayQuote = { nights: number; totalPrice: number; basePrice: number };
 const money = (value: number) =>
   new Intl.NumberFormat('en-NG', {
     style: 'currency',
@@ -89,14 +95,21 @@ function Stat({
 }
 
 export default function ListingDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const session = usePublicUser();
+  // Clear forms and private links immediately when switching listings or accounts.
+  return <ListingDetail key={id + ':' + (session.user?.id ?? 'guest')} id={id} session={session} />;
+}
+
+function ListingDetail({ id, session }: { id: string; session: ReturnType<typeof usePublicUser> }) {
   const copyText = useTranslations();
   const localLabel = useStaticLabel();
   const regionTag = useLocale() + '-NG';
 
-  const { id } = useParams<{ id: string }>();
-  const pathname = usePathname();
+  const params = useSearchParams();
   const router = useRouter();
-  const { isSignedIn, user } = useUser();
+  const { isSignedIn, user, isLoaded } = session;
+  const resumed = useRef('');
   const [listing, setListing] = useState<Listing | null>(null);
   const [similar, setSimilar] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,8 +124,8 @@ export default function ListingDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
-  const [adults, setAdults] = useState('1');
-  const [children, setChildren] = useState('0');
+  const [adults, setAdults] = useState(1);
+  const [children, setChildren] = useState(0);
   const [guestName, setGuestName] = useState('');
   const [guestEmail] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
@@ -120,24 +133,19 @@ export default function ListingDetailPage() {
   const [moveInDate, setMoveInDate] = useState('');
   const [occupants, setOccupants] = useState('1');
   const [message, setMessage] = useState('');
+  const [rentalNote, setRentalNote] = useState('');
   const [inspectionDate, setInspectionDate] = useState('');
   const [inspectionTime, setInspectionTime] = useState('morning');
   const [inspectionType, setInspectionType] = useState('in_person');
-  const [quote, setQuote] = useState<StayQuote | null>(null);
-  const [quoteError, setQuoteError] = useState('');
-  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteResult, setQuoteResult] = useState<{ url: string; quote?: StayQuote; error?: string }>();
+  const [selectedRoomId, setSelectedRoomId] = useState('');
   const { save, unsave, isSaving, isUnsaving } = useToggleSaveListing();
   const compare = useCompareListings();
   const [compareNotice, setCompareNotice] = useState('');
   useEffect(() => {
-    if (!id) return;
+    if (!id || !isLoaded) return;
     let cancelled = false;
-    setLoading(true);
-    setError(false);
-    setSimilar([]);
-    setShowMore(false);
-    setFeedback('');
-    fetch(`/api/listings/${encodeURIComponent(id)}`)
+    fetch(`/api/listings/${encodeURIComponent(id)}`, { cache: 'no-store' })
       .then(async (r) => {
         if (!r.ok) throw new Error();
         return r.json();
@@ -145,6 +153,7 @@ export default function ListingDetailPage() {
       .then((payload) => {
         const data = payload?.data || payload?.listing || payload;
         if (cancelled) return;
+        if (data?.id !== id) throw new Error();
         setListing(data);
         setSaved(Boolean(data?.savedByCurrentUser));
         const q = new URLSearchParams({
@@ -172,89 +181,129 @@ export default function ListingDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
-  const images = useMemo(
+  }, [id, isLoaded]);
+  const listingImages = useMemo(
     () => (listing?.images || []).map(imageUrl).filter(Boolean) as string[],
     [listing],
   );
+  const hotelRooms = useMemo<HotelRoom[]>(() => {
+    if (listing?.propertyStructure !== 'hotel' || !Array.isArray(listing?.units)) return [];
+    return listing.units.map((unit: any) => ({
+      id: String(unit.id),
+      unitNumber: String(unit.unitNumber || unit.id),
+      name: unit.name || unit.unitCategory || undefined,
+      type: unit.type,
+      unitCategory: unit.unitCategory,
+      bedrooms: unit.bedrooms,
+      bathrooms: unit.bathrooms,
+      price: unit.rent == null ? undefined : Number(unit.rent),
+      images: Array.isArray(unit.images) ? unit.images.map(imageUrl).filter(Boolean) as string[] : [],
+    }));
+  }, [listing]);
+  const images = useMemo(
+    () => Array.from(new Set([...listingImages, ...hotelRooms.flatMap((room) => room.images || [])])),
+    [listingImages, hotelRooms],
+  );
   const type = listing?.listingType || 'rent';
+  const origin = useMemo(() => listingOrigin(type, params), [type, params]);
+  const workspace: WorkspaceLinks = isSignedIn ? listing?.workspaceLinks ?? {} : {};
   const isShortlet = type === 'short_let';
   const actions = getPublicListingActions(type);
   const broker = listing?.agent || listing?.owner;
   const brokerName = broker?.fullName || copyText('listingActions.listingRepresentative');
   const amenities = Array.isArray(listing?.amenities) ? listing.amenities : [];
   const primaryPrice = Number(listing?.price) || 0;
+  const selectedRoom = hotelRooms.find((room) => room.id === selectedRoomId);
+  const bookingPrice = selectedRoom?.price || primaryPrice;
   const pricePeriod = listing?.pricePeriod || (type === 'sale' ? 'total' : 'year');
   const priceSuffix = type === 'sale' || pricePeriod === 'total' ? '' : ` / ${pricePeriod}`;
-  const nights =
-    checkIn && checkOut
-      ? Math.max(
-          0,
-          Math.ceil(
-            (new Date(`${checkOut}T00:00:00`).getTime() -
-              new Date(`${checkIn}T00:00:00`).getTime()) /
-              86400000,
-          ),
-        )
-      : 0;
+  const quoteUrl = isShortlet && checkIn && checkOut
+    ? '/api/listings/' + encodeURIComponent(id) + '/availability?' +
+      new URLSearchParams({
+        checkIn,
+        checkOut,
+        guests: String(adults + children),
+        ...(selectedRoomId ? { unitId: selectedRoomId } : {}),
+      })
+    : '';
+  // Never offer a previous selection’s price while dates or the guest count are changing.
+  const currentQuote = quoteResult?.url === quoteUrl ? quoteResult : undefined;
+  const quote = currentQuote?.quote ?? null;
+  const quoteLoading = !!quoteUrl && !currentQuote;
   useEffect(() => {
-    if (!listing || !isShortlet || !checkIn || !checkOut) {
-      setQuote(null);
-      setQuoteError('');
-      return;
-    }
+    setQuoteResult(undefined);
+    if (!quoteUrl) return;
     const controller = new AbortController();
-    setQuoteLoading(true);
-    setQuote(null);
-    setQuoteError('');
-    const params = new URLSearchParams({
-      checkIn,
-      checkOut,
-      guests: String(Number(adults) + Number(children)),
-    });
-    fetch(`/api/listings/${listing.id}/availability?${params}`, { signal: controller.signal })
-      .then(async (response) => {
+    fetch(quoteUrl, { signal: controller.signal })
+      .then(async response => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || copyText('discovery.datesUnavailable'));
-        return result as StayQuote;
+        if (!controller.signal.aborted) setQuoteResult({ url: quoteUrl, quote: result });
       })
-      .then(setQuote)
-      .catch((cause) => {
-        if (cause.name !== 'AbortError') setQuoteError(cause.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setQuoteLoading(false);
+      .catch(cause => {
+        if (!controller.signal.aborted)
+          setQuoteResult({ url: quoteUrl, error: cause.message || copyText('discovery.datesUnavailable') });
       });
     return () => controller.abort();
-  }, [listing, isShortlet, checkIn, checkOut, adults, children, copyText]);
-  const selectDate = (value: string) => {
-    if (!checkIn || (checkIn && checkOut)) {
-      setCheckIn(value);
-      setCheckOut('');
-    } else if (value > checkIn) setCheckOut(value);
-    else {
-      setCheckIn(value);
-      setCheckOut('');
+  }, [quoteUrl, copyText]);
+  useEffect(() => {
+    if (listing?.id !== id || !isShortlet) return;
+    const start = params.get('checkIn') ?? '';
+    const end = params.get('checkOut') ?? '';
+    if (stayWindow(start, end).ok) {
+      setCheckIn(start);
+      setCheckOut(end);
     }
-  };
-  const startAuth = (action?: PublicListingAction) =>
-    router.push(
-      `/sign-in?redirect_url=${encodeURIComponent(action ? `${pathname}?intent=${action}` : pathname)}`,
-    );
-  const openWorkflow = async (action: PublicListingAction) => {
+    const guests = Number(params.get('guests'));
+    if (!Number.isInteger(guests) || guests < 1 || guests > 50) return;
+    const count = Number(params.get('children'));
+    const kids = Number.isInteger(count) && count >= 0 && count < guests ? count : 0;
+    setAdults(guests - kids);
+    setChildren(kids);
+  }, [id, listing?.id, isShortlet, params]);
+  useEffect(() => {
+    if (!hotelRooms.length) {
+      setSelectedRoomId('');
+      return;
+    }
+    setSelectedRoomId((current) => hotelRooms.some((room) => room.id === current) ? current : hotelRooms[0].id);
+  }, [hotelRooms]);
+  useEffect(() => {
+    const roomId = params.get('unitId');
+    if (roomId && hotelRooms.some((room) => room.id === roomId)) setSelectedRoomId(roomId);
+  }, [hotelRooms, params]);
+  const startAuth = useCallback((action?: PublicListingAction, draft?: string) => {
+    const next = new URLSearchParams(origin.context);
+    if (type === 'rent' && (action === 'inspection' || action === 'chat')) {
+      try {
+        sessionStorage.setItem('rental-note:' + id, draft ?? rentalNote);
+      } catch { /* Sign-in still works without browser storage. */ }
+    }
+    if (action) next.set('intent', action);
+    if (isShortlet && checkIn && checkOut) {
+      next.set('checkIn', checkIn);
+      next.set('checkOut', checkOut);
+      next.set('guests', String(adults + children));
+      next.set('children', String(children));
+      if (selectedRoomId) next.set('unitId', selectedRoomId);
+    }
+    router.push(`/sign-in?redirect_url=${encodeURIComponent(listingPath(id, next))}`);
+  }, [origin.context, type, rentalNote, isShortlet, checkIn, checkOut, adults, children, selectedRoomId, router, id]);
+  const openWorkflow = useCallback(async (action: PublicListingAction, draft?: string) => {
     setFeedback('');
-    if (!isSignedIn) return startAuth(action);
+    if (draft !== undefined) setRentalNote(draft);
+    if (!isSignedIn) return startAuth(action, draft);
     if (action === 'shortlet-booking' && !quote) {
       setFeedback(copyText('listingActions.chooseAvailableDatesAndGuestsFirst'));
       return;
     }
     if (action === 'rental-application') {
       try {
-        const response = await fetch('/api/users/me/tenant-profile');
+        const response = await fetch('/api/auth/me', { cache: 'no-store' });
         const result = await response.json();
         if (
           !response.ok ||
-          (result?.data?.profile?.role && result.data.profile.role !== 'tenant')
+          result?.user?.role !== 'tenant'
         ) {
           setFeedback(copyText('listingActions.onlyTenantAccountsCanApplyForRentalProperties'));
           return;
@@ -265,10 +314,36 @@ export default function ListingDetailPage() {
       }
     }
     setWorkflow(action);
-  };
+  }, [isSignedIn, startAuth, quote, copyText]);
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || loading || listing?.id !== id || error) return;
+    const intent = listingIntent(type, params.get('intent'));
+    if (!intent || resumed.current === id + ':' + intent) return;
+    if (intent === 'shortlet-booking' && !quote) return;
+    resumed.current = id + ':' + intent;
+    const next = new URLSearchParams(params);
+    next.delete('intent');
+    if (type === 'rent' && (intent === 'inspection' || intent === 'chat')) {
+      try {
+        const draft = sessionStorage.getItem('rental-note:' + id);
+        if (draft) setRentalNote(draft.slice(0, 1000));
+        sessionStorage.removeItem('rental-note:' + id);
+      } catch { /* The message can also be entered in the dialog. */ }
+    }
+    router.replace(listingPath(id, next), { scroll: false });
+    if (intent !== 'rental-application' || !workspace.application) void openWorkflow(intent);
+  }, [isLoaded, isSignedIn, loading, listing?.id, id, error, type, params, quote, router, workspace.application, openWorkflow]);
+  useEffect(() => {
+    if ((type !== 'rent' && type !== 'short_let') || workflow || reportOpen || (!feedback && !compareNotice)) return;
+    const timer = setTimeout(() => {
+      setCompareNotice('');
+      setFeedback('');
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [type, workflow, reportOpen, feedback, compareNotice]);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!listing || submitting) return;
+    if (!listing || submitting || (workflow === 'shortlet-booking' && !quote)) return;
     setSubmitting(true);
     setFeedback('');
     let bookingId: string | null = null;
@@ -295,6 +370,7 @@ export default function ListingDetailPage() {
             date: inspectionDate,
             timeSlot: inspectionTime,
             inspectionType,
+            notes: type === 'rent' ? rentalNote.trim() || undefined : undefined,
           }),
         });
       else if (workflow === 'chat' || workflow === 'purchase-enquiry') {
@@ -324,7 +400,7 @@ export default function ListingDetailPage() {
             content:
               workflow === 'purchase-enquiry'
                 ? `I would like to make an offer enquiry for ${listing.title}. ${message}`
-                : `I am interested in ${listing.title}. ${message}`,
+                : `I am interested in ${listing.title}. ${type === 'rent' ? rentalNote.trim() : message}`,
           }),
         });
       } else {
@@ -333,10 +409,11 @@ export default function ListingDetailPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             listingId: listing.id,
+              unitId: selectedRoomId || undefined,
             checkIn,
             checkOut,
-            adults: Number(adults),
-            children: Number(children),
+            adults,
+            children,
             guestName,
             guestPhone,
             guestEmail: email,
@@ -371,6 +448,11 @@ export default function ListingDetailPage() {
       const result = await response.json();
       if (!response.ok)
         throw new Error(result.error || copyText('discovery.couldNotCompleteThisRequest'));
+      if (workflow === 'rental-application' && result.data?.listingId === id && result.data.applicationUrl) {
+        setListing(current => current?.id === id ? {
+          ...current, workspaceLinks: { ...current.workspaceLinks, application: result.data.applicationUrl },
+        } : current);
+      }
       setFeedback(
         workflow === 'inspection'
           ? copyText('listingActions.inspectionRequestSubmittedTheRepresentativeWillConfirmTheSlot')
@@ -378,6 +460,7 @@ export default function ListingDetailPage() {
             ? copyText('listingActions.conversationStartedInYourInbox')
             : copyText('listingActions.applicationSubmittedForReview'),
       );
+      if (type === 'rent' && (workflow === 'chat' || workflow === 'inspection')) setRentalNote('');
       setWorkflow(null);
     } catch (err) {
       if (bookingId)
@@ -428,7 +511,7 @@ export default function ListingDetailPage() {
         <p className="text-lg font-semibold">
           {copyText('discovery.thisListingIsNoLongerAvailable')}
         </p>
-        <Link href="/listings" className="text-sm font-medium text-primary">
+        <Link href="/properties" className="text-sm font-medium text-primary">
           {copyText('discovery.backToListings')}
         </Link>
       </div>
@@ -446,16 +529,19 @@ export default function ListingDetailPage() {
     string,
     number,
   ][];
-  const listedCost = primaryPrice + charges.reduce((sum, [, value]) => sum + Number(value), 0);
   const coordinates =
     listing.coordinates && typeof listing.coordinates === 'object' ? listing.coordinates : null;
   const lat = Number(coordinates?.lat ?? coordinates?.latitude);
   const lng = Number(coordinates?.lng ?? coordinates?.longitude);
   const hasMap = Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0;
   const certified = listing.verification?.overallStatus === 'certified';
-  const location = [listing.address, listing.area, listing.city, listing.state]
+  const address = type === 'rent' || isShortlet
+    ? String(listing.address || '').split(',').map(part => part.trim())
+    : [listing.address];
+  const location = [...address, listing.area, listing.city, listing.state]
     .filter(Boolean)
-    .filter((value, index, values) => values.indexOf(value) === index)
+    .filter((value, index, values) =>
+      values.findIndex(other => other.toLowerCase() === value.toLowerCase()) === index)
     .join(', ');
   const listingLabel =
     type === 'sale'
@@ -463,6 +549,19 @@ export default function ListingDetailPage() {
       : type === 'rent'
         ? copyText('public.forRent')
         : sentence(type);
+  const isRent = type === 'rent';
+  const onSave = () => {
+    if (!isSignedIn) return startAuth();
+    if (!id || isSaving || isUnsaving) return;
+    const onError = () => setFeedback(copyText('discovery.saveFailed'));
+    if (saved) unsave(id, { onSuccess: () => setSaved(false), onError });
+    else save(id, { onSuccess: () => setSaved(true), onError });
+  };
+  const onReport = () => {
+    setFeedback('');
+    if (isSignedIn) setReportOpen(true);
+    else startAuth();
+  };
   const representative = (
     <div className="mt-5 flex items-center gap-3 border-t border-border pt-5">
       {broker?.avatarUrl ? (
@@ -488,74 +587,461 @@ export default function ListingDetailPage() {
       </div>
     </div>
   );
+  const workspaceNav = (
+    <>
+    {Object.keys(workspace).length > 0 && (
+      <nav aria-label={copyText('portals.workspace')} className="mb-5 flex flex-wrap items-center gap-3 rounded-xl bg-[var(--market-pill)] px-4 py-3 text-sm">
+        <strong>{copyText('portals.workspace')}</strong>
+        {(['property', 'agreement', 'application', 'reservation'] as const).map(key => workspace[key] && (
+          <Link key={key} href={workspace[key]} prefetch={false} className="inline-flex min-h-10 items-center gap-1 font-medium text-primary hover:underline">
+            {copyText(`portals.${key}`)} <ArrowUpRight size={16} aria-hidden />
+          </Link>
+        ))}
+      </nav>
+    )}
+    </>
+  );
+  const compareControls = (
+    <>
+      <button
+        type="button"
+        disabled={compare.ids.length >= compare.max && !compare.ids.includes(id)}
+        aria-pressed={compare.ids.includes(id)}
+        onClick={() => {
+          const selected = compare.ids.includes(id);
+          if (compare.toggle(id))
+            setCompareNotice(
+              copyText(
+                selected
+                  ? 'listingActions.removedFromComparison'
+                  : 'listingActions.addedToComparison',
+              ),
+            );
+          else
+            setCompareNotice(
+              copyText('propertyTools.comparisonLimit', { max: compare.max }),
+            );
+        }}
+        className="inline-flex items-center gap-2 text-sm font-medium text-primary disabled:opacity-50"
+      >
+        <Scale className="h-4 w-4" aria-hidden="true" />
+        {copyText(
+          compare.ids.includes(id)
+            ? 'discovery.removeFromComparison'
+            : 'discovery.addToCompare',
+        )}
+      </button>
+      {compare.ids.length > 0 && (
+        <Link
+          href={compare.href}
+          className="text-sm font-medium text-primary hover:underline"
+        >
+          {copyText('discovery.viewComparison')}
+          {compare.ids.length}/{compare.max})
+        </Link>
+      )}
+    </>
+  );
+  const selection = {
+    checkIn, checkOut, adults, children,
+    capacity: Number(listing.guestsCount) || 20,
+    onAdults: setAdults,
+    onChildren: setChildren,
+    onDates: (start: string, end: string) => {
+      setCheckIn(start);
+      setCheckOut(end);
+    },
+  };
+  const overviewSections = (
+    <>
+      {listing.verification && listing.verification.overallStatus !== 'not_started' && (
+        <article id={isShortlet ? 'stay-verification' : undefined}
+          className={isShortlet ? stayStyles.verification : 'mb-8 rounded-3xl bg-muted p-5 sm:p-6'}>
+          <div className="flex items-start gap-4">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card text-primary">
+              <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-semibold text-primary">
+                {copyText(isShortlet ? 'navigation.verification' : 'public.knowWhatYouReMovingInto')}
+              </h2>
+              <p className="mt-1 text-sm leading-[22px] text-muted-foreground">
+                {copyText(
+                  certified
+                    ? 'discovery.propatiboxCertificationCompletedTheRecordedChecksBelow'
+                    : 'discovery.verificationIsInProgressThisPropertyIsNotYet',
+                )}
+              </p>
+              <Link
+                href="/verification"
+                className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+              >
+                {copyText('navigation.howVerificationWorks')}
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+          <details className="mt-4 border-t border-border pt-3">
+            <summary className="cursor-pointer text-sm font-medium text-primary">
+              {copyText('navigation.verification')}
+            </summary>
+            <dl className="mt-3 grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
+              {[
+                [copyText('discovery.identityReview'), listing.verification.l2Status],
+                [copyText('discovery.titleReview'), listing.verification.l1Status],
+                [copyText('discovery.physicalInspection'), listing.verification.l4Status],
+                [copyText('discovery.finalCertification'), listing.verification.l5Status],
+              ].map(([label, status]) => (
+                <div key={label} className="flex justify-between gap-3 py-1">
+                  <dt>{label}</dt>
+                  <dd className="font-medium">
+                    {status === 'approved'
+                      ? copyText('common.approved')
+                      : status === 'rejected'
+                        ? copyText('discovery.notApproved')
+                        : copyText('common.pending')}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {listing.verification.reviewedAt && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                {copyText('discovery.reviewed')}{' '}
+                {new Date(listing.verification.reviewedAt).toLocaleDateString(regionTag)}
+              </p>
+            )}
+          </details>
+        </article>
+      )}
+      <Section id={isRent ? 'rental-about' : undefined}>
+        <h2 className="text-xl font-semibold">{copyText(isRent ? 'rentalDetail.special' : isShortlet ? 'stayDetail.about' : 'discovery.aboutThisProperty')}</h2>
+        {listing.description ? (
+          <>
+            <p className="mt-4 max-w-prose whitespace-pre-line text-pretty text-base leading-7 text-muted-foreground">
+              {shownDescription}
+              {!showMore && String(listing.description).length > 420 ? '…' : ''}
+            </p>
+            {String(listing.description).length > 420 && (
+              <button
+                type="button"
+                aria-expanded={showMore}
+                onClick={() => setShowMore(!showMore)}
+                className="mt-3 text-sm font-semibold text-primary hover:underline"
+              >
+                {copyText(showMore ? 'discovery.showLess' : 'discovery.showMore')}
+              </button>
+            )}
+          </>
+        ) : (
+          <p className="mt-4 text-sm text-muted-foreground">
+            {copyText('discovery.theOwnerHasNotAddedADescriptionForThis')}
+          </p>
+        )}
+      </Section>
+    </>
+  );
+  const detailSections = (
+    <>
+      {!isShortlet && (amenities.length > 0 || isRent) && (
+        <Section id={isRent ? 'rental-features' : undefined}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold">
+              {copyText(isRent ? 'rentalDetail.features' : 'listingDetail.featuresAndUtilities')}
+            </h2>
+            {amenities.length > 6 && (
+              <button
+                type="button"
+                onClick={() => setShowAmenities(true)}
+                className="text-sm font-semibold text-primary hover:underline"
+              >
+                {copyText('discovery.showAllAmenities')}
+              </button>
+            )}
+          </div>
+          {isRent && (
+            <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {listing.propertyType && <li>{sentence(listing.propertyType)}</li>}
+              {!!listing.minimumStay && <li>{copyText('discovery.minimumTenancy')} · {copyText('common.monthsCount', { count: listing.minimumStay })}</li>}
+              {listing.furnished && <li>{copyText('common.furnished')}</li>}
+            </ul>
+          )}
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {amenities.slice(0, 6).map((amenity: string) => {
+              const Icon = /power|electric|inverter|generator/i.test(amenity)
+                ? Zap
+                : /water|borehole/i.test(amenity)
+                  ? Droplets
+                  : /security|cctv|gate/i.test(amenity)
+                    ? ShieldCheck
+                    : /wifi|internet|fibre/i.test(amenity)
+                      ? Wifi
+                      : Check;
+              return (
+                <div
+                  key={amenity}
+                  className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 text-sm"
+                >
+                  <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                  {sentence(amenity)}
+                </div>
+              );
+            })}
+          </div>
+        </Section>
+      )}
+      {Array.isArray(listing.documents) && listing.documents.length > 0 && (
+        <Section>
+          <h2 className="text-xl font-semibold">
+            {copyText('propertyTools.propertyDocuments')}
+          </h2>
+          <ul className="mt-4 space-y-2">
+            {listing.documents.map((document: Listing) => (
+              <li key={document.id}>
+                <a
+                  href={document.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-semibold text-primary hover:underline"
+                >
+                  {document.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      <Section id={isRent ? 'rental-location' : undefined}>
+        <h2 className="text-xl font-semibold">{copyText(isRent ? 'rentalDetail.neighbourhood' : isShortlet ? 'stayDetail.where' : 'common.location')}</h2>
+        <p className="mt-3 text-sm text-muted-foreground">{location}</p>
+        {hasMap && (
+          <iframe
+            title={copyText('propertyTools.mapOfValue', { value: listing.title })}
+            loading="lazy"
+            className={isShortlet ? stayStyles.map : "mt-4 h-64 w-full rounded-2xl border border-border"}
+            src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.012}%2C${lat - 0.012}%2C${lng + 0.012}%2C${lat + 0.012}&layer=mapnik&marker=${lat}%2C${lng}`}
+          />
+        )}
+      </Section>
+      <Section id={isRent ? 'rental-info' : undefined}>
+        <h2 className="text-xl font-semibold">{copyText('discovery.listingInformation')}</h2>
+        <dl className={isShortlet ? 'mt-4 grid gap-4 text-sm sm:grid-cols-3' : 'mt-4 grid gap-4 text-sm sm:grid-cols-2'}>
+          <div>
+            <dt className="text-muted-foreground">{copyText('discovery.listingID')}</dt>
+            <dd className="break-all font-medium">{listing.id}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">{copyText('common.listed')}</dt>
+            <dd className="font-medium">
+              {new Date(listing.publishedAt || listing.createdAt).toLocaleDateString(
+                regionTag,
+              )}
+            </dd>
+          </div>
+          {listing.updatedAt && (
+            <div>
+              <dt className="text-muted-foreground">{copyText('common.updated')}</dt>
+              <dd className="font-medium">
+                {new Date(listing.updatedAt).toLocaleDateString(regionTag)}
+              </dd>
+            </div>
+          )}
+        </dl>
+        <div className="mt-5 flex flex-wrap items-center gap-4">
+          {!isRent && compareControls}
+          <button
+            type="button"
+            onClick={onReport}
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <Flag className="h-4 w-4" aria-hidden="true" />
+            {copyText('propertyTools.reportListing')}
+          </button>
+        </div>
+        {!isRent && compareNotice && (
+          <p role="status" className="mt-3 text-xs text-muted-foreground">
+            {compareNotice}
+          </p>
+        )}
+      </Section>
+      {similar.length > 0 && (
+        <Section>
+          <h2 className="text-xl font-semibold">
+            {copyText(
+              isShortlet ? 'propertyTools.similarStays' : 'propertyTools.similarProperties',
+              { area: listing.area || copyText('discovery.thisArea') },
+            )}
+          </h2>
+          <div className={isShortlet ? stayStyles.similar : "mt-5 grid gap-5 sm:grid-cols-2"}>
+            {similar.map((item: Listing) => (
+              <Link
+                key={item.id}
+                href={listingPath(item.id, origin.context)}
+                className="group overflow-hidden rounded-xl border border-border/80 bg-card transition-colors hover:border-primary/50"
+              >
+                <div className="aspect-[4/3] overflow-hidden bg-muted">
+                  {imageUrl(item.images?.[0]) || item.coverImage ? (
+                    <img
+                      src={imageUrl(item.images?.[0]) || item.coverImage}
+                      alt={item.title}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <div className="grid h-full place-items-center text-sm text-muted-foreground">
+                      {copyText('discovery.photosPending')}
+                    </div>
+                  )}
+                </div>
+                <div className="p-4">
+                  <p className="line-clamp-1 text-sm font-semibold">{item.title}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {[item.area, item.state].filter(Boolean).join(', ')}
+                  </p>
+                  <p className="mt-3 text-sm font-semibold">
+                    {money(Number(item.price) || 0)}{' '}
+                    <span className="font-normal text-muted-foreground">
+                      {item.listingType === 'short_let'
+                        ? copyText('stayDetail.night')
+                        : item.listingType === 'rent'
+                          ? `/ ${item.pricePeriod || 'year'}`
+                          : ''}
+                    </span>
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
+    </>
+  );
+  const listingHeader = (
+    <>
+      <div className={isShortlet ? stayStyles.heading : "mb-6 flex flex-wrap items-center justify-between gap-4 sm:mb-8"}>
+        <nav
+          aria-label={copyText('workspace.breadcrumb')}
+          className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground"
+        >
+          <Link href={origin.href} className="hover:text-primary">
+            {origin.context.size ? copyText('portals.searchBack') : isShortlet ? copyText('navigation.shortlets') : origin.portal?.label ?? copyText('navigation.allProperties')}
+          </Link>
+          {listing.state && (
+            <>
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <Link
+                href={`${origin.portal?.entryPath ?? '/properties'}?${new URLSearchParams({ location: listing.state })}`}
+                className="hover:text-primary"
+              >
+                {listing.state}
+              </Link>
+            </>
+          )}
+          {listing.area && (
+            <>
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <span aria-current="page" className="text-foreground">
+                {listing.area}
+              </span>
+            </>
+          )}
+        </nav>
+        {isShortlet && <h1>{listing.title}</h1>}
+        <div className="flex items-center gap-3">
+          <ListingShareDialog
+            key={listing.id}
+            listingId={listing.id}
+            title={listing.title}
+            location={[listing.area, listing.state].filter(Boolean).join(', ')}
+            price={isShortlet ? copyText('staySearch.nightly', { amount: money(primaryPrice) }) : `${money(primaryPrice)}${priceSuffix}`}
+            image={images.find((url) => !/\.(mp4|webm|mov)(?:\?|$)/i.test(url))}
+          >
+            <button type="button" className={isShortlet ? stayStyles.utility : styles.utility}>
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+              {copyText('common.share')}
+            </button>
+          </ListingShareDialog>
+          <button
+            type="button"
+            disabled={isSaving || isUnsaving}
+            aria-pressed={saved}
+            onClick={onSave}
+            className={isShortlet ? stayStyles.utility : styles.utility}
+          >
+            <Heart
+              className="h-4 w-4"
+              aria-hidden="true"
+              fill={saved ? 'currentColor' : 'none'}
+            />
+            {saved ? copyText('common.saved') : copyText(isShortlet ? 'common.save' : 'discovery.saveProperty')}
+          </button>
+        </div>
+      </div>
+      {workspaceNav}
+    </>
+  );
+  const listingSections = <>{overviewSections}{detailSections}</>;
   return (
     <div
-      className={`listing-detail-page ${styles.page} min-h-screen bg-[var(--market-canvas)] pb-12 pt-6 text-foreground sm:pt-8`}
+      className={`listing-detail-page ${styles.page} ${isShortlet
+        ? stayStyles.page
+        : isRent ? '' : 'min-h-screen bg-[var(--market-canvas)] pb-12 pt-6 text-foreground sm:pt-8'}`}
     >
+      {isShortlet ? (
+        <ShortletDetail
+          listing={{ ...(listing as StayListing), hotelRooms }}
+          header={listingHeader}
+          images={images}
+          overviewImages={listingImages}
+          certified={certified}
+          host={broker}
+          hostRole={listing.agent ? copyText('discovery.listingAgent') : copyText('common.propertyOwner')}
+          onMessage={() => openWorkflow('chat')}
+          onSignIn={isSignedIn ? undefined : () => startAuth()}
+          amenities={amenities}
+          onAmenities={() => setShowAmenities(true)}
+          selection={selection}
+          price={bookingPrice}
+          quote={quote}
+          loading={quoteLoading}
+          error={currentQuote?.error ?? ''}
+          onBook={() => openWorkflow(actions.primary.action)}
+          feedback={workflow || reportOpen ? '' : feedback || compareNotice}
+          selectedRoomId={selectedRoomId}
+          onRoomSelect={(room) => {
+            setSelectedRoomId(room.id);
+            setFeedback('');
+            document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }}
+          more={detailSections}
+        >
+          {overviewSections}
+        </ShortletDetail>
+      ) : isRent ? (
+        <RentalDetail
+          listing={listing as RentalUnit}
+          images={images}
+          location={location}
+          origin={origin}
+          certified={certified}
+          broker={broker}
+          charges={charges}
+          saved={saved}
+          saving={isSaving || isUnsaving}
+          onSave={onSave}
+          onReport={onReport}
+          compare={compareControls}
+          application={workspace.application}
+          workspace={workspaceNav}
+          contactName={user?.fullName || user?.primaryEmailAddress?.emailAddress}
+          note={rentalNote}
+          onNote={setRentalNote}
+          onAction={openWorkflow}
+          feedback={workflow || reportOpen ? '' : feedback || compareNotice}
+        >
+          {listingSections}
+        </RentalDetail>
+      ) : (
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-10">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 sm:mb-8">
-          <nav
-            aria-label={copyText('workspace.breadcrumb')}
-            className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground"
-          >
-            <Link href="/properties" className="hover:text-primary">
-              {copyText('navigation.allProperties')}
-            </Link>
-            {listing.state && (
-              <>
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                <Link
-                  href={`/properties?${new URLSearchParams({ state: listing.state })}`}
-                  className="hover:text-primary"
-                >
-                  {listing.state}
-                </Link>
-              </>
-            )}
-            {listing.area && (
-              <>
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                <span aria-current="page" className="text-foreground">
-                  {listing.area}
-                </span>
-              </>
-            )}
-          </nav>
-          <div className="flex items-center gap-3">
-            <ListingShareDialog
-              key={listing.id}
-              listingId={listing.id}
-              title={listing.title}
-              location={[listing.area, listing.state].filter(Boolean).join(', ')}
-              price={`${money(primaryPrice)}${priceSuffix}`}
-              image={images.find((url) => !/\.(mp4|webm|mov)(?:\?|$)/i.test(url))}
-            >
-              <button type="button" className={styles.utility}>
-                <Share2 className="h-4 w-4" aria-hidden="true" />
-                {copyText('common.share')}
-              </button>
-            </ListingShareDialog>
-            <button
-              type="button"
-              disabled={isSaving || isUnsaving}
-              aria-pressed={saved}
-              onClick={() => {
-                if (!isSignedIn) return startAuth();
-                if (!id || isSaving || isUnsaving) return;
-                if (saved) unsave(id, { onSuccess: () => setSaved(false) });
-                else save(id, { onSuccess: () => setSaved(true) });
-              }}
-              className={styles.utility}
-            >
-              <Heart
-                className="h-4 w-4"
-                aria-hidden="true"
-                fill={saved ? 'currentColor' : 'none'}
-              />
-              {saved ? copyText('common.saved') : copyText('discovery.saveProperty')}
-            </button>
-          </div>
-        </div>
+        {listingHeader}
         <PropertyGallery images={images} title={listing.title} verified={certified} />
         <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="min-w-0">
@@ -590,37 +1076,21 @@ export default function ListingDetailPage() {
                     value={listing.bathrooms ?? ''}
                   />
                 )}
-                {isShortlet ? (
+                <Stat
+                  icon={Square}
+                  label={
+                    listing.propertyType === 'land'
+                      ? copyText('discovery.landSize')
+                      : copyText('discovery.floorArea')
+                  }
+                  value={listing.sizeSqm ? `${Number(listing.sizeSqm).toLocaleString()} m²` : ''}
+                />
+                {listing.propertyType !== 'land' && (
                   <Stat
-                    icon={Users}
-                    label={copyText('navigation.guests')}
-                    value={listing.guestsCount || ''}
+                    icon={Car}
+                    label={copyText('common.parking')}
+                    value={listing.parkingSpaces || ''}
                   />
-                ) : (
-                  <Stat
-                    icon={Square}
-                    label={
-                      listing.propertyType === 'land'
-                        ? copyText('discovery.landSize')
-                        : copyText('discovery.floorArea')
-                    }
-                    value={listing.sizeSqm ? `${Number(listing.sizeSqm).toLocaleString()} m²` : ''}
-                  />
-                )}
-                {isShortlet ? (
-                  <Stat
-                    icon={BedDouble}
-                    label={copyText('common.beds')}
-                    value={listing.bedsCount || ''}
-                  />
-                ) : (
-                  listing.propertyType !== 'land' && (
-                    <Stat
-                      icon={Car}
-                      label={copyText('common.parking')}
-                      value={listing.parkingSpaces || ''}
-                    />
-                  )
                 )}
               </div>
               <a
@@ -628,652 +1098,116 @@ export default function ListingDetailPage() {
                 className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary lg:hidden"
               >
                 <CalendarDays className="h-4 w-4" />
-                {copyText(
-                  isShortlet ? 'discovery.checkAvailabilityAndPrice' : 'common.scheduleInspection',
-                )}
+                {copyText('common.scheduleInspection')}
               </a>
             </section>
-            {listing.verification && listing.verification.overallStatus !== 'not_started' && (
-              <article className="mb-8 rounded-3xl bg-muted p-5 sm:p-6">
-                <div className="flex items-start gap-4">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card text-primary">
-                    <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h2 className="font-semibold text-primary">
-                      {copyText('public.knowWhatYouReMovingInto')}
-                    </h2>
-                    <p className="mt-1 text-sm leading-[22px] text-muted-foreground">
-                      {copyText(
-                        certified
-                          ? 'discovery.propatiboxCertificationCompletedTheRecordedChecksBelow'
-                          : 'discovery.verificationIsInProgressThisPropertyIsNotYet',
-                      )}
-                    </p>
-                    <Link
-                      href="/verification"
-                      className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
-                    >
-                      {copyText('navigation.howVerificationWorks')}
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-                <details className="mt-4 border-t border-border pt-3">
-                  <summary className="cursor-pointer text-sm font-medium text-primary">
-                    {copyText('navigation.verification')}
-                  </summary>
-                  <dl className="mt-3 grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
-                    {[
-                      [copyText('discovery.identityReview'), listing.verification.l2Status],
-                      [copyText('discovery.titleReview'), listing.verification.l1Status],
-                      [copyText('discovery.physicalInspection'), listing.verification.l4Status],
-                      [copyText('discovery.finalCertification'), listing.verification.l5Status],
-                    ].map(([label, status]) => (
-                      <div key={label} className="flex justify-between gap-3 py-1">
-                        <dt>{label}</dt>
-                        <dd className="font-medium">
-                          {status === 'approved'
-                            ? copyText('common.approved')
-                            : status === 'rejected'
-                              ? copyText('discovery.notApproved')
-                              : copyText('common.pending')}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {listing.verification.reviewedAt && (
-                    <p className="mt-3 text-xs text-muted-foreground">
-                      {copyText('discovery.reviewed')}{' '}
-                      {new Date(listing.verification.reviewedAt).toLocaleDateString(regionTag)}
-                    </p>
-                  )}
-                </details>
-              </article>
-            )}
-            <Section>
-              <h2 className="text-xl font-semibold">{copyText('discovery.aboutThisProperty')}</h2>
-              {listing.description ? (
-                <>
-                  <p className="mt-4 max-w-prose whitespace-pre-line text-pretty text-base leading-7 text-muted-foreground">
-                    {shownDescription}
-                    {!showMore && String(listing.description).length > 420 ? '…' : ''}
-                  </p>
-                  {String(listing.description).length > 420 && (
-                    <button
-                      type="button"
-                      aria-expanded={showMore}
-                      onClick={() => setShowMore(!showMore)}
-                      className="mt-3 text-sm font-semibold text-primary hover:underline"
-                    >
-                      {copyText(showMore ? 'discovery.showLess' : 'discovery.showMore')}
-                    </button>
-                  )}
-                </>
-              ) : (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  {copyText('discovery.theOwnerHasNotAddedADescriptionForThis')}
-                </p>
-              )}
-            </Section>
-            {amenities.length > 0 && (
-              <Section>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-xl font-semibold">
-                    {copyText('listingDetail.featuresAndUtilities')}
-                  </h2>
-                  {amenities.length > 6 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAmenities(true)}
-                      className="text-sm font-semibold text-primary hover:underline"
-                    >
-                      {copyText('discovery.showAllAmenities')}
-                    </button>
-                  )}
-                </div>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  {amenities.slice(0, 6).map((amenity: string) => {
-                    const Icon = /power|electric|inverter|generator/i.test(amenity)
-                      ? Zap
-                      : /water|borehole/i.test(amenity)
-                        ? Droplets
-                        : /security|cctv|gate/i.test(amenity)
-                          ? ShieldCheck
-                          : /wifi|internet|fibre/i.test(amenity)
-                            ? Wifi
-                            : Check;
-                    return (
-                      <div
-                        key={amenity}
-                        className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 text-sm"
-                      >
-                        <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                        {sentence(amenity)}
-                      </div>
-                    );
-                  })}
-                </div>
-              </Section>
-            )}
-            {type === 'rent' && (
-              <Section>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-xl font-semibold">
-                    {copyText('listingDetail.moveInBreakdown')}
-                  </h2>
-                  <span className="text-xs text-muted-foreground">
+            {listingSections}
+          </div>
+          <aside
+            id="booking"
+            className="scroll-mt-24 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
+          >
+            <div className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+              <div className="border-b border-border pb-4">
+                <div className="flex flex-wrap items-baseline gap-1.5">
+                  <span className="text-2xl font-semibold tracking-tight tabular-nums">
                     {money(primaryPrice)}
-                    {priceSuffix}
                   </span>
+                  <span className="text-sm text-muted-foreground">{priceSuffix}</span>
                 </div>
-                <dl
-                  className={`${styles.costs} mt-5 overflow-hidden rounded-3xl border border-border bg-card text-sm`}
-                >
-                  <div>
-                    <dt>{copyText('navigation.rent')}</dt>
-                    <dd>{money(primaryPrice)}</dd>
-                  </div>
-                  {charges.map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{money(Number(value))}</dd>
-                    </div>
-                  ))}
-                  <div>
-                    <dt>{copyText('discovery.totalOfListedCosts')}</dt>
-                    <dd>{money(listedCost)}</dd>
-                  </div>
-                </dl>
-                <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                  {copyText('propertyTools.confirmAnyOtherChargesAndPaymentTermsWithThe')}
-                </p>
-                {(listing.minimumStay || listing.furnished) && (
-                  <div className="mt-5 flex flex-wrap gap-6 text-sm">
-                    {listing.minimumStay && (
-                      <p>
-                        <span className="text-muted-foreground">
-                          {copyText('discovery.minimumTenancy')}
-                        </span>
-                        <br />
-                        <strong>
-                          {copyText('common.monthsCount', { count: listing.minimumStay })}
-                        </strong>
-                      </p>
-                    )}
-                    {listing.furnished && (
-                      <p>
-                        <span className="text-muted-foreground">
-                          {copyText('common.furnishing')}
-                        </span>
-                        <br />
-                        <strong>{copyText('common.furnished')}</strong>
-                      </p>
-                    )}
-                  </div>
-                )}
-              </Section>
-            )}
-            {Array.isArray(listing.documents) && listing.documents.length > 0 && (
-              <Section>
-                <h2 className="text-xl font-semibold">
-                  {copyText('propertyTools.propertyDocuments')}
-                </h2>
-                <ul className="mt-4 space-y-2">
-                  {listing.documents.map((document: Listing) => (
-                    <li key={document.id}>
-                      <a
-                        href={document.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-semibold text-primary hover:underline"
-                      >
-                        {document.name}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </Section>
-            )}
-            <Section>
-              <h2 className="text-xl font-semibold">{copyText('common.location')}</h2>
-              <p className="mt-3 text-sm text-muted-foreground">{location}</p>
-              {hasMap && (
-                <iframe
-                  title={copyText('propertyTools.mapOfValue', { value: listing.title })}
-                  loading="lazy"
-                  className="mt-4 h-64 w-full rounded-2xl border border-border"
-                  src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.012}%2C${lat - 0.012}%2C${lng + 0.012}%2C${lat + 0.012}&layer=mapnik&marker=${lat}%2C${lng}`}
-                />
-              )}
-            </Section>
-            <Section>
-              <h2 className="text-xl font-semibold">{copyText('discovery.listingInformation')}</h2>
-              <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-muted-foreground">{copyText('discovery.listingID')}</dt>
-                  <dd className="break-all font-medium">{listing.id}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">{copyText('common.listed')}</dt>
-                  <dd className="font-medium">
-                    {new Date(listing.publishedAt || listing.createdAt).toLocaleDateString(
-                      regionTag,
-                    )}
-                  </dd>
-                </div>
-                {listing.updatedAt && (
-                  <div>
-                    <dt className="text-muted-foreground">{copyText('common.updated')}</dt>
-                    <dd className="font-medium">
-                      {new Date(listing.updatedAt).toLocaleDateString(regionTag)}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-              <div className="mt-5 flex flex-wrap items-center gap-4">
-                <button
-                  type="button"
-                  disabled={compare.ids.length >= compare.max && !compare.ids.includes(id)}
-                  aria-pressed={compare.ids.includes(id)}
-                  onClick={() => {
-                    const selected = compare.ids.includes(id);
-                    if (compare.toggle(id))
-                      setCompareNotice(
-                        copyText(
-                          selected
-                            ? 'listingActions.removedFromComparison'
-                            : 'listingActions.addedToComparison',
-                        ),
-                      );
-                    else
-                      setCompareNotice(
-                        copyText('propertyTools.comparisonLimit', { max: compare.max }),
-                      );
-                  }}
-                  className="inline-flex items-center gap-2 text-sm font-medium text-primary disabled:opacity-50"
-                >
-                  <Scale className="h-4 w-4" aria-hidden="true" />
-                  {copyText(
-                    compare.ids.includes(id)
-                      ? 'discovery.removeFromComparison'
-                      : 'discovery.addToCompare',
-                  )}
-                </button>
-                {compare.ids.length > 0 && (
-                  <Link
-                    href={compare.href}
-                    className="text-sm font-medium text-primary hover:underline"
-                  >
-                    {copyText('discovery.viewComparison')}
-                    {compare.ids.length}/{compare.max})
+                {type === 'sale' && isRecordId(listing.id) && (
+                  <Link href={`/mortgage-calculator?listingId=${listing.id}`} prefetch={false}
+                    className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline">
+                    {copyText('portals.estimate')} <ArrowUpRight size={16} aria-hidden />
                   </Link>
                 )}
-                <button
-                  type="button"
-                  onClick={() => (isSignedIn ? setReportOpen(true) : startAuth())}
-                  className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-                >
-                  <Flag className="h-4 w-4" aria-hidden="true" />
-                  {copyText('propertyTools.reportListing')}
-                </button>
+                {listing.availableFrom && (
+                  <p className="mt-2 text-[13px] font-medium text-primary">
+                    {copyText('discovery.availableFrom2')}{' '}
+                    {new Date(listing.availableFrom).toLocaleDateString(regionTag, {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </p>
+                )}
               </div>
-              {compareNotice && (
-                <p role="status" className="mt-3 text-xs text-muted-foreground">
-                  {compareNotice}
-                </p>
-              )}
-            </Section>
-            {isShortlet && (
-              <Section>
-                <h2 className="text-xl font-semibold">
-                  {copyText('discovery.sleepingArrangements')}
-                </h2>
-                <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm text-muted-foreground">
-                  {listing.guestsCount && (
-                    <p>
-                      {copyText('discovery.upTo')}{' '}
-                      <strong className="text-foreground">
-                        {listing.guestsCount} {listing.guestsCount === 1 ? 'guest' : 'guests'}
-                      </strong>
-                    </p>
-                  )}
-                  {listing.bedrooms !== null && (
-                    <p>
-                      <strong className="text-foreground">{listing.bedrooms}</strong>{' '}
-                      {listing.bedrooms === 1 ? 'bedroom' : 'bedrooms'}
-                    </p>
-                  )}
-                  {listing.bedsCount && (
-                    <p>
-                      <strong className="text-foreground">{listing.bedsCount}</strong>{' '}
-                      {listing.bedsCount === 1 ? 'bed' : 'beds'}
-                    </p>
-                  )}
-                </div>
-              </Section>
-            )}
-            {isShortlet && (
-              <Section>
-                <h2 className="text-xl font-semibold">{copyText('navigation.availability')}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {copyText('propertyTools.chooseDatesToSeeTheStayTotalUnavailableDates')}
-                </p>
-                <div className="mt-5 max-w-md">
-                  <AvailabilityCalendar
-                    listingId={listing.id}
-                    selectedIn={checkIn}
-                    selectedOut={checkOut}
-                    minimumStay={listing.minimumStay}
-                    onSelect={selectDate}
-                  />
-                </div>
-              </Section>
-            )}
-            {isShortlet && (listing.houseRules || listing.safetyDisclosures) && (
-              <Section>
-                <h2 className="text-xl font-semibold">{copyText('discovery.thingsToKnow')}</h2>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  {listing.houseRules && (
-                    <div>
-                      <h3 className="font-medium">{copyText('discovery.houseRules')}</h3>
-                      <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
-                        {typeof listing.houseRules === 'string'
-                          ? listing.houseRules
-                          : Object.values(listing.houseRules).join('\n')}
-                      </p>
-                    </div>
-                  )}
-                  {listing.safetyDisclosures && (
-                    <div>
-                      <h3 className="font-medium">{copyText('discovery.safetyInformation')}</h3>
-                      <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
-                        {typeof listing.safetyDisclosures === 'string'
-                          ? listing.safetyDisclosures
-                          : Object.values(listing.safetyDisclosures).join('\n')}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </Section>
-            )}
-            {similar.length > 0 && (
-              <Section>
-                <h2 className="text-xl font-semibold">
-                  {copyText(
-                    isShortlet ? 'propertyTools.similarStays' : 'propertyTools.similarProperties',
-                    { area: listing.area || copyText('discovery.thisArea') },
-                  )}
-                </h2>
-                <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                  {similar.map((item: Listing) => (
-                    <Link
-                      key={item.id}
-                      href={`/listings/${item.id}`}
-                      className="group overflow-hidden rounded-xl border border-border/80 bg-card transition-colors hover:border-primary/50"
-                    >
-                      <div className="aspect-[4/3] overflow-hidden bg-muted">
-                        {imageUrl(item.images?.[0]) || item.coverImage ? (
-                          <img
-                            src={imageUrl(item.images?.[0]) || item.coverImage}
-                            alt={item.title}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                          />
-                        ) : (
-                          <div className="grid h-full place-items-center text-sm text-muted-foreground">
-                            {copyText('discovery.photosPending')}
-                          </div>
-                        )}
-                      </div>
-                      <div className="p-4">
-                        <p className="line-clamp-1 text-sm font-semibold">{item.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {[item.area, item.state].filter(Boolean).join(', ')}
-                        </p>
-                        <p className="mt-3 text-sm font-semibold">
-                          {money(Number(item.price) || 0)}{' '}
-                          <span className="font-normal text-muted-foreground">
-                            {item.listingType === 'short_let'
-                              ? '/ night'
-                              : item.listingType === 'rent'
-                                ? `/ ${item.pricePeriod || 'year'}`
-                                : ''}
-                          </span>
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </Section>
-            )}
-          </div>
-          {isShortlet ? (
-            <aside
-              id="booking"
-              className="scroll-mt-24 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
-            >
-              <div className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
-                <div className="flex items-baseline justify-between gap-3">
-                  <div>
-                    <span className="text-2xl font-semibold tracking-tight">
-                      {money(primaryPrice)}
-                    </span>
-                    <span className="text-sm text-muted-foreground"> / night</span>
-                  </div>
-                  {listing.furnished && (
-                    <span className="text-xs text-muted-foreground">
-                      {copyText('common.furnished')}
-                    </span>
-                  )}
-                </div>
-                <div className="mt-5 grid grid-cols-2 overflow-hidden rounded-lg border border-border/80">
-                  <label className="border-r border-border/80 p-3 text-[11px] font-semibold uppercase tracking-wide">
-                    {copyText('common.checkIn')}
-                    <input
-                      type="date"
-                      min={todayKey}
-                      value={checkIn}
-                      onChange={(e) => selectDate(e.target.value)}
-                      className="mt-1 block w-full bg-transparent text-sm font-normal outline-none"
-                    />
-                  </label>
-                  <label className="p-3 text-[11px] font-semibold uppercase tracking-wide">
-                    {copyText('common.checkOut')}
-                    <input
-                      type="date"
-                      value={checkOut}
-                      min={checkIn || todayKey}
-                      onChange={(e) => setCheckOut(e.target.value)}
-                      className="mt-1 block w-full bg-transparent text-sm font-normal outline-none"
-                    />
-                  </label>
-                </div>
-                <div className="mt-3 rounded-lg border border-border/80 p-3">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="inline-flex items-center gap-2">
-                      <Users className="h-4 w-4 text-muted-foreground" />{' '}
-                      {copyText('navigation.guests')}
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setAdults(String(Math.max(1, Number(adults) - 1)))}
-                        className="grid h-7 w-7 place-items-center rounded-full border border-border"
-                      >
-                        −
-                      </button>
-                      {Number(adults) + Number(children)}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAdults(
-                            String(Math.min(Number(listing.guestsCount) || 20, Number(adults) + 1)),
-                          )
-                        }
-                        className="grid h-7 w-7 place-items-center rounded-full border border-border"
-                      >
-                        +
-                      </button>
-                    </span>
-                  </div>
-                </div>
-                {nights > 0 && (
-                  <div className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
-                    <div className="flex justify-between">
-                      <span>{copyText('common.nightsCount', { count: nights })}</span>
-                      <span>
-                        {quote ? money(quote.totalPrice) : copyText('discovery.checking')}
-                      </span>
-                    </div>
-                    <div className="flex justify-between font-semibold">
-                      <span>{copyText('discovery.estimatedTotal')}</span>
-                      <span>{quote ? money(quote.totalPrice) : '—'}</span>
-                    </div>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => openWorkflow(actions.primary.action)}
-                  disabled={!quote || quoteLoading}
-                  className="button-primary mt-5 w-full justify-center disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <CalendarDays className="h-4 w-4" />{' '}
-                  {quote
-                    ? copyText('discovery.continueToBooking')
-                    : copyText('discovery.checkAvailability')}
-                </button>
-                {quoteError && (
-                  <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">
-                    {quoteError}
-                  </p>
-                )}
-                {listing.minimumStay && (
-                  <p className="mt-3 text-center text-xs text-muted-foreground">
-                    {copyText('discovery.minimumStay')}{' '}
-                    {copyText('common.nightsCount', { count: listing.minimumStay })}
-                  </p>
-                )}
-                {feedback && (
-                  <p
-                    role="status"
-                    className="mt-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-primary"
+              <fieldset className="mt-5 grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+                <legend className="sr-only">{copyText('workspace.inspectionType')}</legend>
+                {['in_person', 'virtual'].map((mode) => (
+                  <label
+                    key={mode}
+                    className={`relative cursor-pointer rounded-full px-2 py-2 text-center text-[13px] font-medium ${inspectionType === mode ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}
                   >
-                    {feedback}
-                  </p>
-                )}
-                <p className="mt-4 text-center text-xs text-muted-foreground">
-                  {copyText(
-                    'propertyTools.yourRequestIsValidatedAgainstCurrentAvailabilityBeforeIt',
-                  )}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => openWorkflow('chat')}
-                  className="button-secondary mt-4 w-full justify-center"
-                >
-                  <MessageSquare className="h-4 w-4" />
-                  {copyText('discovery.messageHost')}
-                </button>
-                {representative}
-              </div>
-            </aside>
-          ) : (
-            <aside
-              id="booking"
-              className="scroll-mt-24 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
-            >
-              <div className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
-                <div className="border-b border-border pb-4">
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="text-2xl font-semibold tracking-tight tabular-nums">
-                      {money(primaryPrice)}
+                    <input
+                      type="radio"
+                      name="tour-format"
+                      value={mode}
+                      checked={inspectionType === mode}
+                      onChange={() => setInspectionType(mode)}
+                      className="peer sr-only"
+                    />
+                    <span className="peer-focus-visible:underline">
+                      {copyText(
+                        mode === 'in_person'
+                          ? 'listingDetail.inPersonTour'
+                          : 'listingDetail.liveVideoTour',
+                      )}
                     </span>
-                    <span className="text-sm text-muted-foreground">{priceSuffix}</span>
-                  </div>
-                  {listing.availableFrom && (
-                    <p className="mt-2 text-[13px] font-medium text-primary">
-                      {copyText('discovery.availableFrom2')}{' '}
-                      {new Date(listing.availableFrom).toLocaleDateString(regionTag, {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </p>
-                  )}
-                </div>
-                <fieldset className="mt-5 grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
-                  <legend className="sr-only">{copyText('workspace.inspectionType')}</legend>
-                  {['in_person', 'virtual'].map((mode) => (
-                    <label
-                      key={mode}
-                      className={`relative cursor-pointer rounded-full px-2 py-2 text-center text-[13px] font-medium ${inspectionType === mode ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}
-                    >
-                      <input
-                        type="radio"
-                        name="tour-format"
-                        value={mode}
-                        checked={inspectionType === mode}
-                        onChange={() => setInspectionType(mode)}
-                        className="peer sr-only"
-                      />
-                      <span className="peer-focus-visible:underline">
-                        {copyText(
-                          mode === 'in_person'
-                            ? 'listingDetail.inPersonTour'
-                            : 'listingDetail.liveVideoTour',
-                        )}
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-                <label className="mt-5 block text-[13px] font-medium">
-                  {copyText('listingDetail.preferredInspectionDate')}
-                  <input
-                    type="date"
-                    min={todayKey}
-                    value={inspectionDate}
-                    onChange={(event) => setInspectionDate(event.target.value)}
-                    className="mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 py-2 text-sm font-normal"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => openWorkflow('inspection')}
-                  className="button-primary mt-5 w-full justify-center"
-                >
-                  <CalendarDays className="h-4 w-4" aria-hidden="true" />
-                  {copyText('common.scheduleInspection')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openWorkflow('chat')}
-                  className="button-secondary mt-3 w-full justify-center"
-                >
-                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                  {copyText('listingDetail.messageRepresentative')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openWorkflow(actions.primary.action)}
-                  className="mt-4 inline-flex min-h-9 w-full items-center justify-center gap-1 text-sm font-semibold text-primary hover:underline"
-                >
+                  </label>
+                ))}
+              </fieldset>
+              <label className="mt-5 block text-[13px] font-medium">
+                {copyText('listingDetail.preferredInspectionDate')}
+                <input
+                  type="date"
+                  min={todayKey}
+                  value={inspectionDate}
+                  onChange={(event) => setInspectionDate(event.target.value)}
+                  className="mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 py-2 text-sm font-normal"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => openWorkflow('inspection')}
+                className="button-primary mt-5 w-full justify-center"
+              >
+                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                {copyText('common.scheduleInspection')}
+              </button>
+              <button
+                type="button"
+                onClick={() => openWorkflow('chat')}
+                className="button-secondary mt-3 w-full justify-center"
+              >
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                {copyText('listingDetail.messageRepresentative')}
+              </button>
+              {workspace.application ? (
+                <Link href={workspace.application} prefetch={false} className="button-primary mt-4 w-full justify-center">
+                  {copyText('portals.application')} <ArrowUpRight size={16} aria-hidden />
+                </Link>
+              ) : type === 'sale' ? (
+                <button type="button" onClick={() => openWorkflow(actions.primary.action)}
+                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-1 text-sm font-semibold text-primary hover:underline">
                   {localLabel(actions.primary.label)}
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </button>
-                {feedback && (
-                  <p
-                    role="status"
-                    className="mt-4 rounded-xl bg-muted p-3 text-sm leading-6 text-primary"
-                  >
-                    {feedback}
-                  </p>
-                )}
-                {representative}
-              </div>
-            </aside>
-          )}
+              ) : null}
+              {feedback && (
+                <p
+                  role="status"
+                  className="mt-4 rounded-xl bg-muted p-3 text-sm leading-6 text-primary"
+                >
+                  {feedback}
+                </p>
+              )}
+              {representative}
+            </div>
+          </aside>
         </div>
       </div>
+      )}
       {showAmenities && (
         <div
           role="dialog"
@@ -1327,6 +1261,7 @@ export default function ListingDetailPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               {copyText('discovery.tellUsWhatAppearsIncorrectOrUnsafeOurTeam')}
             </p>
+            {feedback && <p role="alert">{feedback}</p>}
             <label className="mt-5 block text-sm font-semibold">
               {copyText('discovery.reason')}
               <textarea
@@ -1375,9 +1310,12 @@ export default function ListingDetailPage() {
             <div className="mt-5 rounded-xl bg-muted/45 p-4 text-sm">
               <div className="flex justify-between">
                 <span>{listing.title}</span>
-                <span>{copyText('common.nightsCount', { count: nights })}</span>
+                {quote && <span>{copyText('common.nightsCount', { count: quote.nights })}</span>}
               </div>
-              <p className="mt-1 font-semibold">{money(quote?.totalPrice || 0)}</p>
+              <p className="mt-1 font-semibold" role="status">
+                {quote ? money(quote.totalPrice) : currentQuote?.error || copyText('discovery.checking')}
+              </p>
+              <GuestControls selection={selection} />
             </div>
             <form onSubmit={submit} className="mt-5 space-y-4">
               {feedback && (
@@ -1405,17 +1343,6 @@ export default function ListingDetailPage() {
                 />
               </label>
               <label className="field-label">
-                {copyText('operations.children')}
-                <input
-                  min="0"
-                  max={Number(listing.guestsCount) || 20}
-                  type="number"
-                  value={children}
-                  onChange={(e) => setChildren(e.target.value)}
-                  className="field-input"
-                />
-              </label>
-              <label className="field-label">
                 {copyText('operations.specialRequests')}
                 <textarea
                   value={specialRequests}
@@ -1427,7 +1354,7 @@ export default function ListingDetailPage() {
                 {copyText('propertyTools.thisCreatesAPendingBookingRequestPaymentAndConfirmation')}
               </p>
               <button
-                disabled={submitting}
+                disabled={submitting || !quote}
                 className="button-primary w-full justify-center"
                 type="submit"
               >
@@ -1449,7 +1376,11 @@ export default function ListingDetailPage() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                  {type === 'sale'
+                  {isRent && workflow === 'inspection'
+                    ? copyText('common.scheduleInspection')
+                    : isRent && workflow === 'chat'
+                      ? copyText('listingDetail.messageRepresentative')
+                      : type === 'sale'
                     ? copyText('discovery.purchaseEnquiry')
                     : type === 'rent'
                       ? copyText('discovery.rentalApplication')
@@ -1534,14 +1465,16 @@ export default function ListingDetailPage() {
                   </label>
                 </>
               )}
-              {(workflow === 'chat' ||
+              {((isRent && workflow === 'inspection') || workflow === 'chat' ||
                 workflow === 'purchase-enquiry' ||
                 workflow === 'rental-application') && (
                 <label className="field-label">
                   {copyText('dashboard.message')}
                   <textarea
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    value={isRent && workflow !== 'rental-application' ? rentalNote : message}
+                    maxLength={isRent ? 1000 : undefined}
+                    onChange={(e) => isRent && workflow !== 'rental-application'
+                      ? setRentalNote(e.target.value) : setMessage(e.target.value)}
                     className="field-input min-h-24"
                     placeholder={copyText('propertyTools.addANoteForTheRepresentativeOptional')}
                   />

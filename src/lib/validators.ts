@@ -1,19 +1,12 @@
 import { z } from 'zod';
+import { recordIdSchema } from './record-id';
+export { recordIdSchema };
 
 // Common validation schemas
 export const emailSchema = z.string().email('Invalid email address');
 export const phoneSchema = z.string().regex(/^\+?[0-9\s-]{10,15}$/, 'Invalid phone number');
 export const passwordSchema = z.string().min(8, 'Password must be at least 8 characters');
 export const urlSchema = z.string().url('Invalid URL');
-/**
- * IDs for records stored by Prisma. The current schema uses CUIDs, while
- * UUIDs are accepted for backwards compatibility with older records.
- */
-export const recordIdSchema = z.union([
-  z.string().cuid('Invalid ID format'),
-  z.string().uuid('Invalid ID format'),
-]);
-
 /** @deprecated Use recordIdSchema for database record IDs. */
 export const uuidSchema = recordIdSchema;
 export const paginationSchema = z.object({
@@ -256,6 +249,7 @@ export const updateListingSchema = createListingSchema.partial().extend({
 
 export const listingFilterSchema = paginationSchema.extend({
   availability: z.enum(['now', 'upcoming']).optional(),
+  pricePeriod: z.enum(['month', 'year']).optional(),
   q: z.string().optional(), // Text search for title, description, location
   location: z.string().optional(),
   collection: z.enum(['featured', 'land', 'commercial']).optional(),

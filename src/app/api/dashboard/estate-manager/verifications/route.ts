@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { activeSeatWhere } from '@/lib/domains/management';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 
@@ -16,14 +17,14 @@ export async function GET(request: NextRequest) {
     const membership = ownedOrg
       ? null
       : await prisma.orgMember.findFirst({
-          where: { userId: user.id, status: 'active' },
+          where: { userId: user.id, ...activeSeatWhere },
           select: { orgId: true },
         });
 
     const orgId = request.nextUrl.searchParams.get('orgId') || ownedOrg?.id || membership?.orgId;
     if (orgId) {
       const authorized = await prisma.organisation.findFirst({
-        where: { id: orgId, OR: [{ ownerId: user.id }, { members: { some: { userId: user.id, status: 'active' } } }] },
+        where: { id: orgId, OR: [{ ownerId: user.id }, { members: { some: { userId: user.id, ...activeSeatWhere } } }] },
         select: { id: true },
       });
       if (!authorized) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });

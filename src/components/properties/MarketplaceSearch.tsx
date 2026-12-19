@@ -3,8 +3,10 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { PortalChoices, relatedSearch } from './PortalChoices';
 import { useState, type ReactNode } from 'react';
 import {
+  ArrowUpRight,
   Building2,
   CalendarDays,
   Check,
@@ -36,6 +38,9 @@ import {
   type Filters,
 } from './marketplace';
 import styles from './marketplace.module.css';
+import StaySearch from './StaySearch';
+import { stayWindow } from '@/lib/domains/shortlets';
+import { PORTALS } from '@/lib/portal-registry';
 
 const locations = [
   'Lagos',
@@ -153,11 +158,14 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const stay = category === 'short-let';
+  const portal = tenant ? null : category === 'buy' ? PORTALS.homes : category === 'rent' ? PORTALS.rentals : null;
   const land = category === 'land';
   const budget = stay ? 'Max per night' : category === 'rent' ? 'Max rent' : 'Max price';
 
   function apply(values: Filters) {
-    const message = filterError(values);
+    const message = stay && (values.checkIn || values.checkOut) && !stayWindow(values.checkIn, values.checkOut).ok
+      ? copyText('staySearch.invalid')
+      : filterError(values);
     setError(message);
     if (message) return;
     const next = { ...values, location: values.location.trim(), query: values.query.trim() };
@@ -243,7 +251,12 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
                   router.push('/dashboard/tenant/search?' + next);
                   return;
                 }
-                const path = categories[event.target.value as Category].path;
+                  const target = event.target.value as Category;
+                  if (portal && (target === 'buy' || target === 'rent')) {
+                    router.push(relatedSearch(target, filters));
+                    return;
+                  }
+                  const path = categories[target].path;
                 const place = filters.location.trim();
                 router.push(place ? `${path}?location=${encodeURIComponent(place)}` : path);
               }}
@@ -428,18 +441,79 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
     );
   }
 
+  const filterSheet = (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setDraft(filters);
+        setOpen(next);
+        setError('');
+      }}
+    >
+      <SheetTrigger className={styles.filterTrigger}>
+        <SlidersHorizontal size={18} />
+        <span>{copyText('common.filters')}</span>
+        {count > 0 && <b>{count}</b>}
+      </SheetTrigger>
+      <SheetContent className={`marketplace-page ${styles.sheet}`}>
+        <SheetTitle>{copyText('discovery.filterProperties')}</SheetTitle>
+        <SheetDescription className="sr-only">
+          {copyText('discovery.narrowYourSearchThenSelectShowResults')}
+        </SheetDescription>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            apply(draft);
+          }}
+        >
+          <div className={styles.filters}>{fields(true)}</div>
+          <div className={styles.sheetActions}>
+            {error && <p role="alert">{error}</p>}
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(emptyFilters);
+                setError('');
+              }}
+            >
+              {copyText('workspace.clearAll')}
+            </button>
+            <button type="submit" className={styles.primary}>
+              <Check size={17} /> {copyText('discovery.showResults')}
+            </button>
+          </div>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+
+  const suggestions = (
+    <datalist id="market-locations">
+      {locations.map(place => <option key={place} value={place} />)}
+    </datalist>
+  );
+
+  if (stay && !tenant) {
+    return (
+      <StaySearch filters={filters} error={open ? '' : error} onApply={apply} locations={locations}
+        onChange={values => { setFilters(values); setError(''); }}>
+        {suggestions}
+        {filterSheet}
+      </StaySearch>
+    );
+  }
+
   return (
-    <section className={styles.hero} aria-labelledby="market-heading">
-      <datalist id="market-locations">
-        {locations.map((place) => (
-          <option key={place} value={place} />
-        ))}
-      </datalist>
+    <section className={styles.hero} data-portal={portal?.id} aria-labelledby="market-heading">
+      {suggestions}
       <div className={styles.container}>
         {!tenant && <nav aria-label={copyText('workspace.breadcrumb')} className={styles.crumbs}>
           <Link href="/">{copyText('navigation.home')}</Link>
           <ChevronRight />
-          {category === 'all' ? (
+          {portal ? (
+            <span aria-current="page">{portal.label}</span>
+          ) : category === 'all' ? (
             <span aria-current="page">{copyText('navigation.properties')}</span>
           ) : (
             <>
@@ -450,8 +524,21 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
           )}
         </nav>}
         <h1 id="market-heading">
-          {tenant ? copyText('navigation.searchProperties') : <>{categories[category].title} <span>{copyText('discovery.inNigeria')}</span></>}
+          {tenant ? copyText('navigation.searchProperties') : <>
+            {portal?.id === 'homes' ? copyText('discovery.homesForSale')
+              : portal ? copyText('discovery.homesForRent') : categories[category].title}
+            {' '}<span>{copyText('discovery.inNigeria')}</span>
+          </>}
         </h1>
+        {portal && (
+          <Link
+            href={portal.id === 'homes' ? '/mortgage-calculator' : '/verification'}
+            className={styles.portalTool}
+          >
+            {portal.id === 'homes' ? copyText('publicInfo.calculator') : copyText('navigation.howVerificationWorks')}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        )}
         <form
           className={styles.searchBar}
           data-stay={stay}
@@ -463,50 +550,7 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
           }}
         >
           {fields(false)}
-          <Sheet
-            open={open}
-            onOpenChange={(next) => {
-              if (next) setDraft(filters);
-              setOpen(next);
-              setError('');
-            }}
-          >
-            <SheetTrigger className={styles.filterTrigger}>
-              <SlidersHorizontal size={18} />
-              <span>{copyText('common.filters')}</span>
-              {count > 0 && <b>{count}</b>}
-            </SheetTrigger>
-            <SheetContent className={`marketplace-page ${styles.sheet}`}>
-              <SheetTitle>{copyText('discovery.filterProperties')}</SheetTitle>
-              <SheetDescription className="sr-only">
-                {copyText('discovery.narrowYourSearchThenSelectShowResults')}
-              </SheetDescription>
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  apply(draft);
-                }}
-              >
-                <div className={styles.filters}>{fields(true)}</div>
-                <div className={styles.sheetActions}>
-                  {error && <p role="alert">{error}</p>}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDraft(emptyFilters);
-                      setError('');
-                    }}
-                  >
-                    {copyText('workspace.clearAll')}
-                  </button>
-                  <button type="submit" className={styles.primary}>
-                    <Check size={17} /> {copyText('discovery.showResults')}
-                  </button>
-                </div>
-              </form>
-            </SheetContent>
-          </Sheet>
+          {filterSheet}
           <button type="submit" className={styles.primary}>
             <Search size={19} />
             {copyText('navigation.search')}
@@ -517,6 +561,7 @@ export default function MarketplaceSearch({ tenant, category, applied, count, on
             {error}
           </p>
         )}
+        {portal && <PortalChoices category={portal.category} filters={filters} onApply={apply} />}
       </div>
     </section>
   );

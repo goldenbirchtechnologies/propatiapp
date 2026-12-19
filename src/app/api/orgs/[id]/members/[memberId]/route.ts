@@ -1,3 +1,4 @@
+import { canManageTeam, resolveWorkspaceContext } from '@/lib/workspace-context';
 import { quotaError } from '@/lib/plans';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
@@ -13,39 +14,18 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string; memberId: string }> }
 ) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'landlord', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   const { id, memberId } = await params;
 
   try {
-    // Check membership and role
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
-    const org = await prisma.organisation.findUnique({
-      where: { id },
-      select: { ownerId: true },
-    });
-
-    if (!org) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-    }
-
-    // Only owner or manager can update members
-    const isOwner = org.ownerId === user.id;
-    const isManager = membership.role === 'manager';
-
-    if (!isOwner && !isManager) {
-      return NextResponse.json({ error: 'FORBIDDEN: Insufficient role' }, { status: 403 });
-    }
+    const access = await resolveWorkspaceContext(user, id);
+    if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+    if (!canManageTeam(access)) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    const { org } = access;
+    const isOwner = access.access === 'owner';
 
     const targetMember = await prisma.orgMember.findUnique({
       where: { id: memberId },
@@ -61,32 +41,35 @@ export async function PATCH(
       return NextResponse.json({ error: 'Cannot modify owner membership' }, { status: 400 });
     }
 
-    // Managers cannot modify other managers (only owner can)
-    if (!isOwner && targetMember.role === 'manager') {
-      return NextResponse.json({ error: 'Only owner can modify manager roles' }, { status: 403 });
+    if (!isOwner && ['manager', 'accountant'].includes(targetMember.role)) {
+      return NextResponse.json({ error: 'Only the owner can change manager or accountant access' }, { status: 403 });
     }
 
     const body = await request.json();
     const validated = updateMemberSchema.parse(body);
 
-    // Managers cannot promote to manager (only owner can)
-    if (!isOwner && validated.role === 'manager') {
-      return NextResponse.json({ error: 'Only owner can assign manager role' }, { status: 403 });
+    if (!isOwner && validated.role && ['manager', 'accountant'].includes(validated.role)) {
+      return NextResponse.json({ error: 'Only the owner can change manager or accountant access' }, { status: 403 });
     }
 
+    if (validated.status === 'active' && targetMember.status !== 'active') {
+      return NextResponse.json({ error: 'Send a new invitation to restore membership.' }, { status: 409 });
+    }
     const updated = await prisma.orgMember.update({
       where: { id: memberId },
       data: {
-        ...(validated.role && { role: validated.role }),
+        ...(validated.role && validated.role !== targetMember.role && {
+          role: validated.role, permissions: [], propertyIds: [], scope: validated.role === 'accountant' ? 'current' : 'selected', includeFutureProperties: false,
+        }),
         ...(validated.status && { status: validated.status }),
-        ...(validated.status === 'active' && !targetMember.joinedAt && { joinedAt: new Date() }),
+        ...(validated.status === 'removed' && { inviteToken: null, invitationRevokedAt: new Date(), invitationStatus: 'revoked' }),
       },
       include: {
         user: { select: { id: true, fullName: true, email: true, avatarUrl: true, role: true } },
       },
     });
 
-    return NextResponse.json({ success: true, data: updated });
+    return NextResponse.json({ success: true, data: { ...updated, inviteToken: undefined } });
   } catch (error) {
     const limitResponse = quotaError(error);
     if (limitResponse) return limitResponse;
@@ -102,39 +85,18 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string; memberId: string }> }
 ) {
-  const authResult = await withAuth(request);
+  const authResult = await withAuth(request, ['estate_manager', 'landlord', 'admin']);
   if (authResult instanceof NextResponse) return authResult;
   const { user } = authResult;
 
   const { id, memberId } = await params;
 
   try {
-    // Check membership and role
-    const membership = await prisma.orgMember.findUnique({
-      where: { orgId_userId: { orgId: id, userId: user.id } },
-      select: { role: true, status: true },
-    });
-
-    if (!membership || membership.status !== 'active') {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-
-    const org = await prisma.organisation.findUnique({
-      where: { id },
-      select: { ownerId: true },
-    });
-
-    if (!org) {
-      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
-    }
-
-    // Only owner or manager can remove members
-    const isOwner = org.ownerId === user.id;
-    const isManager = membership.role === 'manager';
-
-    if (!isOwner && !isManager) {
-      return NextResponse.json({ error: 'FORBIDDEN: Insufficient role' }, { status: 403 });
-    }
+    const access = await resolveWorkspaceContext(user, id);
+    if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+    if (!canManageTeam(access)) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    const { org } = access;
+    const isOwner = access.access === 'owner';
 
     const targetMember = await prisma.orgMember.findUnique({
       where: { id: memberId },
@@ -150,15 +112,14 @@ export async function DELETE(
       return NextResponse.json({ error: 'Cannot remove owner' }, { status: 400 });
     }
 
-    // Managers cannot remove other managers (only owner can)
-    if (!isOwner && targetMember.role === 'manager') {
-      return NextResponse.json({ error: 'Only owner can remove managers' }, { status: 403 });
+    if (!isOwner && ['manager', 'accountant'].includes(targetMember.role)) {
+      return NextResponse.json({ error: 'Only the owner can change manager or accountant access' }, { status: 403 });
     }
 
     // Soft delete - set status to removed
     await prisma.orgMember.update({
       where: { id: memberId },
-      data: { status: 'removed' },
+      data: { status: 'removed', inviteToken: null, invitationRevokedAt: new Date(), invitationStatus: 'revoked' },
     });
 
     return NextResponse.json({ success: true, message: 'Member removed' });

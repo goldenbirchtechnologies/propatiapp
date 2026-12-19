@@ -10,6 +10,7 @@ export const paymentStatusSchema = z.enum(['pending', 'paid', 'refunded']);
 
 export const createBookingSchema = z.object({
   listingId: z.string().cuid('Invalid ID format'),
+  unitId: z.string().cuid('Invalid room ID format').optional(),
   checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date (YYYY-MM-DD)'),
   checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date (YYYY-MM-DD)'),
   guestName: z.string().min(2).max(100).optional(),

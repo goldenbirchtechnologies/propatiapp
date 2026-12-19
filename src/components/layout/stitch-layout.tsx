@@ -4,12 +4,17 @@ import { useTranslations } from 'next-intl';
 import { useStaticLabel } from '@/i18n/labels';
 import { LocaleSwitcher } from '@/components/features/localization/locale-switcher';
 import Link from "next/link";
+import Image from "next/image";
+import { useEffect, useState } from 'react';
+import type { accountDestinations } from '@/lib/portal-context';
 import { usePathname } from "next/navigation";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { SignedIn, SignedOut, useAuth, useClerk, useUser } from "@clerk/nextjs";
+import { useClerk, useUser } from "@clerk/nextjs";
+import { usePublicSession } from "@/hooks/usePublicSession";
 import {
   ChevronDown,
   Heart,
+  Handshake,
   Menu,
   Moon,
   MoveUpRight,
@@ -27,18 +32,18 @@ import {
   LogOut,
   Scale,
   UsersRound,
-  Repeat2,
   Sun,
   UserRound,
 } from "lucide-react";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import PropatiBoxLogo from "@/components/brand/PropatiBoxLogo";
+import { PORTALS, getPortalForPath } from "@/lib/portal-registry";
 import styles from "./stitch-layout.module.css";
 
 const discoveryLinks = [
-  { href: "/properties/buy", label: "Buy", icon: Building2 },
-  { href: "/properties/rent", label: "Rent", icon: KeyRound },
-  { href: "/properties/short-let", label: "Short-let", icon: BookOpen },
+  { href: PORTALS.homes.entryPath, label: "Buy", icon: Building2 },
+  { href: PORTALS.rentals.entryPath, label: "Rent", icon: KeyRound },
+  { href: PORTALS.shortlets.entryPath, label: "Short-let", icon: BookOpen },
   { href: "/properties/commercial", label: "Commercial", icon: Building2 },
   { href: "/properties/land", label: "Land", icon: LandPlot },
 ];
@@ -68,6 +73,7 @@ const footerGroups = [
     title: "Company",
     links: [
       ["About", "/about-us"],
+      ["Partner with us", PORTALS.partners.entryPath],
       ["Press", "/press"],
       ["Contact us", "/contact-us"],
       ["Careers", "/careers"],
@@ -76,45 +82,32 @@ const footerGroups = [
   },
 ];
 
-const rolePaths: Record<
-  string,
-  { dashboard: string; profile: string; messages: string; properties?: string }
-> = {
-  landlord: {
-    dashboard: "/dashboard/landlord",
-    profile: "/dashboard/landlord/profile",
-    messages: "/dashboard/landlord/messages",
-    properties: "/dashboard/landlord/properties",
-  },
-  tenant: {
-    dashboard: "/dashboard/tenant",
-    profile: "/dashboard/tenant/profile",
-    messages: "/dashboard/tenant/messages",
-  },
-  agent: {
-    dashboard: "/dashboard/agent",
-    profile: "/dashboard/agent/profile",
-    messages: "/dashboard/agent/messages",
-    properties: "/dashboard/agent/properties",
-  },
-  estate_manager: {
-    dashboard: "/dashboard/estate-manager",
-    profile: "/dashboard/estate-manager/profile",
-    messages: "/dashboard/estate-manager/messages",
-    properties: "/dashboard/estate-manager/portfolio",
-  },
-  admin: {
-    dashboard: "/dashboard/admin",
-    profile: "/dashboard/admin/profile",
-    messages: "/dashboard/admin/messages",
-  },
-};
+type Destinations = ReturnType<typeof accountDestinations>;
+
+function useAccountDestinations(userId: string | undefined | null) {
+  const [state, setState] = useState<{ userId: string; links: Destinations }>();
+  useEffect(() => {
+    if (!userId) return;
+    const controller = new AbortController();
+    fetch('/api/auth/me', { signal: controller.signal, cache: 'no-store' })
+      .then(async response => response.ok ? (await response.json()).workspace : null)
+      .then(links => {
+        if (links && !controller.signal.aborted) setState({ userId, links });
+      })
+      .catch(() => { /* The dashboard root can still resolve the current role. */ });
+    return () => controller.abort();
+  }, [userId]);
+  return state && state.userId === userId ? state.links : undefined;
+}
 
 function isActive(pathname: string, href: string) {
+  if (href === PORTALS.homes.entryPath && pathname === '/properties/buy') return true;
+  if (href === PORTALS.rentals.entryPath && pathname === '/properties/rent') return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 const resources = [
+  { href: PORTALS.partners.entryPath, label: "Partner with us", icon: Handshake },
   { href: "/pricing", label: "Pricing", icon: Calculator },
   { href: "/verification", label: "Property verification", icon: BadgeCheck },
   { href: "/how-it-works", label: "How it works", icon: BookOpen },
@@ -159,21 +152,19 @@ function ThemeButton({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function AccountMenu() {
+function AccountMenu({ paths }: { paths?: Destinations }) {
   const copyText = useTranslations();
   const localLabel = useStaticLabel();
 
   const { user } = useUser();
   const { signOut } = useClerk();
-  const role = typeof user?.publicMetadata?.role === "string" ? user.publicMetadata.role : "tenant";
-  const paths = rolePaths[role] ?? rolePaths.tenant;
   const firstName = user?.firstName || user?.fullName?.split(" ")[0] || copyText('navigation.account');
   const links = [
-    { href: paths.dashboard, label: "Dashboard", icon: MoveUpRight },
+    { href: paths?.dashboard ?? "/dashboard", label: "Dashboard", icon: MoveUpRight },
     { href: "/saved", label: "Saved properties", icon: Heart },
-    { href: paths.profile, label: "Profile", icon: UserRound },
-    { href: paths.messages, label: "Messages", icon: MessageSquare },
-    { href: paths.properties, label: "My properties", icon: Settings2 },
+    { href: paths?.profile, label: "Profile", icon: UserRound },
+    { href: paths?.messages, label: "Messages", icon: MessageSquare },
+    { href: paths?.properties, label: "My properties", icon: Settings2 },
   ];
 
   return (
@@ -202,11 +193,6 @@ function AccountMenu() {
             </Dropdown.Item>
           ))}
           <Dropdown.Separator className={styles.divider} />
-          <Dropdown.Item asChild>
-            <Link href="/onboarding" className={styles.menuItem}>
-              <Repeat2 size={17} aria-hidden />{copyText('navigation.switchRole')}
-            </Link>
-          </Dropdown.Item>
           <Dropdown.Item className={styles.menuItem} onSelect={() => void signOut({ redirectUrl: "/" })}>
             <LogOut size={17} aria-hidden />{copyText('navigation.signOut')}
           </Dropdown.Item>
@@ -222,6 +208,7 @@ function NavigationMenu({ size, listHref = "/sign-up?role=landlord" }: { listHre
 
   const pathname = usePathname();
   const mobile = size === "mobile";
+  const { isSignedIn } = usePublicSession();
   const links = size === "wide" ? resources : [...navigationLinks.slice(mobile ? 0 : 3), ...resources];
   return (
     <Dropdown.Root>
@@ -244,7 +231,7 @@ function NavigationMenu({ size, listHref = "/sign-up?role=landlord" }: { listHre
               </Link>
             </Dropdown.Item>
           ))}
-          <SignedOut>
+          {isSignedIn === false && <>
             <Dropdown.Separator className={styles.divider} />
             {mobile && (
               <Dropdown.Item asChild>
@@ -254,7 +241,7 @@ function NavigationMenu({ size, listHref = "/sign-up?role=landlord" }: { listHre
             <Dropdown.Item asChild>
               <Link href="/sign-up" className={styles.menuItem}>{copyText('navigation.getStarted')}</Link>
             </Dropdown.Item>
-          </SignedOut>
+          </>}
           {mobile && (
             <>
               <Dropdown.Separator className={styles.divider} />
@@ -273,11 +260,41 @@ export function StitchHeader() {
   const localLabel = useStaticLabel();
 
   const pathname = usePathname();
-  const { userId } = useAuth();
-  const listHref = userId ? "/dashboard/landlord/properties/new" : "/sign-up?role=landlord";
+  const { userId, isSignedIn } = usePublicSession();
+  const paths = useAccountDestinations(userId);
+  const showDashboard = !!userId && !paths?.create;
+  const listHref = userId ? paths?.create ?? paths?.dashboard ?? '/dashboard' : '/sign-up?role=landlord';
+
+  if (pathname === PORTALS.shortlets.entryPath) {
+    return (
+      <header className={`${styles.header} ${styles.stayHeader}`}>
+        <div className={styles.stayBar}>
+          <Brand />
+          <nav aria-label={copyText('navigation.propertyDiscovery')}>
+            {[
+              [PORTALS.shortlets.entryPath, 'beach_with_umbrella', copyText('navigation.shortlets')],
+              [PORTALS.rentals.entryPath, 'key', copyText('navigation.rent')],
+              [PORTALS.homes.entryPath, 'house_with_garden', copyText('navigation.buy')],
+            ].map(([href, art, label]) => (
+              <Link key={href} href={href} aria-current={href === pathname ? 'page' : undefined}>
+                <Image src={`/images/shortlets/${art}_3d.png`} alt="" width={39} height={39} priority />
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <div className={styles.actions}>
+            <Link href={listHref}>{copyText(showDashboard ? 'navigation.dashboard' : 'navigation.listProperty')}</Link>
+            <LocaleSwitcher id="stay-language" />
+            {isSignedIn && <AccountMenu paths={paths} />}
+            <NavigationMenu size="mobile" listHref={listHref} />
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
-    <header className={styles.header} data-marketplace={isActive(pathname, "/properties")}>
+    <header className={styles.header} data-marketplace={getPortalForPath(pathname)?.kind === 'marketplace'}>
       <div className={styles.bar}>
         <Brand />
         <nav aria-label={copyText('navigation.propertyDiscovery')} className={styles.nav}>
@@ -293,13 +310,14 @@ export function StitchHeader() {
         <div className={styles.actions}>
           <LocaleSwitcher />
           <ThemeButton />
-          <SignedOut>
+          {isSignedIn === false && (
             <Link href="/sign-in" className={styles.signIn}>{copyText('navigation.signIn')}</Link>
-          </SignedOut>
+          )}
           <Link href={listHref} className={styles.list}>
-            <Plus size={17} aria-hidden /> {copyText('navigation.listProperty')}
+            {showDashboard ? <MoveUpRight size={17} aria-hidden /> : <Plus size={17} aria-hidden />}
+            {copyText(showDashboard ? 'navigation.dashboard' : 'navigation.listProperty')}
           </Link>
-          <SignedIn><AccountMenu /></SignedIn>
+          {isSignedIn && <AccountMenu paths={paths} />}
           <NavigationMenu size="mobile" listHref={listHref} />
         </div>
       </div>

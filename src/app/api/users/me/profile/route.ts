@@ -36,9 +36,7 @@ export async function PATCH(request: NextRequest) {
 
     // Role is deliberately NOT accepted here. This route authenticates the
     // caller as the resource owner, not as an admin, so allowing a role write
-    // would let any user self-promote. Self-service role changes go through
-    // POST /api/onboarding/role (which excludes admin); admin promotion is
-    // admin-only via /api/admin/users/[id]/change-role.
+    // would let any user self-promote. Only the admin routes can change roles.
 
     if (fullName !== undefined) {
       if (typeof fullName !== 'string' || fullName.trim().length < 2 || fullName.trim().length > 120) {

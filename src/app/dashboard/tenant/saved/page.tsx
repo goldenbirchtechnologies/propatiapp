@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/auth';
 import TenantRailShell from '@/components/layout/TenantRailShell';
 import { TENANT_NAVIGATION } from '@/lib/navigation';
 import { prisma } from '@/lib/prisma';
+import { publicListingWhere } from '@/lib/public-listing';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import TenantSavedPropertiesClient from './TenantSavedPropertiesClient';
 import type { Listing } from '@/components/properties/marketplace';
@@ -14,8 +15,8 @@ export default async function TenantSavedPage() {
     redirect('/dashboard');
   }
 
-  const saved = await prisma.savedListing.findMany({
-    where: { userId: user.id },
+  const publicSaves = prisma.savedListing.findMany({
+    where: { userId: user.id, listing: publicListingWhere },
     select: {
       listing: {
         select: {
@@ -43,6 +44,13 @@ export default async function TenantSavedPage() {
     },
     orderBy: { createdAt: 'desc' },
   });
+  // Unpublished homes still occupy a slot. Keep them removable without fetching private details.
+  const [saved, allSaves] = await Promise.all([
+    publicSaves,
+    prisma.savedListing.findMany({ where: { userId: user.id }, select: { listingId: true } }),
+  ]);
+  const visible = new Set(saved.map(({ listing }) => listing.id));
+  const unavailableIds = allSaves.map(({ listingId }) => listingId).filter(id => !visible.has(id));
   const initialSavedProperties: Listing[] = saved.map(({ listing }) => ({
     id: listing.id,
     title: listing.title,
@@ -73,7 +81,7 @@ export default async function TenantSavedPage() {
       userAvatar={user.avatarUrl || undefined}
     >
       <ErrorBoundary>
-        <TenantSavedPropertiesClient initialSavedProperties={initialSavedProperties} />
+        <TenantSavedPropertiesClient initialSavedProperties={initialSavedProperties} unavailableIds={unavailableIds} />
       </ErrorBoundary>
     </TenantRailShell>
   );

@@ -5,6 +5,8 @@ import { POST } from '@/app/api/service-charges/route';
 
 const db = vi.hoisted(() => ({
   organisation: { findFirst: vi.fn(), findUnique: vi.fn() },
+  user: { findUniqueOrThrow: vi.fn() },
+  billingAccount: { findUnique: vi.fn() },
   orgMember: { findFirst: vi.fn(), findUnique: vi.fn() },
   listing: { findFirst: vi.fn() },
   serviceCharge: { findMany: vi.fn(), create: vi.fn() },
@@ -47,6 +49,8 @@ const charge = () =>
 describe('Estate finance', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    db.user.findUniqueOrThrow.mockResolvedValue({ role: 'estate_manager', idVerified: true });
+    db.billingAccount.findUnique.mockResolvedValue({ plan: 'ESTATE_GROWTH', cadence: 'annual', end: new Date('2099-01-01') });
     db.organisation.findFirst.mockResolvedValue(org);
     db.organisation.findUnique.mockResolvedValue(org);
     db.orgListing.findMany.mockResolvedValue([{ listingId }]);
@@ -59,9 +63,20 @@ describe('Estate finance', () => {
 
   it('does not return tenant statements with only summary permission', async () => {
     db.organisation.findFirst.mockResolvedValue(null);
-    db.orgMember.findFirst.mockResolvedValue({ org, permissions: ['view_financial_summaries'] });
+    db.orgMember.findFirst.mockResolvedValue({ org, status: 'active', scope: 'future', permissions: ['view_financial_summaries'] });
     expect((await GET(request())).status).toBe(403);
     expect(db.invoice.findMany).not.toHaveBeenCalled();
+  });
+
+  it('denies a revoked manager even with statement permission', async () => {
+    db.organisation.findFirst.mockResolvedValue(null);
+    db.orgMember.findFirst.mockResolvedValue({
+      org, status: 'active', role: 'manager', scope: 'future',
+      invitationRevokedAt: new Date(), permissions: ['view_financial_statements'],
+    });
+    expect((await GET(request())).status).toBe(403);
+    expect(db.invoice.findMany).not.toHaveBeenCalled();
+    expect(db.unit.findMany).not.toHaveBeenCalled();
   });
 
   it('returns only issued records in the statement period', async () => {

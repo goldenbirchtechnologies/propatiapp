@@ -24,4 +24,6 @@ Signing checks the authenticated user, invitation, order, current hash and docum
 
 ## Local checks
 
-Run `npx vitest run tests/api/agreement-signing.test.ts` for PDF tests. The optional database cases use an isolated PostgreSQL instance at `127.0.0.1:56743/postgres` with the project schema installed and user `postgres`. Set `AGREEMENT_TEST_DB=local` for these tests only. They create disposable users, listings, documents and agreements, including a deliberate integrity-failure fixture.
+Run `npx vitest run tests/api/agreement-signing.test.ts` for PDF tests. The database cases use an isolated PostgreSQL instance at `127.0.0.1:56743/postgres` with user `postgres`. Apply the complete migration history so the immutability triggers are present. Set `AGREEMENT_TEST_DB=local` only in the test process. CI provisions this service separately from billing.
+
+The suite uses disposable accounts and intercepts verification emails. Each signer verifies a fresh code against the current PDF hash. Tests check concurrent signing, replay, the database guard against overwriting a finalized file, and detection of a corrupted stamped copy. All payment lookups use simulated responses.

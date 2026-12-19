@@ -18,6 +18,7 @@ import {
 import { cn } from '@/lib/utils';
 import { ListingArticle } from '@/components/listings/ListingArticle';
 import { labelize, money, type Listing } from './marketplace';
+import { listingPath } from './discovery-links';
 import styles from './marketplace.module.css';
 
 const transaction: Record<string, string> = {
@@ -74,6 +75,7 @@ function PropertySpecs({ listing }: { listing: Listing }) {
 
 export default function PropertyCard({
   listing,
+  context,
   saved,
   onSave,
   compared,
@@ -82,6 +84,7 @@ export default function PropertyCard({
   view,
 }: {
   listing: Listing;
+  context?: URLSearchParams;
   saved: boolean;
   onSave: () => void;
   compared: boolean;
@@ -93,7 +96,7 @@ export default function PropertyCard({
   const displayTitle = listing.title || copyText('discovery.propertyListing');
 
   const [imageFailed, setImageFailed] = useState(false);
-  const href = `/listings/${listing.id}`;
+  const href = listingPath(listing.id, context);
   const period =
     listing.listingType === 'sale' || listing.pricePeriod === 'total'
       ? 'total'

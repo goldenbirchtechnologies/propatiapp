@@ -9,6 +9,7 @@ import { withAuth } from '@/lib/api-auth';
 const db = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), update: vi.fn() },
   landlordProfile: { findUnique: vi.fn() },
+  verifiedCredential: { findFirst: vi.fn() },
   landlordDocument: { findMany: vi.fn(), updateMany: vi.fn() },
   userOnboarding: { findUnique: vi.fn(), upsert: vi.fn() },
   userSecurityEvent: { findFirst: vi.fn(), create: vi.fn() },
@@ -36,8 +37,6 @@ const profile = {
   stateRegion: 'Lagos',
   city: 'Lagos',
   streetAddress: 'King St',
-  taxIdType: 'tin',
-  taxNumber: '123456',
   ownsProperties: false,
   propertyCount: 0,
   portfolioCategories: ['Residential'],
@@ -73,11 +72,30 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.user.findUnique.mockResolvedValue(user);
   db.landlordProfile.findUnique.mockResolvedValue(profile);
+  db.verifiedCredential.findFirst.mockResolvedValue({ id: 'approved-tin', expiresAt: null });
   db.landlordDocument.findMany.mockResolvedValue([file]);
   db.userSecurityEvent.findFirst.mockResolvedValue(null);
   db.payout.mockResolvedValue({ ready: false, reason: 'unverified' });
 });
 describe('landlord declaration and review', () => {
+  it.each([
+    { name: 'missing', proof: null },
+    { name: 'expired', proof: { id: 'old-tin', expiresAt: new Date(0) } },
+  ])('blocks submission with a $name tax credential even after review', async ({ proof }) => {
+    const revision = (await snapshot())?.landlordRevision;
+    db.verifiedCredential.findFirst.mockResolvedValue(proof);
+    const response = await POST(request({ ...consent, revision }));
+    expect(db.verifiedCredential.findFirst).toHaveBeenLastCalledWith(expect.objectContaining({
+      where: { userId: 'ada', type: 'tin', status: 'approved' },
+    }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: 'INCOMPLETE', remainingSteps: expect.arrayContaining(['landlordTax']),
+    });
+    expect(db.userSecurityEvent.create).not.toHaveBeenCalled();
+    expect(db.user.update).not.toHaveBeenCalled();
+  });
+
   it('requires consent and the same revision that was reviewed', async () => {
     const revision = (await snapshot())?.landlordRevision;
     expect((await POST(request({ ...consent, terms: false, revision }))).status).toBe(400);

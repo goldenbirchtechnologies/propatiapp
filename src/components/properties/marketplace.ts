@@ -1,3 +1,5 @@
+import { DISCOVERY_PORTALS, PORTALS } from '@/lib/portal-registry';
+
 export type Category = 'all' | 'buy' | 'rent' | 'short-let' | 'commercial' | 'land' | 'featured';
 
 export type Listing = {
@@ -22,12 +24,53 @@ export type Listing = {
   furnished?: boolean;
 };
 
+type ListingResult = Partial<Listing> & {
+  bedrooms?: number;
+  bathrooms?: number;
+  sizeSqm?: number;
+  coverImage?: string | null;
+  images?: (string | { url: string })[];
+  _count?: { images: number };
+  verification?: { overallStatus: string } | null;
+  guests_count?: number;
+  beds_count?: number;
+};
+
+export const normalizeListing = (raw: ListingResult): Listing => ({
+  id: String(raw.id ?? ''),
+  title: raw.title || '',
+  address: raw.address || raw.area || 'Nigeria',
+  area: raw.area || '',
+  state: raw.state || '',
+  price: Number(raw.price || 0),
+  pricePeriod:
+    raw.pricePeriod ||
+    (raw.listingType === 'short_let' ? 'night' : raw.listingType === 'sale' ? 'total' : 'year'),
+  beds: Number(raw.bedrooms ?? 0),
+  baths: Number(raw.bathrooms ?? 0),
+  toilets: Number(raw.toilets ?? 0),
+  sqm: Number(raw.sizeSqm ?? 0),
+  image:
+    raw.coverImage ||
+    (typeof raw.images?.[0] === 'string' ? raw.images[0] : raw.images?.[0]?.url) ||
+    '',
+  listingType: raw.listingType || 'rent',
+  propertyType: raw.propertyType || '',
+  verified: raw.verification?.overallStatus === 'certified',
+  imageCount: Math.max(Number(raw._count?.images || 0), Number(raw.images?.length || 0)),
+  guestsCount: Number(raw.guestsCount ?? raw.guests_count ?? 0),
+  bedsCount: Number(raw.bedsCount ?? raw.beds_count ?? 0),
+  furnished: Boolean(raw.furnished),
+});
+
 export type Filters = {
   query: string;
   location: string;
   propertyType: string;
   minPrice: string;
   maxPrice: string;
+  pricePeriod: '' | 'month' | 'year';
+  availability: '' | 'now';
   beds: string;
   baths: string;
   minSize: string;
@@ -44,9 +87,9 @@ export type Filters = {
 
 export const categories = {
   all: { label: 'All properties', title: 'Properties', path: '/properties' },
-  buy: { label: 'Buy', title: 'Properties for sale', path: '/properties/buy' },
-  rent: { label: 'Rent', title: 'Homes for rent', path: '/properties/rent' },
-  'short-let': { label: 'Short-let', title: 'Short stays', path: '/properties/short-let' },
+  buy: { label: 'Buy', title: 'Homes for sale', path: PORTALS.homes.entryPath },
+  rent: { label: 'Rent', title: 'Homes for rent', path: PORTALS.rentals.entryPath },
+  'short-let': { label: 'Short-let', title: 'Short stays', path: PORTALS.shortlets.entryPath },
   commercial: { label: 'Commercial', title: 'Commercial spaces', path: '/properties/commercial' },
   land: { label: 'Land', title: 'Land for sale', path: '/properties/land' },
   featured: { label: 'Featured', title: 'Featured properties', path: '/properties/featured' },
@@ -81,6 +124,8 @@ export const emptyFilters: Filters = {
   propertyType: 'all',
   minPrice: '',
   maxPrice: '',
+  pricePeriod: '',
+  availability: '',
   beds: 'any',
   baths: 'any',
   minSize: '',
@@ -104,12 +149,16 @@ export const money = (value: number) =>
 export const labelize = (value: string) =>
   value.replace(/_/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase());
 
-export function readFilters(params: URLSearchParams): Filters {
+export function readFilters(params: URLSearchParams, category?: Category): Filters {
   const next = { ...emptyFilters };
   for (const key of Object.keys(emptyFilters) as (keyof Filters)[]) {
     const value = params.get(key);
     if (!value) continue;
-    if (key === 'amenities') next.amenities = value.split(',').filter(Boolean);
+    if (key === 'pricePeriod') {
+      if ((!category || category === 'rent') && (value === 'month' || value === 'year')) next.pricePeriod = value;
+    } else if (key === 'availability') {
+      if ((!category || category === 'rent') && value === 'now') next.availability = value;
+    } else if (key === 'amenities') next.amenities = value.split(',').filter(Boolean);
     else if (key === 'verifiedOnly' || key === 'instantBook' || key === 'titleReviewed')
       next[key] = value === 'true';
     else next[key] = value;
@@ -134,10 +183,7 @@ export function listingParams(category: Category, filters: Filters, sort: string
   if (category === 'commercial' || category === 'land' || category === 'featured') {
     api.set('collection', category);
   } else if (category !== 'all') {
-    api.set(
-      'listingType',
-      category === 'buy' ? 'sale' : category === 'short-let' ? 'short_let' : 'rent',
-    );
+    api.set('listingType', DISCOVERY_PORTALS[category].listingType);
   }
   const names: Partial<Record<keyof Filters, string>> = {
     query: 'q',
@@ -166,6 +212,8 @@ export function filterChips(filters: Filters) {
     filters;
   if (location) add('location', location);
   if (query) add('query', query);
+  if (filters.pricePeriod) add('pricePeriod', filters.pricePeriod === 'month' ? 'Monthly rent' : 'Annual rent');
+  if (filters.availability) add('availability', 'Available now');
   if (propertyType !== 'all') add('propertyType', labelize(propertyType));
   if (minPrice || maxPrice) {
     const low = money(Number(minPrice));

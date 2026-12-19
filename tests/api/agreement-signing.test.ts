@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { POST as remita } from '@/app/api/webhook/remita/route';
 import { POST as initiate } from '@/app/api/stamp-duty/initiate/route';
+import { POST as recordAssessment } from '@/app/api/stamp-duty/assessment/route';
+import { POST as verification } from '@/app/api/agreements/[id]/sign/verification/route';
 import { POST as verify } from '@/app/api/stamp-duty/verify/route';
 import { POST as attach } from '@/app/api/stamp-duty/certificate/route';
 import { GET as verifyProof } from '@/app/api/stamp-duty/verify/[hash]/route';
@@ -26,7 +28,10 @@ import { POST as workflow } from '@/app/api/agreements/[id]/workflow/route';
 import { GET as download } from '@/app/api/agreements/[id]/pdf/route';
 const actor = vi.hoisted(() => ({
   user: {} as { id: string; role: string; fullName: string; email: string },
+  sendEmail: vi.fn().mockResolvedValue({ success: true }),
 }));
+vi.mock('@/lib/email', () => ({ sendEmail: actor.sendEmail }));
+vi.mock('@/lib/email/event-delivery', () => ({ sendBrandedEmailToUser: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/api-auth', () => ({ withAuth: async () => actor }));
 vi.mock('@/lib/auth', () => ({ getRoleRedirectPath: (role: string) => '/dashboard/' + role }));
 vi.mock('@/lib/notification-service', () => ({
@@ -70,6 +75,7 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
                 role,
                 fullName: ['Ada Okafor', 'Tobi Bello', 'Bisi Aina', 'Ola Cole'][i],
                 email: i + key + '@example.com',
+                emailVerified: true,
                 clerkId: i + key,
               },
             })
@@ -81,7 +87,7 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
           data: {
             ownerId: owner.id,
             listingType: 'rent',
-            price: 3600000,
+            price: kind === 'lower_rent' ? 950000 : 12000000,
             title: 'Palm Court 4B',
             address: 'Palm Court Drive',
             area: 'Lekki',
@@ -116,7 +122,7 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
             tenantId: accounts[1].id,
             type: 'rental',
             rentPeriod: 'annually',
-            rentAmount: kind === 'lower_rent' ? 950000 : 3600000,
+            rentAmount: Number(listing.price),
             startDate: '2027-01-01T00:00:00.000Z',
             endDate: '2027-12-31T00:00:00.000Z',
             creationMethod: uploaded ? 'upload' : 'template',
@@ -175,10 +181,24 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
           .png()
           .toBuffer();
         const data = 'data:image/png;base64,' + draw.toString('base64');
+        const verifySigner = async (hash: string) => {
+          const started = await verification(req({ hash }), params);
+          expect(started.status).toBe(200);
+          const { challengeId } = (await started.json()).data;
+          const message = actor.sendEmail.mock.lastCall?.[0];
+          expect(message.to).toBe(actor.user.email);
+          const code = message.text.match(/\b\d{6}\b/)?.[0];
+          const confirmed = await verification(req({ hash, challengeId, code }), params);
+          expect(confirmed.status).toBe(200);
+          return (await confirmed.json()).data.verificationId as string;
+        };
+        let verificationId: string;
         const submit = (hash: string, method: string, signature: string) =>
-          sign(req({ hash, method, signature, consentGiven: true }), params);
-        if (uploaded) expect((await submit(first.hash, 'draw', data)).status).toBe(409);
+          sign(req({ hash, method, signature, verificationId, consentGiven: true }), params);
+        if (uploaded) expect((await verification(req({ hash: first.hash }), params)).status).toBe(409);
         actor.user = owner;
+        expect((await submit(first.hash, 'type', owner.fullName)).status).toBe(400);
+        verificationId = await verifySigner(first.hash);
         expect((await submit(first.hash, 'type', 'Someone Else')).status).toBe(400);
         const attempts = await Promise.all([
           submit(first.hash, 'type', owner.fullName),
@@ -190,6 +210,8 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
           expect((await submit(first.hash, 'draw', data)).status).toBe(409);
           const current = await state();
           expect(current.canSign).toBe(true);
+          expect((await submit(current.hash, 'draw', data)).status).toBe(409);
+          verificationId = await verifySigner(current.hash);
           const res = await submit(current.hash, i === 1 ? 'draw' : 'upload', data);
           expect(res.status, await res.clone().text()).toBe(200);
         }
@@ -210,6 +232,10 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
           orderBy: { signedAt: 'asc' },
         });
         expect(proofs).toHaveLength(3);
+        expect(new Set(proofs.map(p => p.verificationId)).size).toBe(3);
+        expect(await prisma.agreementSignatureChallenge.count({
+          where: { agreementId: id, consumedAt: { not: null } },
+        })).toBe(3);
         expect(await prisma.rentSchedule.count({ where: { agreementId: id } })).toBe(
           handover ? 0 : 1
         );
@@ -234,28 +260,10 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
         const reference = String(Math.floor(1e11 + Math.random() * 8e11));
         let orderId = '',
           amount = 1;
-        const gateway = vi.fn(async (url: string, options: RequestInit) => {
+        const gateway = vi.fn(async (url: string) => {
           if (connect) {
             expect(new URL(url).hostname).toBe('api-gateway.remitademo.net');
             const respond = (data: unknown) => Response.json({ status: '00', data });
-            if (url.endsWith('/biller/demo-tax/products'))
-              return respond({
-                billerId: 'demo-tax',
-                products: [
-                  {
-                    billPaymentProductId: 'tenant-duty',
-                    billPaymentProductName: 'Tenancy stamp duties',
-                    currency: 'NGN',
-                    isAmountFixed: false,
-                  },
-                ],
-              });
-            if (url.endsWith('/biller/initiate')) {
-              const body = JSON.parse(options.body as string);
-              orderId = body.paymentIdentifier;
-              expect(body.billPaymentProductId).toBe('tenant-duty');
-              return respond({ rrr: reference, amount: body.amount, paymentIdentifier: orderId });
-            }
             expect(url.endsWith('/biller/lookup/' + reference)).toBe(true);
             return respond({
               rrr: reference,
@@ -268,12 +276,6 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
               productName: 'Tenancy stamp duties',
             });
           }
-          if (url.endsWith('paymentinit')) {
-            const body = JSON.parse(options.body as string);
-            orderId = body.orderId;
-            expect(body.amount).toBe('28080.00');
-            return new Response('jsonp(' + JSON.stringify({ RRR: reference }) + ')');
-          }
           const token = createHash('sha512')
             .update(reference + 'fake-key' + 'demo-merchant')
             .digest('hex');
@@ -285,22 +287,64 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
           const quote = await dutyQuote(query());
           expect(quote.status, await quote.clone().text()).toBe(200);
           const q = (await quote.json()).data;
-          if (handover || kind === 'lower_rent') {
+          if (handover) {
             expect(q.canPay).toBe(false);
             expect(q.issue).toContain('individual assessment');
+          } else if (kind === 'lower_rent') {
+            expect(q).toMatchObject({ amount: 0, status: 'exempt', canPay: false, canRequestAdjudication: true });
+            expect((await initiate(req({ agreementId: id, amount: 0, hash: q.hash }))).status).toBe(409);
+            expect(gateway).not.toHaveBeenCalled();
           } else {
-            expect(q).toMatchObject({ amount: 28080, months: 12, canPay: true });
+            expect(q).toMatchObject({ amount: 93600, months: 12, canPay: true, taxIdReady: false });
             const start = () => initiate(req({ agreementId: id, amount: q.amount, hash: q.hash }));
             actor.user = accounts[2];
             expect((await start()).status).toBe(403);
             actor.user = owner;
+            if (q.mode === 'live') {
+              const denied = await start();
+              expect(denied.status).toBe(409);
+              expect((await denied.json()).error).toContain('TIN');
+            }
+            await prisma.verifiedCredential.createMany({
+              data: accounts.slice(0, 2).map(({ id: userId }) => ({
+                userId, type: 'tin' as const, status: 'approved' as const, verifiedAt: new Date(),
+              })),
+            });
             const changed = await initiate(req({ agreementId: id, amount: 1, hash: q.hash }));
             expect(changed.status).toBe(409);
             const init = await start();
             expect(init.status, await init.clone().text()).toBe(200);
-            const { rrr } = (await init.json()).data;
+            expect((await init.json()).data).toMatchObject({
+              status: 'assessment_pending', taxIdReady: true, rrr: null,
+            });
+            expect((await start()).status).toBe(200);
+            const evidence = await prisma.stampDutyEvidence.findFirstOrThrow({
+              where: { stampDuty: { agreementId: id } },
+            });
+            orderId = evidence.orderId;
+            const assessmentReference = 'ASSESS-' + key;
+            const record = () => recordAssessment(req({ agreementId: id, assessmentReference, rrr: reference }));
+            actor.user = accounts[2];
+            expect((await record()).status).toBe(403);
+            actor.user = owner;
+            if (uploaded) {
+              const pending = await recordAssessment(req({ agreementId: id, assessmentReference }));
+              expect(pending.status).toBe(200);
+              expect((await pending.json()).data).toMatchObject({
+                status: 'assessment_ready', assessmentReference, rrr: null, canVerify: false,
+              });
+            }
+            const recorded = await record();
+            expect(recorded.status, await recorded.clone().text()).toBe(200);
+            expect((await recorded.json()).data).toMatchObject({
+              status: 'payment_pending', assessmentReference, rrr: reference, mode: q.mode,
+            });
+            const rrr = reference;
+            expect((await record()).status).toBe(200);
+            expect((await recordAssessment(req({ agreementId: id, assessmentReference, rrr: '000000000001' }))).status).toBe(409);
+            expect((await recordAssessment(req({ agreementId: id, assessmentReference: 'OTHER', rrr }))).status).toBe(409);
             expect((await (await start()).json()).data.rrr).toBe(rrr);
-            expect(gateway).toHaveBeenCalledTimes(uploaded ? 0 : connect ? 2 : 1);
+            expect(gateway).not.toHaveBeenCalled();
             expect((await stamped(query())).status).toBe(404);
             const check = (simulate = false) => verify(req({ agreementId: id, rrr, simulate }));
             expect((await verify(req({ agreementId: id, rrr: 'wrong' }))).status).toBe(409);
@@ -311,7 +355,7 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
               expect(q.mode).toBe('connect-demo');
               expect((await check(true)).status).toBe(403);
               expect((await check()).status).toBe(409);
-              amount = 28080;
+              amount = q.amount;
               expect((await check()).status).toBe(200);
             } else {
               expect((await check(true)).status).toBe(403);
@@ -330,7 +374,7 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
                 .update(raw + 'fake-key')
                 .digest('hex');
               expect((await webhook(signature)).status).toBe(409);
-              amount = 28080;
+              amount = q.amount;
               expect((await webhook(signature)).status).toBe(200);
               expect((await webhook(signature)).status).toBe(200);
               expect((await (await check()).json()).data.status).toBe('paid');
@@ -359,6 +403,11 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
             actor.user = owner;
             const issued = (await (await dutyQuote(query())).json()).data;
             expect(issued.status).toBe('issued');
+            if (uploaded || connect) {
+              expect(issued.number).toMatch(/^SAMPLE-/);
+              expect((await prisma.stampDuty.findUniqueOrThrow({ where: { agreementId: id } })).certificateUrl).toBeNull();
+            }
+            expect((await record()).status).toBe(409);
             const lookup = () =>
               verifyProof(query(), { params: Promise.resolve({ hash: issued.proof }) });
             expect(await (await lookup()).json()).toMatchObject({
@@ -390,11 +439,13 @@ describe.skipIf(process.env.AGREEMENT_TEST_DB !== 'local')(
           vi.unstubAllGlobals();
           actor.user = owner;
         }
-        await prisma.agreementSigningFile.update({
+        await expect(prisma.agreementSigningFile.update({
           where: { agreementId: id },
           data: { current: Buffer.from('tampered') },
-        });
-        expect((await download(req(), params)).status).toBe(409);
+        })).rejects.toThrow(/Signing files on immutable agreements are immutable/);
+        const intact = await download(req(), params);
+        expect(intact.status).toBe(200);
+        expect(Buffer.from(await intact.arrayBuffer()).equals(last!)).toBe(true);
         actor.user = accounts[3];
         expect((await download(req(), params)).status).toBe(403);
       },

@@ -279,6 +279,7 @@ export const ADMIN_NAVIGATION: NavItem[] = [
   { label: 'Settings', href: '/dashboard/admin/settings', icon: <Cog className="h-5 w-5" /> },
   { label: 'MFA Settings', href: '/dashboard/admin/settings/mfa', icon: <ShieldCheck className="h-5 w-5" /> },
   { label: 'Support operations', href: '/dashboard/admin/support', icon: <LifeBuoy className="h-5 w-5" /> },
+  { label: 'Partner requests', href: '/dashboard/admin/partners', icon: <Briefcase className="h-5 w-5" /> },
   { label: 'Withdrawals', href: '/dashboard/admin/transactions/withdrawals', icon: <CircleDollarSign className="h-5 w-5" /> },
   { label: 'My Profile', href: '/dashboard/admin/profile', icon: <User className="h-5 w-5" /> },
 ];

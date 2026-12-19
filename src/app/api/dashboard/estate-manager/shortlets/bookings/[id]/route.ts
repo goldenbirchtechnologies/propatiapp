@@ -32,6 +32,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         id: true,
         status: true,
         paymentStatus: true,
+        guestId: true,
         listingId: true,
         checkIn: true,
         checkOut: true,
@@ -39,6 +40,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       },
     });
     if (!booking) return NextResponse.json({ error: 'Reservation not found.' }, { status: 404 });
+    if (booking.guestId === user.id && nextStatus === 'completed' && booking.status !== 'completed') {
+      return NextResponse.json({ error: 'Guests cannot mark their own stay complete.' }, { status: 403 });
+    }
     const hasOrganizationAccess = booking.listing.orgListings.some((entry) => organizations.some((organization) => organization.id === entry.orgId));
     if (user.role !== 'admin' && booking.listing.ownerId !== user.id && !hasOrganizationAccess) return NextResponse.json({ error: 'You do not have access to this reservation.' }, { status: 403 });
     const denied = await requirePlan(booking.listing.orgListings[0]?.org.ownerId ?? booking.listing.ownerId ?? user.id, 'ESTATE_GROWTH');

@@ -53,7 +53,10 @@ describe('selected organization access', () => {
     });
     expect(mocks.orgMember.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { orgId: 'org-selected', userId: 'user-1', status: 'active' },
+        where: {
+          orgId: 'org-selected', userId: 'user-1', status: 'active',
+          invitationRevokedAt: null, invitationStatus: { notIn: ['revoked', 'expired'] },
+        },
       })
     );
   });

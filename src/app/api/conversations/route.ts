@@ -1,3 +1,4 @@
+import { canEstateManagerAccessListing, managerConversationFilter } from '@/lib/domains/messaging';
 import { alertData } from '@/i18n/alert-data';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/lib/api-auth';
@@ -8,8 +9,6 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import {
   canAccessConversation,
-  canEstateManagerAccessListing,
-  getEstateManagerConversationScope,
   parseConversationParticipants,
 } from '@/lib/conversation-access';
 
@@ -33,7 +32,7 @@ async function getManagerOrgIdForListing(
   listing: { id: string; propertyId: string | null; orgListings: Array<{ orgId: string }> },
 ) {
   for (const row of listing.orgListings) {
-    if (await canEstateManagerAccessListing(managerId, row.orgId, listing.id, listing.propertyId)) return row.orgId;
+    if (await canEstateManagerAccessListing(managerId, row.orgId, listing.id)) return row.orgId;
   }
   return null;
 }
@@ -50,17 +49,12 @@ export async function GET(request: NextRequest) {
     const searchText = request.nextUrl.searchParams.get('search')?.trim().slice(0, 160) ?? '';
     const searchPattern = `%${searchText}%`;
 
-    const managerScope = user.role === 'estate_manager'
-      ? await getEstateManagerConversationScope(user.id)
-      : { orgIds: [], listingIds: [] };
-    const orgFilter = managerScope.orgIds.length ? Prisma.sql`OR org_id IN (${Prisma.join(managerScope.orgIds)})` : Prisma.empty;
-    const scopedListingFilter = managerScope.listingIds.length ? Prisma.sql`OR listing_id IN (${Prisma.join(managerScope.listingIds)})` : Prisma.empty;
+    const participantFilter = user.role === 'estate_manager'
+      ? await managerConversationFilter(user.id)
+      : Prisma.sql`participants @> ${JSON.stringify([{ userId: user.id, role: user.role }])}::jsonb`;
     const landlordFilter = user.role === 'landlord' ? Prisma.sql`landlord_id = ${user.id} OR` : Prisma.empty;
     const tenantFilter = user.role === 'tenant' ? Prisma.sql`tenant_id = ${user.id} OR` : Prisma.empty;
     const agentFilter = user.role === 'agent' ? Prisma.sql`agent_id = ${user.id} OR` : Prisma.empty;
-    const managerDirectFilter = user.role === 'estate_manager'
-      ? Prisma.sql`(landlord_id = ${user.id} OR tenant_id = ${user.id} OR agent_id = ${user.id}) OR`
-      : Prisma.empty;
     const searchFilter = searchText ? Prisma.sql`AND (
       subject ILIKE ${searchPattern}
       OR last_message ILIKE ${searchPattern}
@@ -86,10 +80,7 @@ export async function GET(request: NextRequest) {
           ${landlordFilter}
           ${tenantFilter}
           ${agentFilter}
-          ${managerDirectFilter}
-          participants @> ${JSON.stringify([{ userId: user.id }])}::jsonb
-          ${orgFilter}
-          ${scopedListingFilter}
+          ${participantFilter}
         )
         ${searchFilter}
       ORDER BY last_message_at DESC NULLS LAST, updated_at DESC

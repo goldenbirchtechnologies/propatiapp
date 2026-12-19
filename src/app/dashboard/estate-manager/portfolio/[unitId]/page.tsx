@@ -4,7 +4,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useParams, useRouter } from 'next/navigation';
 import { useListings } from '@/hooks/useListings';
 import { useOrganizationTickets } from '@/hooks/useOrganizationTickets';
-import { useOrganizations } from '@/hooks/useOrganizations';
+import { useActiveOrganizationId } from '@/contexts/ActiveOrganizationContext';
 import { useUnits } from '@/hooks/useUnits';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -32,9 +32,7 @@ export default function UnitDetailPage() {
   const router = useRouter();
   const unitId = params.unitId as string;
 
-  const { data: orgsData } = useOrganizations();
-  const org = orgsData?.data?.[0];
-  const orgId = org?.id;
+  const { orgId } = useActiveOrganizationId();
 
   const { data: listingData, isLoading } = useListings({ limit: 1 });
   const listing = listingData?.pages?.[0]?.data?.find((l) => l.id === unitId);

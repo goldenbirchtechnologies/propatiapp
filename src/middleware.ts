@@ -5,11 +5,16 @@ import {
   isValidBypassRole,
 } from '@/lib/auth-bypass-config';
 import { prisma } from '@/lib/prisma';
+import { PORTALS } from '@/lib/portal-registry';
 import { isTenantMfaRequired } from '@/lib/mfa/policy';
 import { hashTrustedDeviceToken, MFA_SESSION_COOKIE, TRUSTED_DEVICE_COOKIE, verifyMfaSessionToken } from '@/lib/mfa/session';
 
 const isPublic = createRouteMatcher([
   '/',
+  PORTALS.homes.entryPath,
+  PORTALS.rentals.entryPath,
+  PORTALS.partners.entryPath,
+  '/partners/(.*)',
   '/pricing',
   '/properties(.*)',
   '/listing(.*)',
@@ -179,6 +184,13 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
 
   if (!isClerkConfigured) {
     if (isPublic(req)) return NextResponse.next();
+    // Only the public directory and listing comparison reads work without Clerk.
+    // Saving, sharing, enquiries and account actions retain their own guards.
+    if (req.method === 'GET' && (
+      reqUrl.pathname === '/find-agent' ||
+      /^\/agents\/[\w-]+$/.test(reqUrl.pathname) ||
+      reqUrl.pathname === '/api/comparison'
+    )) return NextResponse.next();
     if (isAuthBypassEnabled()) return NextResponse.next();
     return NextResponse.redirect(new URL('/sign-in', req.url));
   }

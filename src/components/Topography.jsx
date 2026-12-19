@@ -1,6 +1,9 @@
 'use client';
 
+/* global window, document, requestAnimationFrame, cancelAnimationFrame, ResizeObserver, IntersectionObserver */
+
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import './Topography.css';
 
 const FOV = 0.32;
@@ -1574,4 +1577,8 @@ const Topography = ({
   );
 };
 
-export default Topography;
+// The homepage has its own motion. Unmount the overlay so its WebGL loop stops too.
+export default function SiteTopography(props) {
+  const pathname = usePathname();
+  return pathname === '/' ? null : <Topography {...props} />;
+}

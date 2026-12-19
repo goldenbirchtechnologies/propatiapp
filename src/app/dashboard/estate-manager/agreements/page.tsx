@@ -3,6 +3,7 @@ import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { ErrorBoundary } from '@/components/error/ErrorBoundary';
 import { ESTATE_MANAGER_NAVIGATION } from '@/lib/navigation';
+import { estateAgreementScope } from '@/lib/domains/legal';
 import { prisma } from '@/lib/prisma';
 import EstateManagerAgreementsClient from './EstateManagerAgreementsClient';
 
@@ -12,8 +13,9 @@ export default async function EstateManagerAgreementsPage() {
   if (!user) redirect("/sign-in");
   if (user.role !== 'estate_manager') redirect(getRoleRedirectPath(user.role));
 
+  const scope = await estateAgreementScope(user.id);
   const agreements = await prisma.agreement.findMany({
-    where: { OR: [{ landlordId: user.id }, { listing: { orgListings: { some: { org: { OR: [{ ownerId: user.id }, { members: { some: { userId: user.id, status: 'active', role: 'manager' } } }] } } } } }] },
+    where: scope.agreements,
     include: {
       listing: { select: { id: true, title: true, area: true, images: { where: { isCover: true }, take: 1 } } },
       tenant: { select: { id: true, fullName: true, email: true } },

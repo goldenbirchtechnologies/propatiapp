@@ -1,5 +1,6 @@
 import type { UserRole } from '@prisma/client';
-import { prisma } from '@/lib/prisma';
+import { portfolioScope } from '@/lib/domains/management';
+import { canManageTeam, resolveWorkspaceContext } from '@/lib/workspace-context';
 import { effectivePlan } from '@/lib/billing';
 import { plans } from '@/lib/plans';
 
@@ -39,42 +40,27 @@ export async function getOrganisationPlanLimits(ownerId: string) {
 
 /**
  * Shared organisation scope and write authority for the estate property
- * registry. Viewing includes active organisation members; management is
- * limited to the owner, managers and platform admins.
+ * registry. These legacy handlers operate on the whole registry. A listing
+ * snapshot only authorizes the scoped listing and workspace queries.
  */
 export async function getOrgPropertyAccess(
   user: CurrentUser,
   orgId: string,
   permission: 'view' | 'manage' = 'view',
 ): Promise<OrgPropertyAccess> {
-  const org = await prisma.organisation.findUnique({
-    where: { id: orgId },
-    select: { id: true, name: true, ownerId: true, maxUnits: true },
-  });
-
-  if (!org) {
-    return { allowed: false, status: 404, error: 'Organization not found' };
-  }
+  const context = await resolveWorkspaceContext(user, orgId, { allowPlatformAdmin: true });
+  if (!context.allowed) return context;
+  const { org } = context;
 
   if (user.role === 'admin') {
     return { allowed: true, isOwner: false, canManage: true, org };
   }
 
-  const limits = await getOrganisationPlanLimits(org.ownerId);
-  const currentOrg = limits ? { ...org, maxUnits: limits.maxUnits } : org;
-
-  const membership = await prisma.orgMember.findUnique({
-    where: { orgId_userId: { orgId, userId: user.id } },
-    select: { role: true, status: true },
-  });
-
-  const isOwner = currentOrg.ownerId === user.id;
-  const activeMember = membership?.status === 'active';
-  if (!isOwner && !activeMember) {
-    return { allowed: false, status: 403, error: 'FORBIDDEN' };
+  const isOwner = context.access === 'owner';
+  if (context.member && !portfolioScope(context.member)?.all) {
+    return { allowed: false, status: 403, error: 'FORBIDDEN: Organisation-wide property access required' };
   }
-
-  const canManage = isOwner || membership?.role === 'manager';
+  const canManage = canManageTeam(context);
   if (permission === 'manage' && !canManage) {
     return {
       allowed: false,
@@ -83,6 +69,8 @@ export async function getOrgPropertyAccess(
     };
   }
 
+  const limits = await getOrganisationPlanLimits(org.ownerId);
+  const currentOrg = limits ? { ...org, maxUnits: limits.maxUnits } : org;
   return { allowed: true, isOwner, canManage, org: currentOrg };
 }
 

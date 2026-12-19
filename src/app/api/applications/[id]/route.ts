@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
+import { applicationReviewPermissions } from '@/lib/domains/rentals';
 import { userManagesListing } from '@/lib/org-scope';
 import {
   getActiveAgentAssignment,
@@ -77,9 +78,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       ? await hasAgentAccessToListing(
           user.id,
           (application as any).listingId,
-          'view_applications',
-          'add_screening_notes',
-          'recommend_application_decision',
+          ...applicationReviewPermissions,
         )
       : false;
     if ((application as any).landlordId !== user.id && (application as any).tenantId !== user.id && user.role !== 'admin' && !agentCanReview) {

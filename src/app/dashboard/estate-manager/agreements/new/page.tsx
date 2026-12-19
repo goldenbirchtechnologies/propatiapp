@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUserWithProfile, getRoleRedirectPath } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { userOrgIds } from '@/lib/org-scope';
+import { estateAgreementScope } from '@/lib/domains/legal';
 import NewEstateAgreementClient, {
   type EstateAgreementOptions,
 } from './NewEstateAgreementClient';
@@ -27,13 +27,13 @@ export default async function NewEstateAgreementPage({
   if (!user) redirect('/sign-in');
   if (user.role !== 'estate_manager') redirect(getRoleRedirectPath(user.role));
 
-  const orgIds = await userOrgIds(user.id);
+  const scope = await estateAgreementScope(user.id);
   const filters = await searchParams;
 
   const [orgListings, tenants, templates] = await Promise.all([
-    orgIds.length
+    scope.hasListings
       ? prisma.orgListing.findMany({
-          where: { orgId: { in: orgIds } },
+          where: scope.orgListings,
           orderBy: { createdAt: 'desc' },
           include: {
             org: { select: { id: true, name: true } },
@@ -131,24 +131,9 @@ export default async function NewEstateAgreementPage({
           },
         })
       : [],
-    orgIds.length
+    scope.hasListings
       ? prisma.user.findMany({
-          where: {
-            role: 'tenant',
-            OR: [
-              {
-                tenantApplications: {
-                  some: { listing: { orgListings: { some: { orgId: { in: orgIds } } } } },
-                },
-              },
-              {
-                tenantAgreements: {
-                  some: { listing: { orgListings: { some: { orgId: { in: orgIds } } } } },
-                },
-              },
-              { currentlyRentingUnits: { some: { organizationId: { in: orgIds } } } },
-            ],
-          },
+          where: scope.tenants,
           orderBy: { fullName: 'asc' },
           take: 250,
           select: {
@@ -256,7 +241,7 @@ export default async function NewEstateAgreementPage({
           ? Object.keys(template.mandatoryClauses as object).length
           : 0,
     }))],
-    initialListingId: filters.listingId ?? null,
+    initialListingId: filters.listingId && uniqueListings.has(filters.listingId) ? filters.listingId : null,
     initialAgreementTypeId: filters.agreementTypeId ?? null,
   };
 

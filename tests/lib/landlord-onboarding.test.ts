@@ -19,8 +19,8 @@ const profile = {
   stateRegion: 'Lagos',
   city: 'Lagos',
   streetAddress: '12 King Street',
-  taxIdType: 'tin',
-  taxNumber: '12345678',
+  taxIdType: null,
+  taxNumber: null,
   ownsProperties: true,
   portfolioCategories: ['Residential'],
   services: ['Rent collection'],
@@ -38,7 +38,8 @@ const documents = ['government_id', 'ownership_evidence'].map((category) => ({
 function facts(
   changes: Partial<LandlordProfile> = {},
   files = documents,
-  verified = true
+  payoutVerified = true,
+  taxVerified = true
 ): UserOnboardingFacts {
   return {
     countryId: 'NG',
@@ -76,7 +77,8 @@ function facts(
             ],
           }
         : null,
-      settlement: { linked: true, state: verified ? 'verified' : 'pending' },
+      settlement: { linked: true, state: payoutVerified ? 'verified' : 'pending' },
+      taxVerified,
     }),
   };
 }
@@ -105,14 +107,24 @@ describe('landlord profile onboarding', () => {
     'countryCode',
     'city',
     'stateRegion',
-    'taxIdType',
-    'taxNumber',
     'legalName',
     'legalEntityType',
     'accountNumberEnc',
     'commissionConsent',
   ])('requires %s', (key) => {
     expect(deriveStatus('landlord', facts({ [key]: null })).canComplete).toBe(false);
+  });
+
+  it('accepts a verified tax credential without a raw tax number on the profile', () => {
+    expect(facts().landlordTaxComplete).toBe(true);
+    expect(deriveStatus('landlord', facts()).canComplete).toBe(true);
+  });
+
+  it('rejects legacy profile tax fields without a verified credential', () => {
+    const owner = facts({ taxIdType: 'tin', taxNumber: '12345678' }, documents, true, false);
+    expect(deriveStatus('landlord', owner)).toMatchObject({
+      canComplete: false, currentStep: 'landlordTax',
+    });
   });
 
   it('requires the right details and evidence for each type of owner', () => {

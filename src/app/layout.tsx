@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { PORTAL_ORIGIN } from '@/lib/portal-registry';
 import localFont from 'next/font/local';
 import { getLocale, getMessages, getTimeZone, getTranslations } from 'next-intl/server';
 import { LanguageProvider } from '@/components/features/localization/locale-switcher';
@@ -44,10 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
       address: false,
       telephone: false,
     },
-    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || process.env.VERCEL_URL || 'http://localhost:3000'),
-    alternates: {
-      canonical: '/',
-    },
+    metadataBase: new URL(PORTAL_ORIGIN),
     openGraph: {
       type: 'website',
       locale: locale + '_NG',

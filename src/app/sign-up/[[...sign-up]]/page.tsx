@@ -6,6 +6,7 @@ import { useEntrance } from '@/hooks/useEntrance';
 import { useState, type KeyboardEvent } from 'react';
 import { SignUp } from '@clerk/nextjs';
 import { useSearchParams } from 'next/navigation';
+import { safeAuthDestination } from '@/lib/urls';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import {
   AUTH_ROLES,
@@ -30,7 +31,7 @@ export default function SignUpPage() {
 
   const searchParams = useSearchParams();
   const { resolvedTheme } = useTheme();
-  const redirectUrl = searchParams.get('redirect_url') || '/onboarding';
+  const redirectUrl = safeAuthDestination(searchParams.get('redirect_url'), '/onboarding');
   const initialRole = searchParams.get('role');
   const [step, setStep] = useState<1 | 2>(1);
   const stepRef = useEntrance<HTMLElement>('step', step);

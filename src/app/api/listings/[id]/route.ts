@@ -6,7 +6,50 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { updateListingSchema } from '@/lib/validators';
 import { requireAgentPermission } from '@/lib/api-auth';
-import { publicationIssues } from '@/lib/public-listing';
+import { publicationIssues, publicListingWhere } from '@/lib/public-listing';
+import { listingWorkspaceLinks } from '@/lib/portal-context';
+
+// Units are private inventory. Only link to separately published rental listings.
+async function relatedRentals(listing: {
+  id: string;
+  propertyId?: string | null;
+  unit?: { listingId: string | null } | null;
+}) {
+  const contact = { select: { fullName: true, phone: true, email: true } };
+  const matches = await prisma.listing.findMany({
+    where: {
+      ...publicListingWhere,
+      listingType: 'rent',
+      id: { not: listing.id },
+      OR: [
+        ...(listing.propertyId ? [{ propertyId: listing.propertyId }] : []),
+        { unit: { listingId: listing.unit?.listingId || listing.id } },
+      ],
+    },
+    orderBy: { price: 'asc' },
+    select: {
+      id: true, title: true, description: true, listingType: true, propertyType: true,
+      address: true, area: true, state: true, price: true, pricePeriod: true,
+      bedrooms: true, bathrooms: true, sizeSqm: true, availableFrom: true,
+      agent: contact, owner: contact,
+      marketingListings: {
+        where: { status: 'published', approvalStatus: 'approved' },
+        orderBy: { updatedAt: 'desc' }, take: 1,
+        select: { title: true, description: true, price: true, pricePeriod: true },
+      },
+    },
+  });
+  return matches.flatMap(item => {
+    const marketing = item.marketingListings[0];
+    const title = marketing?.title || item.title;
+    const description = marketing?.description || item.description;
+    const price = marketing?.price || item.price;
+    const pricePeriod = marketing?.pricePeriod || item.pricePeriod;
+    if (publicationIssues({ ...item, title, description, price, pricePeriod }).length) return [];
+    const { id, bedrooms, bathrooms, sizeSqm, availableFrom } = item;
+    return [{ id, title, price, pricePeriod, bedrooms, bathrooms, sizeSqm, availableFrom }];
+  });
+}
 
 // GET /api/listings/[id] - Public access to view single listing
 export async function GET(
@@ -27,6 +70,26 @@ export async function GET(
     const listing = await prisma.listing.findUnique({
       where: { id },
       include: {
+        unit: { select: { listingId: true } },
+        _count: { select: { units: true } },
+        units: {
+          where: { isListed: true },
+          orderBy: [{ floor: 'asc' }, { unitNumber: 'asc' }],
+          select: {
+            id: true,
+            unitNumber: true,
+            type: true,
+            unitCategory: true,
+            bedrooms: true,
+            bathrooms: true,
+            rent: true,
+            pricePeriod: true,
+            images: {
+              orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
+              select: { id: true, url: true, isCover: true, sortOrder: true, caption: true, category: true },
+            },
+          },
+        },
         owner: {
           select: {
             id: true,
@@ -81,7 +144,15 @@ export async function GET(
     }
     if (!isOwner && !isAdmin && publicationIssues({ ...listing, title: listing.marketingListings[0]?.title || listing.title, description: listing.marketingListings[0]?.description || listing.description }).length) return NextResponse.json({ success: false, error: 'Listing is being updated' }, { status: 404 });
 
-    const savedByCurrentUser = user ? !!(await prisma.savedListing.findUnique({ where: { userId_listingId: { userId: user.id, listingId: id } }, select: { id: true } })) : false;
+    const { unit, _count, ...publicListing } = listing;
+    const [saved, workspaceLinks, rentalUnits] = await Promise.all([
+      user ? prisma.savedListing.findUnique({
+        where: { userId_listingId: { userId: user.id, listingId: id } }, select: { id: true },
+      }) : null,
+      listingWorkspaceLinks(user, listing),
+      listing.listingType === 'rent' && (listing.propertyId || unit?.listingId || _count?.units)
+        ? relatedRentals(listing) : undefined,
+    ]);
 
     // Increment view count (async, don't wait)
     prisma.listing
@@ -99,7 +170,8 @@ export async function GET(
     const response = {
       success: true,
       data: {
-        ...listing,
+        ...publicListing,
+        rentalUnits,
         title: marketing?.title || listing.title,
         description: marketing?.description || listing.description,
         price: marketing?.price || listing.price,
@@ -109,7 +181,8 @@ export async function GET(
         marketingListing: marketing || null,
         priceFormatted: `₦${Number(marketing?.price || listing.price).toLocaleString()}`,
         coverImage,
-        savedByCurrentUser,
+        savedByCurrentUser: !!saved,
+        workspaceLinks,
         verification: listing.verification
           ? {
               overallStatus: listing.verification.overallStatus,
@@ -125,7 +198,7 @@ export async function GET(
       },
     };
 
-    return NextResponse.json(response);
+    return NextResponse.json(response, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('GET /api/listings/[id] error:', error);
     return NextResponse.json(

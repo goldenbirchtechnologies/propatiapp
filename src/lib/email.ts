@@ -33,6 +33,32 @@ export interface EmailOptions {
 
 const DEFAULT_FROM = process.env.EMAIL_FROM || 'PropatiBox <noreply@resend.dev>';
 
+// The installed Resend SDK predates idempotency keys. Use the HTTP API for
+// queued deliveries so a lost response can be retried with the same key.
+export async function sendQueuedEmail(options: EmailOptions, key: string): Promise<boolean> {
+  const from = options.from || process.env.EMAIL_FROM || process.env.RESEND_FROM;
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey || !from) return false;
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + apiKey,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': key,
+      },
+      body: JSON.stringify({ ...options, from }),
+      signal: AbortSignal.timeout(6000),
+      redirect: 'error',
+    });
+    if (response.ok && (await response.json()).id) return true;
+    console.warn('[mail] Provider did not accept queued email', response.status);
+  } catch {
+    console.warn('[mail] Queued email could not be confirmed');
+  }
+  return false;
+}
+
 export async function sendEmail(options: EmailOptions): Promise<boolean> {
   if (MOCK_MODE || !resend) {
     console.log('\n=== EMAIL (MOCK MODE) ===');

@@ -4,7 +4,7 @@ import type { UserJSON, DeletedObjectJSON } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { Webhook } from 'svix';
 import { prisma } from '@/lib/prisma';
-import { UserRole } from '@prisma/client';
+import { initialAccountRole } from '@/lib/account-role';
 
 const webhookSecret = process.env.CLERK_WEBHOOK_SECRET;
 
@@ -42,14 +42,7 @@ export async function POST(request: NextRequest) {
     const primaryEmail = clerkUser.email_addresses?.find((email) => email.id === clerkUser.primary_email_address_id)?.email_address || clerkUser.email_addresses?.[0]?.email_address;
     const fullName = [clerkUser.first_name, clerkUser.last_name].filter(Boolean).join(' ');
 
-    const publicRole = (clerkUser.public_metadata?.role as string | undefined) || undefined;
-    const rawRole = publicRole || 'tenant';
-    const allowedRoles = ['landlord', 'tenant', 'agent', 'estate_manager'] as const;
-    // Account roles come from server-controlled public metadata only. Admin
-    // promotion is handled by the admin route and is never granted at signup.
-    const role: UserRole = allowedRoles.includes(rawRole as (typeof allowedRoles)[number])
-      ? (rawRole as UserRole)
-      : UserRole.tenant;
+    const role = initialAccountRole(clerkUser.public_metadata?.role);
 
     const created = await prisma.user.upsert({
       where: { clerkId },
@@ -57,7 +50,6 @@ export async function POST(request: NextRequest) {
         email: primaryEmail || undefined,
         fullName: fullName || undefined,
         phone: clerkUser.phone_numbers?.[0]?.phone_number || null,
-        role,
       },
       create: {
         clerkId,
@@ -106,7 +98,7 @@ export async function POST(request: NextRequest) {
   if (eventType === 'user.deleted') {
     const deleted = event.data as DeletedObjectJSON;
     const id = String(deleted.id);
-    await prisma.user.update({ where: { id }, data: { isActive: false, email: `deleted_${Date.now()}_${id}@deleted.local` } });
+    await prisma.user.update({ where: { clerkId: id }, data: { isActive: false, email: `deleted_${Date.now()}_${id}@deleted.local` } });
     console.log(`Soft deleted user in Prisma: ${id}`);
     return NextResponse.json({ received: true });
   }

@@ -41,6 +41,7 @@ export interface OrganizationDetails {
   verified: boolean;
   verifiedAt: string | null;
   userRole: string;
+  canEdit?: boolean;
 }
 
 export function useSettingsOrganization() {

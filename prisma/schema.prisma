@@ -527,6 +527,13 @@ enum ScreeningCallStatus {
   no_show
 }
 
+enum PartnerRequestStatus {
+  received
+  reviewing
+  contacted
+  closed
+}
+
 enum SupportTicketDepartment {
   account_identity
   properties_listings
@@ -845,6 +852,10 @@ model User {
   electricityMeterRequests         ElectricityMeterRequest[]      @relation("ElectricityMeterRequestUser")
   electricityAuditEvents           ElectricityAuditLog[]          @relation("ElectricityAuditActor")
   verifiedCredentials              VerifiedCredential[]
+  billingAccount                   BillingAccount?
+  billingInvoices                  BillingInvoice[]
+  savedSearches                    SavedSearch[]
+  listingBoosts                    ListingBoost[]
 
   @@index([email], map: "idx_users_email")
   @@index([ninHash], map: "idx_users_nin_hash")
@@ -935,7 +946,7 @@ model LegalSubjectMember {
   ownershipPercent Decimal?  @map("ownership_percent") @db.Decimal(5, 2)
   status           String    @default("invited") // invited | pending_verification | verified | rejected
   verifiedAt       DateTime? @map("verified_at")
-  inviteToken      String?   @unique @map("invite_token")
+  inviteToken      String?   @unique(map: "uq_legal_subject_member_invite_token") @map("invite_token")
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
@@ -1246,7 +1257,7 @@ model Listing {
   viewsCount        Int                @default(0) @map("views_count")
   createdAt         DateTime           @default(now()) @map("created_at")
   updatedAt         DateTime           @updatedAt @map("updated_at")
-  coordinates       Json?              @map("coordinates")
+  coordinates       Json?              @map("coordinates") @db.Json
 
   owner                          User                            @relation("ListingOwner", fields: [ownerId], references: [id])
   agent                          User?                           @relation("ListingAgent", fields: [agentId], references: [id])
@@ -1637,6 +1648,8 @@ model Transaction {
   escrowTransfers         EscrowTransfer[]
   stampDutyEscrow         StampDuty?               @relation("StampDutyEscrowTransaction")
 
+  @@index([propertyId], map: "idx_transactions_property")
+  @@index([spaceId], map: "idx_transactions_space")
   @@map("transactions")
 }
 
@@ -1773,7 +1786,7 @@ model TenancySecurityDeposit {
 // Separate relations keep binary data out of ordinary agreement and document queries.
 model AgreementSigningFile {
   agreementId  String    @id @map("agreement_id")
-  agreement    Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  agreement    Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   original     Bytes
   current      Bytes
   originalHash String    @map("original_hash")
@@ -1785,7 +1798,7 @@ model AgreementSigningFile {
 
 model AgreementUpload {
   documentId String   @id @map("document_id")
-  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   original   Bytes
   converted  Bytes?
 
@@ -1837,7 +1850,7 @@ model AgreementSignatureChallenge {
   agreement Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
   signer    User      @relation(fields: [signerId], references: [id], onDelete: Cascade)
 
-  @@index([agreementId, signerId, documentHash])
+  @@index([agreementId, signerId, documentHash], map: "agreement_signature_challenges_agreement_id_signer_id_document_")
   @@index([expiresAt])
   @@map("agreement_signature_challenges")
 }
@@ -2019,6 +2032,7 @@ model Organisation {
   shortletCommissionRules ShortletCommissionRule[]
   shortletSettlements     ShortletOwnerSettlement[]
 
+  @@index([ownerId], map: "billing_organisations_owner")
   @@map("organisations")
 }
 
@@ -2046,6 +2060,8 @@ model OrgMember {
   user User?        @relation("OrgMemberUser", fields: [userId], references: [id])
 
   @@unique([orgId, userId])
+  @@index([invitationStatus], map: "idx_org_members_invitation_status")
+  @@index([invitationExpiresAt], map: "idx_org_members_invitation_expires_at")
   @@map("org_members")
 }
 
@@ -2526,13 +2542,53 @@ model ScreeningCall {
   requirements  Json?
   resultSummary String?             @map("result_summary")
   createdAt     DateTime            @default(now()) @map("created_at")
-  updatedAt     DateTime            @updatedAt @map("updated_at")
+  updatedAt     DateTime            @default(now()) @updatedAt @map("updated_at")
 
   listing  Listing @relation(fields: [listingId], references: [id])
   landlord User    @relation("ScreeningLandlord", fields: [landlordId], references: [id])
   tenant   User    @relation("ScreeningTenant", fields: [tenantId], references: [id])
 
   @@map("screening_calls")
+}
+
+// Guests can enquire without a Clerk account. This record never grants a role.
+model PartnerRequest {
+  submissionId String               @id @map("submission_id") @db.Uuid
+  reference    String               @unique
+  industry     String
+  goal         String
+  location     String
+  name         String
+  email        String
+  company      String
+  message      String
+  language     String               @default("en")
+  emails       PartnerEmail[]
+  status       PartnerRequestStatus @default(received)
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("partner_requests")
+}
+
+// Recipient and preferred language stay on the request. Each committed event
+// owns one durable delivery ID, including repeat visits to the same status.
+model PartnerEmail {
+  id           String               @id @default(uuid()) @db.Uuid
+  reference    String
+  request      PartnerRequest       @relation(fields: [reference], references: [reference], onDelete: Cascade)
+  status       PartnerRequestStatus
+  confirmation Boolean              @default(false)
+  createdAt    DateTime             @default(now()) @map("created_at")
+  attempts     Int                  @default(0)
+  dueAt        DateTime             @default(now()) @map("due_at")
+  sentAt       DateTime?            @map("sent_at")
+
+  @@index([sentAt, dueAt])
+  @@index([reference, createdAt])
+  @@map("partner_emails")
 }
 
 model SupportTicket {
@@ -2775,6 +2831,7 @@ model Unit {
   utilityAllocations       UtilityAllocation[]
   images                   UnitImage[]
   listings                 Listing[]                    @relation("UnitListing")
+  bookings                 Booking[]                    @relation("UnitBookings")
   agentLeads               AgentLead[]
   agentViewings            AgentViewing[]
   parentUnit               Unit?                        @relation("UnitHierarchy", fields: [parentUnitId], references: [id], onDelete: SetNull)
@@ -2977,7 +3034,7 @@ model Application {
   landlordId         String            @map("landlord_id")
   status             ApplicationStatus @default(pending)
   message            String?
-  moveInDate         DateTime?         @map("move_in_date")
+  moveInDate         DateTime?         @map("move_in_date") @db.Timestamptz(6)
   occupants          Int?
   monthlyBudget      BigInt?           @map("monthly_budget")
   landlordNotes      String?           @map("landlord_notes")
@@ -2985,7 +3042,7 @@ model Application {
   rejectionReason    String?           @map("rejection_reason")
   requestedInfoAt    DateTime?         @map("requested_info_at")
   requestedInfo      Json?             @map("requested_info") // {items, message, requestedBy, dueAt}
-  requestedInfoDueAt DateTime?         @map("requested_info_due_at")
+  requestedInfoDueAt DateTime?         @map("requested_info_due_at") @db.Timestamptz(6)
   stage              String?           @default("submitted") // submitted | screening | guarantor_pending | approved | rejected
   screeningStatus    Json?             @default("{}") @map("screening_status") // {nin, bvn, credit, references}
   guarantorData      Json?             @default("{}") @map("guarantor_data") // {name, relationship, occupation, phone, email, address, verified}
@@ -3133,6 +3190,7 @@ model PricingRule {
 model Booking {
   id                 String    @id @default(cuid()) @map("id") // 'bok_' + 12 chars
   listingId          String    @map("listing_id")
+  unitId             String?   @map("unit_id")
   guestId            String    @map("guest_id")
   checkIn            String    @map("check_in") // 'YYYY-MM-DD'
   checkOut           String    @map("check_out") // 'YYYY-MM-DD'
@@ -3157,7 +3215,9 @@ model Booking {
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
   listing                Listing                        @relation(fields: [listingId], references: [id])
+  unit                   Unit?                           @relation("UnitBookings", fields: [unitId], references: [id], onDelete: SetNull)
   guest                  User                           @relation("BookingGuest", fields: [guestId], references: [id])
+  review                 ShortletReview?
   conversation           Conversation?
   transaction            Transaction?                   @relation(fields: [transactionId], references: [id])
   turnoverTasks          TurnoverTask[]
@@ -3168,10 +3228,30 @@ model Booking {
   electricityArrangement ElectricityBookingArrangement?
 
   @@index([listingId], map: "idx_bookings_listing")
+  @@index([unitId], map: "idx_bookings_unit")
   @@index([guestId], map: "idx_bookings_guest")
   @@index([status], map: "idx_bookings_status")
   @@index([checkIn, checkOut], map: "idx_bookings_dates")
   @@map("bookings")
+}
+
+/// Both the author and property are determined by the completed booking.
+model ShortletReview {
+  id            String   @id @default(cuid())
+  bookingId     String   @unique @map("booking_id")
+  rating        Int
+  cleanliness   Int?
+  accuracy      Int?
+  checkIn       Int?     @map("check_in")
+  communication Int?
+  location      Int?
+  value         Int?
+  comment       String   @db.VarChar(2000)
+  createdAt     DateTime @default(now()) @map("created_at")
+  booking       Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt, id], map: "idx_shortlet_reviews_recent")
+  @@map("shortlet_reviews")
 }
 
 model InspectionBooking {
@@ -3188,8 +3268,8 @@ model InspectionBooking {
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  visitor User    @relation("InspectionVisitor", fields: [visitorId], references: [id])
-  owner   User    @relation("InspectionOwner", fields: [ownerId], references: [id])
+  visitor User    @relation("InspectionVisitor", fields: [visitorId], references: [id], onDelete: NoAction)
+  owner   User    @relation("InspectionOwner", fields: [ownerId], references: [id], onDelete: NoAction)
 
   @@index([listingId, date, timeSlot])
   @@index([visitorId])
@@ -3703,6 +3783,7 @@ model LawyerDocument {
 /// One payer per portfolio. Old subscription records remain available for audit.
 model BillingAccount {
   userId        String   @id
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   plan          String
   cadence       String
   start         DateTime @db.Timestamptz(3)
@@ -3723,6 +3804,7 @@ model BillingAccount {
 model BillingInvoice {
   reference  String    @id
   userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   plan       String
   cadence    String
   amount     Int
@@ -3745,6 +3827,7 @@ model BillingInvoice {
 model SavedSearch {
   id     String @id @default(cuid())
   userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   url    String
   name   String
 
@@ -3755,6 +3838,7 @@ model SavedSearch {
 model ListingBoost {
   id        String   @id @default(cuid())
   agentId   String
+  agent     User     @relation(fields: [agentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   listingId String
   createdAt DateTime @default(now())
   expiresAt DateTime
@@ -3858,7 +3942,7 @@ model AgentAssignment {
   revokedBy         String?            @map("revoked_by")
   commissionTerms   Json               @default("{}") @map("commission_terms")
   createdAt         DateTime           @default(now()) @map("created_at")
-  updatedAt         DateTime           @updatedAt @map("updated_at")
+  updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at")
   marketingListings MarketingListing[]
 
   invite  AgentInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
@@ -3888,7 +3972,7 @@ model AgentPropertyAssignment {
   revokedBy       String?   @map("revoked_by")
   commissionTerms Json      @default("{}") @map("commission_terms")
   createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
 
   invite   AgentInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
   agent    User        @relation("AgentPropertyAssignments", fields: [agentId], references: [id])
@@ -3920,7 +4004,7 @@ model MarketingListing {
   publishedAt     DateTime?   @map("published_at")
   approvedAt      DateTime?   @map("approved_at")
   createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
+  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at")
 
   sourceListing Listing         @relation(fields: [sourceListingId], references: [id], onDelete: Cascade)
   owner         User            @relation("MarketingListingOwner", fields: [ownerId], references: [id])
@@ -3950,7 +4034,7 @@ model AgentLead {
   nextFollowUpAt DateTime? @map("next_follow_up_at")
   notes          String?   @db.Text
   createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
 
   agent    User           @relation("AgentLeadOwner", fields: [agentId], references: [id], onDelete: Cascade)
   listing  Listing?       @relation(fields: [listingId], references: [id], onDelete: SetNull)
@@ -3960,6 +4044,7 @@ model AgentLead {
   @@index([agentId, stage], map: "idx_agent_leads_agent_stage")
   @@index([agentId, nextFollowUpAt], map: "idx_agent_leads_follow_up")
   @@index([listingId], map: "idx_agent_leads_listing")
+  @@index([agentId, createdAt], map: "billing_agent_leads_month")
   @@map("agent_leads")
 }
 
@@ -3982,7 +4067,7 @@ model AgentViewing {
   notes           String?  @db.Text
   outcome         String?  @db.Text
   createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
 
   agent   User       @relation("AgentViewingOwner", fields: [agentId], references: [id], onDelete: Cascade)
   listing Listing    @relation(fields: [listingId], references: [id], onDelete: Cascade)
@@ -4157,7 +4242,7 @@ model CollectionTaxAssessment {
 model UserPaystackAccount {
   id                 String                @id @default(cuid()) @map("id")
   userId             String                @unique @map("user_id")
-  legalSubjectId     String?               @unique @map("legal_subject_id")
+  legalSubjectId     String?               @unique(map: "uq_paystack_accounts_legal_subject_id") @map("legal_subject_id")
   customerCode       String?               @unique @map("customer_code")
   email              String                @map("email")
   firstName          String?               @map("first_name")
@@ -4302,7 +4387,7 @@ model Jurisdiction {
   metadata  Json?
   active    Boolean @default(true) @map("active")
 
-  country           Country                    @relation(fields: [countryId], references: [code])
+  country           Country                    @relation(fields: [countryId], references: [code], onDelete: Cascade)
   listings          Listing[]
   agreements        Agreement[]
   legalMatters      LegalMatter[]
@@ -4619,7 +4704,7 @@ model LandlordProfile {
   escrowSplitPercent        Int     @default(10) @map("escrow_split_percent")
 
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   user User @relation("LandlordProfileOwner", fields: [userId], references: [id], onDelete: Cascade)
 
@@ -4705,7 +4790,7 @@ model AgentProfile {
   applicationReference String? @unique @map("application_reference")
 
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   user User @relation("AgentProfileOwner", fields: [userId], references: [id], onDelete: Cascade)
 
@@ -4755,7 +4840,7 @@ model EstateManagerProfile {
   onboardingDetails Json? @map("onboarding_details")
 
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   user User @relation("EstateManagerProfileOwner", fields: [userId], references: [id], onDelete: Cascade)
 

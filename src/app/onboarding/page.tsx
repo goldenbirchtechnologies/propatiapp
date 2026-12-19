@@ -2,7 +2,7 @@ import { rolePlans } from '@/lib/plans';
 import { redirect } from 'next/navigation';
 import { getCurrentUser, getRoleRedirectPath } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { UserRole } from '@prisma/client';
+import { initialAccountRole } from '@/lib/account-role';
 import { getOnboardingSnapshot } from '@/lib/onboarding/status';
 
 export const dynamic = 'force-dynamic';
@@ -26,25 +26,31 @@ export default async function OnboardingPage({
   // The signup screen carries the user's selected, non-privileged role through
   // the redirect URL. It is validated here on the server; Clerk metadata is
   // never trusted for authorization.
-  const allowedRoles: UserRole[] = ['landlord', 'tenant', 'agent', 'estate_manager'];
   const { role, plan, cadence } = await searchParams;
-  const requestedRole = role as UserRole | undefined;
+  const requestedRole = initialAccountRole(role);
   if (
-    requestedRole &&
-    allowedRoles.includes(requestedRole) &&
+    requestedRole !== 'tenant' &&
+    user.onboardingRequired &&
     user.onboardingStatus === 'not_started' &&
     user.role === 'tenant'
   ) {
-    await prisma.user.update({ where: { id: user.id }, data: { role: requestedRole } });
-    user.role = requestedRole;
+    // Complete the initial signup choice once. A stale redirect must not
+    // overwrite another request's assignment or change an existing account.
+    await prisma.user.updateMany({
+      where: {
+        id: user.id, isActive: true, isBanned: false, role: 'tenant',
+        onboardingRequired: true, onboardingStatus: 'not_started',
+      },
+      data: { role: requestedRole },
+    });
   }
 
   const snapshot = await getOnboardingSnapshot(user.id);
   if (!snapshot) redirect('/sign-in');
 
-  const target = getRoleRedirectPath(user.role);
-  if (plan && rolePlans(user.role).includes(plan)) {
-    const interval = user.role === 'tenant' ? 'once' : cadence === 'annual' ? 'annual' : 'monthly';
+  const target = getRoleRedirectPath(snapshot.role);
+  if (plan && rolePlans(snapshot.role).includes(plan)) {
+    const interval = snapshot.role === 'tenant' ? 'once' : cadence === 'annual' ? 'annual' : 'monthly';
     redirect(target + '/subscription?' + new URLSearchParams({ plan, cadence: interval }));
   }
   if (snapshot.role === 'landlord' && snapshot.required && snapshot.landlordState === 'draft')

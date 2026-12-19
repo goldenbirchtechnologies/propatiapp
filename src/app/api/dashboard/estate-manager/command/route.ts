@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { memberListingScope, membershipSelect } from '@/lib/domains/management';
+import { canViewFinanceOverview } from '@/lib/domains/payments';
 import { withAuth } from '@/lib/api-auth';
 import { prisma } from '@/lib/prisma';
 import { planMeetsMinimum } from '@/lib/entitlements';
@@ -51,32 +53,21 @@ export async function GET(request: NextRequest) {
     const membership = user.role === 'estate_manager' && !isOwner
       ? await prisma.orgMember.findFirst({
           where: { orgId, userId: user.id, status: 'active' },
-          select: {
-            id: true,
-            role: true,
-            permissions: true,
-            scope: true,
-            propertyIds: true,
-            includeFutureProperties: true,
-          },
+          select: membershipSelect,
         })
       : null;
-    if (user.role === 'estate_manager' && !isOwner && (!membership || !['manager', 'maintenance'].includes(membership.role))) {
+    const scope = membership && memberListingScope(membership);
+    if (user.role === 'estate_manager' && !isOwner && (!scope || !membership || !['manager', 'maintenance'].includes(membership.role))) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
     const memberPermissions = Array.isArray(membership?.permissions)
       ? membership.permissions.filter((permission): permission is string => typeof permission === 'string')
       : [];
-    const allowedListingIds = Array.isArray(membership?.propertyIds)
-      ? membership.propertyIds.filter((propertyId): propertyId is string => typeof propertyId === 'string')
-      : [];
-    const hasAllPropertyAccess = user.role === 'admin' || isOwner || membership?.scope === 'future' || Boolean(membership?.includeFutureProperties);
+    const allowedListingIds = scope?.listingIds ?? [];
+    const hasAllPropertyAccess = user.role === 'admin' || isOwner || !!scope?.all;
     const hasPermission = (...ids: string[]) => ids.some((id) => memberPermissions.includes(id));
-    const canViewFinance = user.role === 'admin' || isOwner || hasPermission(
-      'view_payments', 'view_financial_reports', 'view_financial_summaries', 'view_rent_collection_summaries',
-      'view_payment_history', 'view_financial_statements', 'view_expenditure_records'
-    );
+    const canViewFinance = user.role === 'admin' || isOwner || canViewFinanceOverview(memberPermissions);
     const canViewTenants = user.role === 'admin' || isOwner || hasPermission('view_tenants');
     const canViewLeases = user.role === 'admin' || isOwner || hasPermission('view_leases');
     const canViewPortfolio = user.role === 'admin' || isOwner || hasPermission(

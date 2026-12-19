@@ -14,63 +14,28 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { useAuth } from '@clerk/nextjs';
+import { usePublicSession } from '@/hooks/usePublicSession';
 import { useCompareListings } from '@/hooks/useCompareListings';
 import { useEntrance } from '@/hooks/useEntrance';
 import { cn } from '@/lib/utils';
+import StayDiscovery, { StayCard } from './StayDiscovery';
+import stays from './stays.module.css';
 import PropertyCard from './MarketplaceCard';
 import MarketplaceSearch from './MarketplaceSearch';
+import { listingPath, searchContext } from './discovery-links';
 import {
   buildSearchParams,
   categories,
   emptyFilters,
   filterChips,
   listingParams,
+  normalizeListing,
   readFilters,
   type Category,
   type Filters,
   type Listing,
 } from './marketplace';
 import styles from './marketplace.module.css';
-
-type ListingResult = Partial<Listing> & {
-  bedrooms?: number;
-  bathrooms?: number;
-  sizeSqm?: number;
-  coverImage?: string | null;
-  images?: (string | { url: string })[];
-  _count?: { images: number };
-  verification?: { overallStatus: string } | null;
-  guests_count?: number;
-  beds_count?: number;
-};
-
-const normalize = (raw: ListingResult): Listing => ({
-  id: String(raw.id ?? ''),
-  title: raw.title || '',
-  address: raw.address || raw.area || 'Nigeria',
-  area: raw.area || '',
-  state: raw.state || '',
-  price: Number(raw.price || 0),
-  pricePeriod:
-    raw.pricePeriod ||
-    (raw.listingType === 'short_let' ? 'night' : raw.listingType === 'sale' ? 'total' : 'year'),
-  beds: Number(raw.bedrooms ?? 0),
-  baths: Number(raw.bathrooms ?? 0),
-  toilets: Number(raw.toilets ?? 0),
-  sqm: Number(raw.sizeSqm ?? 0),
-  image:
-    raw.coverImage ||
-    (typeof raw.images?.[0] === 'string' ? raw.images[0] : raw.images?.[0]?.url) ||
-    '',
-  listingType: raw.listingType || 'rent',
-  propertyType: raw.propertyType || '',
-  verified: raw.verification?.overallStatus === 'certified',
-  imageCount: Math.max(Number(raw._count?.images || 0), Number(raw.images?.length || 0)),
-  guestsCount: Number(raw.guestsCount ?? raw.guests_count ?? 0),
-  bedsCount: Number(raw.bedsCount ?? raw.beds_count ?? 0),
-  furnished: Boolean(raw.furnished),
-});
 
 export default function MarketplacePage({
   initialCategory = 'all',
@@ -83,14 +48,19 @@ export default function MarketplacePage({
 
   const pathname = usePathname();
   const router = useRouter();
-  const { isSignedIn } = useAuth();
+  const { isSignedIn } = usePublicSession();
   const params = useSearchParams();
   const tenant = tenantSavedIds !== undefined;
   const requested = params.get('category');
   const category = tenant && requested && Object.hasOwn(categories, requested)
     ? requested as Category : initialCategory;
-  const filters = useMemo(() => readFilters(params), [params]);
-  const activeFilters = filterChips(filters);
+  const filters = useMemo(() => readFilters(params, category), [params, category]);
+  const context = useMemo(() => searchContext(category, params, tenant), [category, params, tenant]);
+  const activeFilters = filterChips(filters).map(chip => {
+    if (chip.key === 'pricePeriod') return { ...chip, label: copyText(filters.pricePeriod === 'month' ? 'portals.monthly' : 'portals.annual') };
+    if (chip.key === 'availability') return { ...chip, label: copyText('portals.available') };
+    return chip;
+  });
   const sort = params.get('sort') || 'recommended';
   const page = Math.max(1, Number(params.get('page')) || 1);
   const [retry, setRetry] = useState(0);
@@ -117,7 +87,7 @@ export default function MarketplacePage({
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((data) => {
         if (controller.signal.aborted) return;
-        setListings((data.listings || []).map(normalize));
+        setListings((data.listings || []).map(normalizeListing));
         setPagination(data.pagination || { page, total: 0, totalPages: 0 });
       })
       .catch(() => {
@@ -152,7 +122,7 @@ export default function MarketplacePage({
   const toggleSave = async (id: string) => {
     if (saving) return;
     if (!tenant && !isSignedIn) {
-      router.push(`/sign-in?redirect_url=${encodeURIComponent(`/listings/${id}`)}`);
+      router.push(`/sign-in?redirect_url=${encodeURIComponent(listingPath(id, context))}`);
       return;
     }
     setSaving(true);
@@ -189,18 +159,45 @@ export default function MarketplacePage({
     );
   };
 
-  const grid = cn(styles.results, view === 'list' && styles.list);
+  const shortlets = !tenant && category === 'short-let';
+  const discover = shortlets && !activeFilters.length && sort === 'recommended' && page === 1;
+  const Card = shortlets && (discover || view === 'grid') ? StayCard : PropertyCard;
+  const cards = listings.map((listing) => (
+    <Card
+      key={listing.id}
+      context={context}
+      listing={listing}
+      view={view}
+      saved={saved.includes(listing.id)}
+      onSave={() => toggleSave(listing.id)}
+      compared={compare.ids.includes(listing.id)}
+      compareDisabled={
+        compare.ids.length >= compare.max && !compare.ids.includes(listing.id)
+      }
+      onCompare={() => toggleCompare(listing.id)}
+    />
+  ));
+  const grid = cn(shortlets && view === 'grid' ? stays.grid : styles.results, view === 'list' && styles.list);
   const result = pagination.total === 1 ? 'property' : 'properties';
   return (
-    <div className={cn('marketplace-page', styles.page, tenant && styles.tenant)}>
+    <div className={cn('marketplace-page', styles.page, shortlets && stays.stays, tenant && styles.tenant)}>
       <MarketplaceSearch
         key={category + buildSearchParams(filters)}
         tenant={tenant}
         category={category}
         applied={filters}
         count={activeFilters.length}
-        onApply={applyUrl}
+        onApply={next => {
+          // Submitting an unrestricted search opens the complete, paginated catalogue.
+          applyUrl(next, shortlets && !buildSearchParams(next).size ? 'newest' : sort);
+        }}
       />
+      {discover ? (
+        <StayDiscovery loading={loading} error={error} retry={() => setRetry(value => value + 1)}
+          compareHref={compare.ids.length ? compare.href : undefined}>
+          {cards}
+        </StayDiscovery>
+      ) : (
       <section
         id="marketplace-results"
         aria-labelledby="results-heading"
@@ -346,20 +343,7 @@ export default function MarketplacePage({
           </div>
         ) : (
           <div className={grid}>
-            {listings.map((listing) => (
-              <PropertyCard
-                key={listing.id}
-                listing={listing}
-                view={view}
-                saved={saved.includes(listing.id)}
-                onSave={() => toggleSave(listing.id)}
-                compared={compare.ids.includes(listing.id)}
-                compareDisabled={
-                  compare.ids.length >= compare.max && !compare.ids.includes(listing.id)
-                }
-                onCompare={() => toggleCompare(listing.id)}
-              />
-            ))}
+            {cards}
           </div>
         )}
         {!loading && !error && pagination.totalPages > 1 && (
@@ -384,6 +368,7 @@ export default function MarketplacePage({
           </nav>
         )}
       </section>
+      )}
       <p
         ref={noticeRef}
         className={

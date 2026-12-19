@@ -1,0 +1,305 @@
+.page, .dialog {
+  --brand: var(--primary);
+  --on-brand: white;
+  --amber-ink: #8a5208;
+  --amber-tint: #fff6e3;
+  --error-ink: #ae3131;
+  --error-tint: #fff1ef;
+  --sky: #def2ea;
+  --quiet: var(--muted-foreground);
+  --line: 1px solid var(--border);
+  --pad: clamp(18px, 2.15cqi, 30px);
+  --gap: clamp(16px, 1.7cqi, 24px);
+  font-family: Manrope, var(--font-body), sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+:global(.dark) .page, :global(.dark) .dialog {
+  --brand: #76deb9;
+  --on-brand: #053128;
+  --amber-ink: #ffd18c;
+  --amber-tint: #382b15;
+  --error-ink: #ffa7a2;
+  --error-tint: #391b1f;
+  --sky: #113c33;
+  --em-soft: #15362f;
+}
+
+.page {
+  max-width: 1380px;
+  margin-inline: auto;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding-bottom: 24px;
+}
+.page h2, .page h3 {font-size: 18px; font-weight: 780; letter-spacing: -.032em}
+.page h3 {font-size: 16px}
+.page p {text-wrap: pretty}
+.page svg {flex: none; stroke-width: 1.8}
+.page :is(button, a, summary, input), .dialog button {touch-action: manipulation}
+.page :is(button:disabled, [aria-disabled=true]) {cursor: not-allowed; opacity: .55}
+.page :is(a,button,input):focus-visible, .dialog button:focus-visible {outline: 3px solid var(--brand); outline-offset: 3px}
+.page [tabindex="-1"] {scroll-margin-block-start: 5rem; outline: none}
+
+.inline, .actions, .bar, .contact, .notice, .busy {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.actions {gap: 10px}
+.button, .primary, .link, .toggle button, .notice button {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 7px; font-size: 13px; font-weight: 720; line-height: 1.35;
+}
+.button, .primary {
+  min-height: 40px; height: auto; padding: 9px 15px;
+  background: var(--card); color: var(--foreground); border: var(--line); border-radius: 8px;
+  box-shadow: 0 1px 2px #16392f08;
+}
+.primary {background: var(--brand); color: var(--on-brand); border-color: transparent}
+.link {color: var(--brand); min-height: 32px; gap: 4px}
+.button:hover:not(:disabled) {background: var(--muted); border-color: var(--quiet); color: var(--foreground)}
+.primary:hover:not(:disabled) {background: color-mix(in srgb,var(--brand) 86%,#071e19); color: var(--on-brand)}
+.link:hover {text-decoration: underline; text-underline-offset: 4px; color: var(--foreground)}
+
+.panel {
+  min-width: 0; padding: var(--pad); border: var(--line); background: var(--card);
+  border-radius: 14px; box-shadow: 0 2px 4px #142c2805;
+}
+.page [data-tone=success] {--tone: var(--brand); --tone-bg: var(--em-soft)}
+.page [data-tone=warning] {--tone: var(--amber-ink); --tone-bg: var(--amber-tint)}
+.page [data-tone=error] {--tone: var(--error-ink); --tone-bg: var(--error-tint)}
+.badge, .notice, .pending {
+  color: var(--tone,var(--quiet)); background: var(--tone-bg,var(--muted));
+}
+.badge {
+  display: inline-flex; gap: 5px; align-items: center; font-weight: 720;
+  font-size: 12px; padding: 4px 9px; border-radius: 6px; white-space: nowrap;
+}
+.page header .inline {gap: 8px 13px}
+.date {font-size: 13px; font-weight: 600; color: var(--quiet)}
+.notice, .pending {border: 1px solid color-mix(in srgb,var(--tone) 24%, transparent)}
+.notice, .busy {
+  position: sticky; top: 8px; z-index: 2; padding: 10px 16px; border-radius: 9px;
+  font-weight: 650; font-size: 13px; box-shadow: 0 3px 12px #12392f08;
+}
+.notice span {flex: 1}
+.notice button {margin-left: auto; min-height: 32px; min-width: 32px}
+.notice button:hover {background: var(--card)}
+.busy {background: var(--card); color: var(--brand); border: var(--line); align-self: center}
+.pending h2 {color: inherit}
+.pending p {margin-top: 8px}
+.pending code {user-select: all; font-size: 13px}
+.pending .actions, .review .actions {margin-top: 18px}
+
+/* The plan and the usage counts belong to the owner across all estates. */
+.overview {display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.35fr); gap: var(--gap)}
+.current {padding: 0; overflow: hidden; display: flex; flex-direction: column}
+.cover {
+  position: relative; isolation: isolate; flex: 1; padding: 22px var(--pad) 20px;
+  background: var(--sky);
+}
+.cover::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: url('/estate-skyline.svg') right bottom / min(100%, 520px) auto no-repeat;
+  mask-image: linear-gradient(90deg, transparent max(37%, 10rem), black max(57%, 13rem));
+}
+.cover p {font-size: 13px; font-weight: 650; color: var(--brand)}
+.cover p:last-child {color: var(--foreground); font-weight: 550}
+.cover strong {font-size: 18px; font-weight: 780; letter-spacing: -.03em}
+.cover h2 {font-size: clamp(29px, 3cqi, 38px); margin: 12px 0 4px; letter-spacing: -.05em}
+.terms {display: grid; gap: 10px; padding: 18px var(--pad); font-size: 13px}
+.terms .inline {min-height: 23px; color: var(--quiet)}
+.terms svg, .fees svg, .history svg {color: var(--brand)}
+.terms button {margin: -4px 0 -4px auto; font-size: 12px}
+.terms strong, .fees strong, .metric strong, .rules strong, .consent strong {color: var(--foreground); font-weight: 760}
+.terms p, .capacity p, .fees p, .bar p, .rules p, .history p, .summary p, .consent, .contact {
+  font-size: 13px; color: var(--quiet);
+}
+.note {border-top: var(--line); padding-top: 13px; display: flex; align-items: flex-start; gap: 8px}
+.note svg {margin-top: 2px}
+.terms .note {margin-top: 4px}
+.capacity {display: flex; flex-direction: column; justify-content: space-between; gap: 22px}
+.capacity h2 + p, .bar p, .summary p, .fees p {margin-top: 6px}
+.meters {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 22px clamp(22px, 3.3cqi, 46px); flex: 1; align-content: space-between;
+}
+.metric .inline {font-size: 13px; font-weight: 630; gap: 7px}
+.metric span {margin-left: auto; white-space: nowrap; font-weight: 550; color: var(--quiet)}
+.metric strong {font-size: 14px}
+.metric .inline svg {color: var(--quiet)}
+.metric progress {width: 100%; border: 0; margin-top: 9px}
+/* The estate shell paints both browser-specific progress bars from --primary. */
+.metric[data-warning=true] progress {--primary: #c47b0e}
+.page .warning {display: flex; align-items: center; gap: 5px; color: var(--amber-ink); font-weight: 700}
+.metric .warning {font-size: 12px; margin-top: 4px}
+
+.fees {display: grid; grid-template-columns: 1fr 1.45fr; align-items: center; gap: 2.6cqi; padding-block: 18px}
+.fees dl {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); text-align: center}
+.fees dl div {padding: 7px 4px; border-left: var(--line)}
+.fees dl div[aria-current] {background: var(--em-soft); border-radius: 9px; border-color: transparent}
+.fees [aria-current] + div {border-color: transparent}
+.fees dt {font-weight: 680; font-size: 13px}
+.fees dd strong {display: block; font-size: 22px; letter-spacing: -.035em; line-height: 1.45}
+.fees dd span {color: var(--quiet); font-size: 12px}
+.fees [aria-current] :is(dt, strong, span) {color: var(--brand)}
+
+/* Each plan is a labelled article. Shared grid tracks align the comparison on desktop. */
+.options, .history, .rules {margin-top: 10px}
+.bar {justify-content: space-between; margin-bottom: 16px; gap: 14px}
+.bar h2, .review h2 {font-size: 22px}
+.toggle {display: flex; background: color-mix(in srgb, var(--border) 72%,transparent); padding: 4px; border-radius: 10px}
+.toggle button {font-weight: 680; color: var(--quiet); min-height: 36px; padding: 6px 12px; border-radius: 7px}
+.toggle [aria-pressed=true] {background: var(--card); box-shadow: 0 1px 4px #133c3021; color: var(--foreground)}
+.toggle button:hover {color: var(--brand)}
+.toggle span, .planName h3 span {
+  color: var(--brand); background: var(--em-soft); border-radius: 5px; padding: 3px 6px;
+  font-size: 11px; font-weight: 720; letter-spacing: normal;
+}
+.matrix {
+  display: grid; grid-template-columns: .9fr repeat(4,minmax(0,1fr)); padding: 0; overflow: hidden;
+  font-size: 13px; --cell: clamp(12px, 1.6cqi, 22px);
+}
+.rowLabels, .column {
+  display: grid; grid-row: 1 / span 11; grid-template-rows: subgrid; min-width: 0;
+}
+.rowLabels {background: color-mix(in srgb,var(--muted) 44%,var(--card)); color: var(--quiet)}
+.rowLabels > strong {font-size: 14px; color: var(--foreground); padding: 21px var(--cell)}
+.rowLabels p {padding: 0 var(--cell) 16px; font-size: 12px}
+.column {border-left: var(--line)}
+.column[data-current=true] {
+  background: color-mix(in srgb,var(--em-soft) 44%,var(--card)); box-shadow: inset 0 3px var(--brand);
+}
+.planName {padding: 20px var(--cell) 14px}
+.planName h3 {display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 17px}
+.planName p {margin-top: 9px; color: var(--quiet); font-size: 12px}
+.planName strong {color: var(--foreground); font-size: clamp(18px,1.93cqi,26px); line-height: 1.25; letter-spacing: -.04em; font-weight: 790}
+.planName small {display: block; color: var(--brand); font-weight: 680; margin-top: 5px; font-size: 12px}
+.action {display: flex; flex-direction: column; align-items: flex-start; padding: 0 var(--cell) 16px; gap: 3px}
+.action :is(.button, .primary) {width: 100%; padding-inline: 5px; gap: 5px}
+.action .link {align-self: center}
+.action p {font-size: 12px; color: var(--quiet)}
+.action > span {color: var(--brand); font-weight: 720; min-height: 40px}
+.value, .rowLabels > span {border-top: var(--line); padding: 10px var(--cell); font-weight: 680}
+.rowLabels > span {font-weight: 580}
+.value span {position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden}
+.column ul, .rowLabels strong:last-child {border-top: var(--line); padding: 17px var(--cell) 21px}
+.column li {display: flex; gap: 7px; font-size: 12.5px}
+.column li + li {margin-top: 9px}
+.column li svg {margin-top: 3px; color: var(--brand)}
+.contact {margin-top: 9px; gap: 0 8px}
+
+.summary, .rules > div {display: grid; grid-template-columns: 1fr 1fr; gap: 22px 4cqi; margin-top: 22px}
+.summary dl {display: grid; gap: 8px; align-content: start}
+.summary dl div {display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap}
+.summary dd {font-weight: 740}
+.summary dl div:last-child {border-top: var(--line); padding-top: 12px; font-size: 17px; font-weight: 750}
+.summary dl div:last-child dd {color: var(--brand)}
+.consent {display: flex; align-items: flex-start; gap: 12px; background: var(--muted); margin-top: 20px; padding: 16px; border-radius: 8px; cursor: pointer}
+.consent input {margin-top: 3px; flex: none; width: 17px; height: 17px; color: var(--brand); accent-color: var(--brand)}
+.consent strong, .rules strong {display: block; margin-bottom: 4px; font-size: 14px}
+.history > p, .history ul {margin-top: 14px}
+.history li {
+  display: grid; grid-template-columns: .9fr 1.4fr .8fr 1.25fr minmax(110px,.85fr);
+  align-items: center; gap: 14px; padding: 16px 0; border-top: var(--line); font-size: 14px;
+}
+.history li:last-child {padding-bottom: 0}
+.history li .badge {justify-self: start}
+.history li p {margin-top: 3px; font-size: 12px}
+.history .link {justify-self: end}
+.total {text-align: right}
+.rules {padding-inline: 3px}
+.rules > div {grid-template-columns: repeat(4,1fr); column-gap: 2.4cqi}
+.rules p {line-height: 1.65}
+
+.skeleton {display: grid; gap: var(--gap)}
+.skeleton .overview > div:first-child {padding: 0 var(--pad) var(--pad); overflow: hidden}
+.skeleton .cover {height: 150px; margin: 0 calc(-1 * var(--pad)) 30px}
+.skeleton .cover::before {display: none}
+.skeleton span {display: block; border-radius: 6px; background: var(--muted); max-width: 85%; height: 22px}
+.skeleton span + span {margin-top: 18px; max-width: 60%}
+.skeleton .meters span {margin: 0; max-width: none; height: 32px}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {animation: pulse 1.4s ease-in-out infinite alternate}
+  .busy svg {animation: spin .9s linear infinite}
+  .page :is(a,button), .dialog button {transition: color .16s, background-color .16s, border-color .16s, transform .14s}
+  .page :is(a,button):active:not(:disabled), .dialog button:active {transform: translateY(1px)}
+}
+@media (prefers-reduced-motion: reduce) {
+  .page :is(a,button), .dialog, .dialog button {transition: none; animation: none}
+}
+@keyframes pulse {to {opacity: .58}}
+@keyframes spin {to {transform: rotate(1turn)}}
+@media (max-width: 1023px) {
+  .page {padding-bottom: calc(5rem + env(safe-area-inset-bottom))}
+}
+
+@container (max-width: 980px) {
+  .page header .date {display: none}
+  .overview {grid-template-columns: minmax(0, .8fr) minmax(0,1.22fr)}
+  .meters {column-gap: 18px}
+  .metric .inline {gap: 5px; font-size: 12px}
+  .rules > div {grid-template-columns: 1fr 1fr}
+  .matrix {--cell: 12px}
+  .action button {font-size: 12px}
+  .fees {gap: 18px; grid-template-columns: 1fr 1.36fr}
+  .planName h3 {align-content: flex-start; min-height: 46px; flex-direction: column; align-items: flex-start}
+}
+@container (max-width: 830px) {
+  .overview, .fees, .summary {grid-template-columns: minmax(0,1fr)}
+  .cover::before {background-size: auto 100%}
+  .metric .inline {font-size: 13px}
+  .fees dl div:first-child {border-color: transparent}
+  .matrix {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); --cell: var(--pad)}
+  .rowLabels {display: none}
+  .column {grid-row: auto; grid-template-rows: auto; display: flex; flex-direction: column; border-left: none}
+  .column:nth-child(odd) {border-left: var(--line)}
+  .column:nth-child(n+4) {border-top: var(--line)}
+  .planName h3 {flex-direction: row; align-items: center; min-height: auto}
+  .value {display: flex; justify-content: space-between; gap: 8px; padding-block: 8px}
+  .value span {position: static; clip-path: none; width: auto; height: auto; font-weight: 540; color: var(--quiet)}
+  .planName strong {font-size: 22px}
+  .action button {font-size: 13px}
+  .history li {grid-template-columns: 1fr auto; gap: 8px}
+  .history li .badge {grid-area: 1/2; justify-self: end}
+  .period {grid-area: 2/1}
+  .total {grid-area: 2/2}
+  .history .link {grid-column: 1/-1}
+}
+@container (max-width: 550px) {
+  .page header .inline {gap: 6px 9px}
+  .page header .actions {gap: 7px}
+  .page header .actions a {font-size: 12px; padding-inline: 10px}
+  .page .actions > * {min-height: 42px}
+  .meters, .matrix, .rules > div {grid-template-columns: minmax(0,1fr)}
+  .meters {row-gap: 17px}
+  .fees dl {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px}
+  .fees dl div {border: none}
+  .fees dl div:not([aria-current]) {background: var(--background); border-radius: 8px}
+  .fees [aria-current] {box-shadow: inset 0 0 0 1px var(--brand)}
+  .cover::before {background-size: 100% auto}
+  .column:nth-child(odd) {border-left: none}
+  .column + .column {border-top: 7px solid var(--background)}
+  .action .link {min-height: 40px}
+  .toggle {width: 100%}
+  .toggle button {flex: 1 1 auto; padding-inline: 6px}
+  .pending .actions, .review .actions {display: grid; grid-template-columns: minmax(0,1fr)}
+  .period {grid-column: 1/-1}
+  .total {grid-area: 3/1; text-align: left}
+  .history .link {grid-area: 3/2}
+}
+@container (max-width: 355px) {
+  .page header .actions {width: 100%}
+  .page header .actions a {flex: 1; padding-inline: 4px; gap: 4px}
+  .page header .actions svg {display: none}
+  .terms button {margin-left: 0}
+  .history .link {grid-area: 4/1/5/3; justify-self: start}
+  .total {grid-column: 1/-1}
+  .toggle button {font-size: 12px}
+  .cover::before {mask-image: linear-gradient(90deg,transparent 55%,black 84%)}
+}

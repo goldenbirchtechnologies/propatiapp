@@ -1,1 +1,3 @@
-export { default } from '@/components/SubscriptionCenter';
+export const metadata = { title: 'Estate plan & billing' };
+
+export { default } from './EstateManagerSubscriptionCenter';

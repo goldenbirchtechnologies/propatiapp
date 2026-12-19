@@ -76,7 +76,9 @@ export function useSubscriptionCenter(view?: 'tenant') {
   const [selectedAnnual, setAnnual] = useState<boolean>();
   const annual =
     selectedAnnual ??
-    ((query.data?.role === 'landlord' || query.data?.role === 'agent') &&
+    ((query.data?.role === 'landlord' ||
+      query.data?.role === 'agent' ||
+      query.data?.role === 'estate_manager') &&
       query.data.account?.cadence === 'annual');
   const [auto, setAuto] = useState(false);
   const [busy, setBusy] = useState(false);
